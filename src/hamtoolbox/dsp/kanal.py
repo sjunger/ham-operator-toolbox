@@ -104,3 +104,20 @@ class Kanal:
         neu = self.abholen_mit_zeit()
         return np.concatenate([y for _, y in neu]) if neu else np.zeros(0, np.complex64)
 
+
+
+class UsbDemodulator:
+    """Stetige USB-Demodulation des komplexen 12-kS/s-Basisbands: nur 0 … 3 kHz (komplexer Bandpass mit
+    erhaltenem Filterzustand), Realteil × 2 = Audio. Kein Einfalten des unteren Seitenbands."""
+
+    def __init__(self, bis_hz: float = 3000.0, taps: int = 257):
+        mitte = bis_hz / 2
+        h = signal.firwin(taps, mitte, fs=AUSGANG)
+        self.h = (h * np.exp(2j * np.pi * mitte / AUSGANG * np.arange(taps))).astype(np.complex64)
+        self._zi = np.zeros(taps - 1, np.complex64)
+
+    def __call__(self, z: np.ndarray) -> np.ndarray:
+        if not len(z):
+            return np.zeros(0)
+        y, self._zi = signal.lfilter(self.h, 1.0, z, zi=self._zi)
+        return 2.0 * np.real(y)

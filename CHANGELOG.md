@@ -6,6 +6,30 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.5.0] – 2026-11-23 – JTTY
+
+### Hinzugefügt
+- JTTY (WSJT-X 3.2.0-rc1, Tastatur-zu-Tastatur ohne UTC-Raster): Original-Fortrancode aus
+  WSJT-X (`lib/jtty`, GPL-3.0) unter `native/jtty`, mit gfortran und FFTW als `libjttyc` gebaut;
+  eigene C-Schnittstelle (`hamtoolbox_jtty.f90`: Kodieren, Audio, fortlaufendes Dekodieren, Meldungen).
+- `modi/jtty`: Kodierung mit Normalisierung, Sendesignal (4-GFSK, BT 2,0), Dauerempfänger mit
+  fortgeschriebenen Mehrrahmen-Nachrichten, Funktionstasten-Vorlagen wie WSJT-X.
+- Reiter „JTTY“: Empfangstext (Nachrichten wachsen Rahmen für Rahmen, ✓ beim Ende-Bit), Sendezeile,
+  F1–F8, Gegenstation (Doppelklick), Austausch; sofortiges Senden über das Sendegerät; Kontrolle der
+  eigenen Aussendung; ALL.TXT.
+- Stetige USB-Demodulation (komplexer Bandpass) für den Dauerempfang.
+- Bandtabelle: 13 cm und 6 cm JTTY (experimentell, Frequenzen frei gewählt).
+- `native/bauen.sh` baut beide Bibliotheken (JTTY nur mit gfortran).
+
+### Hinweise
+- JTTY ist ein Release-Kandidat; das Format kann sich bis zur Freigabe ändern. Vorgemerkt: eigene
+  Umsetzung, sobald der Standard fest ist.
+- Der JTTY-Decoder sucht um die RX-Frequenz (± 50 Hz); die App koppelt sie an das RX-Feld.
+
+### Geprüft
+- 55 Tests (u. a. Rundlauf bis −12 dB, Mehrrahmen-Nachricht mit Fortschreibung, Senden aus der
+  Oberfläche über die Datei-Senke). Live-Test JTTY steht aus (ab 23.11. mit zwei HackRF One).
+
 ## [0.4.0] – 2026-11-22 – Q65 (aus Phase 5 vorgezogen)
 
 ### Hinzugefügt

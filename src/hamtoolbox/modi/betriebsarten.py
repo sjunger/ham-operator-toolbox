@@ -10,6 +10,11 @@ import numpy as np
 from hamtoolbox.modi import ftx, q65
 
 
+def ist_jtty(modus: str) -> bool:
+    """JTTY: ohne UTC-Raster (Tastatur-zu-Tastatur)."""
+    return modus.upper() == "JTTY"
+
+
 def ist_q65(modus: str) -> bool:
     return modus.upper().startswith("Q65")
 
@@ -35,6 +40,8 @@ def dauer(modus: str) -> float:
 
 
 def startversatz(modus: str) -> float:
+    if ist_jtty(modus):
+        return 0.0
     return q65.modus_aus_name(modus).startversatz if ist_q65(modus) else 0.5
 
 
@@ -43,6 +50,9 @@ def tonabstand(modus: str) -> float:
 
 
 def bandbreite(modus: str) -> float:
+    if ist_jtty(modus):
+        from hamtoolbox.modi import jtty
+        return jtty.BANDBREITE
     if ist_q65(modus):
         return q65.modus_aus_name(modus).bandbreite
     return 8 * ftx.TONABSTAND_HZ[modus] if modus == "FT8" else 4 * ftx.TONABSTAND_HZ[modus]
@@ -58,6 +68,9 @@ def drift_raster(modus: str) -> float:
 
 def phase12(text: str, modus: str) -> np.ndarray:
     """Phasenverlauf der Aussendung bei 12 kS/s mit Ton 0 bei 0 Hz (für den Sender)."""
+    if ist_jtty(modus):
+        from hamtoolbox.modi import jtty
+        return jtty.phase12(text)
     if ist_q65(modus):
         return q65.phase(q65.toene(text), q65.modus_aus_name(modus), 0.0, ftx.RATE)
     return ftx.gfsk_phase(ftx.toene(text, modus), modus, 0.0, ftx.RATE)

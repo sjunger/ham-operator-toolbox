@@ -1,4 +1,4 @@
-# Architektur (Stand 0.4.0)
+# Architektur (Stand 0.5.0)
 
 ```
 UI-Schicht      ui/hauptfenster  Kopfleiste (Empfänger, Band, Dial, UTC/Periode, NTP)
@@ -10,6 +10,7 @@ Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren,
                 modi/sender      Wellenform (GFSK, Testgenerator) · Aussendung (zeitgenau) · Zeitplan
                 modi/qso         Auto Seq, Watchdog, Abschluss → Log
                 modi/q65         Q65: Kodierung, 65-FSK, Synchronsuche, QRA-Decoder (native/q65)
+                modi/jtty        JTTY über libjttyc (Fortran aus WSJT-X 3.2.0-rc1), Dauerempfang ohne Slots
                 modi/betriebsarten  Periode, Dauer, Startversatz, Tonabstand, Driftraster je Modus
 Ablauf          empfang.py       Gerät → Spektrum (breit) + Kanal (Dial → 12 kS/s)
 DSP-Schicht     dsp/spektrum     FFT, Mittelung, Wasserfallzeilen (thread-sicher)

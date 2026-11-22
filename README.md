@@ -3,10 +3,10 @@
 Software für digitale Amateurfunk-Betriebsarten mit Schwerpunkt 13 cm und 6 cm (DO6SJR, JO31jf).
 Ein Fenster, angelehnt an WSJT-X; Geräte: ESP32-C5 (experimentell), HackRF One, CAT-Transceiver.
 
-**Stand: Version 0.4.0 – FT8, FT4 und Q65 (Empfang und Senden).** Empfang (ESP32-C5, HackRF One, I/Q-Datei) mit
+**Stand: Version 0.5.0 – FT8, FT4, Q65 und JTTY (Empfang und Senden).** Empfang (ESP32-C5, HackRF One, I/Q-Datei) mit
 Driftsuche, Band Activity, Karte, ALL.TXT, PSK Reporter (optional, aus); Senden über HackRF (C5
 experimentell) mit Auto Seq, ADIF-Log und Testgenerator. Digitalbetrieb auf 13/6 cm ist experimentell.
-Q65-Codec aus WSJT-X (GPL-3.0).
+Q65-Codec und JTTY aus WSJT-X (GPL-3.0); JTTY braucht gfortran (`brew install gcc fftw`).
 
 ## Starten
 

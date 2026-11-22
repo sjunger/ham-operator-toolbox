@@ -23,6 +23,9 @@ from hamtoolbox.modi.qso import QsoAblauf
 from hamtoolbox.ui.dialoge import LogDialog, TestgeneratorDialog
 from hamtoolbox.ui.bedienung import BandActivity, Bedienung
 from hamtoolbox.ui.einstellungen_dialog import EinstellungenDialog
+from hamtoolbox.dsp.kanal import UsbDemodulator
+from hamtoolbox.modi import jtty as jttymodul
+from hamtoolbox.ui.jtty_ansicht import JttyAnsicht
 from hamtoolbox.ui.karte import Karte
 from hamtoolbox.ui.kopfleiste import Kopfleiste
 from hamtoolbox.ui.wasserfall import Wasserfall
@@ -34,6 +37,7 @@ class Hauptfenster(QMainWindow):
     _zeit_geprueft = Signal(object)
     _dekodiert = Signal(object)
     _tx_ende = Signal(object)
+    _jtty_meldung = Signal(object)
 
     def __init__(self, e: konfiguration.Einstellungen | None = None, ntp_pruefen: bool = True):
         super().__init__()
@@ -61,6 +65,8 @@ class Hauptfenster(QMainWindow):
         self.reiter.addTab(self.activity, "Band Activity")
         self.reiter.addTab(self.karte, "Karte")
         self.reiter.addTab(self.wasserfall, "Wasserfall")
+        self.jtty = JttyAnsicht()
+        self.reiter.addTab(self.jtty, "JTTY")
         teiler.addWidget(self.reiter)
         self.bedienung = Bedienung()
         teiler.addWidget(self.bedienung)
@@ -108,6 +114,13 @@ class Hauptfenster(QMainWindow):
         self._testauftraege: list[dict] = []
         self._letzte_tx: tuple[float, str] | None = None
         self._tx_ende.connect(self._aussendung_fertig)
+        self.jtty_empf: jttymodul.JttyEmpfaenger | None = None
+        self._usb = UsbDemodulator()
+        self._jtty_meldung.connect(self._jtty_empfangen)
+        self.jtty.senden.connect(self._jtty_senden)
+        self.jtty.stopp.connect(self.halt_tx)
+        self.bedienung.rx_audio_geaendert.connect(
+            lambda f: setattr(self.jtty_empf, "f0", float(f)) if self.jtty_empf else None)
         self.bedienung.enable_tx.toggled.connect(self._enable_tx)
         self.bedienung.halt_tx.clicked.connect(self.halt_tx)
         self.bedienung.auto_seq.toggled.connect(lambda an: setattr(self.qso, "auto_seq", an))
@@ -146,6 +159,8 @@ class Hauptfenster(QMainWindow):
     # --- Einstellungen und Station -------------------------------------------------------------
     def _station_uebernehmen(self) -> None:
         s = self.e.station
+        if hasattr(self, "jtty"):
+            self.jtty.eigen, self.jtty.locator = s.rufzeichen, s.locator
         self.bedienung.setze_station(s.rufzeichen, s.locator)
         if hasattr(self, "qso"):
             self.qso.eigen, self.qso.locator = s.rufzeichen, s.locator
@@ -225,6 +240,9 @@ class Hauptfenster(QMainWindow):
         if not an:
             self.empfang.stoppe()
             self.sammler = None
+            if self.jtty_empf:
+                self.jtty_empf.beenden()
+                self.jtty_empf = None
             self.statusBar().showMessage("Empfang gestoppt")
             return
         kennung = self.kopf.empfaenger.currentData()
@@ -266,10 +284,26 @@ class Hauptfenster(QMainWindow):
             self.wasserfall.schmal_daten(y)
             if self.sammler:
                 self.sammler.fuettern(t, y)
+            if self.jtty_empf:
+                self.jtty_empf.zufuehren(self._usb(y), t)
 
     # --- Dekodierung ---------------------------------------------------------------------------
     def _dekodierung_einrichten(self) -> None:
         b = self.kopf.aktuelles_band
+        if b and ba.ist_jtty(b.modus):
+            self.sammler = None
+            if self.jtty_empf is None:
+                if not jttymodul.verfuegbar():
+                    self.statusBar().showMessage("JTTY-Bibliothek fehlt (native/bauen.sh mit gfortran)")
+                    return
+                self.jtty_empf = jttymodul.JttyEmpfaenger(self._jtty_meldung.emit,
+                                                          f0=float(self.bedienung.rx_hz.value()))
+                self._usb = UsbDemodulator()
+            self.reiter.setCurrentWidget(self.jtty)
+            return
+        if self.jtty_empf:
+            self.jtty_empf.beenden()
+            self.jtty_empf = None
         if not b or not ba.bekannt(b.modus):
             self.sammler = None
             return
@@ -522,6 +556,9 @@ class Hauptfenster(QMainWindow):
             alltxt.anhaengen([alltxt.zeile(a.slot_beginn, a.dial_hz, "Tx", a.modus, 0, 0.0, a.audio_hz, a.text)])
         except OSError:
             log.exception("ALL.TXT nicht schreibbar")
+        if test == "jtty":
+            self.jtty.zustand.setText(f"Gesendet: {a.text}")
+            return
         if test or aussendung.abgebrochen.is_set():
             return
         self.qso.nach_aussendung()
@@ -540,6 +577,53 @@ class Hauptfenster(QMainWindow):
             except OSError as exc:
                 QMessageBox.warning(self, "Log", f"Logdatei nicht schreibbar: {exc}")
         self.qso.log_erledigt()
+
+    # --- JTTY ---------------------------------------------------------------------------------
+    def _jtty_empfangen(self, m) -> None:
+        self.jtty.meldung(m)
+        if self._letzte_tx and m.text == self._letzte_tx[1] and m.fertig:
+            self.jtty.zustand.setText(f"Kontrolle ✓ eigene Aussendung empfangen bei {m.freq_hz:.0f} Hz")
+        if m.fertig:
+            try:
+                alltxt.anhaengen([alltxt.zeile(m.t_utc or time.time(), self.kopf.dial.value() * 1e6, "Rx", "JTTY",
+                                               0, 0.0, m.freq_hz, m.text)])
+            except OSError:
+                log.exception("ALL.TXT nicht schreibbar")
+
+    def _jtty_senden(self, text: str) -> None:
+        """JTTY sofort senden (kein Zeitraster)."""
+        self.jtty.eigen, self.jtty.locator = self.e.station.rufzeichen, self.e.station.locator
+        if self.aussendung and self.aussendung.laeuft:
+            self.jtty.zustand.setText("Sendet noch – bitte warten oder Stopp")
+            return
+        b = self.kopf.aktuelles_band
+        if not b or not ba.ist_jtty(b.modus):
+            self.jtty.zustand.setText("Band mit Betriebsart JTTY wählen")
+            return
+        if not self._sendefreigabe():
+            return
+        geraet = self._sendegeraet()
+        if geraet is None:
+            return
+        try:
+            _, norm = jttymodul.kodieren(text)
+        except (ValueError, RuntimeError) as exc:
+            self.jtty.zustand.setText(str(exc))
+            return
+        dial = self.kopf.dial.value() * 1e6 - b.lo_hz
+        auftrag = sendemodul.Auftrag(norm, "JTTY", dial, float(self.bedienung.tx_hz.value()),
+                                     time.time() + sendemodul.VORLAUF_S + 0.2)
+        try:
+            self.aussendung = sendemodul.Aussendung(geraet[0], geraet[1], auftrag, 0.0,
+                                                    beim_ende=lambda a: self._tx_ende.emit((a, "jtty")))
+        except (SendeSperre, ValueError) as exc:
+            QMessageBox.warning(self, "Senden", str(exc))
+            return
+        self.aussendung.starte()
+        self._letzte_tx = (auftrag.slot_beginn, norm)
+        self.jtty.meldung(jttymodul.JttyMeldung(-1, norm, auftrag.audio_hz, 0.0, True, auftrag.slot_beginn),
+                          eigene=True)
+        self.jtty.zustand.setText(f"Sendet: {norm}")
 
     def _kontrolle_eigene_aussendung(self, erg: SlotErgebnis) -> None:
         """Hört ein Empfänger die eigene Aussendung (Kabel, zweites Gerät), wird sie bestätigt."""
@@ -572,6 +656,9 @@ class Hauptfenster(QMainWindow):
     # --- Ende ----------------------------------------------------------------------------------
     def closeEvent(self, ereignis) -> None:  # noqa: N802 (Qt-API)
         self.halt_tx()
+        if self.jtty_empf:
+            self.jtty_empf.beenden()
+            self.jtty_empf = None
         if self.tx_geraet:
             try:
                 self.tx_geraet.schliessen()

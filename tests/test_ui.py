@@ -146,3 +146,38 @@ def test_sendepegel_aus_einstellungen(app):
     f.bedienung.txvga.setValue(12)
     assert e.geraet("senke:/tmp/x").verstaerkung["txvga"] == 12
     f.close()
+
+
+def test_jtty_senden_ueber_datei_senke(app, tmp_path):
+    """Reiter JTTY: Text senden → Datei-Senke enthält ein JTTY-Signal, das der Empfänger dekodiert."""
+    from hamtoolbox.modi import jtty
+    if not jtty.verfuegbar():
+        pytest.skip("libjttyc nicht gebaut")
+    from hamtoolbox.geraete.datei import lade_iq
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen, e.station.standort_text, e.station.locator = "DO6SJR", "JO31jf", "JO31jf"
+    e.geraete.append(konfiguration.Geraet(f"senke:{tmp_path / 'jtty'}", "senden", "Datei-Senke"))
+    e.sitzung.sender, e.sitzung.band = e.geraete[0].kennung, "13 cm|JTTY"
+    f = Hauptfenster(e, ntp_pruefen=False)
+    f._experimentell_bestaetigt.add("13 cm|JTTY")
+    f.bedienung.tx_hz.setValue(1500)
+    f.jtty._vorlage(jtty.VORLAGEN[0])           # F1: CQ %M CQ
+    ende = time.time() + 15
+    while time.time() < ende and not f.jtty.zustand.text().startswith("Gesendet"):
+        app.processEvents()
+        time.sleep(0.05)
+    assert f.jtty.zustand.text() == "Gesendet: CQ DO6SJR CQ"
+    y, rate, mitte = lade_iq(tmp_path / "jtty.sigmf-meta")
+    from scipy import signal as sp
+    z = sp.resample_poly(y, 1, 4)
+    a = np.real(z * np.exp(2j * np.pi * 1500 * np.arange(len(z)) / 12_000))
+    erg = []
+    r = jtty.JttyEmpfaenger(erg.append, f0=1500.0)
+    r.zufuehren(np.concatenate([np.zeros(12_000), a, np.zeros(24_000)]) + 1e-3, 1_800_000_000.0)
+    ende = time.time() + 8
+    while time.time() < ende and not any(m.fertig for m in erg):
+        time.sleep(0.1)
+    r.beenden()
+    assert any(m.fertig and m.text == "CQ DO6SJR CQ" for m in erg)
+    f.close()
