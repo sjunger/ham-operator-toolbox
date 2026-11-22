@@ -25,7 +25,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   -Senke (SigMF, npy, cs8, I/Q-WAV), Sendefreigabe 13 cm/6 cm einschließlich Spiegel.
 - DSP: Spektrum/Wasserfall, stetiger Schmalbandkanal (Dial → 12 kS/s, blockunabhängig).
 - Firmware: `firmware/esp32c5/bauen.sh` (Arbeitsbereich, Patches, Bau, Flashen) und README.
-- Tests (20) einschließlich nachgebildetem ESP32-C5 und Oberfläche ohne Bildschirm;
+- Tests (19) einschließlich nachgebildetem ESP32-C5 und Oberfläche ohne Bildschirm;
   Live-Prüfung mit ESP32-C5 und HackRF auf 13 cm.
 - Doku `docs/architektur.md`.
 
