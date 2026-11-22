@@ -1,0 +1,16 @@
+diff --git a/lib/esp_sdr/src/esp_sdr_paced.c b/lib/esp_sdr/src/esp_sdr_paced.c
+index 5ad3566..acd8e0a 100644
+--- a/lib/esp_sdr/src/esp_sdr_paced.c
++++ b/lib/esp_sdr/src/esp_sdr_paced.c
+@@ -326,8 +326,9 @@ unsigned int esp_sdr_tx_paced_power_max(void)
+ static void tx_range(uint32_t *min_mhz, uint32_t *max_mhz)
+ {
+ #if defined(CONFIG_SOC_SERIES_ESP32C5)
+-	/* The C5's tone path takes any MHz, 2.4 and 5 GHz. */
+-	*min_mhz = 2400U;
++	/* The C5's tone path takes any MHz, 2.4 and 5 GHz. HAM Operator Toolbox: from 2300 MHz for the
++	 * 13 cm amateur band (2320 MHz measured on the Waveshare ESP32-C5-WIFI6-KIT). */
++	*min_mhz = 2300U;
+ 	*max_mhz = 5900U;
+ #else
+ 	*min_mhz = 2400U;

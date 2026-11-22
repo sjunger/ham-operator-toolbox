@@ -1,0 +1,58 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Waveshare ESP32-C5-WIFI6-KIT-N32R8-U(M) auf Basis von esp32c5_devkitc/esp32c5/hpcore.
+ *
+ * Verwendung (Phase 0, App osmosdr_serial von esp-sdr-zephyr):
+ *   west build -b esp32c5_devkitc/esp32c5/hpcore esp-sdr-zephyr/apps/osmosdr_serial -- \
+ *     -DEXTRA_CONF_FILE="diag.conf;<HAM Operator Toolbox>/firmware/esp32c5/boards/waveshare_c5_wifi6_kit.conf" \
+ *     -DEXTRA_DTC_OVERLAY_FILE=<HAM Operator Toolbox>/firmware/esp32c5/boards/waveshare_c5_wifi6_kit.overlay
+ *
+ * Gründe:
+ * - Die App bedient die FIFOs von USB-Serial-JTAG selbst; Zephyrs Treiber bleibt aus,
+ *   die Konsole liegt auf UART0 (GPIO11/12 = CH343-Buchse des Boards).
+ * - Der Diagnosebus-Ring schaltet GPIO 0, 1, 3, 4, 5, 7, 10, 23 mit bis zu 40 MHz.
+ *   Die DevKitC-Vorgaben belegen davon GPIO0 (I2S), GPIO7 (I2C0, SPI2) – deshalb aus.
+ * - TWAI0 liegt in der DevKitC-Vorgabe auf GPIO13/14 = USB D-/D+ – aus.
+ * - Funkteile, die das Radio mitbenutzen würden (802.15.4, Bluetooth), sind aus.
+ */
+
+/ {
+	chosen {
+		zephyr,console = &uart0;
+		zephyr,shell-uart = &uart0;
+	};
+};
+
+&usb_serial {
+	status = "disabled";
+};
+
+&i2c0 {
+	status = "disabled";
+};
+
+&spi2 {
+	status = "disabled";
+};
+
+&i2s {
+	status = "disabled";
+};
+
+&twai0 {
+	status = "disabled";
+};
+
+&ieee802154 {
+	status = "disabled";
+};
+
+&esp32_bt_hci {
+	status = "disabled";
+};
+
+/* Chiptemperatur für ESDR_REQ_GET_TEMP (Driftmodell). */
+&coretemp {
+	status = "okay";
+};
