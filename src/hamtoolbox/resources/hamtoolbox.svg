@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2f4a"/><stop offset="1" stop-color="#0b1626"/>
+    </linearGradient>
+    <linearGradient id="wf" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2a1050"/><stop offset="0.45" stop-color="#b8326b"/>
+      <stop offset="0.55" stop-color="#ffc94a"/><stop offset="1" stop-color="#2a1050"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="100" fill="url(#hg)"/>
+  <!-- Wasserfall: Zeilen mit einem FT8-artigen Signal -->
+  <g opacity="0.95">
+    <rect x="72" y="250" width="368" height="18" rx="4" fill="url(#wf)"/>
+    <rect x="72" y="276" width="368" height="18" rx="4" fill="url(#wf)" opacity="0.85"/>
+    <rect x="72" y="302" width="368" height="18" rx="4" fill="url(#wf)" opacity="0.7"/>
+    <rect x="72" y="328" width="368" height="18" rx="4" fill="url(#wf)" opacity="0.55"/>
+    <rect x="72" y="354" width="368" height="18" rx="4" fill="url(#wf)" opacity="0.4"/>
+  </g>
+  <!-- FT8-Töne als Treppe -->
+  <polyline points="150,420 190,420 190,400 230,400 230,430 270,430 270,390 310,390 310,410 350,410"
+            fill="none" stroke="#5fd38d" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- Parabolantenne für 13 cm / 6 cm -->
+  <path d="M150 210 A110 110 0 0 1 300 60" fill="none" stroke="#e8eef6" stroke-width="22" stroke-linecap="round"/>
+  <line x1="225" y1="135" x2="330" y2="200" stroke="#e8eef6" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="336" cy="204" r="16" fill="#ff6b6b"/>
+  <path d="M368 170 a40 40 0 0 1 0 70 M392 150 a70 70 0 0 1 0 110" fill="none" stroke="#7fd1ff"
+        stroke-width="12" stroke-linecap="round"/>
+</svg>

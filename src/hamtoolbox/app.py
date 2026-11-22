@@ -17,15 +17,23 @@ def _protokoll() -> None:
 
 def main() -> int:
     _protokoll()
+    from hamtoolbox import APP_NAME
+    if sys.platform == "darwin":
+        from hamtoolbox.macos import setze_prozessname
+        setze_prozessname(APP_NAME)  # vor der QApplication
+    from importlib import resources
+
     import pyqtgraph as pg
+    from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
 
-    from hamtoolbox import APP_NAME
     from hamtoolbox.ui.hauptfenster import Hauptfenster
 
     pg.setConfigOptions(antialias=False, imageAxisOrder="row-major")
     app = QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
+    with resources.as_file(resources.files("hamtoolbox.resources").joinpath("hamtoolbox.svg")) as symbol:
+        app.setWindowIcon(QIcon(str(symbol)))
     fenster = Hauptfenster()
     fenster.show()
     return app.exec()

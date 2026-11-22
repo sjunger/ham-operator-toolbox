@@ -1,0 +1,165 @@
+"""Dekodier-Ablauf FT8/FT4: Slots aus dem Basisband sammeln, mit Driftsuche dekodieren.
+
+- `SlotSammler` legt das komplexe 12-kS/s-Basisband (Dial = 0 Hz) zeitrichtig in Slotpuffer.
+  Fehlende Stücke bleiben Null (Lücken werden gezählt).
+- `Dekodierer` dekodiert jeden vollständigen Slot in einem eigenen Thread. Für Geräte mit
+  Frequenzdrift (ESP32-C5) werden mehrere lineare Driftannahmen ausprobiert („Driftsuche“): Das
+  Basisband wird je Annahme entzerrt, dekodiert, und die Ergebnisse werden zusammengeführt. Die
+  Annahme mit den besten Dekodierungen wird als Schätzung für den nächsten Slot übernommen
+  (Driftnachführung). Messung Phase 0: Ohne Ausgleich dekodiert der C5 FT8 nicht zuverlässig.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
+
+import numpy as np
+
+from hamtoolbox.modi.ftx import DAUER_S, PERIODE_S, RATE, Dekodierung, FtxDecoder
+
+log = logging.getLogger(__name__)
+
+#: Driftsuche: Der Decoder verträgt etwa ±0,5 Hz/s Restdrift (gemessen), daher ein 1-Hz/s-Raster.
+#: Gesucht wird von der aktuellen Schätzung nach außen bis ±DRIFT_MAX; nach dem ersten Treffer nur
+#: noch die Nachbarn bis ±2 Hz/s.
+DRIFT_RASTER = 1.0
+DRIFT_MAX = 20.0
+
+
+def driftannahmen(schaetzung: float) -> list[float]:
+    n = int(DRIFT_MAX / DRIFT_RASTER)
+    werte = [round(schaetzung) + k * DRIFT_RASTER for k in range(-n, n + 1)]
+    return sorted(werte, key=lambda w: (abs(w - schaetzung), w))
+
+
+@dataclass
+class Slot:
+    modus: str
+    beginn: float                      # Unix-Zeit des Slotbeginns
+    daten: np.ndarray                  # komplex, Länge periode × 12000
+    gefuellt: int = 0                  # Zahl der beschriebenen Samples
+    soll: int = 0                      # Samples bis zum Dekodierzeitpunkt
+
+
+@dataclass
+class SlotErgebnis:
+    modus: str
+    beginn: float
+    dekodierungen: list[Dekodierung]
+    rechenzeit_s: float
+    drift_hz_s: float                  # Schätzung nach diesem Slot
+    fuellung: float                    # Anteil vorhandener Samples
+    versuche: int = 1
+    hinweise: list[str] = field(default_factory=list)
+
+
+class SlotSammler:
+    def __init__(self, modus: str, fertig: Callable[[Slot], None]):
+        self.modus = modus
+        self.periode = PERIODE_S[modus]
+        self.n = int(self.periode * RATE)
+        self.fertig = fertig
+        self._slots: dict[int, Slot] = {}
+        # dekodieren, sobald das Ende der Aussendung plus Puffer im Slot liegt
+        self.bereit_ab = int((0.5 + DAUER_S[modus] + 0.8) * RATE)
+
+    def fuettern(self, t0: float | None, y: np.ndarray) -> None:
+        if t0 is None or not len(y):
+            return
+        pos = 0
+        while pos < len(y):
+            t = t0 + pos / RATE
+            nummer = int(t // self.periode)
+            beginn = nummer * self.periode
+            versatz = int(round((t - beginn) * RATE))
+            if versatz >= self.n:  # Rundung an der Slotgrenze
+                nummer += 1
+                beginn += self.periode
+                versatz = 0
+            slot = self._slots.get(nummer)
+            if slot is None:
+                slot = self._slots[nummer] = Slot(self.modus, beginn, np.zeros(self.n, np.complex64))
+            m = min(len(y) - pos, self.n - versatz)
+            slot.daten[versatz:versatz + m] = y[pos:pos + m]
+            slot.gefuellt += m
+            pos += m
+            if versatz + m >= self.bereit_ab and not getattr(slot, "_gemeldet", False):
+                slot._gemeldet = True  # type: ignore[attr-defined]
+                slot.soll = self.bereit_ab
+                self.fertig(slot)
+        # alte Slots entfernen
+        aktuell = int((t0 + len(y) / RATE) // self.periode)
+        for k in [k for k in self._slots if k < aktuell - 1]:
+            del self._slots[k]
+
+
+def entzerren(z: np.ndarray, drift_hz_s: float, mitte_s: float) -> np.ndarray:
+    """Lineare Drift (Hz/s) um die Slotmitte herausrechnen; liefert reelles Audio."""
+    if drift_hz_s:
+        t = np.arange(len(z)) / RATE - mitte_s
+        z = z * np.exp(-1j * np.pi * drift_hz_s * t * t).astype(np.complex64)
+    a = np.real(z).astype(np.float64)
+    spitze = np.max(np.abs(a))
+    return a / spitze * 0.5 if spitze > 0 else a
+
+
+class Dekodierer:
+    """Nimmt fertige Slots an und dekodiert sie im Hintergrund; Ergebnisse über `ergebnis`."""
+
+    def __init__(self, ergebnis: Callable[[SlotErgebnis], None], driftsuche: bool = False,
+                 eigen: str = "", gegen: str = ""):
+        self.ergebnis = ergebnis
+        self.driftsuche = driftsuche
+        self.eigen, self.gegen = eigen, gegen
+        self.drift_hz_s = 0.0
+        self.f_min, self.f_max = 200.0, 3000.0
+        self._decoder: FtxDecoder | None = None
+        self._lock = threading.Lock()
+        self._laeuft = 0
+
+    def slot_fertig(self, slot: Slot) -> None:
+        daten = slot.daten.copy()
+        threading.Thread(target=self._dekodiere, args=(replace(slot, daten=daten),), name="ftx-dekodieren",
+                         daemon=True).start()
+
+    def _dekodiere(self, slot: Slot) -> None:
+        with self._lock:  # Slots nacheinander, der Decoder hält Zustand (Rufzeichen-Streuwerte)
+            if self._decoder is None:
+                self._decoder = FtxDecoder()
+            t = time.monotonic()
+            mitte = 0.5 + DAUER_S[slot.modus] / 2
+            annahmen = driftannahmen(self.drift_hz_s) if self.driftsuche else [0.0]
+            beste: dict[str, Dekodierung] = {}
+            treffer: dict[float, float] = {}
+            budget = PERIODE_S[slot.modus] * 0.5
+            versuche = 0
+            for i, drift in enumerate(annahmen):
+                if i and time.monotonic() - t > budget:
+                    break
+                if treffer and min(abs(drift - h) for h in treffer) > 2.0:
+                    continue  # nach einem Treffer nur noch dessen Nachbarschaft
+                versuche += 1
+                try:
+                    res = self._decoder.dekodiere(entzerren(slot.daten, drift, mitte), slot.modus,
+                                                  self.eigen, self.gegen, f_min=self.f_min, f_max=self.f_max)
+                except RuntimeError:
+                    log.exception("Dekodierung fehlgeschlagen")
+                    continue
+                for d in res:
+                    d = replace(d, drift_hz_s=drift)
+                    alt = beste.get(d.text)
+                    if alt is None or d.snr_db > alt.snr_db:
+                        beste[d.text] = d
+                    treffer[drift] = treffer.get(drift, 0.0) + 10 ** (d.snr_db / 10)
+            if self.driftsuche and treffer:
+                bester = max(treffer, key=treffer.get)
+                # sanft nachführen, damit ein einzelner Ausreißer die Schätzung nicht wegzieht
+                self.drift_hz_s = 0.5 * self.drift_hz_s + 0.5 * bester
+            erg = SlotErgebnis(slot.modus, slot.beginn, sorted(beste.values(), key=lambda d: d.freq_hz),
+                               time.monotonic() - t, self.drift_hz_s, min(1.0, slot.gefuellt / (slot.soll or len(slot.daten))),
+                               versuche)
+        self.ergebnis(erg)

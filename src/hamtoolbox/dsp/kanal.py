@@ -63,8 +63,8 @@ class Kanal:
         self._rate = 0.0
         self._mitte = 0.0
         self._index0 = 0
-        self._neu: list[np.ndarray] = []
-        self.t_utc: float | None = None  # UTC des ersten Ausgangssamples des laufenden Abschnitts
+        self._neu: list[tuple[float | None, np.ndarray]] = []
+        self.t_utc: float | None = None  # UTC von Eingangsindex _index0 (Beginn des laufenden Abschnitts)
 
     def setze_dial(self, dial_hz: float) -> None:
         with self._lock:
@@ -82,13 +82,25 @@ class Kanal:
                 return  # Dial liegt nicht im empfangenen Ausschnitt
             k = np.arange(b.index - self._index0, b.index - self._index0 + len(b.samples), dtype=np.float64)
             dreh = np.exp(-2j * np.pi * ((versatz / b.rate * k) % 1.0)).astype(np.complex64)
-            y = self._umtaster(b.samples * dreh)
+            if self.t_utc is None and b.t_utc is not None:
+                self.t_utc = b.t_utc - (b.index - self._index0) / b.rate
+            u = self._umtaster
+            y = u(b.samples * dreh)
             if len(y):
-                self._neu.append(y)
+                m0 = u._naechster - len(y)
+                # Ausgang m entspricht (Filtermitte) Eingang (m·down − (L−1)/2)/up
+                t = None if self.t_utc is None else \
+                    self.t_utc + (m0 * u.down - (len(u.taps) - 1) / 2) / u.up / self._rate
+                self._neu.append((t, y))
 
-    def abholen(self) -> np.ndarray:
-        """Seit dem letzten Aufruf neu entstandenes Basisband (12 kS/s, komplex)."""
+    def abholen_mit_zeit(self) -> list[tuple[float | None, np.ndarray]]:
+        """Seit dem letzten Aufruf neu entstandene Stücke (UTC des ersten Samples, Basisband 12 kS/s)."""
         with self._lock:
             neu, self._neu = self._neu, []
-        return np.concatenate(neu) if neu else np.zeros(0, np.complex64)
+        return neu
+
+    def abholen(self) -> np.ndarray:
+        """Seit dem letzten Aufruf neu entstandenes Basisband (12 kS/s, komplex), ohne Zeit."""
+        neu = self.abholen_mit_zeit()
+        return np.concatenate([y for _, y in neu]) if neu else np.zeros(0, np.complex64)
 
