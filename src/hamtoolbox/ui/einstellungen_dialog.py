@@ -82,9 +82,10 @@ class EinstellungenDialog(QDialog):
         df = QFormLayout(dienste)
         self.ntp = QLineEdit(e.dienste.ntp_server)
         df.addRow("NTP-Server", self.ntp)
-        self.psk = QCheckBox("PSK Reporter (folgt später, standardmäßig aus)")
-        self.psk.setChecked(False)
-        self.psk.setEnabled(False)
+        self.psk = QCheckBox("Empfangsmeldungen an PSK Reporter senden")
+        self.psk.setChecked(e.dienste.pskreporter)
+        self.psk.setToolTip("Veröffentlicht Rufzeichen, Locator und gehörte Stationen auf pskreporter.info. "
+                            "Nur echte Empfänger, keine I/Q-Dateien. Standardmäßig aus.")
         df.addRow("", self.psk)
         lay.addWidget(dienste)
 
@@ -126,7 +127,7 @@ class EinstellungenDialog(QDialog):
         vorhanden = self._kennungen()
         for gef in geraete.suche():
             if gef.kennung not in vorhanden:
-                v = {"lna": 24, "vga": 20, "txvga": 0} if gef.art == "hackrf" else {"gain": 40, "dgain": 36, "txgain": 0}
+                v = {"lna": 24, "vga": 20, "txvga": 0} if gef.art == "hackrf" else {"gain": 40, "dgain": 42, "txgain": 0}
                 self._zeile(Geraet(gef.kennung, "empfang", gef.name, 0.0, v))
 
     def _datei(self) -> None:
@@ -153,4 +154,5 @@ class EinstellungenDialog(QDialog):
                               verstaerkung=verstaerkung_aus(self.tabelle.item(r, 4).text())))
         e.geraete = neu
         e.dienste.ntp_server = self.ntp.text().strip() or "pool.ntp.org"
+        e.dienste.pskreporter = self.psk.isChecked()
         self.accept()

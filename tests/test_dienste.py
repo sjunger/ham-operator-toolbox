@@ -83,3 +83,27 @@ def test_standardnachrichten():
     assert t == ["DL1ABC DO6SJR JO31", "DL1ABC DO6SJR -07", "DL1ABC DO6SJR R-07",
                  "DL1ABC DO6SJR RR73", "DL1ABC DO6SJR 73", "CQ DO6SJR JO31"]
     assert standard("DO6SJR", "JO31")[0].startswith("<DX>")
+
+
+def test_adif_rundlauf(tmp_path):
+    from hamtoolbox.dienste import adif
+    assert adif.band(2_320_066_500) == "13cm" and adif.band(5_760_066_500) == "6cm" and adif.band(14_074_000) == "20m"
+    q = adif.Qso("dl1abc", "FT4", 2_320_076_200, 1_800_000_000, 1_800_000_090, "-07", "-12", "JO62",
+                 "DO6SJR", "JO31jf", "Süd-Test")
+    p = adif.eintragen(q, tmp_path / "log.adi")
+    adif.eintragen(q, p)
+    saetze = adif.lesen(p)
+    assert len(saetze) == 2
+    s = saetze[0]
+    assert s["CALL"] == "DL1ABC" and s["MODE"] == "MFSK" and s["SUBMODE"] == "FT4" and s["BAND"] == "13cm"
+    assert s["FREQ"] == "2320.076200" and s["TIME_ON"] == "080000" and s["COMMENT"] == "Süd-Test"
+    assert p.read_text().count("<EOH>") == 1
+
+
+def test_pskreporter_baut_pakete_ohne_senden():
+    from hamtoolbox.dienste import pskreporter as psk
+    r = psk.Reporter(psk.Receiver("DO6SJR", "JO31jf"), dry_run=True)
+    assert r.receiver.program == "HAM Operator Toolbox" and r.receiver.locator == "JO31JF"
+    r.add("DL1ABC", -12, 2_320_066_500, "FT8", 1_800_000_000, "JO62")
+    assert r.pending == 1 if isinstance(r.pending, int) else r.pending() == 1
+    assert r.flush(force=True) == 1

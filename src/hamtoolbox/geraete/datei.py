@@ -89,7 +89,9 @@ class DateiQuelle(RxQuelle):
         self._rate_vorgabe = float(werte["rate"]) if "rate" in werte else None
         self._f_vorgabe = float(werte["f"]) if "f" in werte else None
         self.schleife = werte.get("schleife", "1") not in ("0", "nein", "false")
-        self.echtzeit = echtzeit
+        # Zeit des ersten Samples: ?t0=Unixzeit (z. B. für Aufnahmen mit Slotbezug); sonst „jetzt“
+        self.t0 = float(werte["t0"]) if "t0" in werte else None
+        self.echtzeit = echtzeit and werte.get("echtzeit", "1") not in ("0", "nein", "false")
         self._daten: np.ndarray | None = None
         self.rate = 0.0
         self.mitte_hz = 0.0
@@ -117,7 +119,8 @@ class DateiQuelle(RxQuelle):
     def _lauf(self, beim_block: Callable[[IqBlock], None]) -> None:
         x = self._daten
         assert x is not None
-        t_start = time.time()
+        t_start = self.t0 if self.t0 is not None else time.time()
+        t_wand = time.time()
         index = 0
         pos = 0
         while not self._halt.is_set():
@@ -129,8 +132,10 @@ class DateiQuelle(RxQuelle):
             beim_block(IqBlock(teil, index, self.rate, self.mitte_hz, t_start + index / self.rate))
             pos += len(teil)
             index += len(teil)
+            if pos >= len(x) and self.schleife and self.t0 is not None:
+                break  # mit festem Zeitbezug nicht wiederholen
             if self.echtzeit:
-                warten = t_start + index / self.rate - time.time()
+                warten = t_wand + index / self.rate - time.time()
                 if warten > 0:
                     self._halt.wait(warten)
 

@@ -5,6 +5,7 @@ Sowie der Reiter „Band Activity“. Senden ist ab Phase 3 möglich; bis dahin 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QGridLayout, QGroupBox, QHBoxLayout,
                                QHeaderView, QLabel, QLineEdit, QPushButton, QRadioButton, QSpinBox, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
@@ -15,10 +16,14 @@ SPALTEN = ("UTC", "dB", "DT", "Freq", "Nachricht")
 
 
 class Meldungsliste(QTableWidget):
-    """Tabelle für Dekodierungen (Band Activity und RX Frequency)."""
+    """Tabelle für Dekodierungen (Band Activity und RX Frequency). Doppelklick meldet die Dekodierung."""
+
+    doppelklick = Signal(object)
+    MAX_ZEILEN = 2000
 
     def __init__(self, parent=None):
         super().__init__(0, len(SPALTEN), parent)
+        self.cellDoubleClicked.connect(self._doppel)
         self.setHorizontalHeaderLabels(SPALTEN)
         self.verticalHeader().hide()
         self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -31,16 +36,34 @@ class Meldungsliste(QTableWidget):
         schrift.setFamily("Menlo")
         self.setFont(schrift)
 
-    def zeile(self, utc: str, db: int, dt: float, freq: int, text: str, hervorheben: bool = False) -> None:
+    def _doppel(self, zeile: int, _spalte: int) -> None:
+        item = self.item(zeile, 0)
+        daten = item.data(Qt.ItemDataRole.UserRole) if item else None
+        if daten is not None:
+            self.doppelklick.emit(daten)
+
+    def _kuerzen(self) -> None:
+        while self.rowCount() > self.MAX_ZEILEN:
+            self.removeRow(0)
+
+    def zeile(self, utc: str, db: int, dt: float, freq: int, text: str, hervorheben: str = "",
+              daten=None, hinweis: str = "") -> None:
+        """`hervorheben`: "" | "cq" | "an_mich"."""
+        farben = {"cq": QColor("#1f5f2a"), "an_mich": QColor("#8b1c1c")}
         r = self.rowCount()
         self.insertRow(r)
         for i, wert in enumerate((utc, f"{db:+d}", f"{dt:.1f}", str(freq), text)):
             item = QTableWidgetItem(wert)
             if i < 4:
                 item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            if hervorheben:
-                item.setBackground(Qt.GlobalColor.darkRed)
+            if hervorheben in farben:
+                item.setBackground(farben[hervorheben])
+            if hinweis:
+                item.setToolTip(hinweis)
+            if i == 0 and daten is not None:
+                item.setData(Qt.ItemDataRole.UserRole, daten)
             self.setItem(r, i, item)
+        self._kuerzen()
         self.scrollToBottom()
 
     def trennlinie(self, text: str) -> None:
@@ -50,6 +73,7 @@ class Meldungsliste(QTableWidget):
         item.setForeground(Qt.GlobalColor.gray)
         self.setItem(r, 0, item)
         self.setSpan(r, 0, 1, len(SPALTEN))
+        self._kuerzen()
 
 
 class BandActivity(QWidget):
@@ -58,7 +82,7 @@ class BandActivity(QWidget):
         lay = QVBoxLayout(self)
         self.liste = Meldungsliste()
         lay.addWidget(self.liste)
-        self.hinweis = QLabel("Dekodierung folgt in Phase 2 (FT8/FT4-Empfang).")
+        self.hinweis = QLabel("Doppelklick übernimmt Station und Frequenz.")
         self.hinweis.setStyleSheet("color: gray")
         lay.addWidget(self.hinweis)
 

@@ -8,14 +8,15 @@ from __future__ import annotations
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QLabel, QRadioButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QHBoxLayout, QLabel, QRadioButton, QSpinBox, QVBoxLayout,
+                               QWidget)
 
 from hamtoolbox.dsp.kanal import AUSGANG
 from hamtoolbox.dsp.spektrum import Zeile
 
 FARBTABELLE = pg.colormap.get("inferno")
 SCHMAL_FFT = 2048
-SCHMAL_BIS_HZ = 3000.0
+SCHMAL_BIS_HZ = 5000.0
 
 
 class _Bild:
@@ -41,7 +42,7 @@ class _Bild:
 class Ansicht(QWidget):
     """Spektrumkurve oben, Wasserfall unten, gemeinsame Frequenzachse."""
 
-    geklickt = Signal(float)  # x-Wert (Hz bzw. MHz je nach Ansicht)
+    geklickt = Signal(float, bool)  # x-Wert (Hz bzw. MHz je nach Ansicht), Umschalttaste gedrückt
 
     def __init__(self, x_name: str, zeilen: int, parent=None):
         super().__init__(parent)
@@ -125,26 +126,41 @@ class Ansicht(QWidget):
         if ereignis.button() != Qt.MouseButton.LeftButton:
             return
         pos = self.wf.vb.mapSceneToView(ereignis.scenePos())
-        self.geklickt.emit(float(pos.x()))
+        shift = bool(ereignis.modifiers() & Qt.KeyboardModifier.ShiftModifier)
+        self.geklickt.emit(float(pos.x()), shift)
 
 
 class Wasserfall(QWidget):
     """Reiter „Wasserfall“: Umschalter Breit/Schmal und die beiden Ansichten."""
 
     rx_audio_gewaehlt = Signal(float)
+    korrektur_gewaehlt = Signal(float)  # Hz: ein bekanntes Signal (Shift-Klick) soll auf der RX-Frequenz liegen
 
     def __init__(self, zeilen: int = 400, parent=None):
         super().__init__(parent)
         lay = QVBoxLayout(self)
         oben = QHBoxLayout()
         self.breit_knopf = QRadioButton("Breitband")
-        self.schmal_knopf = QRadioButton("Schmal 0–3 kHz")
+        self.schmal_knopf = QRadioButton("Schmal 0–5 kHz")
         self.schmal_knopf.setChecked(True)
         gruppe = QButtonGroup(self)
         gruppe.addButton(self.breit_knopf)
         gruppe.addButton(self.schmal_knopf)
         oben.addWidget(self.schmal_knopf)
         oben.addWidget(self.breit_knopf)
+        oben.addSpacing(16)
+        oben.addWidget(QLabel("Korrektur"))
+        self.korrektur = QSpinBox()
+        self.korrektur.setRange(-60_000, 60_000)
+        self.korrektur.setSuffix(" Hz")
+        self.korrektur.setToolTip("Frequenzablage des Empfängers ausgleichen: positiv, wenn die Signale zu hoch "
+                                  "erscheinen (zusätzlich zur ppm-Kalibrierung des Geräts)")
+        oben.addWidget(self.korrektur)
+        self.driftsuche = QCheckBox("Driftsuche")
+        self.driftsuche.setToolTip("Für Empfänger mit Frequenzdrift (ESP32-C5): mehrere Driftannahmen je Slot")
+        oben.addWidget(self.driftsuche)
+        self.drift = QLabel("Drift: –")
+        oben.addWidget(self.drift)
         oben.addStretch(1)
         self.info = QLabel("")
         oben.addWidget(self.info)
@@ -158,6 +174,9 @@ class Wasserfall(QWidget):
         self.schmal.geklickt.connect(self._schmal_klick)
         self.breit.geklickt.connect(self._breit_klick)
         self.dial_hz = 0.0
+        self.rx_audio_hz = 1500.0
+        self.korrektur.setToolTip(self.korrektur.toolTip() + ". Shift-Klick im Breitband auf ein bekanntes Signal "
+                                  "(Bake, Testsender) stellt die Korrektur so ein, dass es auf der RX-Frequenz liegt.")
         self.stoerlinien_hz: list[float] = []
         self._schmal_rest = np.zeros(0, np.complex64)
         self._fenster = np.hanning(SCHMAL_FFT).astype(np.float32)
@@ -169,11 +188,15 @@ class Wasserfall(QWidget):
         self.breit.setVisible(breit)
         self.schmal.setVisible(not breit)
 
-    def _schmal_klick(self, x: float) -> None:
+    def _schmal_klick(self, x: float, shift: bool) -> None:
         if 0 <= x <= SCHMAL_BIS_HZ:
             self.rx_audio_gewaehlt.emit(round(x))
 
-    def _breit_klick(self, x_mhz: float) -> None:
+    def _breit_klick(self, x_mhz: float, shift: bool) -> None:
+        if shift:
+            # bekanntes Signal angeklickt: Korrektur = angezeigte − erwartete Lage (Dial + RX-Audio)
+            self.korrektur_gewaehlt.emit(x_mhz * 1e6 - self.dial_hz - self.rx_audio_hz)
+            return
         audio = x_mhz * 1e6 - self.dial_hz
         if 0 <= audio <= SCHMAL_BIS_HZ:
             self.rx_audio_gewaehlt.emit(round(audio))
@@ -184,6 +207,7 @@ class Wasserfall(QWidget):
 
     def setze_frequenzen(self, dial_hz: float, rx_audio: float, tx_audio: float) -> None:
         self.dial_hz = dial_hz
+        self.rx_audio_hz = rx_audio
         self.schmal.setze_marker("rx", rx_audio, "#5fd38d", "RX")
         self.schmal.setze_marker("tx", tx_audio, "#ff6b6b", "TX")
         self.breit.setze_marker("dial", dial_hz / 1e6, "#c39bd3", "Dial")

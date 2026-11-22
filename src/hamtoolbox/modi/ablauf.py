@@ -97,12 +97,16 @@ class SlotSammler:
             del self._slots[k]
 
 
-def entzerren(z: np.ndarray, drift_hz_s: float, mitte_s: float) -> np.ndarray:
-    """Lineare Drift (Hz/s) um die Slotmitte herausrechnen; liefert reelles Audio."""
+def entzerren(z: np.ndarray, drift_hz_s: float, mitte_s: float, f_max: float = 5_800.0) -> np.ndarray:
+    """Lineare Drift (Hz/s) um die Slotmitte herausrechnen, USB demodulieren (nur 0 … f_max Hz des
+    komplexen Basisbands, kein Einfalten des unteren Seitenbands) und reelles Audio liefern."""
     if drift_hz_s:
         t = np.arange(len(z)) / RATE - mitte_s
         z = z * np.exp(-1j * np.pi * drift_hz_s * t * t).astype(np.complex64)
-    a = np.real(z).astype(np.float64)
+    spek = np.fft.fft(z)
+    f = np.fft.fftfreq(len(z), 1 / RATE)
+    spek[(f < 0) | (f > f_max)] = 0
+    a = np.real(np.fft.ifft(spek)).astype(np.float64)
     spitze = np.max(np.abs(a))
     return a / spitze * 0.5 if spitze > 0 else a
 
@@ -116,7 +120,7 @@ class Dekodierer:
         self.driftsuche = driftsuche
         self.eigen, self.gegen = eigen, gegen
         self.drift_hz_s = 0.0
-        self.f_min, self.f_max = 200.0, 3000.0
+        self.f_min, self.f_max = 200.0, 3000.0  # bei Driftsuche bis 5,5 kHz (Ablage experimenteller Empfänger)
         self._decoder: FtxDecoder | None = None
         self._lock = threading.Lock()
         self._laeuft = 0
@@ -144,8 +148,9 @@ class Dekodierer:
                     continue  # nach einem Treffer nur noch dessen Nachbarschaft
                 versuche += 1
                 try:
+                    f_max = 5_500.0 if self.driftsuche else self.f_max
                     res = self._decoder.dekodiere(entzerren(slot.daten, drift, mitte), slot.modus,
-                                                  self.eigen, self.gegen, f_min=self.f_min, f_max=self.f_max)
+                                                  self.eigen, self.gegen, f_min=self.f_min, f_max=f_max)
                 except RuntimeError:
                     log.exception("Dekodierung fehlgeschlagen")
                     continue

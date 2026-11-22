@@ -49,7 +49,7 @@ def erzeuge(kennung: str, ppm: float = 0.0, verstaerkung: dict | None = None) ->
         return HackRF(kennung, ppm, lna=v.get("lna", 24), vga=v.get("vga", 20), txvga=v.get("txvga", 0))
     if art == "esp32c5":
         from hamtoolbox.geraete.esp32c5 import ESP32C5
-        return ESP32C5(kennung, ppm, gain=v.get("gain", 40), dgain=v.get("dgain", 36), txgain=v.get("txgain", 0))
+        return ESP32C5(kennung, ppm, gain=v.get("gain", 40), dgain=v.get("dgain", 42), txgain=v.get("txgain", 0))
     if art == "datei":
         from hamtoolbox.geraete.datei import DateiQuelle
         return DateiQuelle(kennung, ppm)

@@ -17,3 +17,4 @@ dist/
 
 # Build von libftx (Ergebnis liegt in src/hamtoolbox/_native)
 native/build/
+src/hamtoolbox/_native/

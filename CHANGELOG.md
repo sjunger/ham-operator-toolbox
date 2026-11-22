@@ -6,6 +6,39 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.2.0] – 2026-11-22 – Phase 2: FT8/FT4-Empfang
+
+### Hinzugefügt
+- FT8/FT4-Dekodierung mit libftx (C++, aus Minimal-FTx) über eine C-Schnittstelle
+  (`native/libftx`, Bau mit `native/bauen.sh`), Encoder/GFSK für Testsignale und Phase 3.
+- Slot-Ablauf: Basisband mit Zeitstempeln, zeitrichtige Slots, Dekodierung im Hintergrund
+  kurz nach Ende der Aussendung (FT8 bei 13,9 s).
+- Driftsuche für driftende Empfänger (ESP32-C5): 1-Hz/s-Raster bis ±20 Hz/s um die
+  nachgeführte Schätzung; gemessen: libftx verträgt ±0,5 Hz/s Restdrift. Driftanzeige.
+- Frequenzkorrektur in Hz; Shift-Klick auf ein bekanntes Signal im Breitband stellt sie ein.
+  Bei Driftsuche wird bis 5,5 kHz dekodiert, Schmalbandansicht 0–5 kHz.
+- Saubere USB-Demodulation (nur oberes Seitenband des Basisbands).
+- Band Activity mit Slot-Trennern, Hervorhebung von CQ und Meldungen an mich, Entfernung und
+  Richtung im Tooltip; RX Frequency (±60 Hz um RX und an mich); Doppelklick übernimmt
+  Gegenstation, Locator und RX-Frequenz (Tx1–Tx6 folgen).
+- Karte: gehörte Stationen aus den Dekodierungen.
+- ALL.TXT im Stil von WSJT-X.
+- PSK Reporter (IPFIX, aus FTx-Decoder): in den Einstellungen einschaltbar, standardmäßig aus;
+  nur für echte Empfänger, gesammelt und höchstens alle 2 min gesendet.
+- ADIF-Baustein (`dienste/adif.py`, ADIF 3.1, Bänder bis 1,25 cm); das Eintragen von QSOs folgt
+  mit dem Senden in Phase 3.
+- Datei-Quelle mit Zeitbezug (`?t0=…&echtzeit=0`) für reproduzierbare Tests.
+- macOS: Name „HAM Operator Toolbox“ in der Menüleiste, App-Symbol, Starter `tools/make_macos_app.py`.
+
+### Geändert
+- ESP32-C5: Digitalverstärkung standardmäßig 42 dB (mit 36 dB rastert das 4-bit-Fenster zu grob).
+
+### Geprüft
+- 28 Tests (u. a. Referenzaufnahme, Rundlauf FT8/FT4, Drift 6 Hz/s, Ende-zu-Ende über die
+  Oberfläche). Live: HackRF sendet FT8 über Kabel, ESP32-C5 empfängt in der App: 3 von 4
+  Aussendungen dekodiert (−17 … −12 dB, Ablage ≈ +3 kHz, Drift +8 → +3 Hz/s); die erste fiel in
+  die Anlaufminute des C5.
+
 ## [0.1.0] – 2026-11-22 – Phase 1: Grundgerüst und Firmware-Basis
 
 ### Hinzugefügt

@@ -191,7 +191,7 @@ def finde_ports() -> list[str]:
 
 
 class ESP32C5(RxQuelle, TxSenke):
-    def __init__(self, kennung: str, ppm: float = 0.0, gain: int = 40, dgain: int = 36, txgain: int = 0,
+    def __init__(self, kennung: str, ppm: float = 0.0, gain: int = 40, dgain: int = 42, txgain: int = 0,
                  verbindung: Verbindung | None = None):
         super().__init__(ppm)
         self.kennung = kennung
