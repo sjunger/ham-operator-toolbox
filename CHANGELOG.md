@@ -6,6 +6,34 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.3.0] – 2026-11-22 – Phase 3: FT8/FT4 senden
+
+### Hinzugefügt
+- Senden über ein gewähltes Sendegerät (Kopfleiste „Sender“): HackRF One (Hauptweg), ESP32-C5
+  (experimentell), Datei-Senke. Signal 100 kHz unter der HackRF-Mitte, damit LO-Durchgriff und
+  Spiegel auf 13 cm im Band bleiben; Sendefreigabe für alle belegten Frequenzen.
+- Zeitgenaue Aussendung: Stream öffnet 1 s vor dem Slot, Beginn über die Zahl gelieferter Samples,
+  0,5 s nach Slotbeginn; Einstieg in einen laufenden eigenen Slot bis 2 s (FT8) bzw. 1 s (FT4).
+- Enable Tx, Halt Tx (sofort), Tx even/odd, Tx1–Tx6, Hold Tx Freq, Sendepegel (TX-VGA).
+- Auto Seq wie WSJT-X (CQ rufen und antworten; RR73/RRR/73), Doppelklick ruft die Station in der
+  Gegenperiode an; Watchdog nach 20 Aussendungen ohne Fortschritt.
+- Log-Dialog nach vollständigem QSO, Eintrag in `hamtoolbox_log.adi` (ADIF 3.1).
+- ALL.TXT mit Tx-Zeilen.
+- Kontrolle jeder Aussendung: hört ein zweites Gerät (z. B. ESP32-C5 über Kabel) die eigene
+  Aussendung, zeigt die App S/N, DT und Frequenz.
+- Testgenerator (Menü): Nachricht, Audiofrequenz, Frequenzversatz, Drift, S/N, Anzahl, Slots.
+- Sicherheitsabfrage vor dem ersten Senden auf einem experimentellen Band je Sitzung; Senden nur
+  mit Rufzeichen; Halt beim Beenden.
+
+### Geändert
+- DT nach WSJT-X-Konvention (bezogen auf 0,5 s nach Slotbeginn).
+
+### Geprüft
+- 38 Tests (Wellenform dekodierbar, Zeitplan, Auto Seq beide Richtungen, Watchdog, Sendesperre,
+  Senden aus der Oberfläche über Datei-Senke, Sendepegel).
+- Live über Kabel: HackRF sendet CQ aus der App, ESP32-C5 hört mit: 3 von 3 Aussendungen bestätigt
+  (−13/−8/−7 dB, DT +0,1 s, richtige even-Slots).
+
 ## [0.2.0] – 2026-11-22 – Phase 2: FT8/FT4-Empfang
 
 ### Hinzugefügt

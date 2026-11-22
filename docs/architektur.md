@@ -1,4 +1,4 @@
-# Architektur (Stand 0.2.0, Phase 2)
+# Architektur (Stand 0.3.0, Phase 3)
 
 ```
 UI-Schicht      ui/hauptfenster  Kopfleiste (Empfänger, Band, Dial, UTC/Periode, NTP)
@@ -7,6 +7,8 @@ UI-Schicht      ui/hauptfenster  Kopfleiste (Empfänger, Band, Dial, UTC/Periode
 Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren, Kodieren, GFSK
                 modi/ablauf      SlotSammler (zeitrichtige Slots) · Dekodierer (Hintergrund, Driftsuche)
                 modi/nachrichten Tx1–Tx6
+                modi/sender      Wellenform (GFSK, Testgenerator) · Aussendung (zeitgenau) · Zeitplan
+                modi/qso         Auto Seq, Watchdog, Abschluss → Log
 Ablauf          empfang.py       Gerät → Spektrum (breit) + Kanal (Dial → 12 kS/s)
 DSP-Schicht     dsp/spektrum     FFT, Mittelung, Wasserfallzeilen (thread-sicher)
                 dsp/kanal        Mischer + stetiger Polyphasen-Umtaster (blockunabhängig)
@@ -37,3 +39,11 @@ Kanal (Dial + Korrektur → 0 Hz, 12 kS/s, mit UTC je Stück) → SlotSammler �
 Dekodierer-Thread: je Driftannahme entzerren (exp(−jπ·r·(t−t_m)²)), nur oberes Seitenband (FFT-Maske),
 reelles Audio → libftx; Ergebnisse je Nachricht zusammengeführt (bestes S/N), Schätzung nachgeführt.
 Ergebnis per Qt-Signal in den GUI-Thread → Band Activity, RX Frequency, Karte, ALL.TXT, PSK Reporter.
+
+## Senden (Phase 3)
+
+Takt 200 ms → nächster passender Slot (even/odd) → `Aussendung`: Sendefreigabe, Stream 1 s vor dem Slot
+öffnen, Nullen bis Slot + 0,5 s (gezählte Samples minus Geräteverzug `tx_verzug_ms`), Wellenform, Nullen,
+Stream schließen → GUI: ALL.TXT, `QsoAblauf.nach_aussendung()`, ggf. Log-Dialog. Ein zweites Gerät als
+Empfänger hört die Aussendung mit (Kontrolle). Empfänger und Sender dürfen nicht dasselbe Gerät sein
+(Halbduplex an einem Gerät folgt später).

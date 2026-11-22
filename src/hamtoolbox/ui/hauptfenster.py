@@ -166,6 +166,7 @@ class Hauptfenster(QMainWindow):
         self.kopf.setze_geraete(eintraege, self.e.sitzung.empfaenger)
         sender_liste = [(g.kennung, g.name or g.kennung) for g in self.e.geraete if "senden" in g.rolle]
         self.kopf.setze_sender(sender_liste, self.e.sitzung.sender)
+        self._pegel_anzeigen(self.kopf.sender.currentData() or "")
         if not self.e.sitzung.empfaenger and eintraege:
             self.e.sitzung.empfaenger = eintraege[0][0]
 
@@ -382,7 +383,10 @@ class Hauptfenster(QMainWindow):
 
     def _sender_gewaehlt(self) -> None:
         self.e.sitzung.sender = self.kopf.sender.currentData() or ""
-        einst = self.e.geraet(self.e.sitzung.sender)
+        self._pegel_anzeigen(self.e.sitzung.sender)
+
+    def _pegel_anzeigen(self, kennung: str) -> None:
+        einst = self.e.geraet(kennung)
         self.bedienung.txvga.blockSignals(True)
         self.bedienung.txvga.setValue(int((einst.verstaerkung if einst else {}).get("txvga", 0)))
         self.bedienung.txvga.blockSignals(False)

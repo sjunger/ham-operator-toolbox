@@ -134,3 +134,15 @@ def test_senden_ueber_datei_senke(app, tmp_path):
     res = FtxDecoder().dekodiere(audio, "FT4")
     assert [d.text for d in res] == ["CQ DO6SJR JO31"]
     f.close()
+
+
+def test_sendepegel_aus_einstellungen(app):
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    e = konfiguration.Einstellungen()
+    e.geraete.append(konfiguration.Geraet("senke:/tmp/x", "senden", "S", 0.0, {"txvga": 17}))
+    e.sitzung.sender = "senke:/tmp/x"
+    f = Hauptfenster(e, ntp_pruefen=False)
+    assert f.bedienung.txvga.value() == 17
+    f.bedienung.txvga.setValue(12)
+    assert e.geraet("senke:/tmp/x").verstaerkung["txvga"] == 12
+    f.close()

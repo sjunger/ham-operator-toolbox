@@ -3,9 +3,9 @@
 Software für digitale Amateurfunk-Betriebsarten mit Schwerpunkt 13 cm und 6 cm (DO6SJR, JO31jf).
 Ein Fenster, angelehnt an WSJT-X; Geräte: ESP32-C5 (experimentell), HackRF One, CAT-Transceiver.
 
-**Stand: Version 0.2.0 – Phase 2 (FT8/FT4-Empfang).** Ein-Fenster-Oberfläche mit Live-Wasserfall
-(ESP32-C5, HackRF One, I/Q-Datei), FT8/FT4-Dekodierung mit Driftsuche, Band Activity, Karte, ALL.TXT,
-PSK Reporter (optional, aus). Senden folgt in Phase 3.
+**Stand: Version 0.3.0 – Phase 3 (FT8/FT4 senden).** Empfang (ESP32-C5, HackRF One, I/Q-Datei) mit
+Driftsuche, Band Activity, Karte, ALL.TXT, PSK Reporter (optional, aus); Senden über HackRF (C5
+experimentell) mit Auto Seq, ADIF-Log und Testgenerator. FT8/FT4 auf 13/6 cm ist experimentell.
 
 ## Starten
 
