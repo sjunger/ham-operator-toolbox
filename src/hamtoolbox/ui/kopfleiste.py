@@ -31,6 +31,10 @@ class Kopfleiste(QWidget):
         self.start.setCheckable(True)
         self.start.toggled.connect(self._start)
         lay.addWidget(self.start)
+        lay.addWidget(QLabel("Sender"))
+        self.sender = QComboBox()
+        self.sender.setMinimumWidth(180)
+        lay.addWidget(self.sender)
         lay.addSpacing(12)
         lay.addWidget(QLabel("Band"))
         self.band = QComboBox()
@@ -109,6 +113,16 @@ class Kopfleiste(QWidget):
         i = self.empfaenger.findData(aktiv)
         self.empfaenger.setCurrentIndex(i if i >= 0 else 0)
         self.empfaenger.blockSignals(False)
+
+    def setze_sender(self, eintraege: list[tuple[str, str]], aktiv: str) -> None:
+        self.sender.blockSignals(True)
+        self.sender.clear()
+        self.sender.addItem("– keiner –", "")
+        for kennung, name in eintraege:
+            self.sender.addItem(name, kennung)
+        i = self.sender.findData(aktiv)
+        self.sender.setCurrentIndex(i if i >= 0 else 0)
+        self.sender.blockSignals(False)
 
     def takt(self, periode_s: float) -> None:
         t = time.time()

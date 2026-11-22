@@ -170,7 +170,8 @@ class DateiSenke(TxSenke):
         return Faehigkeiten(False, True, 0, 1e12, ())
 
     def starte_senden(self, mitte_hz: float, rate: float, quelle: SendeQuelle,
-                      beim_ende: Callable[[], None] | None = None) -> None:
+                      beim_ende: Callable[[], None] | None = None,
+                      belegt_hz: tuple[float, float] | None = None) -> None:
         self.stoppe_senden()
         self._halt.clear()
         self.geschrieben = 0
@@ -205,7 +206,7 @@ class DateiSenke(TxSenke):
 
     def stoppe_senden(self) -> None:
         self._halt.set()
-        if self._faden and self._faden.is_alive():
+        if self._faden and self._faden.is_alive() and self._faden is not threading.current_thread():
             self._faden.join(timeout=5)
         self._faden = None
 

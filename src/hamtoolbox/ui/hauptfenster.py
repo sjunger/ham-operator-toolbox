@@ -11,11 +11,16 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMainWindow, QMessageBox, QSplitter, QTabWidget, QVBoxLayout, QWidget
 
 from hamtoolbox import __version__, geraete
-from hamtoolbox.dienste import alltxt, baender, konfiguration, pskreporter, zeit
+from hamtoolbox.dienste import adif, alltxt, baender, konfiguration, pskreporter, zeit
 from hamtoolbox.dienste.standort import parse_location
 from hamtoolbox.empfang import Empfang
 from hamtoolbox.modi.ablauf import Dekodierer, SlotErgebnis, SlotSammler
+from hamtoolbox.geraete.basis import TxSenke
+from hamtoolbox.geraete.sicherheit import SendeSperre
+from hamtoolbox.modi import sender as sendemodul
 from hamtoolbox.modi.ftx import PERIODE_S
+from hamtoolbox.modi.qso import QsoAblauf
+from hamtoolbox.ui.dialoge import LogDialog, TestgeneratorDialog
 from hamtoolbox.ui.bedienung import BandActivity, Bedienung
 from hamtoolbox.ui.einstellungen_dialog import EinstellungenDialog
 from hamtoolbox.ui.karte import Karte
@@ -28,6 +33,7 @@ log = logging.getLogger(__name__)
 class Hauptfenster(QMainWindow):
     _zeit_geprueft = Signal(object)
     _dekodiert = Signal(object)
+    _tx_ende = Signal(object)
 
     def __init__(self, e: konfiguration.Einstellungen | None = None, ntp_pruefen: bool = True):
         super().__init__()
@@ -68,6 +74,9 @@ class Hauptfenster(QMainWindow):
         einst.setMenuRole(QAction.MenuRole.PreferencesRole)
         einst.triggered.connect(self.einstellungen)
         menue.addAction(einst)
+        test = QAction("Testgenerator …", self)
+        test.triggered.connect(self.testgenerator)
+        menue.addAction(test)
         ueber = QAction("Über HAM Operator Toolbox", self)
         ueber.setMenuRole(QAction.MenuRole.AboutRole)
         ueber.triggered.connect(self.ueber)
@@ -90,6 +99,24 @@ class Hauptfenster(QMainWindow):
         self.sammler: SlotSammler | None = None
         self.dekodierer: Dekodierer | None = None
         self.psk: pskreporter.Reporter | None = None
+        # --- Senden (Phase 3) ---
+        self.qso = QsoAblauf(self.e.station.rufzeichen, self.e.station.locator)
+        self.aussendung: sendemodul.Aussendung | None = None
+        self.tx_geraet: TxSenke | None = None
+        self._tx_kennung = ""
+        self._experimentell_bestaetigt: set[str] = set()
+        self._testauftraege: list[dict] = []
+        self._letzte_tx: tuple[float, str] | None = None
+        self._tx_ende.connect(self._aussendung_fertig)
+        self.bedienung.enable_tx.toggled.connect(self._enable_tx)
+        self.bedienung.halt_tx.clicked.connect(self.halt_tx)
+        self.bedienung.auto_seq.toggled.connect(lambda an: setattr(self.qso, "auto_seq", an))
+        self.bedienung.dx_ruf.textEdited.connect(lambda t: setattr(self.qso.qso, "dx", t.strip().upper()))
+        self.bedienung.txvga.valueChanged.connect(self._txvga)
+        self.kopf.sender.currentIndexChanged.connect(lambda _: self._sender_gewaehlt())
+        self._sende_takt = QTimer(self)
+        self._sende_takt.timeout.connect(self._senden_planen)
+        self._sende_takt.start(200)
         self._psk_takt = QTimer(self)
         self._psk_takt.timeout.connect(self._psk_senden)
         self._psk_takt.start(30_000)
@@ -120,6 +147,8 @@ class Hauptfenster(QMainWindow):
     def _station_uebernehmen(self) -> None:
         s = self.e.station
         self.bedienung.setze_station(s.rufzeichen, s.locator)
+        if hasattr(self, "qso"):
+            self.qso.eigen, self.qso.locator = s.rufzeichen, s.locator
         try:
             ort = parse_location(s.standort_text or s.locator)
             self.karte.setze_station(ort.latitude, ort.longitude)
@@ -135,6 +164,8 @@ class Hauptfenster(QMainWindow):
                     v = {"lna": 24, "vga": 20, "txvga": 0} if kennung.startswith("hackrf") else {}
                     self.e.geraete.append(konfiguration.Geraet(kennung, "empfang", name, 0.0, v))
         self.kopf.setze_geraete(eintraege, self.e.sitzung.empfaenger)
+        sender_liste = [(g.kennung, g.name or g.kennung) for g in self.e.geraete if "senden" in g.rolle]
+        self.kopf.setze_sender(sender_liste, self.e.sitzung.sender)
         if not self.e.sitzung.empfaenger and eintraege:
             self.e.sitzung.empfaenger = eintraege[0][0]
 
@@ -289,6 +320,9 @@ class Hauptfenster(QMainWindow):
             alltxt.anhaengen(zeilen)
         except OSError:
             log.exception("ALL.TXT nicht schreibbar")
+        self._kontrolle_eigene_aussendung(erg)
+        if self.qso.auf_dekodierungen(erg.dekodierungen, erg.beginn, dial):
+            self._qso_anzeigen()
 
     def _psk_reporter(self) -> pskreporter.Reporter | None:
         """PSK Reporter nur, wenn eingeschaltet, Station vollständig und ein echter Empfänger läuft."""
@@ -320,12 +354,212 @@ class Hauptfenster(QMainWindow):
         threading.Thread(target=senden, daemon=True).start()
 
     def _uebernehmen(self, d) -> None:
-        """Doppelklick auf eine Dekodierung: Gegenstation und RX-Frequenz übernehmen (wie WSJT-X)."""
+        """Doppelklick auf eine Dekodierung: Gegenstation anrufen, RX-Frequenz übernehmen (wie WSJT-X).
+        Gesendet wird in der Gegenperiode der angeklickten Station; Tx1 wird gewählt."""
         if d.sender:
             self.bedienung.dx_ruf.setText(d.sender)
         if d.locator:
             self.bedienung.dx_loc.setText(d.locator)
         self.bedienung.rx_hz.setValue(int(round(d.freq_hz)))
+        if d.sender and d.sender != self.e.station.rufzeichen.upper():
+            self.qso.anrufen(d, d.slot_beginn, self.kopf.dial.value() * 1e6)
+            if d.slot_beginn:
+                b = self.kopf.aktuelles_band
+                periode = PERIODE_S.get(b.modus if b else "FT8", 15.0)
+                dx_gerade = int(round(d.slot_beginn / periode)) % 2 == 0
+                (self.bedienung.ungerade if dx_gerade else self.bedienung.gerade).setChecked(True)
+            self._qso_anzeigen()
+
+    # --- Senden --------------------------------------------------------------------------------
+    def _qso_anzeigen(self) -> None:
+        q = self.qso.qso
+        self.bedienung.dx_ruf.setText(q.dx)
+        self.bedienung.dx_loc.setText(q.dx_locator)
+        if q.rst_gesendet:
+            self.bedienung.rapport.setValue(int(q.rst_gesendet))
+        self.bedienung.nachrichten_erneuern()
+        self.bedienung.setze_tx_index(self.qso.tx)
+
+    def _sender_gewaehlt(self) -> None:
+        self.e.sitzung.sender = self.kopf.sender.currentData() or ""
+        einst = self.e.geraet(self.e.sitzung.sender)
+        self.bedienung.txvga.blockSignals(True)
+        self.bedienung.txvga.setValue(int((einst.verstaerkung if einst else {}).get("txvga", 0)))
+        self.bedienung.txvga.blockSignals(False)
+
+    def _txvga(self, wert: int) -> None:
+        einst = self.e.geraet(self.kopf.sender.currentData() or "")
+        if einst:
+            einst.verstaerkung["txvga"] = int(wert)
+        if self.tx_geraet and hasattr(self.tx_geraet, "setze_verstaerkung"):
+            self.tx_geraet.setze_verstaerkung({"txvga": int(wert)})
+
+    def _sendegeraet(self) -> tuple[TxSenke, str] | None:
+        """Sendegerät öffnen (einmal je Auswahl). Halbduplex mit dem Empfänger wird abgelehnt."""
+        kennung = self.kopf.sender.currentData() or ""
+        if not kennung:
+            QMessageBox.information(self, "Senden", "Kein Sendegerät gewählt (Kopfleiste „Sender“; Rolle in den "
+                                    "Einstellungen auf „Senden“ setzen).")
+            return None
+        if self.empfang.laeuft and kennung == self.kopf.empfaenger.currentData():
+            QMessageBox.information(self, "Senden", "Empfänger und Sender sind dasselbe Gerät. Bitte ein zweites "
+                                    "Gerät als Empfänger nutzen (Halbduplex an einem Gerät folgt später).")
+            return None
+        if self.tx_geraet is None or self._tx_kennung != kennung:
+            if self.tx_geraet:
+                self.tx_geraet.schliessen()
+            einst = self.e.geraet(kennung)
+            d = geraete.erzeuge(kennung, einst.ppm if einst else 0.0, einst.verstaerkung if einst else {})
+            if not isinstance(d, TxSenke):
+                QMessageBox.warning(self, "Senden", f"{kennung} kann nicht senden")
+                return None
+            self.tx_geraet, self._tx_kennung = d, kennung
+        return self.tx_geraet, kennung.split(":", 1)[0]
+
+    def _sendefreigabe(self) -> bool:
+        """Rufzeichen vorhanden; bei experimentellen Bändern einmal je Sitzung bestätigen."""
+        if not self.e.station.rufzeichen:
+            QMessageBox.information(self, "Senden", "Ohne Rufzeichen wird nicht gesendet (Einstellungen → Station).")
+            return False
+        b = self.kopf.aktuelles_band
+        if b and b.experimentell and b.schluessel not in self._experimentell_bestaetigt:
+            antwort = QMessageBox.question(
+                self, "Experimentelles Senden",
+                f"<b>{b.anzeige}</b> ist experimentell.<br><br>"
+                "Nur senden über Kabel mit Dämpfung oder im Rahmen deiner Genehmigung (Klasse E: 13 cm/6 cm, "
+                "höchstens 5 W PEP), nachdem die Nebenaussendungen geprüft sind. Der HackRF sendet ohne "
+                "Vorverstärker; Leistung über den Sendepegel.<br><br>Senden freigeben?")
+            if antwort != QMessageBox.StandardButton.Yes:
+                return False
+            self._experimentell_bestaetigt.add(b.schluessel)
+        return True
+
+    def _enable_tx(self, an: bool) -> None:
+        if an and not self._sendefreigabe():
+            self.bedienung.enable_tx.setChecked(False)
+            return
+        self.qso.senden_an = an
+        if an:
+            self.qso.ohne_fortschritt = 0
+            self.qso.tx = self.bedienung.tx_index
+
+    def halt_tx(self) -> None:
+        """Sofort aufhören zu senden."""
+        self._testauftraege.clear()
+        self.qso.senden_an = False
+        self.bedienung.enable_tx.setChecked(False)
+        if self.aussendung and self.aussendung.laeuft:
+            self.aussendung.abbrechen()
+        self.bedienung.sendezustand.setText("Halt Tx")
+
+    def _senden_planen(self) -> None:
+        """Im 200-ms-Takt: rechtzeitig vor dem nächsten passenden Slot eine Aussendung anlegen."""
+        if self.aussendung and self.aussendung.laeuft:
+            return
+        test = bool(self._testauftraege)
+        if not (self.qso.senden_an or test):
+            return
+        b = self.kopf.aktuelles_band
+        if not b or b.modus not in PERIODE_S:
+            return
+        modus = self._testauftraege[0]["modus"] if test else b.modus
+        jetzt = time.time()
+        if test and self._testauftraege[0]["jeder_slot"]:
+            gerade = (int(jetzt // PERIODE_S[modus]) + 1) % 2 == 0
+        else:
+            gerade = self._testauftraege[0]["gerade"] if test else self.bedienung.gerade.isChecked()
+        slot = sendemodul.spaetester_einstieg(jetzt, modus, gerade)
+        if slot is None:
+            slot = sendemodul.naechster_sendeslot(jetzt, modus, gerade)
+            if slot + sendemodul.STARTVERSATZ_S - jetzt > sendemodul.VORLAUF_S + 0.8:
+                return  # noch zu früh
+        geraet = self._sendegeraet()
+        if geraet is None:
+            self.halt_tx()
+            return
+        dial = self.kopf.dial.value() * 1e6 - (b.lo_hz if b else 0)
+        if test:
+            t = self._testauftraege.pop(0)
+            auftrag = sendemodul.Auftrag(t["text"], modus, dial, t["audio"], slot, versatz_hz=t["versatz"],
+                                         drift_hz_s=t["drift"], snr_db=t["snr"])
+        else:
+            self.qso.tx = self.bedienung.tx_index
+            text = self.bedienung.tx_text[self.qso.tx].text().strip().upper()
+            auftrag = sendemodul.Auftrag(text, modus, dial, float(self.bedienung.tx_hz.value()), slot)
+        einst = self.e.geraet(self._tx_kennung)
+        verzug = float((einst.verstaerkung if einst else {}).get("tx_verzug_ms", 0)) / 1000.0
+        try:
+            self.aussendung = sendemodul.Aussendung(geraet[0], geraet[1], auftrag, verzug,
+                                                    beim_ende=lambda a: self._tx_ende.emit((a, test)))
+        except (SendeSperre, ValueError) as exc:
+            self.halt_tx()
+            QMessageBox.warning(self, "Senden", str(exc))
+            return
+        self.aussendung.starte()
+        self._letzte_tx = (slot, auftrag.text)
+        self.bedienung.sendezustand.setText(f"Sendet {time.strftime('%H:%M:%S', time.gmtime(slot))}: {auftrag.text}")
+        self.bedienung.sendezustand.setStyleSheet("color:#ff6b6b; font-weight:bold")
+        self.statusBar().showMessage(f"Senden: {auftrag.text} auf {auftrag.signal_hz / 1e6:.6f} MHz "
+                                     f"({geraet[1]}, TX-VGA {self.bedienung.txvga.value()})")
+
+    def _aussendung_fertig(self, daten) -> None:
+        aussendung, test = daten
+        self.bedienung.sendezustand.setStyleSheet("")
+        a = aussendung.auftrag
+        if aussendung.fehler:
+            self.bedienung.sendezustand.setText(f"Fehler: {aussendung.fehler}")
+            self.halt_tx()
+            QMessageBox.warning(self, "Senden", aussendung.fehler)
+            return
+        richtung = "Tx" if not aussendung.abgebrochen.is_set() else "Tx abgebrochen"
+        self.bedienung.sendezustand.setText(f"{richtung} {time.strftime('%H:%M:%S', time.gmtime(a.slot_beginn))}: "
+                                            f"{a.text}")
+        try:
+            alltxt.anhaengen([alltxt.zeile(a.slot_beginn, a.dial_hz, "Tx", a.modus, 0, 0.0, a.audio_hz, a.text)])
+        except OSError:
+            log.exception("ALL.TXT nicht schreibbar")
+        if test or aussendung.abgebrochen.is_set():
+            return
+        self.qso.nach_aussendung()
+        if not self.qso.senden_an:
+            self.bedienung.enable_tx.setChecked(False)
+        if self.qso.fertig:
+            self._loggen()
+
+    def _loggen(self) -> None:
+        b = self.kopf.aktuelles_band
+        d = LogDialog(self.qso.qso, b.modus if b else "FT8", self.e.station.rufzeichen, self.e.station.locator, self)
+        if d.exec():
+            try:
+                pfad = adif.eintragen(d.qso())
+                self.statusBar().showMessage(f"QSO mit {d.qso().rufzeichen} geloggt ({pfad})")
+            except OSError as exc:
+                QMessageBox.warning(self, "Log", f"Logdatei nicht schreibbar: {exc}")
+        self.qso.log_erledigt()
+
+    def _kontrolle_eigene_aussendung(self, erg: SlotErgebnis) -> None:
+        """Hört ein Empfänger die eigene Aussendung (Kabel, zweites Gerät), wird sie bestätigt."""
+        if not self._letzte_tx or abs(self._letzte_tx[0] - erg.beginn) > 1:
+            return
+        for d in erg.dekodierungen:
+            if d.text == self._letzte_tx[1]:
+                self.bedienung.sendezustand.setText(
+                    f"Kontrolle ✓ eigene Aussendung empfangen: {d.snr_db:+d} dB, DT {d.dt:+.1f} s, {d.freq_hz:.0f} Hz")
+                return
+
+    def testgenerator(self) -> None:
+        b = self.kopf.aktuelles_band
+        d = TestgeneratorDialog(self.e.station.rufzeichen, self.e.station.locator, self.bedienung.tx_hz.value(),
+                                b.modus if b else "FT8", self)
+        if not d.exec() or not self._sendefreigabe():
+            return
+        for _ in range(d.anzahl.value()):
+            self._testauftraege.append(dict(
+                text=d.text.text().strip().upper(), modus=d.modus.currentText(), audio=float(d.audio.value()),
+                versatz=float(d.versatz.value()), drift=d.drift.value(),
+                snr=float(d.snr.value()) if d.snr_an.isChecked() else None,
+                gerade=d.gerade.currentIndex() == 0, jeder_slot=d.gerade.currentIndex() == 2))
+        self.statusBar().showMessage(f"Testgenerator: {d.anzahl.value()} Aussendung(en) geplant")
 
     def _ntp_pruefen(self) -> None:
         server = self.e.dienste.ntp_server
@@ -333,6 +567,12 @@ class Hauptfenster(QMainWindow):
 
     # --- Ende ----------------------------------------------------------------------------------
     def closeEvent(self, ereignis) -> None:  # noqa: N802 (Qt-API)
+        self.halt_tx()
+        if self.tx_geraet:
+            try:
+                self.tx_geraet.schliessen()
+            except Exception:
+                log.exception("Sendegerät ließ sich nicht schließen")
         self.empfang.stoppe()
         s = self.e.sitzung
         s.rx_audio_hz = float(self.bedienung.rx_hz.value())

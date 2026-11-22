@@ -1,0 +1,192 @@
+"""Aussenden von FT8/FT4: Sendesignal erzeugen und zeitgenau über ein Sendegerät abspielen.
+
+- `Wellenform` liefert das GFSK-Signal blockweise bei beliebiger Geräterate (Phase bei 12 kS/s aus libftx,
+  für die Geräterate linear interpoliert – die GFSK-Phase ist glatt), mit weicher Ein-/Ausblendung und
+  optionaler Frequenzablage, Drift und Rauschen (Testgenerator).
+- `Aussendung` öffnet den Sendestream kurz vor dem Slot, liefert bis zum Sendebeginn Nullen, dann die
+  Wellenform, danach Nullen, und schließt den Stream. Der Startzeitpunkt wird aus der Zahl der bereits
+  gelieferten Samples bestimmt, nicht aus einem Prozessstart (Phase 0: 0,3–1,8 s Streuung mit
+  hackrf_transfer). Ein gerätespezifischer Verzug (`verzug_s`) wird abgezogen.
+
+Lage am HackRF: Mitte = Signal + 100 kHz (Signal liegt 100 kHz unter der Mitte). So bleiben LO-Durchgriff
+und Spiegel auf 13 cm über der Bandkante 2320 MHz und weit weg vom Schmalbandsegment des Gegenübers.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import numpy as np
+
+from hamtoolbox.geraete import sicherheit
+from hamtoolbox.geraete.basis import TxSenke
+from hamtoolbox.modi.ftx import DAUER_S, PERIODE_S, RATE, TONABSTAND_HZ, gfsk_phase, toene
+
+log = logging.getLogger(__name__)
+
+STARTVERSATZ_S = 0.5   # Aussendung beginnt 0,5 s nach Slotbeginn (WSJT-X)
+VORLAUF_S = 1.0        # Stream so früh öffnen
+RAMPE_S = 0.02
+#: Lage des Signals relativ zur Mitte des Sendegeräts (Hz)
+ABLAGE_HZ = {"hackrf": -100_000.0, "esp32c5": -30_000.0, "senke": 0.0}
+RATE_SENDEN = {"hackrf": 2_000_000.0, "esp32c5": 125_000.0, "senke": 48_000.0}
+
+
+@dataclass(frozen=True)
+class Auftrag:
+    text: str
+    modus: str
+    dial_hz: float
+    audio_hz: float          # Ton 0
+    slot_beginn: float       # Unix-Zeit des Slots, in dem gesendet wird
+    pegel: float = 0.9       # Amplitude 0 … 1
+    # Testgenerator
+    versatz_hz: float = 0.0
+    drift_hz_s: float = 0.0
+    snr_db: float | None = None
+
+    @property
+    def signal_hz(self) -> float:
+        return self.dial_hz + self.audio_hz + self.versatz_hz
+
+    @property
+    def bandbreite_hz(self) -> float:
+        return 8 * TONABSTAND_HZ[self.modus] if self.modus == "FT8" else 4 * TONABSTAND_HZ[self.modus]
+
+
+class Wellenform:
+    """Liefert das Sendesignal bei `rate` mit Ton 0 bei `f_basis` (Hz, relativ zur Gerätemitte)."""
+
+    def __init__(self, auftrag: Auftrag, rate: float, f_basis: float, seed: int = 0):
+        self.a = auftrag
+        self.rate = rate
+        self.f_basis = f_basis
+        self._phase12 = gfsk_phase(toene(auftrag.text, auftrag.modus), auftrag.modus, 0.0, RATE)
+        self.n = int(round(len(self._phase12) / RATE * rate))
+        self.dauer = self.n / rate
+        self._rng = np.random.default_rng(seed)
+        self._t12 = np.arange(len(self._phase12)) / RATE
+
+    def abschnitt(self, k0: int, n: int) -> np.ndarray:
+        """Samples k0 … k0+n der Aussendung (außerhalb: 0)."""
+        k = np.arange(k0, k0 + n, dtype=np.float64)
+        t = k / self.rate
+        innen = (k >= 0) & (k < self.n)
+        ph = np.interp(t, self._t12, self._phase12)
+        mitte = self.dauer / 2
+        ph = ph + 2 * np.pi * self.f_basis * t + np.pi * self.a.drift_hz_s * (t - mitte) ** 2
+        rampe = np.clip(np.minimum(t, self.dauer - t) / RAMPE_S, 0, 1)
+        y = (self.a.pegel * rampe * innen) * np.exp(1j * ph)
+        if self.a.snr_db is not None:
+            # Rauschen bezogen auf 2500 Hz, unabhängig von der Geräterate
+            p = self.a.pegel ** 2 * 10 ** (-self.a.snr_db / 10) * (self.rate / 2500)
+            y = y + np.sqrt(p / 2) * (self._rng.standard_normal(n) + 1j * self._rng.standard_normal(n)) * innen
+            y = y / max(1.0, np.max(np.abs(y)))
+        return y.astype(np.complex64)
+
+
+class Aussendung:
+    """Eine geplante Aussendung auf einem Sendegerät. Ablauf in einem eigenen Thread."""
+
+    def __init__(self, geraet: TxSenke, art: str, auftrag: Auftrag, verzug_s: float = 0.0,
+                 beim_ende: Callable[["Aussendung"], None] | None = None):
+        self.geraet = geraet
+        self.art = art
+        self.auftrag = auftrag
+        self.verzug_s = verzug_s
+        self.beim_ende = beim_ende
+        self.rate = RATE_SENDEN.get(art, 2_000_000.0)
+        ablage = ABLAGE_HZ.get(art, -100_000.0)
+        self.mitte_hz = auftrag.signal_hz - ablage
+        self.wellenform = Wellenform(auftrag, self.rate, ablage)
+        self.abgebrochen = threading.Event()
+        self.gestartet_um: float | None = None   # Unix-Zeit des ersten Signalsamples (geplant)
+        self.fehler: str = ""
+        self._faden: threading.Thread | None = None
+        self._k = 0
+        self._beginn_k = 0
+        von = auftrag.signal_hz - 50
+        bis = auftrag.signal_hz + auftrag.bandbreite_hz + 50
+        sicherheit.pruefe(self.mitte_hz, von, bis)   # wirft SendeSperre
+
+    def starte(self) -> None:
+        self._faden = threading.Thread(target=self._lauf, name="aussendung", daemon=True)
+        self._faden.start()
+
+    def _quelle(self, n: int) -> np.ndarray | None:
+        if self.abgebrochen.is_set():
+            return None
+        k_signal = self._k - self._beginn_k
+        if k_signal >= self.wellenform.n + int(0.2 * self.rate):
+            return None
+        y = self.wellenform.abschnitt(k_signal, n)
+        self._k += n
+        return y
+
+    def _lauf(self) -> None:
+        a = self.auftrag
+        beginn = a.slot_beginn + STARTVERSATZ_S
+        try:
+            warten = beginn - VORLAUF_S - time.time()
+            if warten > 0 and self.abgebrochen.wait(warten):
+                return
+            jetzt = time.time()
+            # bis zum Sendebeginn Nullen: so viele Samples, wie bis dahin vergehen (abzüglich Geräteverzug)
+            self._beginn_k = max(0, int(round((beginn - jetzt - self.verzug_s) * self.rate)))
+            self._k = 0
+            self.gestartet_um = beginn
+            fertig = threading.Event()
+            self.geraet.starte_senden(self.mitte_hz, self.rate, self._quelle, fertig.set,
+                                      belegt_hz=(a.signal_hz - 50, a.signal_hz + a.bandbreite_hz + 50))
+            gesamt = (self._beginn_k + self.wellenform.n) / self.rate + 3.0
+            fertig.wait(gesamt)
+        except Exception as exc:  # Gerät oder Freigabe
+            self.fehler = str(exc)
+            log.exception("Aussendung fehlgeschlagen")
+        finally:
+            try:
+                self.geraet.stoppe_senden()
+            except Exception:
+                log.exception("Stoppen des Senders fehlgeschlagen")
+            if self.beim_ende:
+                self.beim_ende(self)
+
+    def abbrechen(self) -> None:
+        self.abgebrochen.set()
+        try:
+            self.geraet.stoppe_senden()
+        except Exception:
+            log.exception("Halt Tx: Stoppen fehlgeschlagen")
+
+    @property
+    def laeuft(self) -> bool:
+        return bool(self._faden and self._faden.is_alive())
+
+
+def naechster_sendeslot(jetzt: float, modus: str, gerade: bool, vorlauf_s: float = VORLAUF_S + 0.3) -> float:
+    """Beginn des nächsten Slots mit der gewünschten Parität (even/odd), der noch rechtzeitig erreichbar ist."""
+    periode = PERIODE_S[modus]
+    n = int(jetzt // periode) + 1
+    while True:
+        beginn = n * periode
+        if (n % 2 == 0) == gerade and beginn - jetzt >= vorlauf_s - STARTVERSATZ_S:
+            return beginn
+        n += 1
+
+
+def spaetester_einstieg(jetzt: float, modus: str, gerade: bool) -> float | None:
+    """Wie WSJT-X: In einen laufenden eigenen Slot darf noch bis kurz nach Beginn eingestiegen werden.
+    Liefert den laufenden Slotbeginn, wenn höchstens 2 s (FT8) bzw. 1 s (FT4) vergangen sind."""
+    periode = PERIODE_S[modus]
+    n = int(jetzt // periode)
+    grenze = 2.0 if modus == "FT8" else 1.0
+    if (n % 2 == 0) == gerade and jetzt - n * periode <= grenze:
+        return n * periode
+    return None
+
+
+__all__ = ["Auftrag", "Wellenform", "Aussendung", "naechster_sendeslot", "DAUER_S"]

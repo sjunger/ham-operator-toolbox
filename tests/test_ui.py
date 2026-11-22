@@ -93,3 +93,44 @@ def test_dekodierung_ende_zu_ende(app, tmp_path):
     assert f.bedienung.dx_ruf.text() == "DL1ABC" and f.bedienung.dx_loc.text() == "JO62"
     assert f.bedienung.tx_text[0].text() == "DL1ABC DO6SJR JO31"
     f.close()
+
+
+def test_senden_ueber_datei_senke(app, tmp_path):
+    """Enable Tx mit Datei-Senke als Sender (FT4 auf 13 cm): Aussendung im richtigen Slot, ALL.TXT, dekodierbar."""
+    from hamtoolbox.dienste import alltxt
+    from hamtoolbox.geraete.datei import lade_iq
+    from hamtoolbox.modi.ftx import FtxDecoder
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen, e.station.standort_text, e.station.locator = "DO6SJR", "JO31jf", "JO31jf"
+    e.geraete.append(konfiguration.Geraet(f"senke:{tmp_path / 'tx'}", "senden", "Datei-Senke"))
+    e.sitzung.sender = e.geraete[0].kennung
+    e.sitzung.band = "13 cm|FT4"
+    from PySide6.QtWidgets import QMessageBox
+    meldungen = []
+    for name in ("information", "warning"):
+        setattr(QMessageBox, name, staticmethod(lambda *a, **k: meldungen.append(a[2])))
+    f = Hauptfenster(e, ntp_pruefen=False)
+    f._experimentell_bestaetigt.add("13 cm|FT4")
+    f.bedienung.tx_hz.setValue(1000)
+    f.bedienung.setze_tx_index(5)
+    f.bedienung.enable_tx.setChecked(True)
+    ende = time.time() + 25
+    while time.time() < ende and "Tx " not in f.bedienung.sendezustand.text():
+        app.processEvents()
+        time.sleep(0.05)
+    zustand = f.bedienung.sendezustand.text()
+    f.bedienung.enable_tx.setChecked(False)
+    f.halt_tx()
+    assert zustand.startswith("Tx "), (zustand, meldungen)
+    assert " Tx FT4" in alltxt.datei().read_text() and "CQ DO6SJR JO31" in alltxt.datei().read_text()
+    y, rate, mitte = lade_iq(tmp_path / "tx.sigmf-meta")
+    assert mitte == 2_320_076_000  # Dial 2320,075 + 1000 Hz, Senke ohne Ablage
+    from scipy import signal as sp
+    z = sp.resample_poly(y, 1, 4)
+    beginn = int(np.argmax(np.abs(z) > 0.1)) - int(0.5 * 12_000)
+    t = np.arange(len(z)) / 12_000
+    audio = np.real(z * np.exp(2j * np.pi * 1000 * t))[max(0, beginn):]
+    res = FtxDecoder().dekodiere(audio, "FT4")
+    assert [d.text for d in res] == ["CQ DO6SJR JO31"]
+    f.close()

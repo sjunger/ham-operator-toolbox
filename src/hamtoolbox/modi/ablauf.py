@@ -155,7 +155,7 @@ class Dekodierer:
                     log.exception("Dekodierung fehlgeschlagen")
                     continue
                 for d in res:
-                    d = replace(d, drift_hz_s=drift)
+                    d = replace(d, drift_hz_s=drift, slot_beginn=slot.beginn)
                     alt = beste.get(d.text)
                     if alt is None or d.snr_db > alt.snr_db:
                         beste[d.text] = d

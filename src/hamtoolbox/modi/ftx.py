@@ -37,6 +37,7 @@ class Dekodierung:
     art: str
     text: str
     drift_hz_s: float = 0.0
+    slot_beginn: float = 0.0
 
     def zeile(self) -> str:
         return f"{self.snr_db:+4d} {self.dt:4.1f} {self.freq_hz:5.0f} ~  {self.text}"
@@ -103,7 +104,9 @@ class FtxDecoder:
             f = zeile.split("\t")
             if len(f) < 11:
                 continue
-            ergebnis.append(Dekodierung(int(f[0]), float(f[1]), float(f[2]), f[3], int(f[4]), float(f[5]),
+            # DT wie bei WSJT-X: bezogen auf den Sollbeginn 0,5 s nach Slotbeginn (libftx: ab Slotbeginn)
+            ergebnis.append(Dekodierung(int(f[0]), round(float(f[1]) - 0.5, 2), float(f[2]), f[3], int(f[4]),
+                                        float(f[5]),
                                         f[6], f[7], f[8], f[9], "\t".join(f[10:])))
         return ergebnis
 

@@ -1,0 +1,105 @@
+"""Dialoge für Phase 3: Logeintrag (ADIF) und Testgenerator."""
+
+from __future__ import annotations
+
+import time
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
+                               QLabel, QLineEdit, QSpinBox, QVBoxLayout)
+
+from hamtoolbox.dienste import adif
+from hamtoolbox.modi.qso import QsoDaten
+
+
+class LogDialog(QDialog):
+    """„Log QSO“ wie bei WSJT-X: Angaben prüfen und ins ADIF-Log schreiben."""
+
+    def __init__(self, qso: QsoDaten, modus: str, eigen: str, eigen_loc: str, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("QSO ins Log eintragen")
+        f = QFormLayout(self)
+        self.ruf = QLineEdit(qso.dx)
+        self.loc = QLineEdit(qso.dx_locator)
+        self.gesendet = QLineEdit(qso.rst_gesendet)
+        self.empfangen = QLineEdit(qso.rst_empfangen)
+        self.modus = QLineEdit(modus)
+        self.freq = QDoubleSpinBox()
+        self.freq.setDecimals(6)
+        self.freq.setRange(0.1, 30000)
+        self.freq.setSuffix(" MHz")
+        self.freq.setValue(qso.freq_hz / 1e6)
+        self.leistung = QDoubleSpinBox()
+        self.leistung.setRange(0, 1000)
+        self.leistung.setSuffix(" W")
+        self.kommentar = QLineEdit("")
+        self.beginn = qso.beginn or time.time()
+        self.ende = time.time()
+        for name, w in (("Rufzeichen", self.ruf), ("Locator", self.loc), ("Rapport gesendet", self.gesendet),
+                        ("Rapport empfangen", self.empfangen), ("Betriebsart", self.modus), ("Frequenz", self.freq),
+                        ("Leistung", self.leistung), ("Kommentar", self.kommentar)):
+            f.addRow(name, w)
+        f.addRow("Zeit (UTC)", QLabel(time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(self.beginn)) + " – "
+                                      + time.strftime("%H:%M:%S", time.gmtime(self.ende))))
+        f.addRow("Logdatei", QLabel(str(adif.datei())))
+        self.eigen, self.eigen_loc = eigen, eigen_loc
+        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        f.addRow(bb)
+
+    def qso(self) -> adif.Qso:
+        return adif.Qso(self.ruf.text().strip().upper(), self.modus.text().strip().upper(), self.freq.value() * 1e6,
+                        self.beginn, self.ende, self.gesendet.text().strip(), self.empfangen.text().strip(),
+                        self.loc.text().strip(), self.eigen, self.eigen_loc, self.kommentar.text().strip(),
+                        self.leistung.value() or None)
+
+
+class TestgeneratorDialog(QDialog):
+    """FT8/FT4-Testaussendung mit Frequenzversatz, Drift und S/N (zum Messen von Dekodierschwelle und Drifttoleranz)."""
+
+    def __init__(self, eigen: str, locator: str, audio_hz: int, modus: str, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Testgenerator")
+        lay = QVBoxLayout(self)
+        hinweis = QLabel("Sendet über das gewählte Sendegerät. Nur über Kabel mit Dämpfung oder im Rahmen der eigenen "
+                         "Genehmigung, mit Rufzeichen in der Nachricht.")
+        hinweis.setWordWrap(True)
+        lay.addWidget(hinweis)
+        f = QFormLayout()
+        self.text = QLineEdit(f"CQ {eigen} {locator[:4]}".strip())
+        self.modus = QComboBox()
+        self.modus.addItems(["FT8", "FT4"])
+        self.modus.setCurrentText(modus if modus in ("FT8", "FT4") else "FT8")
+        self.audio = QSpinBox()
+        self.audio.setRange(200, 4000)
+        self.audio.setSuffix(" Hz")
+        self.audio.setValue(audio_hz)
+        self.versatz = QSpinBox()
+        self.versatz.setRange(-50_000, 50_000)
+        self.versatz.setSuffix(" Hz")
+        self.drift = QDoubleSpinBox()
+        self.drift.setRange(-50, 50)
+        self.drift.setDecimals(1)
+        self.drift.setSuffix(" Hz/s")
+        self.snr_an = QCheckBox("Rauschen zufügen")
+        self.snr = QSpinBox()
+        self.snr.setRange(-30, 30)
+        self.snr.setValue(-15)
+        self.snr.setSuffix(" dB (2500 Hz)")
+        self.anzahl = QSpinBox()
+        self.anzahl.setRange(1, 40)
+        self.anzahl.setValue(1)
+        self.gerade = QComboBox()
+        self.gerade.addItems(["even/1st", "odd/2nd", "jeder Slot"])
+        for name, w in (("Nachricht", self.text), ("Betriebsart", self.modus), ("Audiofrequenz", self.audio),
+                        ("Frequenzversatz", self.versatz), ("Drift", self.drift), ("", self.snr_an), ("S/N", self.snr),
+                        ("Aussendungen", self.anzahl), ("Slots", self.gerade)):
+            f.addRow(name, w)
+        lay.addLayout(f)
+        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        bb.button(QDialogButtonBox.StandardButton.Ok).setText("Senden")
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+        self.setWindowModality(Qt.WindowModality.WindowModal)

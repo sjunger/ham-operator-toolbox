@@ -161,14 +161,21 @@ class Bedienung(QWidget):
         self.ungerade = QRadioButton("Tx odd/2nd")
         self.gerade.setChecked(True)
         self.auto_seq = QCheckBox("Auto Seq")
+        self.auto_seq.setChecked(True)
         for w in (self.enable_tx, self.halt_tx, self.gerade, self.ungerade, self.auto_seq):
             knoepfe.addWidget(w)
         knoepfe.addStretch(1)
         lay.addLayout(knoepfe)
-        # Senden folgt in Phase 3
-        for w in (self.enable_tx, self.auto_seq):
-            w.setEnabled(False)
-            w.setToolTip("Senden folgt in Phase 3")
+        pegel = QHBoxLayout()
+        pegel.addWidget(QLabel("Sendepegel (TX-VGA)"))
+        self.txvga = QSpinBox()
+        self.txvga.setRange(0, 47)
+        self.txvga.setToolTip("Verstärkung des Sendegeräts (HackRF 0–47 dB). Vorverstärker bleibt immer aus.")
+        pegel.addWidget(self.txvga)
+        self.sendezustand = QLabel("")
+        pegel.addWidget(self.sendezustand, 1)
+        lay.addLayout(pegel)
+        self.enable_tx.setStyleSheet("QPushButton:checked { background:#b00020; color:white; }")
         self.eigen_ruf = ""
         self.eigen_loc = ""
 
@@ -180,6 +187,13 @@ class Bedienung(QWidget):
     def setze_station(self, rufzeichen: str, locator: str) -> None:
         self.eigen_ruf, self.eigen_loc = rufzeichen, locator
         self.nachrichten_erneuern()
+
+    @property
+    def tx_index(self) -> int:
+        return max(0, self.tx_wahl.checkedId())
+
+    def setze_tx_index(self, i: int) -> None:
+        self.tx_wahl.button(i).setChecked(True)
 
     def nachrichten_erneuern(self) -> None:
         for feld, text in zip(self.tx_text, standard(self.eigen_ruf, self.eigen_loc, self.dx_ruf.text(),

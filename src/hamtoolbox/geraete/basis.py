@@ -120,7 +120,9 @@ class TxSenke(Geraet):
 
     @abstractmethod
     def starte_senden(self, mitte_hz: float, rate: float, quelle: SendeQuelle,
-                      beim_ende: Callable[[], None] | None = None) -> None: ...
+                      beim_ende: Callable[[], None] | None = None,
+                      belegt_hz: tuple[float, float] | None = None) -> None:
+        """`belegt_hz`: tatsächlich belegter Bereich (absolut) für die Sendefreigabe."""
 
     @abstractmethod
     def stoppe_senden(self) -> None: ...
