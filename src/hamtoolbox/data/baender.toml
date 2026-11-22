@@ -1,0 +1,98 @@
+# Bandtabelle von HAM Operator Toolbox (Vorlage).
+#
+# Beim ersten Start wird diese Datei nach <Konfigurationsordner>/baender.toml kopiert; dort darf sie
+# nach Bandplan angepasst werden. Frequenzen sind Dial-Frequenzen (USB) in MHz.
+#
+# Felder:
+#   name          Anzeige, z. B. "13 cm"
+#   modus         FT8, FT4, …
+#   dial_mhz      Dial-Frequenz in MHz (Signal liegt 200 … 3000 Hz darüber)
+#   experimentell true = sichtbar als experimentell gekennzeichnet (Hinweis vor dem Senden)
+#   lo_mhz        optional: Oszillator eines Konverters (LNB, Transverter); abgestimmt wird auf dial − lo
+#   hinweis       optional: Freitext
+
+# --- Mikrowelle (Schwerpunkt) -------------------------------------------------------------------
+[[band]]
+name = "13 cm"
+modus = "FT8"
+dial_mhz = 2320.065
+experimentell = true
+hinweis = "Drift ESP32-C5 (siehe docs/bericht-phase0.md); Senden über HackRF"
+
+[[band]]
+name = "13 cm"
+modus = "FT4"
+dial_mhz = 2320.075
+experimentell = true
+hinweis = "Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "6 cm"
+modus = "FT8"
+dial_mhz = 5760.065
+experimentell = true
+hinweis = "Drift ESP32-C5 ×2,5 gegenüber 13 cm"
+
+[[band]]
+name = "6 cm"
+modus = "FT4"
+dial_mhz = 5760.075
+experimentell = true
+hinweis = "Frequenz nach Bandplan prüfen"
+
+# --- QO-100 Schmalband (Uplink 2400 MHz, Downlink 10489 MHz über LNB) ----------------------------
+[[band]]
+name = "QO-100 Uplink"
+modus = "FT8"
+dial_mhz = 2400.040
+experimentell = true
+hinweis = "Uplink = Downlink − 8089,5 MHz"
+
+[[band]]
+name = "QO-100 Downlink"
+modus = "FT8"
+dial_mhz = 10489.540
+lo_mhz = 9750.0
+experimentell = true
+hinweis = "Empfang über LNB, ZF ca. 739,54 MHz"
+
+# --- Kurzwelle/UKW (CAT-Geräte, Phase 4) -------------------------------------------------------
+[[band]]
+name = "40 m"
+modus = "FT8"
+dial_mhz = 7.074
+
+[[band]]
+name = "20 m"
+modus = "FT8"
+dial_mhz = 14.074
+
+[[band]]
+name = "20 m"
+modus = "FT4"
+dial_mhz = 14.080
+
+[[band]]
+name = "10 m"
+modus = "FT8"
+dial_mhz = 28.074
+
+[[band]]
+name = "6 m"
+modus = "FT8"
+dial_mhz = 50.313
+
+[[band]]
+name = "2 m"
+modus = "FT8"
+dial_mhz = 144.174
+
+[[band]]
+name = "70 cm"
+modus = "FT8"
+dial_mhz = 432.174
+
+[[band]]
+name = "23 cm"
+modus = "FT8"
+dial_mhz = 1296.174

@@ -1,0 +1,120 @@
+"""Einstellungen: TOML im Konfigurationsordner, Standardwerte werden ergänzt.
+
+Gespeichert wird alles, was beim nächsten Start wiederhergestellt werden soll: Rufzeichen, Standort,
+Geräte mit Rollen und Kalibrierung, zuletzt gewähltes Band, Frequenzen und die Fenstergeometrie.
+"""
+
+from __future__ import annotations
+
+import logging
+import tomllib
+from dataclasses import asdict, dataclass, field, fields
+from pathlib import Path
+
+import tomli_w
+
+from hamtoolbox.dienste import pfade
+
+log = logging.getLogger(__name__)
+DATEINAME = "einstellungen.toml"
+
+
+@dataclass
+class Station:
+    rufzeichen: str = ""
+    locator: str = ""
+    standort_text: str = ""   # freie Eingabe (Locator, Koordinaten oder Stadt)
+
+
+@dataclass
+class Geraet:
+    """Ein konfiguriertes Gerät. `kennung` z. B. "hackrf:SERIENNUMMER", "esp32c5:/dev/cu…", "datei:/pfad"."""
+    kennung: str
+    rolle: str = "empfang"     # "empfang", "senden", "empfang+senden"
+    name: str = ""
+    ppm: float = 0.0           # Frequenzfehler (+ = LO zu hoch), wird beim Abstimmen ausgeglichen
+    verstaerkung: dict = field(default_factory=dict)  # gerätespezifisch, z. B. {"lna": 24, "vga": 20}
+
+
+@dataclass
+class Anzeige:
+    spektrum_fft: int = 4096
+    wasserfall_min_db: float = -110.0
+    wasserfall_max_db: float = -40.0
+    wasserfall_zeilen: int = 400
+
+
+@dataclass
+class Sitzung:
+    band: str = "13 cm|FT8"
+    empfaenger: str = ""       # Kennung des aktiven Empfangsgeräts
+    sender: str = ""           # Kennung des aktiven Sendegeräts
+    rx_audio_hz: float = 1500.0
+    tx_audio_hz: float = 1500.0
+    fenster_geometrie: str = ""  # Base64 von QMainWindow.saveGeometry()
+    fenster_zustand: str = ""
+    reiter: int = 0
+
+
+@dataclass
+class Dienste:
+    ntp_server: str = "pool.ntp.org"
+    ntp_pruefen: bool = True
+    pskreporter: bool = False  # optionale Online-Dienste sind standardmäßig aus
+
+
+@dataclass
+class Einstellungen:
+    station: Station = field(default_factory=Station)
+    geraete: list[Geraet] = field(default_factory=list)
+    anzeige: Anzeige = field(default_factory=Anzeige)
+    sitzung: Sitzung = field(default_factory=Sitzung)
+    dienste: Dienste = field(default_factory=Dienste)
+
+    def geraet(self, kennung: str) -> Geraet | None:
+        return next((g for g in self.geraete if g.kennung == kennung), None)
+
+
+def _fuellen(klasse, daten: dict):
+    """Dataclass aus einem Wörterbuch; unbekannte Schlüssel werden ignoriert, fehlende ergänzt."""
+    namen = {f.name for f in fields(klasse)}
+    return klasse(**{k: v for k, v in daten.items() if k in namen})
+
+
+def aus_dict(daten: dict) -> Einstellungen:
+    e = Einstellungen()
+    if isinstance(daten.get("station"), dict):
+        e.station = _fuellen(Station, daten["station"])
+    if isinstance(daten.get("anzeige"), dict):
+        e.anzeige = _fuellen(Anzeige, daten["anzeige"])
+    if isinstance(daten.get("sitzung"), dict):
+        e.sitzung = _fuellen(Sitzung, daten["sitzung"])
+    if isinstance(daten.get("dienste"), dict):
+        e.dienste = _fuellen(Dienste, daten["dienste"])
+    e.geraete = [_fuellen(Geraet, g) for g in daten.get("geraete", []) if isinstance(g, dict) and "kennung" in g]
+    return e
+
+
+def datei() -> Path:
+    return pfade.config_dir() / DATEINAME
+
+
+def lade(pfad: Path | None = None) -> Einstellungen:
+    pfad = pfad or datei()
+    if not pfad.exists():
+        return Einstellungen()
+    try:
+        return aus_dict(tomllib.loads(pfad.read_text(encoding="utf-8")))
+    except (tomllib.TOMLDecodeError, TypeError, ValueError) as exc:
+        # Defekte Datei nicht überschreiben, sondern beiseitelegen
+        sicherung = pfad.with_suffix(".defekt.toml")
+        pfad.replace(sicherung)
+        log.warning("Einstellungen unlesbar (%s), gesichert als %s", exc, sicherung)
+        return Einstellungen()
+
+
+def speichere(e: Einstellungen, pfad: Path | None = None) -> None:
+    pfad = pfad or datei()
+    tmp = pfad.with_suffix(".tmp")
+    tmp.write_text(tomli_w.dumps(asdict(e)), encoding="utf-8")
+    tmp.replace(pfad)

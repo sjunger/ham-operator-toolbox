@@ -1,0 +1,278 @@
+"""HackRF One über libhackrf (ctypes, keine Python-Bindings). Mehrere Geräte gleichzeitig,
+Auswahl über die Seriennummer (Kennung `hackrf:SERIENNUMMER`).
+
+Empfang und Senden laufen als durchgehende Streams: Der Sender wird einmal gestartet und zieht
+Samples aus einer Quelle; bis zur nächsten Aussendung liefert die Quelle Nullen. So beginnt eine
+Aussendung zeitgenau, ohne den Startverzug eines neuen Prozesses (Messung Phase 0: 0,3–1,8 s).
+
+Sicherheit: Der Vorverstärker (Antennen-/TX-Amp) bleibt aus; die Antennenspeisung wird nie
+eingeschaltet. Jeder Sendestart wird über `sicherheit.pruefe` freigegeben.
+"""
+
+from __future__ import annotations
+
+import ctypes
+import ctypes.util
+import logging
+import threading
+import time
+from collections.abc import Callable
+
+import numpy as np
+
+from hamtoolbox.geraete import sicherheit
+from hamtoolbox.geraete.basis import (Faehigkeiten, GeraeteFehler, IqBlock, RxQuelle, SendeQuelle, TxSenke,
+                                   Zeitbezug)
+
+log = logging.getLogger(__name__)
+
+RATEN = (2e6, 4e6, 8e6, 10e6, 16e6, 20e6)
+
+
+class _Transfer(ctypes.Structure):
+    _fields_ = [("device", ctypes.c_void_p), ("buffer", ctypes.POINTER(ctypes.c_uint8)),
+                ("buffer_length", ctypes.c_int), ("valid_length", ctypes.c_int),
+                ("rx_ctx", ctypes.c_void_p), ("tx_ctx", ctypes.c_void_p)]
+
+
+class _Liste(ctypes.Structure):
+    _fields_ = [("serial_numbers", ctypes.POINTER(ctypes.c_char_p)), ("usb_board_ids", ctypes.c_void_p),
+                ("usb_device_index", ctypes.c_void_p), ("devicecount", ctypes.c_int),
+                ("usb_devices", ctypes.c_void_p), ("usb_devicecount", ctypes.c_int)]
+
+
+_RUECKRUF = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.POINTER(_Transfer))
+_lib = None
+_lib_lock = threading.Lock()
+
+
+def bibliothek():
+    """libhackrf laden und einmal initialisieren."""
+    global _lib
+    with _lib_lock:
+        if _lib is not None:
+            return _lib
+        kandidaten = [ctypes.util.find_library("hackrf"), "/opt/homebrew/lib/libhackrf.dylib",
+                      "/usr/local/lib/libhackrf.dylib", "libhackrf.so.0", "hackrf.dll"]
+        for k in kandidaten:
+            if not k:
+                continue
+            try:
+                lib = ctypes.CDLL(k)
+                break
+            except OSError:
+                continue
+        else:
+            raise GeraeteFehler("libhackrf nicht gefunden – bitte HackRF-Software installieren "
+                                "(macOS: brew install hackrf)")
+        lib.hackrf_device_list.restype = ctypes.POINTER(_Liste)
+        lib.hackrf_device_list_free.argtypes = [ctypes.POINTER(_Liste)]
+        lib.hackrf_open_by_serial.argtypes = [ctypes.c_char_p, ctypes.POINTER(ctypes.c_void_p)]
+        for name in ("hackrf_close", "hackrf_stop_rx", "hackrf_stop_tx", "hackrf_is_streaming"):
+            getattr(lib, name).argtypes = [ctypes.c_void_p]
+        lib.hackrf_set_freq.argtypes = [ctypes.c_void_p, ctypes.c_uint64]
+        lib.hackrf_set_sample_rate.argtypes = [ctypes.c_void_p, ctypes.c_double]
+        for name in ("hackrf_set_lna_gain", "hackrf_set_vga_gain", "hackrf_set_txvga_gain"):
+            getattr(lib, name).argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+        lib.hackrf_set_amp_enable.argtypes = [ctypes.c_void_p, ctypes.c_uint8]
+        lib.hackrf_set_antenna_enable.argtypes = [ctypes.c_void_p, ctypes.c_uint8]
+        lib.hackrf_start_rx.argtypes = [ctypes.c_void_p, _RUECKRUF, ctypes.c_void_p]
+        lib.hackrf_start_tx.argtypes = [ctypes.c_void_p, _RUECKRUF, ctypes.c_void_p]
+        rc = lib.hackrf_init()
+        if rc != 0:
+            raise GeraeteFehler(f"hackrf_init fehlgeschlagen ({rc})")
+        _lib = lib
+        return lib
+
+
+def seriennummern() -> list[str]:
+    """Seriennummern aller angeschlossenen HackRF."""
+    lib = bibliothek()
+    liste = lib.hackrf_device_list()
+    if not liste:
+        return []
+    try:
+        return [liste.contents.serial_numbers[i].decode() for i in range(liste.contents.devicecount)
+                if liste.contents.serial_numbers[i]]
+    finally:
+        lib.hackrf_device_list_free(liste)
+
+
+def _pruefen(rc: int, was: str) -> None:
+    if rc != 0:
+        raise GeraeteFehler(f"HackRF: {was} fehlgeschlagen (Fehler {rc})")
+
+
+class HackRF(RxQuelle, TxSenke):
+    """Ein HackRF One. Halbduplex: Empfang und Senden schließen sich am selben Gerät aus."""
+
+    def __init__(self, kennung: str, ppm: float = 0.0, lna: int = 24, vga: int = 20, txvga: int = 0):
+        super().__init__(ppm)
+        self.kennung = kennung
+        self.seriennummer = kennung.split(":", 1)[1] if ":" in kennung else ""
+        self.name = f"HackRF {self.seriennummer[-8:]}" if self.seriennummer else "HackRF"
+        self.lna, self.vga, self.txvga = lna, vga, txvga
+        self._dev = ctypes.c_void_p()
+        self._rueckruf = None  # Referenz halten, sonst räumt Python den C-Rückruf weg
+        self._rx_aktiv = False
+        self._tx_aktiv = False
+        self._tx_gestartet = False
+        self._index = 0
+        self._zeit: Zeitbezug | None = None
+        self.rate = 0.0
+        self.mitte_hz = 0.0
+
+    @property
+    def faehigkeiten(self) -> Faehigkeiten:
+        return Faehigkeiten(True, True, 1e6, 6e9, RATEN, vollduplex=False,
+                            hinweis="Vorverstärker und Antennenspeisung bleiben aus")
+
+    # --- Verbindung ----------------------------------------------------------------------------
+    def oeffnen(self) -> None:
+        if self._dev:
+            return
+        lib = bibliothek()
+        rc = lib.hackrf_open_by_serial(self.seriennummer.encode() or None, ctypes.byref(self._dev))
+        if rc != 0:
+            self._dev = ctypes.c_void_p()
+            raise GeraeteFehler(f"HackRF {self.seriennummer or ''} lässt sich nicht öffnen (Fehler {rc}) – "
+                                "angeschlossen und nicht von einem anderen Programm belegt?")
+        lib.hackrf_set_amp_enable(self._dev, 0)
+        lib.hackrf_set_antenna_enable(self._dev, 0)
+
+    def schliessen(self) -> None:
+        self.stoppe_empfang()
+        self.stoppe_senden()
+        if self._dev:
+            bibliothek().hackrf_close(self._dev)
+            self._dev = ctypes.c_void_p()
+
+    def _einstellen(self, mitte_hz: float, rate: float) -> None:
+        lib = bibliothek()
+        _pruefen(lib.hackrf_set_sample_rate(self._dev, float(rate)), "Abtastrate")
+        _pruefen(lib.hackrf_set_freq(self._dev, self.korrigiert(mitte_hz)), "Frequenz")
+        lib.hackrf_set_amp_enable(self._dev, 0)
+        self.rate, self.mitte_hz = rate, mitte_hz
+
+    # --- Empfang -------------------------------------------------------------------------------
+    def starte_empfang(self, mitte_hz: float, rate: float, beim_block: Callable[[IqBlock], None]) -> None:
+        if self._tx_aktiv:
+            raise GeraeteFehler(f"{self.name} sendet gerade (Halbduplex)")
+        self.oeffnen()
+        self.stoppe_empfang()
+        self._einstellen(mitte_hz, rate)
+        lib = bibliothek()
+        lib.hackrf_set_lna_gain(self._dev, int(self.lna))
+        lib.hackrf_set_vga_gain(self._dev, int(self.vga))
+        self._index = 0
+        self._zeit = Zeitbezug(rate)
+
+        def rueckruf(t):
+            try:
+                n = t.contents.valid_length
+                roh = np.ctypeslib.as_array(t.contents.buffer, shape=(n,)).view(np.int8)
+                x = (roh[0::2].astype(np.float32) + 1j * roh[1::2].astype(np.float32)) / 128.0
+                self._zeit.melde(self._index + len(x), time.time())
+                beim_block(IqBlock(x.astype(np.complex64), self._index, self.rate, self.mitte_hz,
+                                   self._zeit.utc(self._index)))
+                self._index += len(x)
+            except Exception:  # Fehler im Rückruf dürfen libusb nicht abbrechen lassen
+                log.exception("Fehler im HackRF-Empfangsrückruf")
+            return 0 if self._rx_aktiv else 1
+
+        self._rueckruf = _RUECKRUF(rueckruf)
+        self._rx_aktiv = True
+        rc = lib.hackrf_start_rx(self._dev, self._rueckruf, None)
+        if rc != 0:
+            self._rx_aktiv = False
+            raise GeraeteFehler(f"HackRF: Empfang lässt sich nicht starten (Fehler {rc})")
+
+    def stoppe_empfang(self) -> None:
+        if self._rx_aktiv and self._dev:
+            self._rx_aktiv = False
+            bibliothek().hackrf_stop_rx(self._dev)
+
+    def setze_frequenz(self, mitte_hz: float) -> None:
+        if self._dev:
+            _pruefen(bibliothek().hackrf_set_freq(self._dev, self.korrigiert(mitte_hz)), "Frequenz")
+            self.mitte_hz = mitte_hz
+
+    def setze_verstaerkung(self, werte: dict) -> None:
+        self.lna = int(werte.get("lna", self.lna))
+        self.vga = int(werte.get("vga", self.vga))
+        self.txvga = int(werte.get("txvga", self.txvga))
+        if self._dev:
+            lib = bibliothek()
+            lib.hackrf_set_lna_gain(self._dev, self.lna)
+            lib.hackrf_set_vga_gain(self._dev, self.vga)
+            lib.hackrf_set_txvga_gain(self._dev, self.txvga)
+
+    @property
+    def empfaengt(self) -> bool:
+        return self._rx_aktiv
+
+    # --- Senden --------------------------------------------------------------------------------
+    def starte_senden(self, mitte_hz: float, rate: float, quelle: SendeQuelle,
+                      beim_ende: Callable[[], None] | None = None,
+                      belegt_hz: tuple[float, float] | None = None) -> None:
+        """Startet den Sendestream. `belegt_hz` (absolut) wird zusätzlich zur Mitte freigegeben geprüft;
+        ohne Angabe gilt die ganze Bandbreite ±rate/2 als belegt."""
+        von, bis = belegt_hz or (mitte_hz - rate / 2, mitte_hz + rate / 2)
+        sicherheit.pruefe(mitte_hz, von, bis)
+        if self._rx_aktiv:
+            raise GeraeteFehler(f"{self.name} empfängt gerade (Halbduplex) – Empfang zuerst beenden")
+        if not 0 <= self.txvga <= 47:
+            raise GeraeteFehler("TX-VGA muss 0…47 sein")
+        self.oeffnen()
+        self._einstellen(mitte_hz, rate)
+        lib = bibliothek()
+        lib.hackrf_set_txvga_gain(self._dev, int(self.txvga))
+        lib.hackrf_set_amp_enable(self._dev, 0)
+        ende_gemeldet = threading.Event()
+
+        def rueckruf(t):
+            n = t.contents.buffer_length
+            puffer = np.ctypeslib.as_array(t.contents.buffer, shape=(n,)).view(np.int8)
+            x = quelle(n // 2) if self._tx_aktiv else None
+            if x is None:
+                puffer[:] = 0
+                t.contents.valid_length = n
+                if not ende_gemeldet.is_set():
+                    ende_gemeldet.set()
+                    self._tx_aktiv = False
+                    if beim_ende:
+                        threading.Thread(target=beim_ende, daemon=True).start()
+                return 1
+            x = np.asarray(x, np.complex64)
+            m = min(len(x), n // 2)
+            puffer[0:2 * m:2] = np.clip(np.round(x[:m].real * 127), -127, 127)
+            puffer[1:2 * m:2] = np.clip(np.round(x[:m].imag * 127), -127, 127)
+            puffer[2 * m:] = 0
+            t.contents.valid_length = n
+            return 0
+
+        self._rueckruf = _RUECKRUF(rueckruf)
+        self._tx_aktiv = True
+        self._tx_gestartet = True
+        rc = lib.hackrf_start_tx(self._dev, self._rueckruf, None)
+        if rc != 0:
+            self._tx_aktiv = self._tx_gestartet = False
+            raise GeraeteFehler(f"HackRF: Senden lässt sich nicht starten (Fehler {rc})")
+
+    def stoppe_senden(self) -> None:
+        if self._dev and self._tx_gestartet:
+            self._tx_aktiv = self._tx_gestartet = False
+            bibliothek().hackrf_stop_tx(self._dev)
+
+    @property
+    def sendet(self) -> bool:
+        return self._tx_aktiv
+
+
+def ist_verfuegbar() -> bool:
+    try:
+        bibliothek()
+        return True
+    except GeraeteFehler:
+        return False
+

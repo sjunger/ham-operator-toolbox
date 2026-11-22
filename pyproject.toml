@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hamtoolbox"
+dynamic = ["version"]
+description = "Digitale Amateurfunk-Betriebsarten, Schwerpunkt 13 cm und 6 cm (ESP32-C5, HackRF One, CAT-Geräte)"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "GPL-3.0-or-later" }
+authors = [{ name = "Stefan Junger" }]
+dependencies = [
+    "PySide6>=6.7",
+    "pyqtgraph>=0.13.7",
+    "numpy>=1.26",
+    "scipy>=1.13",
+    "pyserial>=3.5",
+    "tomli-w>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.gui-scripts]
+hamtoolbox = "hamtoolbox.app:main"
+
+# Betriebsarten melden sich über diese Gruppe an (eigene und externe Pakete):
+# [project.entry-points."hamtoolbox.modi"]  ft8 = "hamtoolbox.modi.ftx:FT8"
+
+[tool.hatch.version]
+path = "src/hamtoolbox/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hamtoolbox"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Tests mit echter Hardware nur auf ausdrücklichen Wunsch: pytest -m hardware
+addopts = "-m 'not hardware'"
+markers = ["hardware: braucht angeschlossenen HackRF oder ESP32-C5"]
+faulthandler_timeout = 120

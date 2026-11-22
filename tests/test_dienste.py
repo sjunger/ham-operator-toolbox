@@ -1,0 +1,77 @@
+import pytest
+
+from hamtoolbox.dienste import baender, konfiguration, standort, zeit
+
+
+def test_vorlage_bandtabelle_gueltig():
+    b = baender.lade_text(baender.vorlage_text())
+    namen = {x.schluessel for x in b}
+    assert "13 cm|FT8" in namen and "6 cm|FT8" in namen
+    ft8_13 = next(x for x in b if x.schluessel == "13 cm|FT8")
+    assert ft8_13.dial_hz == 2_320_065_000
+    assert ft8_13.experimentell
+    assert "(experimentell)" in ft8_13.anzeige
+    kw = next(x for x in b if x.schluessel == "20 m|FT8")
+    assert not kw.experimentell
+
+
+def test_bandtabelle_konverter_und_fehler():
+    b = baender.lade_text('[[band]]\nname="QO"\nmodus="ft8"\ndial_mhz=10489.540\nlo_mhz=9750\n')
+    assert b[0].modus == "FT8" and b[0].abstimm_hz == 739_540_000
+    with pytest.raises(baender.BandFehler):
+        baender.lade_text('[[band]]\nname="x"\nmodus="FT8"\n')
+    with pytest.raises(baender.BandFehler):
+        baender.lade_text('[[band]]\nname="x"\nmodus="FT8"\ndial_mhz=1\n[[band]]\nname="x"\nmodus="FT8"\ndial_mhz=2\n')
+
+
+def test_bandtabelle_wird_kopiert():
+    b = baender.lade()
+    assert baender.benutzer_datei().exists() and b
+
+
+def test_einstellungen_rundlauf(tmp_path):
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen = "DO6SJR"
+    e.geraete.append(konfiguration.Geraet("hackrf:abc", "senden", ppm=0.39, verstaerkung={"txvga": 10}))
+    pfad = tmp_path / "e.toml"
+    konfiguration.speichere(e, pfad)
+    f = konfiguration.lade(pfad)
+    assert f.station.rufzeichen == "DO6SJR"
+    assert f.geraet("hackrf:abc").ppm == pytest.approx(0.39)
+    assert f.geraet("hackrf:abc").verstaerkung == {"txvga": 10}
+    assert f.dienste.pskreporter is False
+
+
+def test_einstellungen_defekt_wird_gesichert(tmp_path):
+    pfad = tmp_path / "e.toml"
+    pfad.write_text("das ist [kein toml", encoding="utf-8")
+    e = konfiguration.lade(pfad)
+    assert e.station.rufzeichen == ""
+    assert (tmp_path / "e.defekt.toml").exists()
+
+
+def test_slots():
+    s = zeit.slot(1_000_000_007.5, 15.0)
+    assert s.beginn == 1_000_000_005.0 and s.sekunde == pytest.approx(2.5)
+    assert zeit.slot(30.0, 15.0).gerade and not zeit.slot(15.0, 15.0).gerade
+
+
+def test_ntp_auswertung():
+    t1, t4 = 1000.0, 1000.2
+    antwort = bytearray(48)
+    antwort[0] = 0x24  # Modus 4
+    antwort[1] = 2
+    antwort[32:40] = zeit._zu_ntp(1000.6)
+    antwort[40:48] = zeit._zu_ntp(1000.6)
+    a, laufzeit = zeit.auswerten(bytes(antwort), t1, t4)
+    assert a == pytest.approx(0.5, abs=1e-6) and laufzeit == pytest.approx(0.2, abs=1e-6)
+    assert zeit.Zeitpruefung("x", 0.05, 0.1).zustand == "ok"
+    assert zeit.Zeitpruefung("x", 0.5, 0.1).zustand == "warnung"
+    assert zeit.Zeitpruefung("x", None, None).zustand == "unbekannt"
+
+
+def test_standort():
+    lat, lon = standort.maidenhead_to_latlon("JO31jf")
+    assert standort.latlon_to_maidenhead(lat, lon) == "JO31jf"
+    km, az = standort.entfernung_richtung(51.2, 6.8, 48.1, 11.6)
+    assert 450 < km < 500 and 100 < az < 160

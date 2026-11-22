@@ -1,0 +1,59 @@
+"""Geräteschicht: Suche und Erzeugung der Geräte über ihre Kennung.
+
+Kennungen:
+    hackrf:SERIENNUMMER          HackRF One (mehrere gleichzeitig möglich)
+    esp32c5:/dev/cu.usbmodem…    ESP32-C5 mit HAM-Operator-Toolbox-Firmware (nativer USB-Port)
+    datei:/pfad/x.sigmf-meta     I/Q-Datei als Empfänger (…?rate=…&f=… für Formate ohne Metadaten)
+    senke:/pfad/aufnahme         Datei-Senke (schreibt das Sendesignal als SigMF)
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+
+from hamtoolbox.geraete.basis import GeraeteFehler, RxQuelle, TxSenke
+
+log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Gefunden:
+    kennung: str
+    name: str
+    art: str          # "hackrf", "esp32c5", "datei", "senke"
+    empfang: bool
+    senden: bool
+
+
+def suche() -> list[Gefunden]:
+    """Angeschlossene Geräte (ohne sie zu öffnen)."""
+    gefunden: list[Gefunden] = []
+    try:
+        from hamtoolbox.geraete import hackrf
+        for s in hackrf.seriennummern():
+            gefunden.append(Gefunden(f"hackrf:{s}", f"HackRF One …{s[-8:]}", "hackrf", True, True))
+    except GeraeteFehler as exc:
+        log.info("HackRF nicht verfügbar: %s", exc)
+    from hamtoolbox.geraete import esp32c5
+    for port in esp32c5.finde_ports():
+        gefunden.append(Gefunden(f"esp32c5:{port}", f"ESP32-C5 ({port})", "esp32c5", True, True))
+    return gefunden
+
+
+def erzeuge(kennung: str, ppm: float = 0.0, verstaerkung: dict | None = None) -> RxQuelle | TxSenke:
+    v = verstaerkung or {}
+    art = kennung.split(":", 1)[0]
+    if art == "hackrf":
+        from hamtoolbox.geraete.hackrf import HackRF
+        return HackRF(kennung, ppm, lna=v.get("lna", 24), vga=v.get("vga", 20), txvga=v.get("txvga", 0))
+    if art == "esp32c5":
+        from hamtoolbox.geraete.esp32c5 import ESP32C5
+        return ESP32C5(kennung, ppm, gain=v.get("gain", 40), dgain=v.get("dgain", 36), txgain=v.get("txgain", 0))
+    if art == "datei":
+        from hamtoolbox.geraete.datei import DateiQuelle
+        return DateiQuelle(kennung, ppm)
+    if art == "senke":
+        from hamtoolbox.geraete.datei import DateiSenke
+        return DateiSenke("datei:" + kennung.split(":", 1)[1], ppm)
+    raise GeraeteFehler(f"Unbekannte Gerätekennung: {kennung}")
