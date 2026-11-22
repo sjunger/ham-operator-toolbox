@@ -6,6 +6,26 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.4.0] – 2026-11-22 – Q65 (aus Phase 5 vorgezogen)
+
+### Hinzugefügt
+- Q65 in allen Perioden (15, 30, 60, 120, 300 s) und Untermodi A–E: Kodierung wie WSJT-X
+  (`genq65`, RR73-Sonderfall), 65-FSK phasenstetig, Senden über HackRF/C5/Datei-Senke.
+- Q65-Demodulator: Symbolspektren im Achtel-Symbol-Raster, Synchronsuche über die
+  22 Synchronsymbole, Fast-Fading-Wahrscheinlichkeiten und QRA-Decoder (Codec aus WSJT-X,
+  GPL-3.0, `native/q65`, in libftxc gebaut); Startversatz 1 s ab 60-s-Perioden.
+- `modi/betriebsarten`: Periode, Dauer, Startversatz, Tonabstand, Bandbreite und Driftraster je
+  Modus; Slot-Ablauf, Driftsuche (Raster = Tonabstand/Dauer), Zeitplan und Sender nutzen sie.
+- Bandtabelle: 13 cm Q65-30B/Q65-60C, 6 cm Q65-30C/Q65-60D (experimentell, Frequenzen nach
+  Bandplan prüfen); Testgenerator mit Q65-Modi.
+
+### Gemessen
+- Ohne Vorwissen (AP) 50-%-Schwelle: Q65-15A ≈ −18,5 dB, Q65-30A ≈ −21 dB (WSJT-X mit AP-Listen
+  ≈ 3 dB besser; AP und Mittelung sind ein Ausbaupunkt).
+- Live über Kabel: Q65-30B aus der App über HackRF, ESP32-C5 dekodiert 2 von 3 (+6/+7 dB,
+  DT +0,1 s, Drift +1,4/+2,0 Hz/s); die erste Aussendung fiel in die Anlaufphase des C5.
+- 47 Tests grün.
+
 ## [0.3.0] – 2026-11-22 – Phase 3: FT8/FT4 senden
 
 ### Hinzugefügt
