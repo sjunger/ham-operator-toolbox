@@ -40,6 +40,35 @@ dial_mhz = 5760.075
 experimentell = true
 hinweis = "Frequenz nach Bandplan prüfen"
 
+# Q65 (driftverträglicher als FT8; für Regenstreuung, EME, Baken). Frequenzen nach Bandplan prüfen.
+[[band]]
+name = "13 cm"
+modus = "Q65-30B"
+dial_mhz = 2320.065
+experimentell = true
+hinweis = "Q65-30B; Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "13 cm"
+modus = "Q65-60C"
+dial_mhz = 2320.065
+experimentell = true
+hinweis = "Q65-60C; Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "6 cm"
+modus = "Q65-30C"
+dial_mhz = 5760.065
+experimentell = true
+hinweis = "Q65-30C; Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "6 cm"
+modus = "Q65-60D"
+dial_mhz = 5760.065
+experimentell = true
+hinweis = "Q65-60D; Frequenz nach Bandplan prüfen"
+
 # --- QO-100 Schmalband (Uplink 2400 MHz, Downlink 10489 MHz über LNB) ----------------------------
 [[band]]
 name = "QO-100 Uplink"

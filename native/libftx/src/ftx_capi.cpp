@@ -13,6 +13,7 @@
 
 #include "ftx/decoder.h"
 #include "ftx/encoder.h"
+#include "ftx/message.h"
 #include "ftx/protocol.h"
 
 extern "C" {
@@ -88,6 +89,33 @@ int ftx_gfsk_phase(const char* mode, const int* tones, int n_tones, double base_
         if (static_cast<int>(p.size()) > max_samples) return -1;
         std::memcpy(phase, p.data(), p.size() * sizeof(double));
         return static_cast<int>(p.size());
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+//! Nachricht → 77 Bits (je Byte 0/1). Rückgabe 0 oder -2 (nicht packbar).
+int ftx_pack77(const char* text, unsigned char* bits77) {
+    try {
+        ftx::Bits77 b = ftx::pack(text ? text : "");
+        for (int i = 0; i < 77; ++i) bits77[i] = b[i];
+        return 0;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+//! 77 Bits → Nachricht (Text in out). Rückgabe 0, -1 Puffer zu klein, -2 nicht entpackbar.
+int ftx_unpack77(void* d, const unsigned char* bits77, char* out, int out_len) {
+    try {
+        ftx::Bits77 b{};
+        for (int i = 0; i < 77; ++i) b[i] = bits77[i] ? 1 : 0;
+        static ftx::CallsignHashes leer;
+        ftx::CallsignHashes& h = d ? static_cast<ftx::Decoder*>(d)->hashes() : leer;
+        const std::string t = ftx::unpack(b, h).text;
+        if (static_cast<int>(t.size()) + 1 > out_len) return -1;
+        std::memcpy(out, t.c_str(), t.size() + 1);
+        return 0;
     } catch (const std::exception&) {
         return -2;
     }

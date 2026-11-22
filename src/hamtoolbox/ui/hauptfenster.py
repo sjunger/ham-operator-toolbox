@@ -18,7 +18,7 @@ from hamtoolbox.modi.ablauf import Dekodierer, SlotErgebnis, SlotSammler
 from hamtoolbox.geraete.basis import TxSenke
 from hamtoolbox.geraete.sicherheit import SendeSperre
 from hamtoolbox.modi import sender as sendemodul
-from hamtoolbox.modi.ftx import PERIODE_S
+from hamtoolbox.modi import betriebsarten as ba
 from hamtoolbox.modi.qso import QsoAblauf
 from hamtoolbox.ui.dialoge import LogDialog, TestgeneratorDialog
 from hamtoolbox.ui.bedienung import BandActivity, Bedienung
@@ -255,7 +255,7 @@ class Hauptfenster(QMainWindow):
     # --- Takt ----------------------------------------------------------------------------------
     def _takt(self) -> None:
         b = self.kopf.aktuelles_band
-        self.kopf.takt(zeit.PERIODE_S.get(b.modus if b else "FT8", 15.0))
+        self.kopf.takt(ba.periode(b.modus) if b and ba.bekannt(b.modus) else 15.0)
 
     def _anzeigen(self) -> None:
         if not self.empfang.laeuft:
@@ -270,7 +270,7 @@ class Hauptfenster(QMainWindow):
     # --- Dekodierung ---------------------------------------------------------------------------
     def _dekodierung_einrichten(self) -> None:
         b = self.kopf.aktuelles_band
-        if not b or b.modus not in PERIODE_S:
+        if not b or not ba.bekannt(b.modus):
             self.sammler = None
             return
         if self.dekodierer is None:
@@ -366,7 +366,7 @@ class Hauptfenster(QMainWindow):
             self.qso.anrufen(d, d.slot_beginn, self.kopf.dial.value() * 1e6)
             if d.slot_beginn:
                 b = self.kopf.aktuelles_band
-                periode = PERIODE_S.get(b.modus if b else "FT8", 15.0)
+                periode = ba.periode(b.modus) if b and ba.bekannt(b.modus) else 15.0
                 dx_gerade = int(round(d.slot_beginn / periode)) % 2 == 0
                 (self.bedienung.ungerade if dx_gerade else self.bedienung.gerade).setChecked(True)
             self._qso_anzeigen()
@@ -464,18 +464,18 @@ class Hauptfenster(QMainWindow):
         if not (self.qso.senden_an or test):
             return
         b = self.kopf.aktuelles_band
-        if not b or b.modus not in PERIODE_S:
+        if not b or not ba.bekannt(b.modus):
             return
         modus = self._testauftraege[0]["modus"] if test else b.modus
         jetzt = time.time()
         if test and self._testauftraege[0]["jeder_slot"]:
-            gerade = (int(jetzt // PERIODE_S[modus]) + 1) % 2 == 0
+            gerade = (int(jetzt // ba.periode(modus)) + 1) % 2 == 0
         else:
             gerade = self._testauftraege[0]["gerade"] if test else self.bedienung.gerade.isChecked()
         slot = sendemodul.spaetester_einstieg(jetzt, modus, gerade)
         if slot is None:
             slot = sendemodul.naechster_sendeslot(jetzt, modus, gerade)
-            if slot + sendemodul.STARTVERSATZ_S - jetzt > sendemodul.VORLAUF_S + 0.8:
+            if slot + ba.startversatz(modus) - jetzt > sendemodul.VORLAUF_S + 0.8:
                 return  # noch zu früh
         geraet = self._sendegeraet()
         if geraet is None:

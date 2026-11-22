@@ -69,8 +69,10 @@ class TestgeneratorDialog(QDialog):
         f = QFormLayout()
         self.text = QLineEdit(f"CQ {eigen} {locator[:4]}".strip())
         self.modus = QComboBox()
-        self.modus.addItems(["FT8", "FT4"])
-        self.modus.setCurrentText(modus if modus in ("FT8", "FT4") else "FT8")
+        self.modus.addItems(["FT8", "FT4", "Q65-15A", "Q65-30A", "Q65-30B", "Q65-30C", "Q65-60C", "Q65-60D"])
+        if self.modus.findText(modus) < 0:
+            self.modus.addItem(modus)
+        self.modus.setCurrentText(modus)
         self.audio = QSpinBox()
         self.audio.setRange(200, 4000)
         self.audio.setSuffix(" Hz")

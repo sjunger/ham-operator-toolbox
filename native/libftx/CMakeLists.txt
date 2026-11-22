@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18)
-project(libftx LANGUAGES CXX)
+project(libftx LANGUAGES C CXX)
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
@@ -32,8 +32,20 @@ target_compile_definitions(ftx PRIVATE POCKETFFT_NO_MULTITHREADING)
 set_target_properties(ftx PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # HAM Operator Toolbox: C-Schnittstelle als gemeinsame Bibliothek für Python (ctypes)
+# Q65-Codec aus WSJT-X (C, GPL-3.0), mit in dieselbe Bibliothek
+enable_language(C)
+add_library(q65 STATIC ../q65/q65.c ../q65/qra15_65_64_irr_e23.c ../q65/qracodes.c ../q65/npfwht.c
+            ../q65/pdmath.c ../q65/q65_capi.c)
+target_include_directories(q65 PRIVATE ../q65)
+set_target_properties(q65 PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 add_library(ftxc SHARED src/ftx_capi.cpp)
-target_link_libraries(ftxc PRIVATE ftx)
+target_link_libraries(ftxc PRIVATE ftx q65)
+if(APPLE)
+  target_link_options(ftxc PRIVATE -Wl,-force_load,$<TARGET_FILE:q65>)
+else()
+  target_link_options(ftxc PRIVATE -Wl,--whole-archive $<TARGET_FILE:q65> -Wl,--no-whole-archive)
+endif()
 
 add_executable(ftx-decode tools/ftx_decode.cpp)
 target_link_libraries(ftx-decode PRIVATE ftx)

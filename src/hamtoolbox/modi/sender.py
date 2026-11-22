@@ -24,7 +24,8 @@ import numpy as np
 
 from hamtoolbox.geraete import sicherheit
 from hamtoolbox.geraete.basis import TxSenke
-from hamtoolbox.modi.ftx import DAUER_S, PERIODE_S, RATE, TONABSTAND_HZ, gfsk_phase, toene
+from hamtoolbox.modi import betriebsarten as ba
+from hamtoolbox.modi.ftx import DAUER_S, RATE
 
 log = logging.getLogger(__name__)
 
@@ -55,7 +56,7 @@ class Auftrag:
 
     @property
     def bandbreite_hz(self) -> float:
-        return 8 * TONABSTAND_HZ[self.modus] if self.modus == "FT8" else 4 * TONABSTAND_HZ[self.modus]
+        return ba.bandbreite(self.modus)
 
 
 class Wellenform:
@@ -65,7 +66,7 @@ class Wellenform:
         self.a = auftrag
         self.rate = rate
         self.f_basis = f_basis
-        self._phase12 = gfsk_phase(toene(auftrag.text, auftrag.modus), auftrag.modus, 0.0, RATE)
+        self._phase12 = ba.phase12(auftrag.text, auftrag.modus)
         self.n = int(round(len(self._phase12) / RATE * rate))
         self.dauer = self.n / rate
         self._rng = np.random.default_rng(seed)
@@ -129,7 +130,7 @@ class Aussendung:
 
     def _lauf(self) -> None:
         a = self.auftrag
-        beginn = a.slot_beginn + STARTVERSATZ_S
+        beginn = a.slot_beginn + ba.startversatz(a.modus)
         try:
             warten = beginn - VORLAUF_S - time.time()
             if warten > 0 and self.abgebrochen.wait(warten):
@@ -169,11 +170,11 @@ class Aussendung:
 
 def naechster_sendeslot(jetzt: float, modus: str, gerade: bool, vorlauf_s: float = VORLAUF_S + 0.3) -> float:
     """Beginn des nächsten Slots mit der gewünschten Parität (even/odd), der noch rechtzeitig erreichbar ist."""
-    periode = PERIODE_S[modus]
+    periode = ba.periode(modus)
     n = int(jetzt // periode) + 1
     while True:
         beginn = n * periode
-        if (n % 2 == 0) == gerade and beginn - jetzt >= vorlauf_s - STARTVERSATZ_S:
+        if (n % 2 == 0) == gerade and beginn - jetzt >= vorlauf_s - ba.startversatz(modus):
             return beginn
         n += 1
 
@@ -181,9 +182,9 @@ def naechster_sendeslot(jetzt: float, modus: str, gerade: bool, vorlauf_s: float
 def spaetester_einstieg(jetzt: float, modus: str, gerade: bool) -> float | None:
     """Wie WSJT-X: In einen laufenden eigenen Slot darf noch bis kurz nach Beginn eingestiegen werden.
     Liefert den laufenden Slotbeginn, wenn höchstens 2 s (FT8) bzw. 1 s (FT4) vergangen sind."""
-    periode = PERIODE_S[modus]
+    periode = ba.periode(modus)
     n = int(jetzt // periode)
-    grenze = 2.0 if modus == "FT8" else 1.0
+    grenze = 1.0 if modus == "FT4" else 2.0
     if (n % 2 == 0) == gerade and jetzt - n * periode <= grenze:
         return n * periode
     return None

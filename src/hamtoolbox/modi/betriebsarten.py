@@ -1,0 +1,63 @@
+"""Eigenschaften der Betriebsarten an einer Stelle: FT8, FT4 und Q65-<Periode><Untermodus>.
+
+Alle Funktionen nehmen den Modusnamen aus der Bandtabelle („FT8“, „FT4“, „Q65-30B“ …).
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from hamtoolbox.modi import ftx, q65
+
+
+def ist_q65(modus: str) -> bool:
+    return modus.upper().startswith("Q65")
+
+
+def bekannt(modus: str) -> bool:
+    if modus in ftx.PERIODE_S:
+        return True
+    if ist_q65(modus):
+        try:
+            m = q65.modus_aus_name(modus)
+            return m.periode in q65.NSPS and m.untermodus in q65.UNTERMODI
+        except (ValueError, IndexError):
+            return False
+    return False
+
+
+def periode(modus: str) -> float:
+    return float(q65.modus_aus_name(modus).periode) if ist_q65(modus) else ftx.PERIODE_S[modus]
+
+
+def dauer(modus: str) -> float:
+    return q65.modus_aus_name(modus).dauer if ist_q65(modus) else ftx.DAUER_S[modus]
+
+
+def startversatz(modus: str) -> float:
+    return q65.modus_aus_name(modus).startversatz if ist_q65(modus) else 0.5
+
+
+def tonabstand(modus: str) -> float:
+    return q65.modus_aus_name(modus).tonabstand if ist_q65(modus) else ftx.TONABSTAND_HZ[modus]
+
+
+def bandbreite(modus: str) -> float:
+    if ist_q65(modus):
+        return q65.modus_aus_name(modus).bandbreite
+    return 8 * ftx.TONABSTAND_HZ[modus] if modus == "FT8" else 4 * ftx.TONABSTAND_HZ[modus]
+
+
+def drift_raster(modus: str) -> float:
+    """Schrittweite der Driftsuche (Hz/s). FT8/FT4: 1 Hz/s (gemessen: ±0,5 Hz/s Toleranz).
+    Q65: Restdrift soll über die Aussendung höchstens einen halben Tonabstand ausmachen."""
+    if ist_q65(modus):
+        return max(0.05, min(1.0, tonabstand(modus) / dauer(modus)))
+    return 1.0
+
+
+def phase12(text: str, modus: str) -> np.ndarray:
+    """Phasenverlauf der Aussendung bei 12 kS/s mit Ton 0 bei 0 Hz (für den Sender)."""
+    if ist_q65(modus):
+        return q65.phase(q65.toene(text), q65.modus_aus_name(modus), 0.0, ftx.RATE)
+    return ftx.gfsk_phase(ftx.toene(text, modus), modus, 0.0, ftx.RATE)

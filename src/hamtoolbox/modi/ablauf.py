@@ -19,7 +19,9 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from hamtoolbox.modi.ftx import DAUER_S, PERIODE_S, RATE, Dekodierung, FtxDecoder
+from hamtoolbox.modi import betriebsarten as ba
+from hamtoolbox.modi import q65
+from hamtoolbox.modi.ftx import RATE, Dekodierung, FtxDecoder
 
 log = logging.getLogger(__name__)
 
@@ -28,11 +30,14 @@ log = logging.getLogger(__name__)
 #: noch die Nachbarn bis ±2 Hz/s.
 DRIFT_RASTER = 1.0
 DRIFT_MAX = 20.0
+MAX_ANNAHMEN_JE_SEITE = 40
 
 
-def driftannahmen(schaetzung: float) -> list[float]:
-    n = int(DRIFT_MAX / DRIFT_RASTER)
-    werte = [round(schaetzung) + k * DRIFT_RASTER for k in range(-n, n + 1)]
+def driftannahmen(schaetzung: float, raster: float = DRIFT_RASTER) -> list[float]:
+    """Annahmen im Raster um die Schätzung, nach Abstand sortiert; höchstens ±DRIFT_MAX bzw. 40 je Seite."""
+    n = min(int(DRIFT_MAX / raster), MAX_ANNAHMEN_JE_SEITE)
+    mitte = round(schaetzung / raster) * raster
+    werte = [round(mitte + k * raster, 3) for k in range(-n, n + 1)]
     return sorted(werte, key=lambda w: (abs(w - schaetzung), w))
 
 
@@ -60,12 +65,12 @@ class SlotErgebnis:
 class SlotSammler:
     def __init__(self, modus: str, fertig: Callable[[Slot], None]):
         self.modus = modus
-        self.periode = PERIODE_S[modus]
+        self.periode = ba.periode(modus)
         self.n = int(self.periode * RATE)
         self.fertig = fertig
         self._slots: dict[int, Slot] = {}
         # dekodieren, sobald das Ende der Aussendung plus Puffer im Slot liegt
-        self.bereit_ab = int((0.5 + DAUER_S[modus] + 0.8) * RATE)
+        self.bereit_ab = min(self.n, int((ba.startversatz(modus) + ba.dauer(modus) + 0.8) * RATE))
 
     def fuettern(self, t0: float | None, y: np.ndarray) -> None:
         if t0 is None or not len(y):
@@ -135,22 +140,28 @@ class Dekodierer:
             if self._decoder is None:
                 self._decoder = FtxDecoder()
             t = time.monotonic()
-            mitte = 0.5 + DAUER_S[slot.modus] / 2
-            annahmen = driftannahmen(self.drift_hz_s) if self.driftsuche else [0.0]
+            mitte = ba.startversatz(slot.modus) + ba.dauer(slot.modus) / 2
+            raster = ba.drift_raster(slot.modus)
+            annahmen = driftannahmen(self.drift_hz_s, raster) if self.driftsuche else [0.0]
             beste: dict[str, Dekodierung] = {}
             treffer: dict[float, float] = {}
-            budget = PERIODE_S[slot.modus] * 0.5
+            budget = ba.periode(slot.modus) * 0.5
+            nachbarn = 2.0 * max(1.0, raster)
             versuche = 0
             for i, drift in enumerate(annahmen):
                 if i and time.monotonic() - t > budget:
                     break
-                if treffer and min(abs(drift - h) for h in treffer) > 2.0:
+                if treffer and min(abs(drift - h) for h in treffer) > nachbarn:
                     continue  # nach einem Treffer nur noch dessen Nachbarschaft
                 versuche += 1
                 try:
                     f_max = 5_500.0 if self.driftsuche else self.f_max
-                    res = self._decoder.dekodiere(entzerren(slot.daten, drift, mitte), slot.modus,
-                                                  self.eigen, self.gegen, f_min=self.f_min, f_max=f_max)
+                    audio = entzerren(slot.daten, drift, mitte)
+                    if ba.ist_q65(slot.modus):
+                        res = q65.dekodiere(audio, q65.modus_aus_name(slot.modus), self.f_min, min(f_max, 4800.0))
+                    else:
+                        res = self._decoder.dekodiere(audio, slot.modus, self.eigen, self.gegen,
+                                                      f_min=self.f_min, f_max=f_max)
                 except RuntimeError:
                     log.exception("Dekodierung fehlgeschlagen")
                     continue

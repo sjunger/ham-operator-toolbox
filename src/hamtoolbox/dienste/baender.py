@@ -45,6 +45,8 @@ def _band_aus(eintrag: dict, nr: int) -> Band:
     try:
         name = str(eintrag["name"]).strip()
         modus = str(eintrag["modus"]).strip().upper()
+        if modus.startswith("Q65") and not modus.startswith("Q65-"):
+            modus = "Q65-" + modus[3:]
         dial = float(eintrag["dial_mhz"])
     except (KeyError, TypeError, ValueError) as exc:
         raise BandFehler(f"Eintrag {nr}: name, modus und dial_mhz sind Pflicht ({exc})") from exc
