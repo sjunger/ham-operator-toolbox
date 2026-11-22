@@ -37,3 +37,5 @@ esp-sdr-zephyr (`~/zephyr-ws/esp-sdr-ws/esp-sdr-zephyr/apps/osmosdr_serial/tools
 ## Lizenz
 
 GPL-3.0-or-later (siehe `LICENSE`).
+
+![HAM Operator Toolbox 0.1.0: Breitband-Wasserfall mit ESP32-C5 auf 13 cm](docs/bildschirm-0.1.0.png)
