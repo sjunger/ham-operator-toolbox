@@ -1,0 +1,215 @@
+"""Spektrum und Wasserfall: Breitbandansicht (ganzer Empfangsausschnitt) und Schmalbandansicht
+(0 … 3 kHz ab Dial-Frequenz, wie der Decoder sie sieht). Marker für Dial, RX- und TX-Frequenz sowie
+bekannte Störlinien. Ein Klick in die Schmalbandansicht setzt die RX-Frequenz.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pyqtgraph as pg
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QLabel, QRadioButton, QVBoxLayout, QWidget
+
+from hamtoolbox.dsp.kanal import AUSGANG
+from hamtoolbox.dsp.spektrum import Zeile
+
+FARBTABELLE = pg.colormap.get("inferno")
+SCHMAL_FFT = 2048
+SCHMAL_BIS_HZ = 3000.0
+
+
+class _Bild:
+    """Wasserfall als Ringpuffer → ImageItem (neueste Zeile oben)."""
+
+    def __init__(self, plot: pg.PlotItem, zeilen: int):
+        self.zeilen = zeilen
+        self.daten: np.ndarray | None = None
+        self.item = pg.ImageItem(axisOrder="row-major")
+        self.item.setLookupTable(FARBTABELLE.getLookupTable(nPts=256))
+        plot.addItem(self.item)
+        self.pegel = (-110.0, -40.0)
+
+    def zeile(self, db: np.ndarray, x0: float, x1: float) -> None:
+        if self.daten is None or self.daten.shape[1] != len(db):
+            self.daten = np.full((self.zeilen, len(db)), self.pegel[0], np.float32)
+        self.daten = np.roll(self.daten, 1, axis=0)
+        self.daten[0] = db
+        self.item.setImage(self.daten, autoLevels=False, levels=self.pegel)
+        self.item.setRect(x0, 0, x1 - x0, self.zeilen)
+
+
+class Ansicht(QWidget):
+    """Spektrumkurve oben, Wasserfall unten, gemeinsame Frequenzachse."""
+
+    geklickt = Signal(float)  # x-Wert (Hz bzw. MHz je nach Ansicht)
+
+    def __init__(self, x_name: str, zeilen: int, parent=None):
+        super().__init__(parent)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        self.gl = pg.GraphicsLayoutWidget()
+        self.gl.setBackground("#101418")
+        lay.addWidget(self.gl)
+        self.spek = self.gl.addPlot(row=0, col=0)
+        self.spek.setMenuEnabled(False)
+        self.spek.showGrid(x=True, y=True, alpha=0.2)
+        self.spek.setLabel("left", "dBFS")
+        self.kurve = self.spek.plot(pen=pg.mkPen("#7fd1ff", width=1))
+        self.mittel = self.spek.plot(pen=pg.mkPen("#ffc94a", width=1))
+        self.wf = self.gl.addPlot(row=1, col=0)
+        self.wf.setMenuEnabled(False)
+        self.wf.setLabel("bottom", x_name)
+        self.wf.hideAxis("left")
+        self.wf.setXLink(self.spek)
+        self.wf.invertY(True)  # neueste Zeile oben
+        self.gl.ci.layout.setRowStretchFactor(0, 1)
+        self.gl.ci.layout.setRowStretchFactor(1, 3)
+        self.bild = _Bild(self.wf, zeilen)
+        self._mittel: np.ndarray | None = None
+        self._x: np.ndarray | None = None
+        self.marker: dict[str, pg.InfiniteLine] = {}
+        self.wf.scene().sigMouseClicked.connect(self._klick)
+
+    def setze_pegel(self, unten: float, oben: float, auto: bool = True) -> None:
+        """Feste Pegel; mit `auto` folgt die Farbskala dem Rauschboden (Boden −10 dB … +50 dB)."""
+        self.bild.pegel = (unten, oben)
+        self.auto = auto
+        self.spek.setYRange(unten - 10, oben + 10, padding=0)
+
+    def _auto_pegel(self, db: np.ndarray) -> None:
+        boden = float(np.median(db))
+        if not hasattr(self, "_boden") or self._boden is None:
+            self._boden = boden
+        self._boden = 0.9 * self._boden + 0.1 * boden
+        self.bild.pegel = (self._boden - 10, self._boden + 50)
+        self.spek.setYRange(self._boden - 15, self._boden + 65, padding=0)
+
+    def zeige(self, x: np.ndarray, db: np.ndarray) -> None:
+        if self._x is None or len(self._x) != len(x) or self._x[0] != x[0]:
+            self._mittel = db.copy()
+            self.spek.setXRange(x[0], x[-1], padding=0)
+            self._boden = None
+        if getattr(self, "auto", True):
+            self._auto_pegel(db)
+        self._x = x
+        self._mittel = 0.9 * self._mittel + 0.1 * db
+        self.kurve.setData(x, db)
+        self.mittel.setData(x, self._mittel)
+        self.bild.zeile(db, x[0], x[-1])
+
+    def setze_marker(self, name: str, x: float | None, farbe: str, text: str = "") -> None:
+        if x is None:
+            if name in self.marker:
+                for p in (self.spek, self.wf):
+                    for item in list(p.items):
+                        if getattr(item, "_marker_name", None) == name:
+                            p.removeItem(item)
+                del self.marker[name]
+            return
+        if name not in self.marker:
+            for p in (self.spek, self.wf):
+                linie = pg.InfiniteLine(angle=90, movable=False,
+                                        pen=pg.mkPen(farbe, width=1, style=Qt.PenStyle.DashLine),
+                                        label=text if p is self.spek else None,
+                                        labelOpts={"color": farbe, "position": 0.95})
+                linie._marker_name = name
+                p.addItem(linie)
+                if p is self.spek:
+                    self.marker[name] = linie
+        for p in (self.spek, self.wf):
+            for item in p.items:
+                if getattr(item, "_marker_name", None) == name:
+                    item.setValue(x)
+
+    def _klick(self, ereignis) -> None:
+        if ereignis.button() != Qt.MouseButton.LeftButton:
+            return
+        pos = self.wf.vb.mapSceneToView(ereignis.scenePos())
+        self.geklickt.emit(float(pos.x()))
+
+
+class Wasserfall(QWidget):
+    """Reiter „Wasserfall“: Umschalter Breit/Schmal und die beiden Ansichten."""
+
+    rx_audio_gewaehlt = Signal(float)
+
+    def __init__(self, zeilen: int = 400, parent=None):
+        super().__init__(parent)
+        lay = QVBoxLayout(self)
+        oben = QHBoxLayout()
+        self.breit_knopf = QRadioButton("Breitband")
+        self.schmal_knopf = QRadioButton("Schmal 0–3 kHz")
+        self.schmal_knopf.setChecked(True)
+        gruppe = QButtonGroup(self)
+        gruppe.addButton(self.breit_knopf)
+        gruppe.addButton(self.schmal_knopf)
+        oben.addWidget(self.schmal_knopf)
+        oben.addWidget(self.breit_knopf)
+        oben.addStretch(1)
+        self.info = QLabel("")
+        oben.addWidget(self.info)
+        lay.addLayout(oben)
+        self.breit = Ansicht("Frequenz [MHz]", zeilen)
+        self.schmal = Ansicht("Audiofrequenz über Dial [Hz]", zeilen)
+        lay.addWidget(self.schmal, 1)
+        lay.addWidget(self.breit, 1)
+        self.breit.hide()
+        self.breit_knopf.toggled.connect(self._umschalten)
+        self.schmal.geklickt.connect(self._schmal_klick)
+        self.breit.geklickt.connect(self._breit_klick)
+        self.dial_hz = 0.0
+        self.stoerlinien_hz: list[float] = []
+        self._schmal_rest = np.zeros(0, np.complex64)
+        self._fenster = np.hanning(SCHMAL_FFT).astype(np.float32)
+        self._norm = float(np.sum(self._fenster)) ** 2
+        self._schmal_summe = np.zeros(SCHMAL_FFT)
+        self._schmal_n = 0
+
+    def _umschalten(self, breit: bool) -> None:
+        self.breit.setVisible(breit)
+        self.schmal.setVisible(not breit)
+
+    def _schmal_klick(self, x: float) -> None:
+        if 0 <= x <= SCHMAL_BIS_HZ:
+            self.rx_audio_gewaehlt.emit(round(x))
+
+    def _breit_klick(self, x_mhz: float) -> None:
+        audio = x_mhz * 1e6 - self.dial_hz
+        if 0 <= audio <= SCHMAL_BIS_HZ:
+            self.rx_audio_gewaehlt.emit(round(audio))
+
+    def setze_pegel(self, unten: float, oben: float) -> None:
+        self.breit.setze_pegel(unten, oben)
+        self.schmal.setze_pegel(unten + 10, oben + 10)
+
+    def setze_frequenzen(self, dial_hz: float, rx_audio: float, tx_audio: float) -> None:
+        self.dial_hz = dial_hz
+        self.schmal.setze_marker("rx", rx_audio, "#5fd38d", "RX")
+        self.schmal.setze_marker("tx", tx_audio, "#ff6b6b", "TX")
+        self.breit.setze_marker("dial", dial_hz / 1e6, "#c39bd3", "Dial")
+        self.breit.setze_marker("rx", (dial_hz + rx_audio) / 1e6, "#5fd38d", "")
+        for i, f in enumerate(self.stoerlinien_hz):
+            self.breit.setze_marker(f"stoer{i}", f / 1e6, "#888888", "Spur")
+
+    def breit_zeile(self, z: Zeile, fft: int) -> None:
+        x = (z.mitte_hz + np.fft.fftshift(np.fft.fftfreq(fft, 1 / z.rate))) / 1e6
+        self.breit.zeige(x, z.db)
+        if z.luecke:
+            self.info.setText("Lücke im Datenstrom")
+
+    def schmal_daten(self, basisband: np.ndarray, zeilen_pro_s: float = 6.0) -> None:
+        """Komplexes 12-kS/s-Basisband (Dial = 0 Hz) → Zeilen 0 … 3 kHz."""
+        x = np.concatenate([self._schmal_rest, basisband])
+        pro_zeile = max(1, int(AUSGANG / zeilen_pro_s / SCHMAL_FFT))
+        n = (len(x) // SCHMAL_FFT) * SCHMAL_FFT
+        f = np.fft.fftfreq(SCHMAL_FFT, 1 / AUSGANG)
+        bereich = (f >= 0) & (f <= SCHMAL_BIS_HZ)
+        for blk in x[:n].reshape(-1, SCHMAL_FFT) if n else []:
+            self._schmal_summe += np.abs(np.fft.fft(blk * self._fenster)) ** 2 / self._norm
+            self._schmal_n += 1
+            if self._schmal_n >= pro_zeile:
+                db = 10 * np.log10(self._schmal_summe / self._schmal_n + 1e-20)
+                self.schmal.zeige(f[bereich], db[bereich].astype(np.float32))
+                self._schmal_summe[:] = 0
+                self._schmal_n = 0
+        self._schmal_rest = x[n:]

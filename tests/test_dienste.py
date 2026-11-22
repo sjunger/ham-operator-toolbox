@@ -75,3 +75,11 @@ def test_standort():
     assert standort.latlon_to_maidenhead(lat, lon) == "JO31jf"
     km, az = standort.entfernung_richtung(51.2, 6.8, 48.1, 11.6)
     assert 450 < km < 500 and 100 < az < 160
+
+
+def test_standardnachrichten():
+    from hamtoolbox.modi.nachrichten import standard
+    t = standard("do6sjr", "JO31jf", "dl1abc", -7)
+    assert t == ["DL1ABC DO6SJR JO31", "DL1ABC DO6SJR -07", "DL1ABC DO6SJR R-07",
+                 "DL1ABC DO6SJR RR73", "DL1ABC DO6SJR 73", "CQ DO6SJR JO31"]
+    assert standard("DO6SJR", "JO31")[0].startswith("<DX>")

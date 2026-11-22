@@ -3,10 +3,25 @@
 Software für digitale Amateurfunk-Betriebsarten mit Schwerpunkt 13 cm und 6 cm (DO6SJR, JO31jf).
 Ein Fenster, angelehnt an WSJT-X; Geräte: ESP32-C5 (experimentell), HackRF One, CAT-Transceiver.
 
-**Stand: Version 0.0.1 – Phase 0 (Analyse und Machbarkeit) abgeschlossen.** Noch keine Anwendung,
-nur Dokumentation, Firmware-Grundlagen und Messwerkzeuge.
+**Stand: Version 0.1.0 – Phase 1 (Grundgerüst und Firmware-Basis).** Ein-Fenster-Oberfläche mit
+Live-Wasserfall (ESP32-C5, HackRF One, I/Q-Datei), Karte, Bandtabelle und Einstellungen. Dekodieren
+folgt in Phase 2, Senden in Phase 3.
 
-- [Analyse und Architektur](docs/phase0-analyse.md)
+## Starten
+
+```bash
+python3.12 -m venv .venv && .venv/bin/pip install -e '.[dev]'
+```
+
+```bash
+.venv/bin/hamtoolbox
+```
+
+Tests: `.venv/bin/pytest`. Voraussetzungen: `brew install hackrf` (libhackrf); für den ESP32-C5 die
+Firmware aus `firmware/esp32c5/` (siehe dortiges README).
+
+- [Architektur](docs/architektur.md)
+- [Analyse Phase 0](docs/phase0-analyse.md)
 - [Bericht Phase 0](docs/bericht-phase0.md)
 - [Messprotokoll](docs/messprotokoll-phase0.md)
 - [Taktoptionen](docs/taktoptionen.md)

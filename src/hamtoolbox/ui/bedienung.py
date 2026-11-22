@@ -1,0 +1,163 @@
+"""Rechte Seite wie bei WSJT-X: RX Frequency (eigener QSO-Verlauf), Tx1–Tx6, Bedienknöpfe.
+Sowie der Reiter „Band Activity“. Senden ist ab Phase 3 möglich; bis dahin sind die Sendeknöpfe gesperrt.
+"""
+
+from __future__ import annotations
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QGridLayout, QGroupBox, QHBoxLayout,
+                               QHeaderView, QLabel, QLineEdit, QPushButton, QRadioButton, QSpinBox, QTableWidget,
+                               QTableWidgetItem, QVBoxLayout, QWidget)
+
+from hamtoolbox.modi.nachrichten import standard
+
+SPALTEN = ("UTC", "dB", "DT", "Freq", "Nachricht")
+
+
+class Meldungsliste(QTableWidget):
+    """Tabelle für Dekodierungen (Band Activity und RX Frequency)."""
+
+    def __init__(self, parent=None):
+        super().__init__(0, len(SPALTEN), parent)
+        self.setHorizontalHeaderLabels(SPALTEN)
+        self.verticalHeader().hide()
+        self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        kopf = self.horizontalHeader()
+        for i in range(len(SPALTEN) - 1):
+            kopf.setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
+        kopf.setSectionResizeMode(len(SPALTEN) - 1, QHeaderView.ResizeMode.Stretch)
+        schrift = self.font()
+        schrift.setFamily("Menlo")
+        self.setFont(schrift)
+
+    def zeile(self, utc: str, db: int, dt: float, freq: int, text: str, hervorheben: bool = False) -> None:
+        r = self.rowCount()
+        self.insertRow(r)
+        for i, wert in enumerate((utc, f"{db:+d}", f"{dt:.1f}", str(freq), text)):
+            item = QTableWidgetItem(wert)
+            if i < 4:
+                item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            if hervorheben:
+                item.setBackground(Qt.GlobalColor.darkRed)
+            self.setItem(r, i, item)
+        self.scrollToBottom()
+
+    def trennlinie(self, text: str) -> None:
+        r = self.rowCount()
+        self.insertRow(r)
+        item = QTableWidgetItem(text)
+        item.setForeground(Qt.GlobalColor.gray)
+        self.setItem(r, 0, item)
+        self.setSpan(r, 0, 1, len(SPALTEN))
+
+
+class BandActivity(QWidget):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        lay = QVBoxLayout(self)
+        self.liste = Meldungsliste()
+        lay.addWidget(self.liste)
+        self.hinweis = QLabel("Dekodierung folgt in Phase 2 (FT8/FT4-Empfang).")
+        self.hinweis.setStyleSheet("color: gray")
+        lay.addWidget(self.hinweis)
+
+
+class Bedienung(QWidget):
+    """RX Frequency, Standardnachrichten und Bedienknöpfe."""
+
+    rx_audio_geaendert = Signal(int)
+    tx_audio_geaendert = Signal(int)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        lay = QVBoxLayout(self)
+        rx = QGroupBox("RX Frequency")
+        rxl = QVBoxLayout(rx)
+        self.rx_liste = Meldungsliste()
+        rxl.addWidget(self.rx_liste)
+        lay.addWidget(rx, 3)
+
+        freq = QHBoxLayout()
+        freq.addWidget(QLabel("RX"))
+        self.rx_hz = QSpinBox()
+        self.rx_hz.setRange(200, 3000)
+        self.rx_hz.setSuffix(" Hz")
+        freq.addWidget(self.rx_hz)
+        freq.addWidget(QLabel("TX"))
+        self.tx_hz = QSpinBox()
+        self.tx_hz.setRange(200, 3000)
+        self.tx_hz.setSuffix(" Hz")
+        freq.addWidget(self.tx_hz)
+        self.hold = QCheckBox("Hold Tx Freq")
+        freq.addWidget(self.hold)
+        freq.addStretch(1)
+        lay.addLayout(freq)
+        self.rx_hz.valueChanged.connect(self._rx_geaendert)
+        self.tx_hz.valueChanged.connect(self.tx_audio_geaendert)
+
+        dx = QHBoxLayout()
+        dx.addWidget(QLabel("DX Call"))
+        self.dx_ruf = QLineEdit()
+        self.dx_ruf.setMaximumWidth(110)
+        dx.addWidget(self.dx_ruf)
+        dx.addWidget(QLabel("DX Grid"))
+        self.dx_loc = QLineEdit()
+        self.dx_loc.setMaximumWidth(70)
+        dx.addWidget(self.dx_loc)
+        dx.addWidget(QLabel("Rapport"))
+        self.rapport = QSpinBox()
+        self.rapport.setRange(-30, 30)
+        self.rapport.setValue(-10)
+        dx.addWidget(self.rapport)
+        dx.addStretch(1)
+        lay.addLayout(dx)
+
+        tx = QGroupBox("Standardnachrichten")
+        g = QGridLayout(tx)
+        self.tx_text: list[QLineEdit] = []
+        self.tx_wahl = QButtonGroup(self)
+        for i in range(6):
+            wahl = QRadioButton(f"Tx{i + 1}")
+            self.tx_wahl.addButton(wahl, i)
+            feld = QLineEdit()
+            self.tx_text.append(feld)
+            g.addWidget(wahl, i, 0)
+            g.addWidget(feld, i, 1)
+        self.tx_wahl.button(5).setChecked(True)
+        lay.addWidget(tx)
+        self.dx_ruf.textChanged.connect(self.nachrichten_erneuern)
+        self.rapport.valueChanged.connect(self.nachrichten_erneuern)
+
+        knoepfe = QHBoxLayout()
+        self.enable_tx = QPushButton("Enable Tx")
+        self.enable_tx.setCheckable(True)
+        self.halt_tx = QPushButton("Halt Tx")
+        self.gerade = QRadioButton("Tx even/1st")
+        self.ungerade = QRadioButton("Tx odd/2nd")
+        self.gerade.setChecked(True)
+        self.auto_seq = QCheckBox("Auto Seq")
+        for w in (self.enable_tx, self.halt_tx, self.gerade, self.ungerade, self.auto_seq):
+            knoepfe.addWidget(w)
+        knoepfe.addStretch(1)
+        lay.addLayout(knoepfe)
+        # Senden folgt in Phase 3
+        for w in (self.enable_tx, self.auto_seq):
+            w.setEnabled(False)
+            w.setToolTip("Senden folgt in Phase 3")
+        self.eigen_ruf = ""
+        self.eigen_loc = ""
+
+    def _rx_geaendert(self, wert: int) -> None:
+        if not self.hold.isChecked():
+            self.tx_hz.setValue(wert)
+        self.rx_audio_geaendert.emit(wert)
+
+    def setze_station(self, rufzeichen: str, locator: str) -> None:
+        self.eigen_ruf, self.eigen_loc = rufzeichen, locator
+        self.nachrichten_erneuern()
+
+    def nachrichten_erneuern(self) -> None:
+        for feld, text in zip(self.tx_text, standard(self.eigen_ruf, self.eigen_loc, self.dx_ruf.text(),
+                                                      self.rapport.value())):
+            feld.setText(text)

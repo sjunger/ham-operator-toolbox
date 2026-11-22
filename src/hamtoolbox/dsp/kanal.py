@@ -1,0 +1,94 @@
+"""Schmalbandkanal: legt die Dial-Frequenz eines I/Q-Stroms auf 0 Hz und dezimiert auf 12 kS/s.
+
+Ergebnis ist komplexes Basisband (Dial = 0 Hz, USB-Signale bei +200 … +3000 Hz). Der Realteil ist das
+USB-Audio, wie es FT8/FT4-Decoder erwarten. Mischer und Dezimierer arbeiten über Blockgrenzen
+hinweg stetig (Oszillatorphase aus dem globalen Sample-Index, Filterverlauf bleibt erhalten): Das
+Ergebnis hängt nicht davon ab, wie der Strom in Blöcke geteilt ist. Bei Lücke oder neuer Abstimmung
+beginnt der Kanal neu.
+"""
+
+from __future__ import annotations
+
+import threading
+from fractions import Fraction
+
+import numpy as np
+from scipy import signal
+
+from hamtoolbox.geraete.basis import IqBlock
+
+AUSGANG = 12_000
+
+
+class Umtaster:
+    """Stetige rationale Abtastratenwandlung (Faktor up/down) mit FIR-Tiefpass."""
+
+    def __init__(self, rate_ein: float, rate_aus: float = AUSGANG, durchlass_hz: float = 5_000):
+        fr = Fraction(int(round(rate_aus)), int(round(rate_ein))).limit_denominator(4000)
+        self.up, self.down = fr.numerator, fr.denominator
+        n = 32 * max(self.up, self.down) + 1
+        self.taps = (signal.firwin(n, durchlass_hz, fs=rate_ein * self.up) * self.up).astype(np.float32)
+        self._hist = np.zeros(0, np.complex64)
+        self._hist_start = 0   # globaler Index des ersten Samples in _hist (Vielfaches von down)
+        self._eingang = 0      # Gesamtzahl der Eingangssamples
+        self._naechster = 0    # nächster globaler Ausgangsindex
+
+    def __call__(self, x: np.ndarray) -> np.ndarray:
+        self._hist = np.concatenate([self._hist, x.astype(np.complex64)])
+        self._eingang += len(x)
+        up, down, L = self.up, self.down, len(self.taps)
+        y = signal.upfirdn(self.taps, self._hist, up, down)
+        basis = self._hist_start * up // down           # globaler Index von y[0]
+        # gültig: alle Taps liegen in vorhandenen Eingangssamples
+        letzter = ((self._eingang - 1) * up) // down
+        erster = max(self._naechster, -(-(self._hist_start * up + L - 1) // down))
+        if letzter < erster:
+            return np.zeros(0, np.complex64)
+        aus = y[erster - basis:letzter - basis + 1]
+        self._naechster = letzter + 1
+        # Verlauf kürzen: für den nächsten Ausgang werden Eingänge ab (m·down − L + 1)/up gebraucht
+        braucht = max(0, (self._naechster * down - L + 1) // up)
+        neu_start = (braucht // down) * down
+        if neu_start > self._hist_start:
+            self._hist = self._hist[neu_start - self._hist_start:]
+            self._hist_start = neu_start
+        return aus.astype(np.complex64)
+
+
+class Kanal:
+    def __init__(self, dial_hz: float):
+        self.dial_hz = dial_hz
+        self._lock = threading.Lock()
+        self._umtaster: Umtaster | None = None
+        self._rate = 0.0
+        self._mitte = 0.0
+        self._index0 = 0
+        self._neu: list[np.ndarray] = []
+        self.t_utc: float | None = None  # UTC des ersten Ausgangssamples des laufenden Abschnitts
+
+    def setze_dial(self, dial_hz: float) -> None:
+        with self._lock:
+            self.dial_hz = dial_hz
+            self._umtaster = None
+
+    def verarbeite(self, b: IqBlock) -> None:
+        with self._lock:
+            if self._umtaster is None or b.rate != self._rate or b.mitte_hz != self._mitte or b.luecke:
+                self._umtaster = Umtaster(b.rate)
+                self._rate, self._mitte, self._index0 = b.rate, b.mitte_hz, b.index
+                self.t_utc = b.t_utc
+            versatz = self.dial_hz - b.mitte_hz
+            if abs(versatz) > b.rate / 2 - 6_000:
+                return  # Dial liegt nicht im empfangenen Ausschnitt
+            k = np.arange(b.index - self._index0, b.index - self._index0 + len(b.samples), dtype=np.float64)
+            dreh = np.exp(-2j * np.pi * ((versatz / b.rate * k) % 1.0)).astype(np.complex64)
+            y = self._umtaster(b.samples * dreh)
+            if len(y):
+                self._neu.append(y)
+
+    def abholen(self) -> np.ndarray:
+        """Seit dem letzten Aufruf neu entstandenes Basisband (12 kS/s, komplex)."""
+        with self._lock:
+            neu, self._neu = self._neu, []
+        return np.concatenate(neu) if neu else np.zeros(0, np.complex64)
+

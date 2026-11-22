@@ -171,3 +171,24 @@ def test_esp32c5_senden_mit_bandsperre():
     c5 = esp32c5.ESP32C5("esp32c5:sim", verbindung=NachgebildeterC5())
     with pytest.raises(sicherheit.SendeSperre):
         c5.starte_senden(2_500_000_000, 125_000, lambda n: None)
+
+
+def test_kanal_stetig_und_unabhaengig_von_bloecken():
+    from hamtoolbox.dsp.kanal import AUSGANG, Kanal
+    rate = 250_000.0
+    dial = 2_320_065_000.0
+    mitte = dial - 25_000
+    x = ton(250_000, 25_000 + 1500, rate)  # Signal bei Dial + 1500 Hz
+    ergebnisse = []
+    for groesse in (2040, 16384):
+        k = Kanal(dial)
+        for i in range(0, len(x), groesse):
+            k.verarbeite(IqBlock(x[i:i + groesse], i, rate, mitte, None))
+        ergebnisse.append(k.abholen())
+    a, b = ergebnisse
+    n = min(len(a), len(b))
+    assert n > 0.9 * AUSGANG
+    assert np.allclose(a[:n], b[:n], atol=1e-4)
+    # Ton bei +1500 Hz, stetig (Phasenzuwachs konstant)
+    dphi = np.angle(a[200:n] * np.conj(a[199:n - 1]))
+    assert np.allclose(dphi, 2 * np.pi * 1500 / AUSGANG, atol=1e-3)
