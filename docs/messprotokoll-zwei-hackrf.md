@@ -223,3 +223,28 @@ Q65-30A/30B/30C/60A–D, MSK144/MSK144-30).
 `jtty_live.py`, „CQ DO6SJR CQ“ (1 Rahmen) und „DO6SJR 599 JO31 TU“ (3 Rahmen), 10-dB-Glied; KW TX-VGA 40,
 6 cm TX-VGA 20. 160/80/40/30/20/17/15/12/10 m: **18 von 18** Nachrichten vollständig (1478–1508 Hz);
 6 cm (5760,090 MHz): 2 von 2 (1591 Hz, Ablage +91 Hz = 0,016 ppm); 13 cm siehe J1/J2.
+
+## Q1 – QO-100 im Labor (23.11.2026, 17:13 UTC)
+
+`qo100_live.py`: QO-100 auf 13 cm abgebildet („LNB“ 8089,5 MHz → Downlink = Uplink-Frequenz), Bake BPSK
+400 Bit/s auf 2400,250 MHz und FT8 auf 2400,0415 MHz, beide mit künstlicher LNB-Ablage +7000 Hz; TX-VGA 0.
+Bakennachführung: eingerastet nach 4 s, gemessen +7044,0 … +7044,5 Hz (±0,3 Hz; +44 Hz Geräteablage),
+S/N 65–68 dB. FT8 mit weich nachgeführtem Kanal dekodiert bei **1500,0 Hz** (−3 dB, DT +0,03 s) ✓.
+
+## V1 – DATV DVB-S live (23.11.2026, 17:14 UTC)
+
+`datv_live.py`: Testbild (ffmpeg, H.264 640×480, MP2) → DVB-S 333 kS/s FEC 1/2, 2350,000 MHz (Mitte
+2350,5 MHz), TX-VGA 0, 10 dB. Empfang 4 s: **792 fehlerfreie TS-Pakete**, Trägerablage +30 Hz; ffprobe:
+H.264 640×480, MP2, Dienst „DO6SJR JO31JF“ von DO6SJR; Bild mit Kennung dekodierbar ✓.
+MER nur 7,3 dB (offline 27,8 dB) – die Trägernachführung des Prüfempfängers ist für das Phasenrauschen
+des HackRF zu träge; für fehlerfreien Empfang genügt es. Unabhängige Gegenprobe (leandvb, MiniTiouner)
+und DVB-S2/DVB-T live stehen aus.
+
+## S1/C1 – SSTV, CW-Bake und Tune auf weiteren Bändern (23.11.2026, 17:15–17:25 UTC)
+
+| Band | SSTV Robot36 | CW-Bake (Korrelation) | Tune |
+|---|---|---|---|
+| 20 m (VGA 40) | 240/240 Zeilen, Abweichung 34/255 (verrauscht) | – | – |
+| 2 m (VGA 40) | 1. Versuch kein Bild, 2. Versuch 240/240, 15/255 ✓ | 0,978 ✓ | ✓ |
+| 70 cm (VGA 20) | 240/240, 8,6/255 ✓ | 0,980 ✓ | ✓ |
+| 23 cm (VGA 20) | – | 0,980 ✓ | ✓ |
