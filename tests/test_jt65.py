@@ -93,3 +93,12 @@ def test_ablauf_ueber_sammler_und_dekodierer(name):
     assert fertig.wait(60)
     d = ergebnisse[0].dekodierungen
     assert [x.text for x in d] == ["CQ DO6SJR JO31"] and abs(d[0].freq_hz - 1500) <= 3 * m.tonabstand
+
+
+def test_frequenz_stabil_ueber_mehrere_minuten():
+    """Regression (Live-Test 23.11.): der VHF-Pfad des Decoders meldet auch Kandidaten ohne Dekodierung
+    (ft = 0) mit dem Text eines früheren Kandidaten – die gemeldete Frequenz wanderte von Minute zu Minute."""
+    m = jt65.modus_aus_name("JT65B")
+    for k in range(4):
+        r = jt65.dekodiere(_minute("CQ DO6SJR JO31", m, 1500.0, -15, seed=10 + k), m, f_rx=1500, toleranz=1000)
+        assert [(d.text, abs(d.freq_hz - 1500) <= 3 * m.tonabstand) for d in r] == [("CQ DO6SJR JO31", True)]

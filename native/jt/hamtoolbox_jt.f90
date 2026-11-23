@@ -72,6 +72,10 @@ contains
     real, intent(in) :: width
     character(len=22), intent(in) :: decoded
     integer, intent(in) :: ft,qual,nsmo,nsum,minsync
+    ! Wie WSJT-X (decoder.f90, jt65_decoded): ft = 0 ist nur eine Synchronmeldung – im VHF-Betrieb steht
+    ! dann noch der Text eines früheren Kandidaten im Puffer. Tiefensuche (ft = 2) erst ab Güte 3.
+    if(ft.lt.1) return
+    if(ft.eq.2 .and. qual.lt.3) return
     call merken(decoded,snr,dt,freq,drift,sync)
   end subroutine cb65
 

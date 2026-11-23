@@ -10,20 +10,20 @@ ZIEL="$HIER/../src/hamtoolbox/_native"
 mkdir -p "$ZIEL"
 cmake -S "$HIER/libftx" -B "$HIER/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -G Ninja >/dev/null
 cmake --build "$HIER/build" --target ftxc
-cp "$HIER"/build/libftxc.* "$ZIEL"/
+rm -f "$ZIEL"/libftxc.*; cp "$HIER"/build/libftxc.* "$ZIEL"/   # erst löschen: neue Datei statt Überschreiben (macOS-Signatur)
 if command -v gfortran >/dev/null; then
   cmake -S "$HIER/jtty" -B "$HIER/jtty/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_Fortran_COMPILER=gfortran \
         -G Ninja >/dev/null
   cmake --build "$HIER/jtty/build"
-  cp "$HIER"/jtty/build/libjttyc.* "$ZIEL"/
+  rm -f "$ZIEL"/libjttyc.*; cp "$HIER"/jtty/build/libjttyc.* "$ZIEL"/
   cmake -S "$HIER/jt" -B "$HIER/jt/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_Fortran_COMPILER=gfortran \
         -G Ninja >/dev/null
   cmake --build "$HIER/jt/build"
-  cp "$HIER"/jt/build/libjtc.* "$ZIEL"/
+  rm -f "$ZIEL"/libjtc.*; cp "$HIER"/jt/build/libjtc.* "$ZIEL"/
   cmake -S "$HIER/msk" -B "$HIER/msk/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_Fortran_COMPILER=gfortran \
         -G Ninja >/dev/null
   cmake --build "$HIER/msk/build"
-  cp "$HIER"/msk/build/libmskc.* "$ZIEL"/
+  rm -f "$ZIEL"/libmskc.*; cp "$HIER"/msk/build/libmskc.* "$ZIEL"/
 else
   echo "Hinweis: gfortran fehlt – JTTY, JT65, JT4 und MSK144 werden nicht gebaut (brew install gcc)."
 fi
