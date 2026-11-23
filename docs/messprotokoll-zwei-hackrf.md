@@ -346,3 +346,23 @@ App setzt ein Klick auf die Spur im Wasserfall die RX-Frequenz. Abhilfe für Mik
 Simulation (S/N in 2500 Hz, mit Rauschen vor und nach dem Signal, Rauschsperre an): PSK31 fehlerfrei bis
 −6 dB (ohne Sperre bis −8 dB), PSK63 −3 dB, PSK125 −2 dB; RTTY 45 Bd ≥ 95 % Zeichen bis −3 dB. AFC-Fang
 PSK31 ±50 Hz (auch an der Fehlrast ±Baud/2), RTTY ±90 Hz. Im reinen Rauschen (120 s) keine Ausgabe.
+
+## T2 – Gegenprobe RTTY mit SDRangel (23.11.2026, 22:30–22:55 UTC)
+
+Unabhängiger Empfänger: SDRangel 7.23.2, RTTY-Demodulator (ITA2, 45,45 Bd, 170 Hz, Mark oben, Unshift on
+Space), Zeichen per UDP mitgeschnitten.
+
+- **Datei (ohne Funk):** HAM-Operator-Toolbox-RTTY als IQ-Datei (48 kS/s, Signal +1 kHz) über eine Dateiquelle →
+  SDRangel dekodiert fehlerfrei „RYRYRY CQ CQ DE DO6SJR DO6SJR JO31JF PSE K 599 001 73“ (mehrfach in
+  Schleife). Damit stimmen Baudot-Code, Umschaltung, Bitlänge, Stoppbits und Polarität mit einer fremden
+  Umsetzung überein.
+- **Live über Kabel** (`klartext_live.py --nur-senden`, 2320,1415 MHz, TX-VGA 20): SDRangel auf dem unteren
+  HackRF liefert nur Bruchstücke („DE DS…R“). Ein FileSink-Mitschnitt desselben Empfangs ist dagegen in
+  Ordnung – der HAM-Operator-Toolbox-Empfänger liest ihn fehlerfrei. Im Dateitest dekodiert SDRangel bei +1 kHz
+  Kanalablage, bei +14 kHz nicht; live gelang es auch nahe der Mitte nicht zuverlässig. Ursache liegt im
+  Live-Empfangsweg von SDRangel, nicht im Sendesignal.
+- **SDRangel als Sender** (PSK31-, RTTY-Modulator → HAM Operator Toolbox): nicht durchgeführt – die SDRangel-Anbindung
+  sperrt Sendekanäle ohne `SDRANGEL_TX=1`.
+
+Hinweis: Ein PATCH mit `logEnabled` und Dateiname am RTTY-Demodulator ließ SDRangel abstürzen; nach dem
+Neustart war der gespeicherte Zustand (FileInput, AudioInput) unverändert.

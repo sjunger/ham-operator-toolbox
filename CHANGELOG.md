@@ -19,7 +19,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Gegenstation per Doppelklick, Rapport, Loggen; Schalter Rauschsperre, AFC, Umkehren.
 - Bandtabelle Version 7: PSK31 160 m … 3 cm und QO-100, RTTY 80 m … 3 cm und QO-100.
 - ADIF: PSK31/63/125 als MODE PSK mit SUBMODE, RTTY als MODE RTTY.
-- `werkzeuge/messung/klartext_live.py`: Live-Test mit zwei HackRF über die ganze Bandtabelle.
+- `werkzeuge/messung/klartext_live.py`: Live-Test mit zwei HackRF über die ganze Bandtabelle;
+  `--nur-senden`/`--nur-empfangen` für Gegenproben mit anderen Programmen.
+- Gegenprobe RTTY mit SDRangel (Messprotokoll T2): unser Sendesignal wird von SDRangel fehlerfrei
+  dekodiert (IQ-Datei); live über HackRF unzuverlässig auf Seiten von SDRangel.
   Live (Messprotokoll T1): 160 m … 13 cm fehlerfrei, 6 cm mit 100 Hz Geräteablage ohne erstes Wort.
 
 ### Geändert

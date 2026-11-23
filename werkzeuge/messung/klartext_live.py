@@ -47,6 +47,9 @@ def main() -> int:
     ap.add_argument("--rx-ablage", type=float, default=0.0, help="Empfänger so viel Hz neben die Sendefrequenz (AFC)")
     ap.add_argument("--text", default=TEXT)
     ap.add_argument("--kabeltest", action="store_true", help="Senden auf allen Amateurbändern (nur über Kabel!)")
+    ap.add_argument("--nur-senden", action="store_true", help="nur senden (Empfang durch ein anderes Programm)")
+    ap.add_argument("--nur-empfangen", type=float, default=0.0, metavar="S",
+                    help="nur so viele Sekunden empfangen (Sender ist ein anderes Programm)")
     ap.add_argument("--txvga", type=int, default=-1)
     ap.add_argument("--lna", type=int, default=24)
     ap.add_argument("--vga", type=int, default=20)
@@ -61,13 +64,14 @@ def main() -> int:
         plan = [("", a.modus, a.dial)]
     text = psk.normalisieren(a.text)
     rate, abstand = ABSTIMMUNG["hackrf"]
-    rx = geraete.erzeuge(a.rx, a.rx_ppm, {"lna": a.lna, "vga": a.vga})
-    rx.oeffnen()
+    rx = None if a.nur_senden else geraete.erzeuge(a.rx, a.rx_ppm, {"lna": a.lna, "vga": a.vga})
+    if rx:
+        rx.oeffnen()
     ergebnisse = []
     try:
         for name, modus, dial in plan:
             txvga = a.txvga if a.txvga >= 0 else (40 if dial < 300e6 else 20)
-            tx = geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": txvga})
+            tx = None if a.nur_empfangen else geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": txvga})
             soll = text if ba.ist_psk(modus) else rtty.normalisieren(text)
             aus: list[str] = []
             if ba.ist_psk(modus):
@@ -84,33 +88,46 @@ def main() -> int:
                         empf.zufuehren(usb(y))
                     time.sleep(0.05)
 
-            rx.starte_empfang(sicherheit.empfangsmitte(dial, abstand), rate, kanal.verarbeite)
-            fd = threading.Thread(target=foerdern, daemon=True)
-            fd.start()
-            time.sleep(1.5)
-            fertig = threading.Event()
-            s = Aussendung(tx, "hackrf", Auftrag(soll, modus, dial, a.audio, time.time() + 1.3),
-                           beim_ende=lambda _s: fertig.set(), kabeltest=a.kabeltest)
-            print(f"TX {time.strftime('%H:%M:%S', time.gmtime())} {name or ''} {modus} "
-                  f"{(dial + a.audio) / 1e6:.6f} MHz, TX-VGA {txvga}, {s.wellenform.dauer:.0f} s", flush=True)
-            s.starte()
-            fertig.wait(120)
+            fd = None
+            if rx:
+                rx.starte_empfang(sicherheit.empfangsmitte(dial, abstand), rate, kanal.verarbeite)
+                fd = threading.Thread(target=foerdern, daemon=True)
+                fd.start()
+                time.sleep(1.5)
+            fehler = ""
+            if tx:
+                fertig = threading.Event()
+                s = Aussendung(tx, "hackrf", Auftrag(soll, modus, dial, a.audio, time.time() + 1.3),
+                               beim_ende=lambda _s: fertig.set(), kabeltest=a.kabeltest)
+                print(f"TX {time.strftime('%H:%M:%S', time.gmtime())} {name or ''} {modus} "
+                      f"{(dial + a.audio) / 1e6:.6f} MHz, TX-VGA {txvga}, {s.wellenform.dauer:.0f} s", flush=True)
+                s.starte()
+                fertig.wait(120)
+                fehler = s.fehler
+                tx.schliessen()
+            else:
+                print(f"RX {time.strftime('%H:%M:%S', time.gmtime())} {modus} {(dial + a.audio) / 1e6:.6f} MHz, "
+                      f"{a.nur_empfangen:.0f} s", flush=True)
+                time.sleep(a.nur_empfangen)
+            if not rx:
+                print("gesendet")
+                continue
             time.sleep(1.0)
             stop.set()
             fd.join(2)
             rx.stoppe_empfang()
-            tx.schliessen()
             empfangen = "".join(aus).strip()
             guete = SequenceMatcher(None, soll.upper(), empfangen.upper()).ratio()
             ok = soll.upper() in empfangen.upper()
             z = empf.zustand
             print(f"  RX {empfangen!r}\n  {'✓' if ok else '✗'} Übereinstimmung {guete:.0%}, Frequenz {z.freq_hz:.1f} Hz, "
-                  f"Güte {z.qualitaet:.2f}{'  Fehler: ' + s.fehler if s.fehler else ''}", flush=True)
+                  f"Güte {z.qualitaet:.2f}{'  Fehler: ' + fehler if fehler else ''}", flush=True)
             ergebnisse.append((name, modus, dial, ok, guete))
             time.sleep(0.5)
     finally:
-        rx.stoppe_empfang()
-        rx.schliessen()
+        if rx:
+            rx.stoppe_empfang()
+            rx.schliessen()
     print(f"Ergebnis: {sum(e[3] for e in ergebnisse)} von {len(ergebnisse)} fehlerfrei")
     for name, modus, dial, ok, guete in ergebnisse:
         print(f"  {'✓' if ok else '✗'} {name:7} {modus:8} {dial / 1e6:12.6f} MHz  {guete:.0%}")
