@@ -155,3 +155,10 @@ Lauf über die ganze Bandtabelle abgebrochen: 160 m und 80 m ohne Dekodierung. T
 Auch mit `hackrf_transfer` auf beiden Seiten (432,275 MHz): 11 dB. Erwartet wären mit 40 dB Dämpfung
 ≈ 50 dB auf allen Bändern. Verdacht: Der Empfänger ist nicht leitend verbunden (Signal koppelt nur über
 die Luft ein – bei 2,3 GHz deutlich besser als bei KW). Zu prüfen am Aufbau.
+
+Gegenprobe mit vertauschten Rollen (vom Nutzer freigegeben; …2f566163 sendet mit `hackrf_transfer`,
+TX-VGA 0, …2e517453 empfängt): 432,275 MHz **11,3 dB**, 2320,275 MHz **21,9 dB** über Rauschen – dasselbe
+Bild. Die Ursache liegt damit nicht in einem der beiden HackRF, sondern im Verbindungsweg (Kabel,
+Adapter, Dämpfungsglied): Verlust steigt zu tiefen Frequenzen stark an, wirkt wie ein Hochpass – typisch
+für eine Verbindung ohne Innenleiterkontakt (z. B. RP-SMA auf SMA), die nur kapazitiv koppelt. Am Aufbau
+zu prüfen.
