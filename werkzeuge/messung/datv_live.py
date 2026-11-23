@@ -42,18 +42,32 @@ def main() -> int:
     ap.add_argument("--rufzeichen", default="DO6SJR")
     ap.add_argument("--locator", default="JO31JF")
     ap.add_argument("--ausgabe", default="", help="empfangenen Transportstrom hier speichern (.ts)")
+    ap.add_argument("--norm", default="dvbs", choices=("dvbs", "dvbs2", "dvbt"))
+    ap.add_argument("--modulation", default="QPSK", help="DVB-S2: QPSK/8PSK; DVB-T: QPSK/16QAM/64QAM")
+    ap.add_argument("--kurz", action="store_true", help="DVB-S2: Kurzrahmen (16200)")
+    ap.add_argument("--ohne-piloten", action="store_true", help="DVB-S2 ohne Piloten")
+    ap.add_argument("--schutz", default="1/4", help="DVB-T: Schutzintervall")
+    ap.add_argument("--iq", default="", help="Aufnahme (komplex64, 2 MS/s bzw. Rate) hier als .npy speichern")
     a = ap.parse_args()
 
-    par = dvbs.DvbsParameter(a.symbolrate, a.fec)
+    from hamtoolbox.modi.datv.dvbs2 import Dvbs2Parameter
+    from hamtoolbox.modi.datv.dvbt import DvbtParameter
+    from hamtoolbox.geraete.hackrf import tx_filter_hz
+    if a.norm == "dvbs2":
+        par = Dvbs2Parameter(a.symbolrate, a.modulation, a.fec, a.kurz, not a.ohne_piloten)
+    elif a.norm == "dvbt":
+        par = DvbtParameter(2_000_000.0, a.modulation if a.modulation != "QPSK" else "QPSK", a.fec, a.schutz)
+    else:
+        par = dvbs.DvbsParameter(a.symbolrate, a.fec)
     f_sig = a.frequenz * 1e6
-    ablage = -500_000.0
+    ablage = 0.0 if a.norm == "dvbt" else -500_000.0
     quelle = DatvQuelle(par, ablage, befehl=ffmpeg_befehl(par, a.rufzeichen, a.locator))
     tx_mitte = f_sig - ablage
     von, bis = f_sig - par.bandbreite / 2, f_sig + par.bandbreite / 2
-    sicherheit.pruefe(tx_mitte, von, bis, durchlass_hz=1_750_000)
-    rx_rate = 2_000_000.0
-    rx_mitte = f_sig + 300_000.0
-    print(f"DATV: {f_sig / 1e6:.3f} MHz, SR {par.symbolrate / 1e3:.0f} kS/s, FEC {par.coderate}, belegt "
+    sicherheit.pruefe(tx_mitte, von, bis, durchlass_hz=tx_filter_hz(tx_mitte, (von, bis)))
+    rx_rate = 2_000_000.0 if a.norm != "dvbt" else 8_000_000.0
+    rx_mitte = f_sig + (300_000.0 if a.norm != "dvbt" else 1_500_000.0)
+    print(f"DATV {a.norm}: {f_sig / 1e6:.3f} MHz, SR {par.symbolrate / 1e3:.0f} kS/s, FEC {par.coderate}, belegt "
           f"{par.bandbreite / 1e3:.0f} kHz, Nutzrate {par.nutzrate / 1e3:.0f} kbit/s; Sendemitte "
           f"{tx_mitte / 1e6:.3f} MHz bei {quelle.rate / 1e6:.3f} MS/s", flush=True)
     tx = geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": a.txvga})
@@ -78,8 +92,25 @@ def main() -> int:
     x = np.concatenate(bl) if bl else np.zeros(0, np.complex64)
     print(f"Aufnahme {len(x) / rx_rate:.1f} s, Pegel {10 * np.log10(np.mean(np.abs(x) ** 2) + 1e-20):.1f} dBFS",
           flush=True)
-    r = empfang.empfangen(x, rx_rate, par.symbolrate, f_sig - rx_mitte, par.coderate,
-                          max_symbole=int(a.sekunden * par.symbolrate))
+    if a.iq:
+        np.save(a.iq, x)
+        with open(a.iq + ".json", "w") as fh:
+            json.dump({"rate": rx_rate, "mitte_hz": rx_mitte, "signal_hz": f_sig, "norm": a.norm,
+                       "parameter": {k: v for k, v in vars(par).items()}}, fh)
+        print("IQ gespeichert:", a.iq)
+    if a.norm == "dvbs2":
+        from hamtoolbox.modi.datv import dvbs2_empfang
+        r = dvbs2_empfang.empfangen(x, rx_rate, f_sig - rx_mitte, par, max_rahmen=400)
+        if r:
+            print(f"DVB-S2: {r.rahmen_ok} von {r.rahmen} Rahmen fehlerfrei (LDPC)")
+    elif a.norm == "dvbt":
+        from hamtoolbox.modi.datv import dvbt_empfang
+        r = dvbt_empfang.empfangen(x, rx_rate, f_sig - rx_mitte, par)
+        if r:
+            print(f"DVB-T: {r.symbole} OFDM-Symbole")
+    else:
+        r = empfang.empfangen(x, rx_rate, par.symbolrate, f_sig - rx_mitte, par.coderate,
+                              max_symbole=int(a.sekunden * par.symbolrate))
     if r is None:
         print("Ergebnis: ✗ kein DVB-S-Strom gefunden")
         return 1
@@ -87,6 +118,9 @@ def main() -> int:
     nutz = sum(1 for p in r.pakete if (((p[1] & 0x1F) << 8) | p[2]) != 0x1FFF)
     print(f"Empfangen: {len(r.pakete)} fehlerfreie TS-Pakete ({nutz} ohne Nullpakete), Trägerablage "
           f"{r.traeger_hz:+.0f} Hz, MER {r.mer_db:.1f} dB, PIDs {[hex(p) for p in pids]}")
+    if not r.pakete:
+        print("Ergebnis: ✗")
+        return 1
     if a.ausgabe:
         with open(a.ausgabe, "wb") as fh:
             fh.write(b"".join(r.pakete))

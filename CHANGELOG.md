@@ -7,6 +7,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- Prüfempfänger für DVB-S2 (Kopfsuche, Pilot-Frequenzschätzung, LDPC Min-Sum) und DVB-T (Präfix-Sync,
+  Kanalschätzung); `datv_live.py` mit `--norm dvbs|dvbs2|dvbt` und IQ-Mitschnitt. Live: DVB-S2 QPSK 1/2 kurz
+  119/119 Rahmen, 8PSK 2/3 normal 45/45, DVB-T QPSK und 16QAM fehlerfrei; ffprobe erkennt Bild, Ton, Dienst.
 - DVB-T (EN 300 744, 2k, nicht hierarchisch): QPSK/16QAM/64QAM, Coderaten 1/2 … 7/8, Schutzintervalle
   1/4 … 1/32, Bit- und Symbolverschachtelung, Streu-/Dauer-/TPS-Piloten mit BCH-geschützten TPS;
   2-MHz-Kanal im DATV-Reiter (doppelt umgetastet, Signal mittig). Rückweg für Tests, Rundlauf fehlerfrei.

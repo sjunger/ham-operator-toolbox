@@ -69,3 +69,37 @@ def test_bbheader_und_crc():
     assert s2._crc8(kopf[:9]) == kopf[9]
     assert s2._crc8(np.array([0x31, 0x32, 0x33], np.uint8)) == s2._crc8(np.frombuffer(b"123", np.uint8))
     assert abs(par.nutzrate - 276_585) < 2
+
+
+@pytest.mark.parametrize("mod,rate,kurz", [("QPSK", "1/2", True), ("8PSK", "2/3", False)])
+def test_empfang_mit_kanalstoerungen(mod, rate, kurz):
+    """Modulator → Trägerablage, Phase, Taktunterschied, Rauschen → Prüfempfänger (LDPC): Pakete fehlerfrei."""
+    from scipy import signal
+
+    from hamtoolbox.modi.datv import dvbs2_empfang
+    from hamtoolbox.modi.datv.sender import DatvQuelle
+    par = s2.Dvbs2Parameter(333_000, mod, rate, kurz, True)
+    rng = np.random.default_rng(7)
+    pk = [bytes([0x47]) + bytes(rng.integers(0, 256, 187, dtype=np.uint8)) for _ in range(600 if kurz else 1200)]
+    q = DatvQuelle(par, -500_000, pakete=pk)
+    teile = []
+    while (b := q(65_536)) is not None:
+        teile.append(b)
+    x = np.concatenate(teile)
+    x = x * np.exp(1j * (2 * np.pi * 1234 * np.arange(len(x)) / q.rate + 0.7))
+    x = signal.resample(x, int(len(x) * 2e6 / q.rate))
+    x = x + (rng.standard_normal(len(x)) + 1j * rng.standard_normal(len(x))) * 0.04
+    r = dvbs2_empfang.empfangen(x, 2e6, -500_000, par, max_rahmen=12)
+    assert r is not None and r.rahmen_ok == r.rahmen >= 8
+    assert r.pakete and all(p in set(pk) for p in r.pakete) and abs(r.traeger_hz - 1234) < 2
+
+
+def test_ldpc_korrigiert_fehler():
+    from hamtoolbox.modi.datv import dvbs2_empfang
+    k = s2.KURZ["1/2"][1]
+    w = s2.ldpc_kodieren(np.random.default_rng(8).integers(0, 2, k).astype(np.uint8), "1/2", True)
+    llr = np.where(w == 0, 4.0, -4.0)
+    falsch = np.random.default_rng(9).choice(len(w), 300, replace=False)
+    llr[falsch] *= -0.5                                  # 300 falsche, unsichere Bits
+    hart, gut = dvbs2_empfang.ldpc_dekodieren(llr, "1/2", True)
+    assert gut and np.array_equal(hart, w)

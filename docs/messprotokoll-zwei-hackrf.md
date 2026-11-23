@@ -248,3 +248,24 @@ und DVB-S2/DVB-T live stehen aus.
 | 2 m (VGA 40) | 1. Versuch kein Bild, 2. Versuch 240/240, 15/255 ✓ | 0,978 ✓ | ✓ |
 | 70 cm (VGA 20) | 240/240, 8,6/255 ✓ | 0,980 ✓ | ✓ |
 | 23 cm (VGA 20) | – | 0,980 ✓ | ✓ |
+
+## V2 – DVB-S2 und DVB-T live (23.11.2026, ab 17:30 UTC)
+
+`datv_live.py` mit Prüfempfängern (`modi/datv/dvbs2_empfang`, `modi/datv/dvbt_empfang`), 2350,000 MHz,
+10-dB-Glied. Mit TX-VGA 0 waren die breiten DATV-Signale nur ≈ 9 dB über dem Rauschen (daher in V1 nur
+7,3 dB MER); mit **TX-VGA 20**:
+
+| Norm | Einstellung | Ergebnis | MER | ffprobe |
+|---|---|---|---|---|
+| DVB-S | 333 kS/s, 1/2 | 584 Pakete fehlerfrei | 18,3 dB | – |
+| DVB-S2 | QPSK 1/2, Kurzrahmen, Piloten | **119/119 Rahmen**, 549 Pakete | 17,7 dB | H.264 640×480, MP2, „DO6SJR JO31JF“ |
+| DVB-S2 | 8PSK 2/3, Normalrahmen, Piloten | **45/45 Rahmen**, 1284 Pakete | 17,6 dB | H.264, MP2, Dienst ✓ |
+| DVB-T | 2 MHz, QPSK 1/2, SI 1/4 | 1752 Pakete fehlerfrei | 11,0 dB | H.264 640×480, MP2, „DO6SJR JO31JF“ |
+| DVB-T | 2 MHz, 16QAM 1/2, SI 1/4 | 1288 Pakete fehlerfrei | – | H.264, MP2, Dienst ✓ |
+
+Prüfempfänger: DVB-S2 mit differentieller Kopfsuche, Pilot-Frequenzschätzung, Gold-Entwürfelung, Max-Log-LLR
+und Min-Sum-LDPC; DVB-T mit Präfix-Synchronisation, Pilotmuster und Kanalschätzung. Gefundene Fehler:
+Frequenzschätzung Kopf-zu-Kopf mehrdeutig bei Normalrahmen (→ Zwischenstufe über Pilotblöcke),
+Symbolschlupf durch Taktunterschied (→ jeder Rahmenbeginn einzeln gesucht).
+Einschränkung: Sender und Prüfempfänger stammen aus derselben Feder; eine Gegenprobe mit fremdem
+Empfänger (leandvb, MiniTiouner, DVB-T-Stick) steht aus.

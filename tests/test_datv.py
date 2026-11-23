@@ -131,3 +131,20 @@ def test_tx_filter_nach_belegung():
     from hamtoolbox.geraete.hackrf import tx_filter_hz
     assert tx_filter_hz(2_320_900_000, (2_320_066_450, 2_320_066_600)) == 1_750_000   # FT8 an der Bandkante
     assert tx_filter_hz(2_350_000_000, (2_349_050_000, 2_350_950_000)) == 2_500_000   # DVB-T 2 MHz
+
+
+def test_dvbt_empfang_mit_kanalstoerungen():
+    from scipy import signal
+
+    from hamtoolbox.modi.datv import dvbt, dvbt_empfang
+    par = dvbt.DvbtParameter(2e6, "QPSK", "1/2", "1/4")
+    p = _pakete(500, seed=11)
+    y = dvbt.DvbtModulator(par).basisband(p)
+    x = signal.resample_poly(y, 7, 2)                  # 2,2857 → 8 MS/s
+    x = np.concatenate([np.zeros(12_345), x])
+    rng = np.random.default_rng(12)
+    x = x * np.exp(2j * np.pi * (-1.5e6 + 37) * np.arange(len(x)) / 8e6 + 0.4j)
+    x = x + (rng.standard_normal(len(x)) + 1j * rng.standard_normal(len(x))) * 0.01
+    r = dvbt_empfang.empfangen(x, 8e6, -1.5e6, par)
+    assert r is not None and len(r.pakete) >= 400 and all(pk in set(p) for pk in r.pakete)
+    assert abs(r.traeger_hz - 37) < 3 and r.mer_db > 12
