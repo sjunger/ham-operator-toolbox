@@ -99,7 +99,10 @@ class Aussendung:
     """Eine geplante Aussendung auf einem Sendegerät. Ablauf in einem eigenen Thread."""
 
     def __init__(self, geraet: TxSenke, art: str, auftrag: Auftrag, verzug_s: float = 0.0,
-                 beim_ende: Callable[["Aussendung"], None] | None = None):
+                 beim_ende: Callable[["Aussendung"], None] | None = None, kabeltest: bool = False):
+        """`kabeltest=True` nur in Messskripten (Aussendung ausschließlich über Kabel mit Dämpfung),
+        siehe `sicherheit.pruefe`."""
+        self.kabeltest = kabeltest
         self.geraet = geraet
         self.art = art
         self.auftrag = auftrag
@@ -110,7 +113,7 @@ class Aussendung:
         bis = auftrag.signal_hz + auftrag.bandbreite_hz + 50
         durchlass = DURCHLASS_HZ.get(art, 1_750_000.0)
         self.mitte_hz = sicherheit.sendemitte(von, bis, auftrag.signal_hz - ABLAGE_HZ.get(art, -100_000.0),
-                                              durchlass)
+                                              durchlass, kabeltest=kabeltest)
         ablage = auftrag.signal_hz - self.mitte_hz
         if abs(ablage) + auftrag.bandbreite_hz > self.rate / 2:
             raise sicherheit.SendeSperre(f"Signal liegt außerhalb der Abtastbandbreite ({ablage / 1e3:.0f} kHz)")
@@ -121,7 +124,7 @@ class Aussendung:
         self._faden: threading.Thread | None = None
         self._k = 0
         self._beginn_k = 0
-        sicherheit.pruefe(self.mitte_hz, von, bis, durchlass)   # wirft SendeSperre
+        sicherheit.pruefe(self.mitte_hz, von, bis, durchlass, kabeltest=kabeltest)   # wirft SendeSperre
 
     def starte(self) -> None:
         self._faden = threading.Thread(target=self._lauf, name="aussendung", daemon=True)
@@ -151,7 +154,8 @@ class Aussendung:
             self.gestartet_um = beginn
             fertig = threading.Event()
             self.geraet.starte_senden(self.mitte_hz, self.rate, self._quelle, fertig.set,
-                                      belegt_hz=(a.signal_hz - 50, a.signal_hz + a.bandbreite_hz + 50))
+                                      belegt_hz=(a.signal_hz - 50, a.signal_hz + a.bandbreite_hz + 50),
+                                      **({"kabeltest": True} if self.kabeltest else {}))
             gesamt = (self._beginn_k + self.wellenform.n) / self.rate + 3.0
             fertig.wait(gesamt)
         except Exception as exc:  # Gerät oder Freigabe

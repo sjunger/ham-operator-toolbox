@@ -107,3 +107,24 @@ def test_pskreporter_baut_pakete_ohne_senden():
     r.add("DL1ABC", -12, 2_320_066_500, "FT8", 1_800_000_000, "JO62")
     assert r.pending == 1 if isinstance(r.pending, int) else r.pending() == 1
     assert r.flush(force=True) == 1
+
+
+def test_bandtabelle_vollstaendig_und_ergaenzbar():
+    from hamtoolbox.dienste import baender
+    from hamtoolbox.geraete import sicherheit
+    from hamtoolbox.modi import betriebsarten as ba
+    v = baender.vorlage_text()
+    b = baender.lade_text(v)
+    for x in b:
+        if x.lo_hz == 0 and "QO-100" not in x.name:
+            assert sicherheit.amateurband(x.dial_hz), x.schluessel
+    modi = {x.modus for x in b}
+    assert {"FT8", "FT4", "JT65A", "JT65B", "JT65C", "JT4F", "JT4G", "Q65-60A", "Q65-60D", "MSK144", "JTTY"} <= modi
+    assert {x.name for x in b} >= {"160 m", "80 m", "40 m", "20 m", "10 m", "6 m", "2 m", "70 cm", "23 cm", "13 cm"}
+    # alte Benutzertabelle ohne Version: Einträge bleiben, neue kommen hinzu, zweiter Lauf ändert nichts
+    alt = '[[band]]\nname = "20 m"\nmodus = "FT8"\ndial_mhz = 14.075\n'
+    neu = baender.ergaenzen(alt, v)
+    nb = {x.schluessel: x for x in baender.lade_text(neu)}
+    assert nb["20 m|FT8"].dial_hz == 14_075_000 and len(nb) == len(b)
+    assert baender.ergaenzen(neu, v) == neu
+    assert all(ba.bekannt(m) or m in ("MSK144", "JTTY") for m in modi)

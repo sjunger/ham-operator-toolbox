@@ -222,12 +222,13 @@ class HackRF(RxQuelle, TxSenke):
     # --- Senden --------------------------------------------------------------------------------
     def starte_senden(self, mitte_hz: float, rate: float, quelle: SendeQuelle,
                       beim_ende: Callable[[], None] | None = None,
-                      belegt_hz: tuple[float, float] | None = None) -> None:
+                      belegt_hz: tuple[float, float] | None = None, kabeltest: bool = False) -> None:
         """Startet den Sendestream. `belegt_hz` (absolut) wird zusätzlich zur Mitte freigegeben geprüft;
         ohne Angabe gilt die ganze Bandbreite ±rate/2 als belegt. Zusätzlich muss der Durchlassbereich
         des Basisbandfilters (Mitte ± TX_FILTER_HZ/2) im Band liegen."""
         von, bis = belegt_hz or (mitte_hz - rate / 2, mitte_hz + rate / 2)
-        sicherheit.pruefe(mitte_hz, von, bis, durchlass_hz=max(TX_FILTER_HZ, rate if not belegt_hz else 0))
+        sicherheit.pruefe(mitte_hz, von, bis, durchlass_hz=max(TX_FILTER_HZ, rate if not belegt_hz else 0),
+                          kabeltest=kabeltest)
         if self._rx_aktiv:
             raise GeraeteFehler(f"{self.name} empfängt gerade (Halbduplex) – Empfang zuerst beenden")
         if not 0 <= self.txvga <= 47:

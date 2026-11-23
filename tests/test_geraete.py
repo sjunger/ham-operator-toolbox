@@ -198,3 +198,27 @@ def test_kanal_stetig_und_unabhaengig_von_bloecken():
     # Ton bei +1500 Hz, stetig (Phasenzuwachs konstant)
     dphi = np.angle(a[200:n] * np.conj(a[199:n - 1]))
     assert np.allclose(dphi, 2 * np.pi * 1500 / AUSGANG, atol=1e-3)
+
+
+def test_empfangsmitte_bleibt_im_amateurband():
+    for dial in (1_840_000, 3_573_000, 5_357_000, 7_074_000, 10_136_000, 14_074_000, 18_100_000, 21_074_000,
+                 24_915_000, 28_074_000, 50_313_000, 70_154_000, 144_174_000, 432_174_000, 1_296_174_000,
+                 2_320_065_000, 5_760_065_000):
+        m = sicherheit.empfangsmitte(dial, 300_000)
+        band = sicherheit.amateurband(dial)
+        assert band[0] <= m <= band[1], dial
+        assert not dial - 1_000 <= m <= dial + 3_000, dial      # Gleichanteil nicht im Nutzbereich
+    assert sicherheit.empfangsmitte(739_540_000, 300_000) == 739_840_000   # LNB-ZF: kein Amateurband
+
+
+def test_kabeltest_freigabe():
+    # 20 m FT8 über Kabel: Mitte und Signal im Amateurband, Filterbreite egal
+    m = sicherheit.sendemitte(14_075_450, 14_075_550, 14_175_500, 1_750_000, kabeltest=True)
+    assert m == 14_175_500
+    sicherheit.pruefe(m, 14_075_450, 14_075_550, 1_750_000, kabeltest=True)
+    m30 = sicherheit.sendemitte(10_137_450, 10_137_550, 10_237_500, 1_750_000, kabeltest=True)
+    assert 10_100_000 <= m30 <= 10_150_000
+    with pytest.raises(sicherheit.SendeSperre):     # ohne Kabeltest: nicht genehmigt
+        sicherheit.pruefe(m, 14_075_450, 14_075_550, 1_750_000)
+    with pytest.raises(sicherheit.SendeSperre):     # auch im Kabeltest nur Amateurbänder
+        sicherheit.sendemitte(14_500_000, 14_500_100, 14_600_000, 1_750_000, kabeltest=True)

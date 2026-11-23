@@ -12,6 +12,7 @@ from hamtoolbox import geraete
 from hamtoolbox.dienste.konfiguration import Geraet as GeraetEinstellung
 from hamtoolbox.dsp.kanal import Kanal
 from hamtoolbox.dsp.spektrum import Spektrum
+from hamtoolbox.geraete import sicherheit
 from hamtoolbox.geraete.basis import IqBlock, RxQuelle
 
 log = logging.getLogger(__name__)
@@ -61,7 +62,7 @@ class Empfang:
         if self.art == "datei":
             rate, mitte = d.rate, d.mitte_hz
         else:
-            mitte = dial_hz + abstand
+            mitte = sicherheit.empfangsmitte(dial_hz, abstand)
         self.kanal.setze_dial(dial_hz)
         self.spektrum.zuruecksetzen()
         self.bloecke = self.luecken = 0
@@ -71,7 +72,7 @@ class Empfang:
     def setze_dial(self, dial_hz: float) -> None:
         if self.geraet and self.art != "datei":
             abstand = ABSTIMMUNG.get(self.art, (0, 0))[1]
-            self.mitte_hz = dial_hz + abstand
+            self.mitte_hz = sicherheit.empfangsmitte(dial_hz, abstand)
             self.geraet.setze_frequenz(self.mitte_hz)
         self.kanal.setze_dial(dial_hz)
 

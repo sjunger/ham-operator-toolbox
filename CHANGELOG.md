@@ -6,6 +6,15 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- Bandtabelle (Version 2) mit allen Betriebsarten auf den üblichen Frequenzen von 160 m bis 3 cm
+  (Grundlage: WSJT-X-Frequenzliste, Region 1; Einträge außerhalb der deutschen Bandgrenzen weggelassen).
+  Eine vorhandene Benutzertabelle wird um neue Einträge ergänzt, eigene Änderungen bleiben.
+- `sicherheit.AMATEURBAENDER` (Deutschland, alle Klassen) und `empfangsmitte`: Die Empfängermitte bleibt
+  im Amateurband der Dial-Frequenz, auch auf schmalen Bändern (60 m, 30 m, 160 m).
+- Kabeltest-Freigabe (`kabeltest=True`, nur Messskripte): Senden über Kabel auf allen Amateurbändern;
+  die Sendeprüfung der App (Genehmigung, Filterbereich) bleibt unverändert.
+
 ## [0.6.0] – 2026-11-23 – JT65 und JT4
 
 ### Hinzugefügt

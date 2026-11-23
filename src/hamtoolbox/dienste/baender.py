@@ -79,10 +79,54 @@ def benutzer_datei() -> Path:
     return pfade.config_dir() / DATEINAME
 
 
+def _version(text: str) -> int:
+    try:
+        return int(tomllib.loads(text).get("version", 1))
+    except (tomllib.TOMLDecodeError, TypeError, ValueError):
+        return 1
+
+
+def _bloecke(text: str) -> list[str]:
+    """Die [[band]]-Abschnitte einer Vorlage als Text (für das Ergänzen)."""
+    teile = text.split("[[band]]")[1:]
+    return ["[[band]]" + "\n".join(z for z in b.rstrip().splitlines() if not z.startswith("# ---")) + "\n"
+            for b in teile]
+
+
+def ergaenzen(benutzer: str, vorlage: str) -> str:
+    """Neue Einträge einer neueren Vorlage an die Benutzertabelle anhängen; vorhandene (auch geänderte)
+    Einträge bleiben, die Version wird angehoben. Gelöschte Einträge kommen nur mit einer neuen Version zurück."""
+    v_alt, v_neu = _version(benutzer), _version(vorlage)
+    if v_alt >= v_neu:
+        return benutzer
+    vorhanden = {b.schluessel for b in lade_text(benutzer)}
+    neu = []
+    for block in _bloecke(vorlage):
+        b = lade_text(block)[0]
+        if b.schluessel not in vorhanden:
+            neu.append(block)
+    zeilen = benutzer.splitlines()
+    if any(z.startswith("version") for z in zeilen):
+        zeilen = [f"version = {v_neu}" if z.startswith("version") else z for z in zeilen]
+        text = "\n".join(zeilen) + "\n"
+    else:
+        # Version vor dem ersten Abschnitt einfügen (TOML: Schlüssel der obersten Ebene zuerst)
+        i = benutzer.find("[[band]]")
+        text = benutzer[:i] + f"version = {v_neu}\n\n" + benutzer[i:]
+    if neu:
+        text += f"\n# --- ergänzt aus Vorlage Version {v_neu} " + "-" * 50 + "\n" + "\n".join(neu)
+    return text
+
+
 def lade() -> list[Band]:
-    """Bandtabelle aus dem Konfigurationsordner; beim ersten Mal wird die Vorlage dorthin kopiert."""
+    """Bandtabelle aus dem Konfigurationsordner; beim ersten Mal wird die Vorlage dorthin kopiert,
+    bei einer neueren Vorlage werden neue Einträge ergänzt."""
     ziel = benutzer_datei()
     if not ziel.exists():
         with resources.as_file(resources.files("hamtoolbox.data").joinpath(DATEINAME)) as quelle:
             shutil.copyfile(quelle, ziel)
-    return lade_text(ziel.read_text(encoding="utf-8"))
+    text = ziel.read_text(encoding="utf-8")
+    neu = ergaenzen(text, vorlage_text())
+    if neu != text:
+        ziel.write_text(neu, encoding="utf-8")
+    return lade_text(neu)
