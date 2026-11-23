@@ -162,3 +162,38 @@ Bild. Die Ursache liegt damit nicht in einem der beiden HackRF, sondern im Verbi
 Adapter, Dämpfungsglied): Verlust steigt zu tiefen Frequenzen stark an, wirkt wie ein Hochpass – typisch
 für eine Verbindung ohne Innenleiterkontakt (z. B. RP-SMA auf SMA), die nur kapazitiv koppelt. Am Aufbau
 zu prüfen.
+
+**Korrektur zu L4:** Der Verbindungsweg war nicht die Ursache (siehe D1). Der Pegel fällt außerhalb von
+2,17–2,74 GHz stark ab, weil beide HackRF dort über ihren Mischer (RFFC5072) senden und empfangen; der
+alte Aufbau war in Ordnung.
+
+## D1 – Durchlass und Dämpfungsglieder (23.11.2026, nach 14:40 UTC)
+
+`werkzeuge/messung/durchlass.py`: Träger je 2 s (Kabeltest), Empfänger LNA 24/VGA 20, Pegel in dBFS.
+Neuer Aufbau: HackRF – kurzes SMA-Kabel – Dämpfungsglied (2 W, bis 6 GHz) – HackRF.
+
+| MHz | 30 dB, VGA 20 | 20 dB, VGA 20 | 20 dB, VGA 40 | 10 dB, VGA 40 | 10 dB, VGA 20 |
+|---|---|---|---|---|---|
+| 1,84 | −78,9 | −78,8 | −61,3 | −60,6 | |
+| 3,6 | −81,0 | −82,2 | −62,5 | −59,1 | |
+| 7,1 | −82,2 | −80,9 | −62,9 | −58,9 | |
+| 14,2 | −82,0 | −80,5 | −61,8 | −51,2 | |
+| 21,2 | −81,3 | −80,9 | −61,5 | −51,4 | |
+| 28,5 | −80,9 | −80,2 | −63,0 | −50,9 | |
+| 50,3 | −83,3 | −81,3 | −63,2 | −50,4 | |
+| 144,3 | −77,6 | −72,0 | −54,6 | −41,9 | |
+| 432,3 | −71,7 | −61,7 | | | −49,1 |
+| 1296,3 | −60,9 | −51,3 | | | −40,0 |
+| 2320,3 | −41,6 | −31,0 | | | −17,3 |
+| 3400,3 | −61,3 | −52,4 | | | −41,3 |
+| 5760,3 | −78,1 | −71,8 | −52,4 | −41,1 | |
+
+Auswertung:
+- 30 → 20 dB: +10 ± 1 dB (432–3400 MHz) – die beiden Glieder stimmen zueinander.
+- 20 → 10 dB: +11 … +13,7 dB (14 MHz – 5,8 GHz) – das 10-dB-Glied dämpft vermutlich nur ≈ 8 dB.
+  Absolutwerte nur mit Bezugsmessung ohne Glied (Buchse-Buchse-Verbinder) bestimmbar.
+- Wo sich beim Tausch nichts ändert (KW/6 m/2 m/6 cm bei TX-VGA 20, 160–40 m auch bei VGA 40), überwiegt
+  das direkte Übersprechen zwischen den Geräten (USB, Gehäuse) – das Kabelsignal liegt darunter. Unter
+  10 MHz gibt der HackRF kaum etwas ab.
+- Für Tests: KW bis 2 m mit TX-VGA 40, 70 cm bis 6 cm mit TX-VGA 20 (10-dB-Glied); 13 cm mit VGA 40
+  würde den Empfänger übersteuern.
