@@ -21,8 +21,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - ADIF: PSK31/63/125 als MODE PSK mit SUBMODE, RTTY als MODE RTTY.
 - `werkzeuge/messung/klartext_live.py`: Live-Test mit zwei HackRF über die ganze Bandtabelle;
   `--nur-senden`/`--nur-empfangen` für Gegenproben mit anderen Programmen.
-- Gegenprobe RTTY mit SDRangel (Messprotokoll T2): unser Sendesignal wird von SDRangel fehlerfrei
-  dekodiert (IQ-Datei); live über HackRF unzuverlässig auf Seiten von SDRangel.
+- Gegenprobe mit SDRangel (Messprotokoll T2): SDRangel dekodiert unser RTTY fehlerfrei (IQ-Datei);
+  HAM Operator Toolbox dekodiert live das PSK31 von SDRangel fehlerfrei und dessen RTTY bis auf die
+  Ziffernumschaltung nach Leerzeichen (SDRangel sendet kein neues FIGS).
   Live (Messprotokoll T1): 160 m … 13 cm fehlerfrei, 6 cm mit 100 Hz Geräteablage ohne erstes Wort.
 
 ### Geändert

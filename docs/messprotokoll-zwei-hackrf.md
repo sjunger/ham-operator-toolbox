@@ -361,8 +361,20 @@ Space), Zeichen per UDP mitgeschnitten.
   Ordnung – der HAM-Operator-Toolbox-Empfänger liest ihn fehlerfrei. Im Dateitest dekodiert SDRangel bei +1 kHz
   Kanalablage, bei +14 kHz nicht; live gelang es auch nahe der Mitte nicht zuverlässig. Ursache liegt im
   Live-Empfangsweg von SDRangel, nicht im Sendesignal.
-- **SDRangel als Sender** (PSK31-, RTTY-Modulator → HAM Operator Toolbox): nicht durchgeführt – die SDRangel-Anbindung
-  sperrt Sendekanäle ohne `SDRANGEL_TX=1`.
+- **SDRangel als Sender** (24.11.2026, 23:02–23:07 UTC; oberer HackRF, Mitte 2320,9 MHz, Filter 1,75 MHz,
+  VGA 20, Kanal −758,5 kHz → 2320,1415 MHz soll), Empfang mit HAM Operator Toolbox auf dem unteren HackRF:
+  - SDRangel sendet tatsächlich bei **2320,15187 MHz** (+10,37 kHz, ≈ 4,5 ppm; im Band, Filterbereich ab
+    2320,035 MHz). Im Breitband-Mitschnitt gefunden; HAM-Operator-Toolbox-Empfänger danach auf diese Frequenz gestellt.
+  - **PSK31-Modulator → HAM Operator Toolbox:** „CQ CQ de DO6SJR DO6SJR JO31jf pse k“ samt CR/LF davor und danach
+    fehlerfrei, Restablage < 0,5 Hz. Varicode, Zeichentrennung, Phasenlage und Hüllkurve stimmen überein.
+  - **RTTY-Modulator → HAM Operator Toolbox:** „RYRYRY CQ CQ DE DO6SJR DO6SJR JO31JF PSE K 599“ richtig; danach
+    „PPQ UE“ statt „001 73“ – SDRangel sendet nach einem Leerzeichen kein neues FIGS (bei
+    `unshiftOnSpace` 1 und 0 gleich), ein Empfänger mit Unshift on Space liest die Ziffern dann als
+    Buchstaben. Baudot-Code, Bitlänge und Polarität stimmen.
+
+Ergebnis: PSK31 in beide Richtungen bzw. gegen SDRangel bestätigt (SDRangel → HAM Operator Toolbox live), RTTY
+HAM Operator Toolbox → SDRangel (Datei) und SDRangel → HAM Operator Toolbox (live) bestätigt bis auf die Ziffernumschaltung nach
+Leerzeichen auf Seiten des SDRangel-Senders.
 
 Hinweis: Ein PATCH mit `logEnabled` und Dateiname am RTTY-Demodulator ließ SDRangel abstürzen; nach dem
 Neustart war der gespeicherte Zustand (FileInput, AudioInput) unverändert.
