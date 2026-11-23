@@ -102,3 +102,18 @@ def test_frequenz_stabil_ueber_mehrere_minuten():
     for k in range(4):
         r = jt65.dekodiere(_minute("CQ DO6SJR JO31", m, 1500.0, -15, seed=10 + k), m, f_rx=1500, toleranz=1000)
         assert [(d.text, abs(d.freq_hz - 1500) <= 3 * m.tonabstand) for d in r] == [("CQ DO6SJR JO31", True)]
+
+
+def test_starkes_signal_mit_luecke_am_ende():
+    """Regression (Live-Test 23.11.): starkes Signal, kaum Rauschen, die letzten 11 s ohne Daten (früh
+    dekodiert) – ohne Auffüllen fand der WSJT-X-Code nichts."""
+    from hamtoolbox.modi import ablauf
+    m = jt65.modus_aus_name("JT65B")
+    rng = np.random.default_rng(1)
+    z = np.zeros(60 * 12_000, np.complex128)
+    ph = jt65.phase(jt65.toene("CQ DO6SJR JO31", m), m, 1476.0)
+    z[12_000:12_000 + len(ph)] = 0.02 * np.exp(1j * ph)
+    z[:int(48.6 * 12_000)] += (rng.standard_normal(int(48.6 * 12_000)) * (1 + 1j)) * 0.0002
+    a = ablauf.entzerren(z.astype(np.complex64), 0.0, 24.0)
+    r = jt65.dekodiere(a, m, 200, 3000, 1500, 1000)
+    assert [d.text for d in r] == ["CQ DO6SJR JO31"] and abs(r[0].freq_hz - 1476) <= 6

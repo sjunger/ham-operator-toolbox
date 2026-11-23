@@ -41,6 +41,7 @@ def main() -> int:
     ap.add_argument("--lna", type=int, default=16)
     ap.add_argument("--vga", type=int, default=20)
     ap.add_argument("--protokoll", default="", help="Ergebnisse als Tabelle anhängen (Markdown)")
+    ap.add_argument("--mitschnitt", default="", help="Slotdaten (komplexes Basisband, 12 kS/s) hier als .npy ablegen")
     ap.add_argument("--tx", required=True)
     ap.add_argument("--rx", required=True)
     ap.add_argument("--tx-ppm", type=float, default=0.0)
@@ -66,6 +67,14 @@ def main() -> int:
     ergebnisse: list[ablauf.SlotErgebnis] = []
     neu = threading.Event()
     dek = ablauf.Dekodierer(lambda e: (ergebnisse.append(e), neu.set()), eigen="DO6SJR")
+    if a.mitschnitt:
+        import numpy as _np
+        _fertig = dek.slot_fertig
+
+        def _mitschneiden(slot):
+            _np.save(f"{a.mitschnitt}/slot_{slot.modus}_{int(slot.beginn)}.npy", slot.daten)
+            _fertig(slot)
+        dek.slot_fertig = _mitschneiden
     dek.f_rx = a.audio
     sammler: list[ablauf.SlotSammler | None] = [None]
     stop = threading.Event()

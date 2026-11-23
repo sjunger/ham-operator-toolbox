@@ -167,12 +167,34 @@ def _ergebnisse(text, snr, dt, freq, drift, sync, n, modus: JtModus) -> list[Dek
     return aus
 
 
+def _luecken_fuellen(x: np.ndarray, block: int = 1200) -> np.ndarray:
+    """Abschnitte ohne Daten (z. B. der Rest der Minute, wenn früh dekodiert wird; nach der Bandpassfilterung
+    nicht exakt 0, aber um Größenordnungen leiser) mit Rauschen in Höhe des Grundrauschens füllen. Der
+    WSJT-X-Code schätzt sonst ein Rauschniveau nahe null, und die Synchronsuche findet starke Signale nicht
+    mehr (Live-Test 23.11.: JT65B mit 27 dB S/N, 11 s ohne Daten am Ende)."""
+    n = len(x) // block
+    if n < 10:
+        return x
+    rms = np.sqrt(np.mean(x[:n * block].reshape(n, block) ** 2, axis=1))
+    leer = rms < 0.01 * (np.median(rms) + 1e-30)
+    if not leer.any() or leer.all():
+        return x
+    pegel = float(np.percentile(rms[~leer], 10))
+    y = x.copy()
+    rng = np.random.default_rng(0)
+    for i in np.flatnonzero(leer):
+        y[i * block:(i + 1) * block] = rng.standard_normal(block) * pegel
+    if len(x) > n * block and leer[-1]:
+        y[n * block:] = rng.standard_normal(len(x) - n * block) * pegel
+    return y
+
+
 def dekodiere(audio12: np.ndarray, modus: JtModus, f_min: float = 200.0, f_max: float = 3000.0,
               f_rx: float = 1270.0, toleranz: int = 1000, eigen: str = "", gegen: str = "",
               gegen_loc: str = "", tiefe: int = 3) -> list[Dekodierung]:
     """`audio12`: reell, 12 kS/s, ab Minutenbeginn (bis 60 s). JT4 sucht um `f_rx` ± `toleranz`."""
     lib = bibliothek()
-    x = np.asarray(audio12, np.float64)
+    x = _luecken_fuellen(np.asarray(audio12, np.float64))
     s = float(np.sqrt(np.mean(x * x))) + 1e-12
     x = (x / s * 100.0).astype(np.float32)     # Pegel wie bei WSJT-X (int16-Rohdaten, rms ≈ 100)
     text = ctypes.create_string_buffer(22 * _MAX)
