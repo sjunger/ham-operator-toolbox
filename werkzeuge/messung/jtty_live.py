@@ -36,6 +36,9 @@ def main() -> int:
     ap.add_argument("--pegel", type=float, default=0.9)
     ap.add_argument("--pause", type=float, default=4.0)
     ap.add_argument("--kabeltest", action="store_true", help="Senden auf allen Amateurbändern (nur über Kabel!)")
+    ap.add_argument("--txvga", type=int, default=0)
+    ap.add_argument("--lna", type=int, default=16)
+    ap.add_argument("--vga", type=int, default=20)
     a = ap.parse_args()
 
     meldungen: dict[int, jtty.JttyMeldung] = {}
@@ -47,8 +50,8 @@ def main() -> int:
                   f"{m.text!r}{'  ✓' if m.fertig else ''}", flush=True)
         meldungen[m.kennung] = m
 
-    rx = geraete.erzeuge(a.rx, a.rx_ppm, {"lna": 16, "vga": 20})
-    tx = geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": 0})
+    rx = geraete.erzeuge(a.rx, a.rx_ppm, {"lna": a.lna, "vga": a.vga})
+    tx = geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": a.txvga})
     rate, abstand = ABSTIMMUNG["hackrf"]
     kanal = Kanal(a.dial)
     usb = UsbDemodulator()

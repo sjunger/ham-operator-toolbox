@@ -217,3 +217,9 @@ Wiederholung JT65 (16:59–17:04 UTC): **6 von 6** – 20 m JT65A 1509 Hz, 2 m J
 
 **Gesamt: alle Einträge der Bandtabelle von 160 m bis 6 cm live dekodiert** (FT8, FT4, JT65A/B/C, JT4F/G,
 Q65-30A/30B/30C/60A–D, MSK144/MSK144-30).
+
+## J3 – JTTY auf allen JTTY-Frequenzen (23.11.2026, 17:06–17:11 UTC)
+
+`jtty_live.py`, „CQ DO6SJR CQ“ (1 Rahmen) und „DO6SJR 599 JO31 TU“ (3 Rahmen), 10-dB-Glied; KW TX-VGA 40,
+6 cm TX-VGA 20. 160/80/40/30/20/17/15/12/10 m: **18 von 18** Nachrichten vollständig (1478–1508 Hz);
+6 cm siehe unten; 13 cm siehe J1/J2.
