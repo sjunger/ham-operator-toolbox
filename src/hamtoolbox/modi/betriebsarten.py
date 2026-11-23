@@ -25,6 +25,11 @@ def ist_jt(modus: str) -> bool:
     return jt65.ist_jt(modus)
 
 
+def ist_sstv(modus: str) -> bool:
+    """SSTV (Bild als frequenzmodulierter Ton, ohne Zeitraster; Audio 0 Hz, absolute Tonfrequenz)."""
+    return modus.upper() == "SSTV"
+
+
 def ist_tune(modus: str) -> bool:
     """Tune-Träger (Abstimmen von Endstufe/Antennentuner)."""
     return modus.upper() == "TUNE"
@@ -75,7 +80,7 @@ def dauer(modus: str) -> float:
 
 
 def startversatz(modus: str) -> float:
-    if ist_jtty(modus) or ist_cw(modus) or ist_tune(modus):
+    if ist_jtty(modus) or ist_cw(modus) or ist_tune(modus) or ist_sstv(modus):
         return 0.0
     if ist_jt(modus):
         return jt65.STARTVERSATZ_S
@@ -97,6 +102,8 @@ def bandbreite(modus: str) -> float:
         return cw.BANDBREITE
     if ist_tune(modus):
         return 10.0
+    if ist_sstv(modus):
+        return 2_400.0         # 1100 … 2300 Hz über der Dial-Frequenz (Audio 0 Hz)
     if ist_jtty(modus):
         from hamtoolbox.modi import jtty
         return jtty.BANDBREITE
@@ -130,6 +137,9 @@ def phase12(text: str, modus: str) -> np.ndarray:
         return np.zeros(len(cw.huellkurve(text, cw.modus_aus_name(modus), ftx.RATE)))
     if ist_tune(modus):
         return np.zeros(int(cw.TUNE_S * ftx.RATE))
+    if ist_sstv(modus):
+        from hamtoolbox.modi.sstv import sender as sstv_sender
+        return sstv_sender.phase12(text)
     if ist_jtty(modus):
         from hamtoolbox.modi import jtty
         return jtty.phase12(text)

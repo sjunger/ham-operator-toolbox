@@ -17,6 +17,8 @@ dependencies = [
     "scipy>=1.13",
     "pyserial>=3.5",
     "tomli-w>=1.0",
+    "pillow>=10",
+    "pysstv>=0.5.7",
 ]
 
 [project.optional-dependencies]

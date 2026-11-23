@@ -108,9 +108,10 @@ def sendemitte(belegt_von_hz: float, belegt_bis_hz: float, wunsch_hz: float, dur
         lo, hi = band[0], band[1]
         if lo <= wunsch_hz <= hi:
             return wunsch_hz
-        for m in (belegt_bis_hz + 8_000, belegt_von_hz - 8_000):
-            if lo <= m <= hi:
-                return m
+        for abstand in (8_000, 4_000, 2_000):        # 60 m: nur 15 kHz breit
+            for m in (belegt_bis_hz + abstand, belegt_von_hz - abstand):
+                if lo <= m <= hi:
+                    return m
         raise SendeSperre("Kabeltest: kein Platz für die Sendemitte im Band")
     band = _grenzen(belegt_von_hz)
     if band is None or not band[0] <= belegt_bis_hz <= band[1]:

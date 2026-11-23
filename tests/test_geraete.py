@@ -218,6 +218,8 @@ def test_kabeltest_freigabe():
     sicherheit.pruefe(m, 14_075_450, 14_075_550, 1_750_000, kabeltest=True)
     m30 = sicherheit.sendemitte(10_137_450, 10_137_550, 10_237_500, 1_750_000, kabeltest=True)
     assert 10_100_000 <= m30 <= 10_150_000
+    m60 = sicherheit.sendemitte(5_358_450, 5_358_550, 5_458_500, 1_750_000, kabeltest=True)
+    assert 5_351_500 <= m60 <= 5_366_500 and abs(m60 - 5_358_500) >= 2_000
     with pytest.raises(sicherheit.SendeSperre):     # ohne Kabeltest: nicht genehmigt
         sicherheit.pruefe(m, 14_075_450, 14_075_550, 1_750_000)
     with pytest.raises(sicherheit.SendeSperre):     # auch im Kabeltest nur Amateurbänder

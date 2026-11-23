@@ -7,6 +7,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- SSTV (Phase 6): Reiter „SSTV“ mit Live-Bildaufbau, Galerie (PNG im Aufnahmeordner) und Senden eines
+  Bildes (Rufzeichen und Text werden eingeblendet). Decoder und Moduszeiten aus KV4P Desk (VIS-Erkennung,
+  Schrägkorrektur; Robot36/72, Martin M1/M2, Scottie S1/S2/DX, PD50–PD290), Encoder PySSTV (MIT).
+  Gesendet wird als Phasenverlauf (SSTV ist ein FM-Ton, in SSB konstante Hüllkurve). Bandtabelle
+  Version 4 mit SSTV von 80 m bis 3 cm und QO-100.
+- Kabeltest auf 60 m: Sendemitte mit 4 bzw. 2 kHz Abstand, wenn das Band für 8 kHz zu schmal ist.
 - CW-Bake (Menü „CW-Bake …“): Kennung in Morse (5–40 WpM, weiche Flanken), danach Dauerträger, wiederholt
   bis Halt Tx; die Kennung muss das eigene Rufzeichen enthalten. Betriebsart „CW-<WpM>-<Träger s>“.
 - Pegelanzeige „Pegel an RX“: S/N eines Trägers an der RX-Frequenz (50 Hz) mit Maximum, z. B. zum

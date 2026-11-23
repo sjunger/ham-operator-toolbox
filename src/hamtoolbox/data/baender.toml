@@ -8,13 +8,13 @@
 #
 # Felder:
 #   name          Anzeige, z. B. "13 cm"
-#   modus         FT8, FT4, Q65-60D, JT65B, JT4F, MSK144 (15 s), MSK144-30, JTTY, CW (Bake) …
+#   modus         FT8, FT4, Q65-60D, JT65B, JT4F, MSK144 (15 s), MSK144-30, JTTY, CW (Bake), SSTV …
 #   dial_mhz      Dial-Frequenz in MHz (Signal liegt 200 … 3000 Hz darüber)
 #   experimentell true = sichtbar als experimentell gekennzeichnet (Hinweis vor dem Senden)
 #   lo_mhz        optional: Oszillator eines Konverters (LNB, Transverter); abgestimmt wird auf dial − lo
 #   hinweis       optional: Freitext
 
-version = 3
+version = 4
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -57,6 +57,12 @@ dial_mhz = 3.575
 experimentell = true
 hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
 
+[[band]]
+name = "80 m"
+modus = "SSTV"
+dial_mhz = 3.735
+hinweis = "SSTV (USB)"
+
 # --- 60 m --------------------------------------------------------------------------------------
 [[band]]
 name = "60 m"
@@ -85,6 +91,12 @@ modus = "JTTY"
 dial_mhz = 7.09
 experimentell = true
 hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
+
+[[band]]
+name = "40 m"
+modus = "SSTV"
+dial_mhz = 7.165
+hinweis = "SSTV (USB)"
 
 # --- 30 m --------------------------------------------------------------------------------------
 [[band]]
@@ -132,6 +144,12 @@ dial_mhz = 14.09
 experimentell = true
 hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
 
+[[band]]
+name = "20 m"
+modus = "SSTV"
+dial_mhz = 14.23
+hinweis = "SSTV (USB)"
+
 # --- 17 m --------------------------------------------------------------------------------------
 [[band]]
 name = "17 m"
@@ -177,6 +195,12 @@ modus = "JTTY"
 dial_mhz = 21.09
 experimentell = true
 hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
+
+[[band]]
+name = "15 m"
+modus = "SSTV"
+dial_mhz = 21.34
+hinweis = "SSTV (USB)"
 
 # --- 12 m --------------------------------------------------------------------------------------
 [[band]]
@@ -224,6 +248,12 @@ dial_mhz = 28.09
 experimentell = true
 hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
 
+[[band]]
+name = "10 m"
+modus = "SSTV"
+dial_mhz = 28.68
+hinweis = "SSTV (USB)"
+
 # --- 6 m ---------------------------------------------------------------------------------------
 [[band]]
 name = "6 m"
@@ -251,6 +281,12 @@ name = "6 m"
 modus = "MSK144"
 dial_mhz = 50.38
 hinweis = "Meteorscatter (Region 1)"
+
+[[band]]
+name = "6 m"
+modus = "SSTV"
+dial_mhz = 50.51
+hinweis = "SSTV (USB)"
 
 # --- 4 m ---------------------------------------------------------------------------------------
 [[band]]
@@ -293,6 +329,12 @@ modus = "CW"
 dial_mhz = 144.05
 hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "2 m"
+modus = "SSTV"
+dial_mhz = 144.5
+hinweis = "SSTV (USB)"
+
 # --- 70 cm -------------------------------------------------------------------------------------
 [[band]]
 name = "70 cm"
@@ -323,6 +365,12 @@ modus = "CW"
 dial_mhz = 432.05
 hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "70 cm"
+modus = "SSTV"
+dial_mhz = 432.5
+hinweis = "SSTV (USB); Frequenz nach Bandplan prüfen"
+
 # --- 23 cm -------------------------------------------------------------------------------------
 [[band]]
 name = "23 cm"
@@ -352,6 +400,12 @@ name = "23 cm"
 modus = "CW"
 dial_mhz = 1296.05
 hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "23 cm"
+modus = "SSTV"
+dial_mhz = 1296.5
+hinweis = "SSTV (USB); Frequenz nach Bandplan prüfen"
 
 # --- 13 cm -------------------------------------------------------------------------------------
 [[band]]
@@ -416,6 +470,13 @@ modus = "CW"
 dial_mhz = 2320.05
 experimentell = true
 hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "13 cm"
+modus = "SSTV"
+dial_mhz = 2320.5
+experimentell = true
+hinweis = "SSTV (USB); Frequenz nach Bandplan prüfen"
 
 # --- 9 cm --------------------------------------------------------------------------------------
 [[band]]
@@ -489,6 +550,13 @@ dial_mhz = 5760.05
 experimentell = true
 hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "6 cm"
+modus = "SSTV"
+dial_mhz = 5760.5
+experimentell = true
+hinweis = "SSTV (USB); Frequenz nach Bandplan prüfen"
+
 # --- 3 cm --------------------------------------------------------------------------------------
 [[band]]
 name = "3 cm"
@@ -531,6 +599,13 @@ modus = "MSK144-30"
 dial_mhz = 10368.360
 experimentell = true
 hinweis = "Flugzeugscatter; Transverter; Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "3 cm"
+modus = "SSTV"
+dial_mhz = 10368.5
+experimentell = true
+hinweis = "SSTV (USB); Frequenz nach Bandplan prüfen"
 
 # --- QO-100 Schmalband (Uplink 2400 MHz, Downlink 10489 MHz über LNB) ----------------------------
 [[band]]
@@ -592,3 +667,18 @@ dial_mhz = 10489.550
 lo_mhz = 9750.0
 experimentell = true
 hinweis = "CW; Bake des Transponders bei 10489,500 MHz"
+
+[[band]]
+name = "QO-100 Uplink"
+modus = "SSTV"
+dial_mhz = 2400.2
+experimentell = true
+hinweis = "SSTV; Uplink = Downlink − 8089,5 MHz"
+
+[[band]]
+name = "QO-100 Downlink"
+modus = "SSTV"
+dial_mhz = 10489.7
+lo_mhz = 9750.0
+experimentell = true
+hinweis = "SSTV; Empfang über LNB"

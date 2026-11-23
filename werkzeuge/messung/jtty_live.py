@@ -19,6 +19,7 @@ import numpy as np
 from hamtoolbox import geraete
 from hamtoolbox.dsp.kanal import Kanal, UsbDemodulator
 from hamtoolbox.empfang import ABSTIMMUNG
+from hamtoolbox.geraete import sicherheit
 from hamtoolbox.modi import jtty
 from hamtoolbox.modi.sender import Auftrag, Aussendung
 
@@ -34,6 +35,7 @@ def main() -> int:
     ap.add_argument("--audio", type=float, default=1500.0)
     ap.add_argument("--pegel", type=float, default=0.9)
     ap.add_argument("--pause", type=float, default=4.0)
+    ap.add_argument("--kabeltest", action="store_true", help="Senden auf allen Amateurbändern (nur über Kabel!)")
     a = ap.parse_args()
 
     meldungen: dict[int, jtty.JttyMeldung] = {}
@@ -60,7 +62,7 @@ def main() -> int:
             time.sleep(0.1)
 
     rx.oeffnen()
-    rx.starte_empfang(a.dial + abstand, rate, kanal.verarbeite)
+    rx.starte_empfang(sicherheit.empfangsmitte(a.dial, abstand), rate, kanal.verarbeite)
     f = threading.Thread(target=foerdern, daemon=True)
     f.start()
     time.sleep(2)
@@ -71,7 +73,7 @@ def main() -> int:
                   f"{len(toene) * jtty.NSPS / jtty.RATE:.1f} s  @ {(a.dial + a.audio) / 1e6:.6f} MHz", flush=True)
             fertig = threading.Event()
             s = Aussendung(tx, "hackrf", Auftrag(text, "JTTY", a.dial, a.audio, time.time() + 1.3, a.pegel),
-                           beim_ende=lambda _s: fertig.set())
+                           beim_ende=lambda _s: fertig.set(), kabeltest=a.kabeltest)
             s.starte()
             fertig.wait(60)
             if s.fehler:

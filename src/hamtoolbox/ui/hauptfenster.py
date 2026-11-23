@@ -28,6 +28,9 @@ from hamtoolbox.ui.einstellungen_dialog import EinstellungenDialog
 from hamtoolbox.dsp.kanal import UsbDemodulator
 from hamtoolbox.modi import jtty as jttymodul
 from hamtoolbox.ui.jtty_ansicht import JttyAnsicht
+from hamtoolbox.ui.sstv_ansicht import SstvAnsicht
+from hamtoolbox.modi.sstv import dekoder as sstv_dekoder
+from hamtoolbox.modi.sstv import sender as sstv_sender
 from hamtoolbox.ui.karte import Karte
 from hamtoolbox.ui.kopfleiste import Kopfleiste
 from hamtoolbox.ui.wasserfall import Wasserfall
@@ -69,6 +72,9 @@ class Hauptfenster(QMainWindow):
         self.reiter.addTab(self.wasserfall, "Wasserfall")
         self.jtty = JttyAnsicht()
         self.reiter.addTab(self.jtty, "JTTY")
+        self.sstv = SstvAnsicht()
+        self.reiter.addTab(self.sstv, "SSTV")
+        self.sstv_dek: sstv_dekoder.SstvDekoder | None = None
         teiler.addWidget(self.reiter)
         self.bedienung = Bedienung()
         teiler.addWidget(self.bedienung)
@@ -128,6 +134,8 @@ class Hauptfenster(QMainWindow):
         self._jtty_meldung.connect(self._jtty_empfangen)
         self.jtty.senden.connect(self._jtty_senden)
         self.jtty.stopp.connect(self.halt_tx)
+        self.sstv.senden.connect(self._sstv_senden)
+        self.sstv.stopp.connect(self.halt_tx)
         self.bedienung.rx_audio_geaendert.connect(
             lambda f: setattr(self.jtty_empf, "f0", float(f)) if self.jtty_empf else None)
         self.bedienung.enable_tx.toggled.connect(self._enable_tx)
@@ -171,6 +179,8 @@ class Hauptfenster(QMainWindow):
         s = self.e.station
         if hasattr(self, "jtty"):
             self.jtty.eigen, self.jtty.locator = s.rufzeichen, s.locator
+        if hasattr(self, "sstv"):
+            self.sstv.eigen = s.rufzeichen
         self.bedienung.setze_station(s.rufzeichen, s.locator)
         if hasattr(self, "qso"):
             self.qso.eigen, self.qso.locator = s.rufzeichen, s.locator
@@ -305,10 +315,25 @@ class Hauptfenster(QMainWindow):
                 self.sammler.fuettern(t, y)
             if self.jtty_empf:
                 self.jtty_empf.zufuehren(self._usb(y), t)
+            if self.sstv_dek:
+                self.sstv_dek.verarbeiten(self._usb(y))
 
     # --- Dekodierung ---------------------------------------------------------------------------
     def _dekodierung_einrichten(self) -> None:
         b = self.kopf.aktuelles_band
+        if b and ba.ist_sstv(b.modus):
+            if self.sstv_dek is None:
+                self.sstv_dek = sstv_dekoder.SstvDekoder(12_000)
+                self.sstv_dek.bei_beginn = lambda bild: self.sstv.bild_beginn(bild.modus.name)
+                self.sstv_dek.bei_zeilen = lambda bild: (self.sstv.bild_zeigen(bild.als_rgb())
+                                                         if bild.zeilen % 16 == 0 else None)
+                self.sstv_dek.bei_fertig = lambda bild: self.sstv.bild_fertig(bild.als_rgb(), bild.modus.name,
+                                                                               bild.vollstaendig)
+                self._usb = UsbDemodulator()
+            self.sammler = None
+            self.reiter.setCurrentWidget(self.sstv)
+            return
+        self.sstv_dek = None
         if b and ba.ist_jtty(b.modus):
             self.sammler = None
             if self.jtty_empf is None:
@@ -583,6 +608,9 @@ class Hauptfenster(QMainWindow):
         if test == "jtty":
             self.jtty.zustand.setText(f"Gesendet: {a.text}")
             return
+        if test == "sstv":
+            self.sstv.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
+            return
         if test == "tune":
             self.bedienung.tune.blockSignals(True)
             self.bedienung.tune.setChecked(False)
@@ -673,6 +701,33 @@ class Hauptfenster(QMainWindow):
                 self.bedienung.sendezustand.setText(
                     f"Kontrolle ✓ eigene Aussendung empfangen: {d.snr_db:+d} dB, DT {d.dt:+.1f} s, {d.freq_hz:.0f} Hz")
                 return
+
+    def _sstv_senden(self, bild, modus_name: str) -> None:
+        """SSTV-Bild sofort senden (ohne Zeitraster)."""
+        if self.aussendung and self.aussendung.laeuft:
+            self.sstv.zustand.setText("Sendet noch – bitte warten oder Stopp")
+            return
+        b = self.kopf.aktuelles_band
+        if not b or not ba.ist_sstv(b.modus):
+            self.sstv.zustand.setText("Band mit Betriebsart SSTV wählen")
+            return
+        if not self._sendefreigabe():
+            return
+        geraet = self._sendegeraet()
+        if geraet is None:
+            return
+        text = sstv_sender.vorbereiten(bild, modus_name)
+        dial = self.kopf.dial.value() * 1e6 - b.lo_hz
+        auftrag = sendemodul.Auftrag(text, "SSTV", dial, 0.0, time.time() + sendemodul.VORLAUF_S + 0.2)
+        try:
+            self.aussendung = sendemodul.Aussendung(geraet[0], geraet[1], auftrag, 0.0,
+                                                    beim_ende=lambda a: self._tx_ende.emit((a, "sstv")))
+        except (SendeSperre, ValueError) as exc:
+            QMessageBox.warning(self, "SSTV", str(exc))
+            return
+        self.aussendung.starte()
+        self.bedienung.sendezustand.setStyleSheet("color:#b00020")
+        self.sstv.zustand.setText(f"Sendet {modus_name} ({sstv_sender.dauer_s(modus_name):.0f} s) …")
 
     def _tune(self, an: bool) -> None:
         """Tune: Dauerträger 500 Hz unter der Dial-Frequenz, höchstens 20 s (wie Minimal-FTx)."""
