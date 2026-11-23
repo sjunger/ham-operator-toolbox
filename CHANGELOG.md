@@ -6,73 +6,65 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.7.0] – 2026-11-23 – MSK144, CW, SSTV, QO-100, DATV, Bandtabelle
+
 ### Hinzugefügt
-- Gegenprobe DVB-T mit GNU Radio gr-dtv (`dvbt_gegenprobe_gnuradio.py`): Live-Aufnahmen QPSK und 16QAM
-  fehlerfrei dekodiert (0 Pakete mit Fehlermarke), Bild und Dienst ✓.
-- Gegenprobe mit SDRangel (DATV-Demodulator): DVB-S und DVB-S2 (QPSK 1/2 kurz, 8PSK 2/3 normal) werden
-  von einer fremden Umsetzung dekodiert – MODCOD erkannt, Video/Ton/Dienst im Transportstrom. DVB-S2 ist
-  damit nicht mehr nur gegen den eigenen Prüfempfänger getestet. `datv_live.py --nur-senden`.
-- Prüfempfänger für DVB-S2 (Kopfsuche, Pilot-Frequenzschätzung, LDPC Min-Sum) und DVB-T (Präfix-Sync,
-  Kanalschätzung); `datv_live.py` mit `--norm dvbs|dvbs2|dvbt` und IQ-Mitschnitt. Live: DVB-S2 QPSK 1/2 kurz
-  119/119 Rahmen, 8PSK 2/3 normal 45/45, DVB-T QPSK und 16QAM fehlerfrei; ffprobe erkennt Bild, Ton, Dienst.
-- DVB-T (EN 300 744, 2k, nicht hierarchisch): QPSK/16QAM/64QAM, Coderaten 1/2 … 7/8, Schutzintervalle
-  1/4 … 1/32, Bit- und Symbolverschachtelung, Streu-/Dauer-/TPS-Piloten mit BCH-geschützten TPS;
-  2-MHz-Kanal im DATV-Reiter (doppelt umgetastet, Signal mittig). Rückweg für Tests, Rundlauf fehlerfrei.
-- HackRF: Sendefilter nach belegtem Bereich (kleinste Stufe ≥ Signal samt Ablage, mindestens 1,75 MHz).
-- DVB-S2 (EN 302 307-1, experimentell): CCM mit einem Transportstrom, QPSK (1/4 … 9/10) und 8PSK (3/5 … 9/10),
-  Kurz- und Normalrahmen, Piloten wählbar; BB-Rahmen mit CRC-8, BB-Verwürfelung, BCH (t = 12/10/8), LDPC
-  über die Tabellen der Norm (aus GNU Radio gr-dtv, GPL-3.0), 8PSK-Bitverschachtelung, PL-Rahmen mit
-  π/2-BPSK-Kopf, Piloten und Gold-Verwürfelung; ≈ 8-fache Echtzeit. Paritätsprüfungen für alle Raten;
-  Gegenprobe mit einem unabhängigen Empfänger steht noch aus. Im DATV-Reiter wählbar.
-- DATV: Reiter „DATV“ (Signalmitte, Symbolrate 125 kS/s … 2 MS/s, Coderate, Testbild oder Videodatei),
-  ffmpeg → H.264/MP2 als MPEG-TS mit fester Rate, Rufzeichen eingeblendet und als Dienstname; Empfänger
-  für Aufnahmen (Träger aus z⁴, Takt, PLL, Phasenmehrdeutigkeit, Sync-Suche) – Kette offline geprüft,
-  ffprobe erkennt H.264 640×480, MP2 und den Dienst „DO6SJR JO31JF“. `werkzeuge/messung/datv_live.py`.
-- JT65/JT4: nur echte Dekodierungen übernehmen (ft ≥ 1, Tiefensuche ab Güte 3), überlappende schwächere
-  verwerfen – behebt die im Live-Test wandernde Frequenz (994 → 312 Hz) und Fehltreffer.
-- Bauen: native Bibliotheken werden neu angelegt statt überschrieben (macOS beendet sonst laufende
-  Prozesse mit SIGKILL wegen ungültiger Signatur).
-- DATV (Phase 8, Beginn): DVB-S-Kanalkodierung und Modulation nach EN 300 421 (`modi/datv/dvbs`):
-  Energieverwischung, RS(204,188) (gegen `reedsolo` geprüft), Forney-Verschachtelung I = 12/M = 17,
-  Faltungscode K = 7 mit Punktierung 1/2 … 7/8, QPSK, RRC α = 0,35; vektorisiert, ≈ 6-fache Echtzeit
-  bei 333 kS/s. Rückweg (Viterbi, RS-Prüfung) für Tests; Rundlauf aller Coderaten fehlerfrei.
-- QO-100 (Phase 7): Bakennachführung (`dsp/bake`) misst die mittlere Bake (BPSK 400 Bit/s, 10489,750 MHz)
-  über Quadrieren auf < 1 Hz, Suchbereich ±25 kHz, rastet nach zwei übereinstimmenden Messungen ein;
-  Schalter „Bake“ im Wasserfall führt die Korrektur weich nach (ohne Neuabstimmen). Bandtabelle
-  Version 6: QO-100-Einträge mit LNB (9750 MHz), Uplink-Versatz 8089,5 MHz (Senden auf 2400,xxx MHz
-  über das zweite Gerät) und Bake; FT8, FT4, Q65-60C, CW, SSTV.
-- Bandtabelle: Felder `sende_versatz_mhz` (Duplex/Satellit) und `bake_mhz`.
-- `werkzeuge/messung/qo100_live.py`: QO-100 auf 13 cm nachgebildet (Bake + FT8 mit künstlicher LNB-Ablage).
+- MSK144 (15 s) und MSK144-30 mit dem Original-Code aus WSJT-X (`genmsk_128_90`, Echtzeitdecoder
+  `mskrtd`, 36 Dateien) als `libmskc` (`native/msk`); CRC-13 ohne Boost nachgebildet. Decoder im
+  Halbblockraster wie WSJT-X, findet Pings ab ≈ 150 ms; Kurznachrichten (40 Bit). Audio wie WSJT-X:
+  Ton 0 bei 1000 Hz.
+- CW-Bake (Menü „CW-Bake …“): Kennung in Morse (5–40 WpM, weiche Flanken), danach Dauerträger, wiederholt
+  bis Halt Tx; die Kennung muss das eigene Rufzeichen enthalten. Betriebsart „CW-<WpM>-<Träger s>“.
+- Tune-Knopf wie in Minimal-FTx: Dauerträger 500 Hz unter der Dial-Frequenz (außerhalb des
+  Digimode-Bereichs), höchstens 20 s, Halt Tx oder erneutes Drücken beendet ihn.
+- Pegelanzeige „Pegel an RX“: S/N eines Trägers an der RX-Frequenz (50 Hz) mit Maximum, z. B. zum
+  Ausrichten von Antennen auf eine Bake.
 - SSTV (Phase 6): Reiter „SSTV“ mit Live-Bildaufbau, Galerie (PNG im Aufnahmeordner) und Senden eines
   Bildes (Rufzeichen und Text werden eingeblendet). Decoder und Moduszeiten aus KV4P Desk (VIS-Erkennung,
   Schrägkorrektur; Robot36/72, Martin M1/M2, Scottie S1/S2/DX, PD50–PD290), Encoder PySSTV (MIT).
-  Gesendet wird als Phasenverlauf (SSTV ist ein FM-Ton, in SSB konstante Hüllkurve). Bandtabelle
-  Version 4 mit SSTV von 80 m bis 3 cm und QO-100.
-- SSTV: automatische Frequenzkorrektur – Ablage (SSB-Verstimmung, Drift) bis ±250 Hz am VIS-Vorspann
-  gemessen und für das Bild abgezogen (live gefunden: +84 Hz).
-- Live-Tests `sstv_live.py`, `cw_live.py` (Bake-Tastung per Korrelation, Tune-Frequenz); `jtty_live.py` und
-  `slot_live.py` mit Kabeltest und Durchlauf der ganzen Bandtabelle.
-- CW auf 13 cm bei 2320,100 MHz (Bandtabelle Version 5).
-- Kabeltest auf 60 m: Sendemitte mit 4 bzw. 2 kHz Abstand, wenn das Band für 8 kHz zu schmal ist.
-- CW-Bake (Menü „CW-Bake …“): Kennung in Morse (5–40 WpM, weiche Flanken), danach Dauerträger, wiederholt
-  bis Halt Tx; die Kennung muss das eigene Rufzeichen enthalten. Betriebsart „CW-<WpM>-<Träger s>“.
-- Pegelanzeige „Pegel an RX“: S/N eines Trägers an der RX-Frequenz (50 Hz) mit Maximum, z. B. zum
-  Ausrichten von Antennen auf eine Bake.
-- Tune-Knopf wie in Minimal-FTx: Dauerträger 500 Hz unter der Dial-Frequenz (außerhalb des
-  Digimode-Bereichs), höchstens 20 s, Halt Tx oder erneutes Drücken beendet ihn.
-- Bandtabelle Version 3: CW-Einträge (2 m bis 3 cm, QO-100), 3 cm terrestrisch (FT8, Q65-30C, MSK144-30),
-  QO-100 FT4/Q65-60C/CW.
-- MSK144 (15 s) und MSK144-30 mit dem Original-Code aus WSJT-X (`genmsk_128_90`, Echtzeitdecoder
-  `mskrtd`, 36 Dateien) als `libmskc` (`native/msk`); CRC-13 ohne Boost nachgebildet. Decoder im
-  Halbblockraster wie WSJT-X, findet Pings ab ≈ 150 ms; Kurznachrichten (40 Bit). Bandtabelle: 6 m
-  MSK144, 2 m/70 cm/13 cm MSK144-30. Audio wie WSJT-X: Ton 0 bei 1000 Hz.
-- Bandtabelle (Version 2) mit allen Betriebsarten auf den üblichen Frequenzen von 160 m bis 3 cm
-  (Grundlage: WSJT-X-Frequenzliste, Region 1; Einträge außerhalb der deutschen Bandgrenzen weggelassen).
-  Eine vorhandene Benutzertabelle wird um neue Einträge ergänzt, eigene Änderungen bleiben.
+  Gesendet wird als Phasenverlauf (SSTV ist ein FM-Ton, in SSB konstante Hüllkurve). Automatische
+  Frequenzkorrektur: Ablage bis ±250 Hz am VIS-Vorspann gemessen und abgezogen.
+- QO-100 (Phase 7): Bakennachführung (`dsp/bake`) misst die mittlere Bake (BPSK 400 Bit/s, 10489,750 MHz)
+  über Quadrieren auf < 1 Hz, Suchbereich ±25 kHz, rastet nach zwei übereinstimmenden Messungen ein;
+  Schalter „Bake“ im Wasserfall führt die Korrektur weich nach (ohne Neuabstimmen). Einträge mit LNB
+  (9750 MHz), Uplink-Versatz 8089,5 MHz (Senden auf 2400,xxx MHz über das zweite Gerät) und Bake.
+- DATV (Phase 8): Reiter „DATV“ (Signalmitte, Symbolrate 125 kS/s … 2 MS/s, Coderate, Testbild oder
+  Videodatei); ffmpeg → H.264/MP2 als MPEG-TS mit fester Rate, Rufzeichen eingeblendet und als Dienstname.
+  - DVB-S (EN 300 421): Energieverwischung, RS(204,188), Forney-Verschachtelung, Faltungscode K = 7 mit
+    Punktierung 1/2 … 7/8, QPSK, RRC α = 0,35; ≈ 6-fache Echtzeit bei 333 kS/s.
+  - DVB-S2 (EN 302 307-1, CCM, ein Transportstrom): QPSK 1/4 … 9/10, 8PSK 3/5 … 9/10, Kurz- und
+    Normalrahmen, Piloten wählbar; BCH, LDPC über die Tabellen der Norm (aus GNU Radio gr-dtv,
+    GPL-3.0), PL-Rahmen mit π/2-BPSK-Kopf und Gold-Verwürfelung; ≈ 8-fache Echtzeit.
+  - DVB-T (EN 300 744, 2k, nicht hierarchisch): QPSK/16QAM/64QAM, Coderaten 1/2 … 7/8, Schutzintervalle
+    1/4 … 1/32, Streu-/Dauer-/TPS-Piloten; 2-MHz-Kanal im DATV-Reiter.
+  - Prüfempfänger für Aufnahmen (DVB-S, DVB-S2 mit LDPC Min-Sum, DVB-T mit Kanalschätzung).
+  - Live über Kabel: DVB-S, DVB-S2 QPSK 1/2 kurz 119/119 Rahmen, 8PSK 2/3 normal 45/45, DVB-T QPSK und
+    16QAM fehlerfrei. Gegenprobe mit fremden Empfängern bestanden: SDRangel (DVB-S, DVB-S2) und
+    GNU Radio gr-dtv (DVB-T, 0 Pakete mit Fehlermarke).
+- Bandtabelle (Version 6) mit allen Betriebsarten auf den üblichen Frequenzen von 160 m bis 3 cm
+  (Grundlage: WSJT-X-Frequenzliste, Region 1; Einträge außerhalb der deutschen Bandgrenzen weggelassen):
+  FT8, FT4, JT65, JT4, Q65, MSK144, JTTY, CW, SSTV, 3 cm terrestrisch und QO-100. Neue Felder
+  `sende_versatz_mhz` (Duplex/Satellit) und `bake_mhz`. Eine vorhandene Benutzertabelle wird um neue
+  Einträge ergänzt, eigene Änderungen bleiben.
 - `sicherheit.AMATEURBAENDER` (Deutschland, alle Klassen) und `empfangsmitte`: Die Empfängermitte bleibt
   im Amateurband der Dial-Frequenz, auch auf schmalen Bändern (60 m, 30 m, 160 m).
 - Kabeltest-Freigabe (`kabeltest=True`, nur Messskripte): Senden über Kabel auf allen Amateurbändern;
   die Sendeprüfung der App (Genehmigung, Filterbereich) bleibt unverändert.
+- Live-Testwerkzeuge für zwei HackRF One (`werkzeuge/messung/`): `slot_live.py` (ganze Bandtabelle),
+  `jtty_live.py`, `cw_live.py`, `sstv_live.py`, `qo100_live.py`, `datv_live.py`, `durchlass.py`
+  (Dämpfungsglieder), `dvbt_gegenprobe_gnuradio.py`. Ergebnisse in `docs/messprotokoll-zwei-hackrf.md`.
+
+### Geändert
+- HackRF: Sendefilter nach belegtem Bereich (kleinste Stufe ≥ Signal samt Ablage, mindestens 1,75 MHz).
+- CW auf 13 cm bei 2320,100 MHz, damit der Filterbereich im Band liegt.
+
+### Behoben
+- JT65/JT4: nur echte Dekodierungen übernehmen (ft ≥ 1, Tiefensuche ab Güte 3), überlappende schwächere
+  verwerfen, Lücken im Mitschnitt mit Rauschen füllen – behebt die im Live-Test wandernde Frequenz
+  (994 → 312 Hz) und Fehltreffer.
+- Bauen: native Bibliotheken werden neu angelegt statt überschrieben (macOS beendet sonst laufende
+  Prozesse mit SIGKILL wegen ungültiger Signatur).
+- Kabeltest auf 60 m: Sendemitte mit 4 bzw. 2 kHz Abstand, wenn das Band für 8 kHz zu schmal ist.
 
 ## [0.6.0] – 2026-11-23 – JT65 und JT4
 
@@ -87,8 +79,6 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - `werkzeuge/messung/slot_live.py`: Live-Test beliebiger Modi mit Zeitraster mit zwei HackRF.
 - Schwellen (Tests): JT65A/B −24 dB, JT65C −22 dB, JT4A −22 dB, JT4F −20 dB; keine Falschdekodierungen.
 - Live über Kabel: JT4F und JT65C dekodiert (Messprotokoll L1).
-
-### Hinzugefügt
 - `docs/hackrf.md`: Eigenarten des HackRF One (Referenzfehler, Abstimmauflösung ≈ 29 Hz, Aufwärmen, Bandkanten).
 - `werkzeuge/messung/abstimm_ablage.py`: Ablage zweier HackRF gegen Sende-/Empfangsmitte messen.
 - Messprotokoll A1/K2: Ablage proportional zur Frequenz (0,12 ppm) → Kalibrierung des Empfängers mit

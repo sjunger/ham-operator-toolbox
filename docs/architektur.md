@@ -1,8 +1,10 @@
-# Architektur (Stand 0.5.0)
+# Architektur (Stand 0.7.0)
 
 ```
 UI-Schicht      ui/hauptfenster  Kopfleiste (Empfänger, Band, Dial, UTC/Periode, NTP)
-                                 Reiter: Band Activity · Karte · Wasserfall (breit / schmal 0–3 kHz)
+                                 Reiter: Band Activity · Karte · Wasserfall (breit / schmal 0–3 kHz, Bake)
+                                         · JTTY · SSTV · DATV
+                                 Menü: CW-Bake; Bedienfeld: Tune, Pegel an RX
                                  rechts: RX Frequency, Tx1–Tx6, Enable/Halt Tx, even/odd, Auto Seq, Hold Tx Freq
 Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren, Kodieren, GFSK
                 modi/ablauf      SlotSammler (zeitrichtige Slots) · Dekodierer (Hintergrund, Driftsuche)
@@ -11,15 +13,22 @@ Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren,
                 modi/qso         Auto Seq, Watchdog, Abschluss → Log
                 modi/q65         Q65: Kodierung, 65-FSK, Synchronsuche, QRA-Decoder (native/q65)
                 modi/jtty        JTTY über libjttyc (Fortran aus WSJT-X 3.2.0-rc1), Dauerempfang ohne Slots
+                modi/jt65        JT65/JT4 über libjtc (Fortran aus WSJT-X, native/jt)
+                modi/msk144      MSK144/-30 über libmskc (mskrtd, native/msk), Halbblockraster
+                modi/cw          Morse-Tastung mit weichen Flanken, CW-Bake, Tune (500 Hz unter Dial)
+                modi/sstv        Decoder (KV4P Desk, AFC ±250 Hz), Encoder (PySSTV) als Phasenverlauf
+                modi/datv        DVB-S, DVB-S2 (CCM), DVB-T (2k) mit ffmpeg-Quelle; Prüfempfänger offline
                 modi/betriebsarten  Periode, Dauer, Startversatz, Tonabstand, Driftraster je Modus
 Ablauf          empfang.py       Gerät → Spektrum (breit) + Kanal (Dial → 12 kS/s)
 DSP-Schicht     dsp/spektrum     FFT, Mittelung, Wasserfallzeilen (thread-sicher)
-                dsp/kanal        Mischer + stetiger Polyphasen-Umtaster (blockunabhängig)
+                dsp/kanal        Mischer + stetiger Polyphasen-Umtaster (blockunabhängig), weiches Nachführen
+                dsp/bake         QO-100-Bakennachführung (BPSK quadriert, ±25 kHz)
 Geräte-Schicht  geraete/basis    RxQuelle · TxSenke · IqBlock (Sample-Index, Zeitbezug) · Fähigkeiten
                 geraete/hackrf   libhackrf (ctypes), mehrere Geräte per Seriennummer, Streams RX/TX
                 geraete/esp32c5  eigenes Protokoll zur osmosdr_serial-Firmware, Empfang/Senden
                 geraete/datei    Datei-Quelle (SigMF, npy, cs8, I/Q-WAV) und Datei-Senke (SigMF)
-                geraete/sicherheit  Sendefreigabe (13 cm, 6 cm; Spiegel eingeschlossen)
+                geraete/sicherheit  Sendefreigabe (13 cm, 6 cm; Spiegel und Filterbereich eingeschlossen),
+                                 Amateurbänder DE, Empfangsmitte im Band, Kabeltest-Freigabe (nur Messskripte)
 Dienste         dienste/         alltxt, adif, pskreporter (optional, aus), konfiguration (TOML), baender (Tabelle mit „experimentell“), zeit (SNTP,
                                  Zeitraster), standort/staedte (Locator, Koordinaten, Stadt), pfade
 ```
@@ -29,8 +38,11 @@ Dienste         dienste/         alltxt, adif, pskreporter (optional, aus), konf
 - **Threads:** Geräte liefern Blöcke in ihrem eigenen Thread; Spektrum und Kanal sind thread-sicher.
   Die Oberfläche holt im 100-ms-Takt ab. Kein Gerätezugriff im GUI-Thread außer Start/Stopp/Abstimmen.
 - **Zeit:** UTC der Samples aus Sample-Index + Zeitbezug (frühester möglicher Bezug), nicht aus der Host-Uhr je Block.
-- **Abstimmung:** Mitte = Dial − Abstand (HackRF 300 kHz bei 2 MS/s, C5 25 kHz bei 250 kS/s), damit Dial und
-  FT8-Fenster neben Gleichanteil und bekannten Störlinien liegen. Störlinien (n × 40/48 MHz) werden markiert.
+- **Abstimmung:** Mitte = Dial + Abstand (HackRF 300 kHz bei 2 MS/s, C5 25 kHz bei 250 kS/s), damit Dial und
+  FT8-Fenster neben Gleichanteil und bekannten Störlinien liegen; die Mitte bleibt im Amateurband
+  (`sicherheit.empfangsmitte`). Störlinien (n × 40/48 MHz) werden markiert.
+- **Bandgrenzen:** Kein Gerät wird außerhalb des Amateurbands abgestimmt – beim Senden muss der ganze
+  Filterbereich (HackRF ≥ 1,75 MHz, C5 1,1 MHz) im Band liegen (`sicherheit.sendemitte`).
 - **Kalibrierung:** je Gerät `ppm` in den Einstellungen (+ = Gerät zu hoch); die Geräteklasse stimmt korrigiert ab.
 - **Senden:** nur über `sicherheit.pruefe`; HackRF ohne Vorverstärker und Antennenspeisung; Sender-Stream läuft
   durchgehend (Phase 3), damit Aussendungen zeitgenau beginnen.
@@ -50,3 +62,14 @@ Takt 200 ms → nächster passender Slot (even/odd) → `Aussendung`: Sendefreig
 Stream schließen → GUI: ALL.TXT, `QsoAblauf.nach_aussendung()`, ggf. Log-Dialog. Ein zweites Gerät als
 Empfänger hört die Aussendung mit (Kontrolle). Empfänger und Sender dürfen nicht dasselbe Gerät sein
 (Halbduplex an einem Gerät folgt später).
+
+## Weitere Betriebsarten (0.6–0.7)
+
+- **JT65/JT4, MSK144:** Original-Fortran aus WSJT-X über eigene C-Schnittstellen (`native/jt`, `native/msk`),
+  Abhängigkeiten ermittelt `werkzeuge/wsjtx_abhaengigkeiten.py`. Dekodiert wird im Dekodierer-Thread wie FT8.
+- **CW-Bake/Tune:** Wellenform mit Hüllkurve (`betriebsarten.huellkurve12`) über die normale `Aussendung`.
+- **SSTV:** Bild → Frequenzverlauf → Phase (12 kS/s) → Aussendung; Empfang aus dem 12-kS/s-Kanal.
+- **QO-100:** Bandeintrag mit LNB-Ablage, Uplink-Versatz und Bake; die Bakennachführung hört am
+  Empfangsstrom mit (`empfang.beobachter`) und korrigiert den Kanal weich.
+- **DATV:** `DatvQuelle` erzeugt aus dem ffmpeg-Transportstrom fortlaufend IQ (DVB-S/S2 mit 500 kHz Ablage,
+  DVB-T mittig, doppelt umgetastet) und speist das Sendegerät direkt; Empfang in der App folgt.
