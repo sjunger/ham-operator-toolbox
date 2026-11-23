@@ -94,6 +94,8 @@ class Hauptfenster(QMainWindow):
         self.kopf.empfang_umschalten.connect(self._empfang)
         self.wasserfall.rx_audio_gewaehlt.connect(lambda f: self.bedienung.rx_hz.setValue(int(f)))
         self.bedienung.rx_audio_geaendert.connect(lambda _: self._marker())
+        self.bedienung.rx_audio_geaendert.connect(
+            lambda f: setattr(self.dekodierer, "f_rx", float(f)) if self.dekodierer else None)
         self.bedienung.tx_audio_geaendert.connect(lambda _: self._marker())
         self._zeit_geprueft.connect(self.kopf.zeige_zeitpruefung)
         self._dekodiert.connect(self._ergebnis)
@@ -311,6 +313,7 @@ class Hauptfenster(QMainWindow):
             self.dekodierer = Dekodierer(self._dekodiert.emit)
         self.dekodierer.eigen = self.e.station.rufzeichen
         self.dekodierer.driftsuche = self.wasserfall.driftsuche.isChecked()
+        self.dekodierer.f_rx = float(self.bedienung.rx_hz.value())
         self.sammler = SlotSammler(b.modus, self.dekodierer.slot_fertig)
 
     def _driftsuche(self, an: bool) -> None:

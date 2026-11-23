@@ -20,7 +20,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from hamtoolbox.modi import betriebsarten as ba
-from hamtoolbox.modi import q65
+from hamtoolbox.modi import jt65, q65
 from hamtoolbox.modi.ftx import RATE, Dekodierung, FtxDecoder
 
 log = logging.getLogger(__name__)
@@ -125,7 +125,10 @@ class Dekodierer:
         self.driftsuche = driftsuche
         self.eigen, self.gegen = eigen, gegen
         self.drift_hz_s = 0.0
-        self.f_min, self.f_max = 200.0, 3000.0  # bei Driftsuche bis 5,5 kHz (Ablage experimenteller Empfänger)
+        self.f_min, self.f_max = 200.0, 3000.0
+        self.f_rx = 1500.0          # RX-Frequenz (JT4 sucht dort ± toleranz)
+        self.toleranz = 1000
+        self.gegen_loc = ""  # bei Driftsuche bis 5,5 kHz (Ablage experimenteller Empfänger)
         self._decoder: FtxDecoder | None = None
         self._lock = threading.Lock()
         self._laeuft = 0
@@ -157,7 +160,10 @@ class Dekodierer:
                 try:
                     f_max = 5_500.0 if self.driftsuche else self.f_max
                     audio = entzerren(slot.daten, drift, mitte)
-                    if ba.ist_q65(slot.modus):
+                    if ba.ist_jt(slot.modus):
+                        res = jt65.dekodiere(audio, jt65.modus_aus_name(slot.modus), self.f_min, min(f_max, 4800.0),
+                                             self.f_rx, self.toleranz, self.eigen, self.gegen, self.gegen_loc)
+                    elif ba.ist_q65(slot.modus):
                         res = q65.dekodiere(audio, q65.modus_aus_name(slot.modus), self.f_min, min(f_max, 4800.0))
                     else:
                         res = self._decoder.dekodiere(audio, slot.modus, self.eigen, self.gegen,

@@ -95,3 +95,15 @@ Kontrolle 13 cm mit +0,205/+0,39 ppm: Ablage −6,4 … +16,7 Hz (nur noch Absti
 
 Hinweis zu J1/J2: Zwischen J1 (+148 Hz) und J2 (+278 Hz) liegen 23 min; der Unterschied von 0,056 ppm
 ist Erwärmung nach dem Einschalten (beide HackRF waren kurz vorher angesteckt).
+
+## L1 – JT4F und JT65C live, 2320,0665 MHz (23.11.2026, 12:40–12:42 UTC)
+
+`werkzeuge/messung/slot_live.py` (Aussendung → Kabel 40 dB → Kanal → SlotSammler → Dekodierer wie in der
+App), Sender Mitte 2320,900 MHz, TX-VGA 0, Korrektur +0,395/+0,20 ppm.
+
+| Modus | Ergebnis | S/N | DT | Frequenz (soll 1500 Hz) |
+|---|---|---|---|---|
+| JT4F | dekodiert | −12 dB | −0,06 s | 1531 Hz |
+| JT65C | dekodiert | −2 dB | +0,02 s | 1533 Hz |
+
+Restablage +31 Hz (0,013 ppm) – Abstimmauflösung und Kalibrierunsicherheit.

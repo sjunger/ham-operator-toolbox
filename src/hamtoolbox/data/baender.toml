@@ -69,6 +69,28 @@ dial_mhz = 5760.065
 experimentell = true
 hinweis = "Q65-60D; Frequenz nach Bandplan prüfen"
 
+# JT4/JT65 (60 s; EME, Regenstreuung, Baken). Frequenzen nach Bandplan prüfen.
+[[band]]
+name = "13 cm"
+modus = "JT4F"
+dial_mhz = 2320.065
+experimentell = true
+hinweis = "JT4F (EME/Regenstreuung); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "13 cm"
+modus = "JT65C"
+dial_mhz = 2320.065
+experimentell = true
+hinweis = "JT65C; Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "6 cm"
+modus = "JT4G"
+dial_mhz = 5760.065
+experimentell = true
+hinweis = "JT4G (EME/Regenstreuung); Frequenz nach Bandplan prüfen"
+
 # JTTY (WSJT-X 3.2.0-rc1, Tastatur-zu-Tastatur ohne UTC-Raster). Frequenzen frei gewählt, nach Bandplan prüfen.
 [[band]]
 name = "13 cm"

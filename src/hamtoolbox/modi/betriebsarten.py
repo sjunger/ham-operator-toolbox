@@ -1,13 +1,14 @@
-"""Eigenschaften der Betriebsarten an einer Stelle: FT8, FT4 und Q65-<Periode><Untermodus>.
+"""Eigenschaften der Betriebsarten an einer Stelle: FT8, FT4, Q65-<Periode><Untermodus>, JT65A–C, JT4A–G
+und JTTY.
 
-Alle Funktionen nehmen den Modusnamen aus der Bandtabelle („FT8“, „FT4“, „Q65-30B“ …).
+Alle Funktionen nehmen den Modusnamen aus der Bandtabelle („FT8“, „FT4“, „Q65-30B“, „JT4F“ …).
 """
 
 from __future__ import annotations
 
 import numpy as np
 
-from hamtoolbox.modi import ftx, q65
+from hamtoolbox.modi import ftx, jt65, q65
 
 
 def ist_jtty(modus: str) -> bool:
@@ -19,9 +20,20 @@ def ist_q65(modus: str) -> bool:
     return modus.upper().startswith("Q65")
 
 
+def ist_jt(modus: str) -> bool:
+    """JT65A–C und JT4A–G (60 s)."""
+    return jt65.ist_jt(modus)
+
+
 def bekannt(modus: str) -> bool:
     if modus in ftx.PERIODE_S:
         return True
+    if ist_jt(modus):
+        try:
+            jt65.modus_aus_name(modus)
+            return True
+        except ValueError:
+            return False
     if ist_q65(modus):
         try:
             m = q65.modus_aus_name(modus)
@@ -32,20 +44,28 @@ def bekannt(modus: str) -> bool:
 
 
 def periode(modus: str) -> float:
+    if ist_jt(modus):
+        return jt65.PERIODE_S
     return float(q65.modus_aus_name(modus).periode) if ist_q65(modus) else ftx.PERIODE_S[modus]
 
 
 def dauer(modus: str) -> float:
+    if ist_jt(modus):
+        return jt65.modus_aus_name(modus).dauer
     return q65.modus_aus_name(modus).dauer if ist_q65(modus) else ftx.DAUER_S[modus]
 
 
 def startversatz(modus: str) -> float:
     if ist_jtty(modus):
         return 0.0
+    if ist_jt(modus):
+        return jt65.STARTVERSATZ_S
     return q65.modus_aus_name(modus).startversatz if ist_q65(modus) else 0.5
 
 
 def tonabstand(modus: str) -> float:
+    if ist_jt(modus):
+        return jt65.modus_aus_name(modus).tonabstand
     return q65.modus_aus_name(modus).tonabstand if ist_q65(modus) else ftx.TONABSTAND_HZ[modus]
 
 
@@ -55,13 +75,15 @@ def bandbreite(modus: str) -> float:
         return jtty.BANDBREITE
     if ist_q65(modus):
         return q65.modus_aus_name(modus).bandbreite
+    if ist_jt(modus):
+        return jt65.modus_aus_name(modus).bandbreite
     return 8 * ftx.TONABSTAND_HZ[modus] if modus == "FT8" else 4 * ftx.TONABSTAND_HZ[modus]
 
 
 def drift_raster(modus: str) -> float:
     """Schrittweite der Driftsuche (Hz/s). FT8/FT4: 1 Hz/s (gemessen: ±0,5 Hz/s Toleranz).
     Q65: Restdrift soll über die Aussendung höchstens einen halben Tonabstand ausmachen."""
-    if ist_q65(modus):
+    if ist_q65(modus) or ist_jt(modus):
         return max(0.05, min(1.0, tonabstand(modus) / dauer(modus)))
     return 1.0
 
@@ -71,6 +93,9 @@ def phase12(text: str, modus: str) -> np.ndarray:
     if ist_jtty(modus):
         from hamtoolbox.modi import jtty
         return jtty.phase12(text)
+    if ist_jt(modus):
+        m = jt65.modus_aus_name(modus)
+        return jt65.phase(jt65.toene(text, m), m, 0.0, ftx.RATE)
     if ist_q65(modus):
         return q65.phase(q65.toene(text), q65.modus_aus_name(modus), 0.0, ftx.RATE)
     return ftx.gfsk_phase(ftx.toene(text, modus), modus, 0.0, ftx.RATE)

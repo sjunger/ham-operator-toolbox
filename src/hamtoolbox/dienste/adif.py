@@ -58,9 +58,19 @@ def kopf() -> str:
             f"{_feld('PROGRAMVERSION', __version__)}{_feld('CREATED_TIMESTAMP', jetzt)}<EOH>\n")
 
 
+def _adif_modus(m: str) -> tuple[str, str]:
+    """ADIF 3.1.4: FT4 und Q65 sind Untermodi von MFSK; JT65A–C bzw. JT4A–G Untermodi von JT65 bzw. JT4."""
+    m = m.upper()
+    if m == "FT4" or m.startswith("Q65"):
+        return "MFSK", "FT4" if m == "FT4" else "Q65"
+    for fam in ("JT65", "JT4"):
+        if m.startswith(fam) and len(m) == len(fam) + 1:
+            return fam, m
+    return m, ""
+
+
 def datensatz(q: Qso) -> str:
-    modus, untermodus = (q.modus, "") if q.modus == "FT8" else ("MFSK", q.modus) if q.modus in ("FT4", "Q65") \
-        else (q.modus, "")
+    modus, untermodus = _adif_modus(q.modus)
     teile = [
         _feld("CALL", q.rufzeichen.upper()), _feld("GRIDSQUARE", q.locator),
         _feld("MODE", modus), _feld("SUBMODE", untermodus),

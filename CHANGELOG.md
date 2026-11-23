@@ -6,6 +6,20 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.6.0] – 2026-11-23 – JT65 und JT4
+
+### Hinzugefügt
+- JT65A–C und JT4A–G mit dem Original-Code aus WSJT-X (`lib/`, 63 Dateien Fortran/C, GPL-3.0) als
+  `libjtc` (`native/jt`): Kodierung (`gen65`, `gen4`), Decoder `jt65_decoder` (Soft-Decision-RS) und
+  `jt4_decoder` (Fano, Deep Search mit Gütegrenze). Eigene C-Schnittstelle `hamtoolbox_jt.f90`.
+- `modi/jt65`: Modi, Sendesignal (phasenstetige FSK), Dekodierung (JT4 bei 11025 S/s, JT65 bei 12 kS/s).
+- Eingebunden in Betriebsarten, Dekodierer (RX-Frequenz ± Toleranz), Testgenerator und ADIF
+  (MODE JT65/JT4 mit SUBMODE); Bandtabelle: 13 cm JT4F und JT65C, 6 cm JT4G (experimentell).
+- `werkzeuge/wsjtx_abhaengigkeiten.py`: ermittelt die nötigen WSJT-X-Quellen automatisch.
+- `werkzeuge/messung/slot_live.py`: Live-Test beliebiger Modi mit Zeitraster mit zwei HackRF.
+- Schwellen (Tests): JT65A/B −24 dB, JT65C −22 dB, JT4A −22 dB, JT4F −20 dB; keine Falschdekodierungen.
+- Live über Kabel: JT4F und JT65C dekodiert (Messprotokoll L1).
+
 ### Hinzugefügt
 - `docs/hackrf.md`: Eigenarten des HackRF One (Referenzfehler, Abstimmauflösung ≈ 29 Hz, Aufwärmen, Bandkanten).
 - `werkzeuge/messung/abstimm_ablage.py`: Ablage zweier HackRF gegen Sende-/Empfangsmitte messen.
