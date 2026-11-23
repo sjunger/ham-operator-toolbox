@@ -71,3 +71,35 @@ def test_empfang_mit_kanalstoerungen(rate):
     r = empfang.empfangen(x, 2e6, par.symbolrate, -500_000, rate, max_symbole=60_000)
     assert r is not None and len(r.pakete) >= 16
     assert all(pk in set(p) for pk in r.pakete) and abs(r.traeger_hz - 1234) < 5 and r.mer_db > 20
+
+
+def test_datv_reiter_sendet_ueber_datei_senke(tmp_path):
+    """Reiter DATV: Testbild über ffmpeg → DVB-S → Datei-Senke; Stopp beendet die Sendung."""
+    import shutil
+    import time
+
+    from PySide6.QtWidgets import QApplication
+
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.geraete.datei import lade_iq
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg fehlt")
+    app = QApplication.instance() or QApplication([])
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen, e.station.standort_text, e.station.locator = "DO6SJR", "JO31jf", "JO31jf"
+    e.geraete.append(konfiguration.Geraet(f"senke:{tmp_path / 'datv'}", "senden", "Datei-Senke"))
+    e.sitzung.sender, e.sitzung.band = e.geraete[0].kennung, "13 cm|FT8"
+    f = Hauptfenster(e, ntp_pruefen=False)
+    f._experimentell_bestaetigt.add("13 cm|FT8")
+    f._datv_starten(dvbs.DvbsParameter(333_000, "1/2"), None, 2_350_000_000.0)
+    assert f._datv is not None
+    ende = time.time() + 6
+    while time.time() < ende:
+        app.processEvents()
+        time.sleep(0.05)
+    f.halt_tx()
+    assert f._datv is None
+    y, rate, mitte = lade_iq(tmp_path / "datv.sigmf-meta")
+    assert mitte == pytest.approx(2_350_500_000) and len(y) > rate
+    f.close()

@@ -7,6 +7,14 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- DATV: Reiter „DATV“ (Signalmitte, Symbolrate 125 kS/s … 2 MS/s, Coderate, Testbild oder Videodatei),
+  ffmpeg → H.264/MP2 als MPEG-TS mit fester Rate, Rufzeichen eingeblendet und als Dienstname; Empfänger
+  für Aufnahmen (Träger aus z⁴, Takt, PLL, Phasenmehrdeutigkeit, Sync-Suche) – Kette offline geprüft,
+  ffprobe erkennt H.264 640×480, MP2 und den Dienst „DO6SJR JO31JF“. `werkzeuge/messung/datv_live.py`.
+- JT65/JT4: nur echte Dekodierungen übernehmen (ft ≥ 1, Tiefensuche ab Güte 3), überlappende schwächere
+  verwerfen – behebt die im Live-Test wandernde Frequenz (994 → 312 Hz) und Fehltreffer.
+- Bauen: native Bibliotheken werden neu angelegt statt überschrieben (macOS beendet sonst laufende
+  Prozesse mit SIGKILL wegen ungültiger Signatur).
 - DATV (Phase 8, Beginn): DVB-S-Kanalkodierung und Modulation nach EN 300 421 (`modi/datv/dvbs`):
   Energieverwischung, RS(204,188) (gegen `reedsolo` geprüft), Forney-Verschachtelung I = 12/M = 17,
   Faltungscode K = 7 mit Punktierung 1/2 … 7/8, QPSK, RRC α = 0,35; vektorisiert, ≈ 6-fache Echtzeit

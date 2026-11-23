@@ -30,6 +30,7 @@ from hamtoolbox.dsp.kanal import UsbDemodulator
 from hamtoolbox.modi import jtty as jttymodul
 from hamtoolbox.ui.jtty_ansicht import JttyAnsicht
 from hamtoolbox.ui.sstv_ansicht import SstvAnsicht
+from hamtoolbox.ui.datv_ansicht import DatvAnsicht
 from hamtoolbox.modi.sstv import dekoder as sstv_dekoder
 from hamtoolbox.modi.sstv import sender as sstv_sender
 from hamtoolbox.ui.karte import Karte
@@ -77,6 +78,9 @@ class Hauptfenster(QMainWindow):
         self.sstv = SstvAnsicht()
         self.reiter.addTab(self.sstv, "SSTV")
         self.sstv_dek: sstv_dekoder.SstvDekoder | None = None
+        self.datv = DatvAnsicht()
+        self.reiter.addTab(self.datv, "DATV")
+        self._datv: tuple | None = None   # (Gerät, Quelle) während einer DATV-Sendung
         teiler.addWidget(self.reiter)
         self.bedienung = Bedienung()
         teiler.addWidget(self.bedienung)
@@ -140,6 +144,8 @@ class Hauptfenster(QMainWindow):
         self.jtty.stopp.connect(self.halt_tx)
         self.sstv.senden.connect(self._sstv_senden)
         self.sstv.stopp.connect(self.halt_tx)
+        self.datv.starten.connect(self._datv_starten)
+        self.datv.stoppen.connect(self._datv_stoppen)
         self.bedienung.rx_audio_geaendert.connect(
             lambda f: setattr(self.jtty_empf, "f0", float(f)) if self.jtty_empf else None)
         self.bedienung.enable_tx.toggled.connect(self._enable_tx)
@@ -567,8 +573,57 @@ class Hauptfenster(QMainWindow):
             self.qso.ohne_fortschritt = 0
             self.qso.tx = self.bedienung.tx_index
 
+    def _datv_starten(self, par, datei, f_sig: float) -> None:
+        """DVB-S senden: ffmpeg → Modulator → Sendegerät (Signal 500 kHz neben der Gerätemitte)."""
+        from hamtoolbox.geraete import sicherheit
+        from hamtoolbox.modi.datv.sender import DatvQuelle, ffmpeg_befehl
+        if self._datv or (self.aussendung and self.aussendung.laeuft):
+            self.datv.zustand.setText("Es wird schon gesendet – erst Stopp")
+            return
+        if not self._sendefreigabe():
+            return
+        geraet = self._sendegeraet()
+        if geraet is None:
+            return
+        ablage = -500_000.0
+        mitte = f_sig - ablage
+        von, bis = f_sig - par.bandbreite / 2, f_sig + par.bandbreite / 2
+        try:
+            sicherheit.pruefe(mitte, von, bis, durchlass_hz=1_750_000)
+        except SendeSperre as exc:
+            QMessageBox.warning(self, "DATV", str(exc))
+            return
+        s = self.e.station
+        quelle = DatvQuelle(par, ablage, befehl=ffmpeg_befehl(par, s.rufzeichen, s.locator[:6].upper(), datei))
+        try:
+            geraet[0].starte_senden(mitte, quelle.rate, quelle, belegt_hz=(von, bis))
+        except Exception as exc:  # Gerät oder Freigabe
+            quelle.beenden()
+            QMessageBox.warning(self, "DATV", str(exc))
+            return
+        self._datv = (geraet[0], quelle)
+        self.datv.zustand.setText(f"Sendet DVB-S {f_sig / 1e6:.3f} MHz, {par.symbolrate / 1e3:.0f} kS/s, FEC "
+                                  f"{par.coderate}")
+        self.bedienung.sendezustand.setStyleSheet("color:#b00020")
+        self.bedienung.sendezustand.setText("DATV sendet")
+
+    def _datv_stoppen(self) -> None:
+        if not self._datv:
+            return
+        geraet, quelle = self._datv
+        self._datv = None
+        quelle.beenden()
+        try:
+            geraet.stoppe_senden()
+        except Exception:
+            log.exception("DATV: Stoppen fehlgeschlagen")
+        self.datv.zustand.setText("Gestoppt")
+        self.bedienung.sendezustand.setStyleSheet("")
+        self.bedienung.sendezustand.setText("DATV gestoppt")
+
     def halt_tx(self) -> None:
         """Sofort aufhören zu senden."""
+        self._datv_stoppen()
         self._testauftraege.clear()
         self._bake = None
         self.bedienung.tune.blockSignals(True)
