@@ -7,6 +7,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- Gegenprobe mit SDRangel (DATV-Demodulator): DVB-S und DVB-S2 (QPSK 1/2 kurz, 8PSK 2/3 normal) werden
+  von einer fremden Umsetzung dekodiert – MODCOD erkannt, Video/Ton/Dienst im Transportstrom. DVB-S2 ist
+  damit nicht mehr nur gegen den eigenen Prüfempfänger getestet. `datv_live.py --nur-senden`.
 - Prüfempfänger für DVB-S2 (Kopfsuche, Pilot-Frequenzschätzung, LDPC Min-Sum) und DVB-T (Präfix-Sync,
   Kanalschätzung); `datv_live.py` mit `--norm dvbs|dvbs2|dvbt` und IQ-Mitschnitt. Live: DVB-S2 QPSK 1/2 kurz
   119/119 Rahmen, 8PSK 2/3 normal 45/45, DVB-T QPSK und 16QAM fehlerfrei; ffprobe erkennt Bild, Ton, Dienst.

@@ -47,6 +47,8 @@ def main() -> int:
     ap.add_argument("--kurz", action="store_true", help="DVB-S2: Kurzrahmen (16200)")
     ap.add_argument("--ohne-piloten", action="store_true", help="DVB-S2 ohne Piloten")
     ap.add_argument("--schutz", default="1/4", help="DVB-T: Schutzintervall")
+    ap.add_argument("--nur-senden", action="store_true",
+                    help="nur senden (Empfang durch ein anderes Programm, z. B. SDRangel als Gegenprobe)")
     ap.add_argument("--iq", default="", help="Aufnahme (komplex64, 2 MS/s bzw. Rate) hier als .npy speichern")
     a = ap.parse_args()
 
@@ -71,6 +73,17 @@ def main() -> int:
           f"{par.bandbreite / 1e3:.0f} kHz, Nutzrate {par.nutzrate / 1e3:.0f} kbit/s; Sendemitte "
           f"{tx_mitte / 1e6:.3f} MHz bei {quelle.rate / 1e6:.3f} MS/s", flush=True)
     tx = geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": a.txvga})
+    if a.nur_senden:
+        try:
+            time.sleep(1.5)
+            tx.starte_senden(tx_mitte, quelle.rate, quelle, belegt_hz=(von, bis))
+            time.sleep(a.sekunden)
+        finally:
+            quelle.beenden()
+            tx.stoppe_senden()
+            tx.schliessen()
+        print(f"gesendet: {a.sekunden:.0f} s")
+        return 0
     rx = geraete.erzeuge(a.rx, a.rx_ppm, {"lna": a.lna, "vga": a.vga})
     bl: list[np.ndarray] = []
     an = threading.Event()

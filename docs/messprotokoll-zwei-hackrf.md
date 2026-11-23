@@ -269,3 +269,19 @@ Frequenzschätzung Kopf-zu-Kopf mehrdeutig bei Normalrahmen (→ Zwischenstufe �
 Symbolschlupf durch Taktunterschied (→ jeder Rahmenbeginn einzeln gesucht).
 Einschränkung: Sender und Prüfempfänger stammen aus derselben Feder; eine Gegenprobe mit fremdem
 Empfänger (leandvb, MiniTiouner, DVB-T-Stick) steht aus.
+
+## V3 – Gegenprobe DATV mit SDRangel (23.11.2026, 18:38–18:45 UTC)
+
+Unabhängiger Empfänger: SDRangel 7.23.2, DATV-Demodulator (leansdr), auf dem unteren HackRF …2f566163
+(2350,3 MHz, 2 MS/s, LNA 24/VGA 20, Bias-T aus), Transportstrom per UDP mitgeschnitten. Sender:
+`datv_live.py --nur-senden`, 2350,000 MHz, 333 kS/s, TX-VGA 20, 10-dB-Glied, je 15 s.
+
+| Norm | SDRangel-Bericht | Transportstrom (ffprobe) |
+|---|---|---|
+| DVB-S, QPSK 1/2 | videoDecodeOK, MER 18,5 dB | H.264 640×480, MP2, „DO6SJR JO31JF“; Bild mit Kennung |
+| DVB-S2 QPSK 1/2, kurz, Piloten | MODCOD erkannt (QPSK, 1/2), videoDecodeOK, MER 14,2 dB | H.264 640×480, MP2, Dienst ✓ |
+| DVB-S2 8PSK 2/3, normal, Piloten | MODCOD erkannt (8PSK, 2/3), videoDecodeOK, MER 14,6 dB | H.264 640×480, MP2, Dienst ✓ |
+
+Damit sind DVB-S und DVB-S2 gegen eine fremde Umsetzung bestätigt (PL-Kopf/MODCOD, Gold-Verwürfelung,
+LDPC/BCH, BB-Rahmen, 8PSK-Abbildung und -Verschachtelung). DVB-T: SDRangel hat keinen DVB-T-Empfänger –
+Gegenprobe mit einem DVB-T-Stick o. ä. steht aus.

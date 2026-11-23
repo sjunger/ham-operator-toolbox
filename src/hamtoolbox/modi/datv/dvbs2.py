@@ -1,4 +1,4 @@
-"""DVB-S2 (ETSI EN 302 307-1) – Modulator für DATV: CCM, ein Transportstrom, QPSK/8PSK, Kurz-/Normalrahmen.
+"""DVB-S2 (ETSI EN 302 307-1) – Modulator für DATV (gegengeprüft mit SDRangel/leansdr): CCM, ein Transportstrom, QPSK/8PSK, Kurz-/Normalrahmen.
 
 Kette je BBFRAME:
 1. Modusanpassung: Sync-Byte jedes TS-Pakets wird durch die CRC-8 (Polynom 0xD5) des vorigen Pakets ersetzt;

@@ -39,7 +39,7 @@ class DatvAnsicht(QWidget):
         self.symbolrate.setCurrentIndex(2)
         self.norm = QComboBox()
         self.norm.addItems(["DVB-S", "DVB-S2 QPSK", "DVB-S2 8PSK", "DVB-T 2 MHz"])
-        self.norm.setToolTip("DVB-S2 ist experimentell (noch nicht gegen einen unabhängigen Empfänger geprüft)")
+        self.norm.setToolTip("DVB-S/S2 mit SDRangel gegengeprüft; DVB-T bisher nur mit dem eigenen Prüfempfänger")
         self.rahmen = QComboBox()
         self.rahmen.addItems(["kurz (16200)", "normal (64800)"])
         self.piloten = QComboBox()
