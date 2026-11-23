@@ -193,4 +193,15 @@ def dekodiere(audio12: np.ndarray, modus: JtModus, f_min: float = 200.0, f_max: 
             lib.jt4_c_decode(y.ctypes.data_as(fp), len(y), int(f_rx), int(toleranz), modus.nsub, tiefe,
                              _c(eigen, 12), _c(gegen, 12), _c(gegen_loc, 6),
                              text, snr, dt, freq, drift, sync, ctypes.byref(n))
-    return _ergebnisse(text, snr, dt, freq, drift, sync, n, modus)
+    return _ueberlappende_entfernen(_ergebnisse(text, snr, dt, freq, drift, sync, n, modus), modus)
+
+
+def _ueberlappende_entfernen(res: list[Dekodierung], modus: JtModus) -> list[Dekodierung]:
+    """Eine Dekodierung, deren Frequenzbereich sich mit einer besser synchronisierten Dekodierung derselben
+    Minute überschneidet, ist ein Nebenprodukt dieses Signals (Live-Test 23.11.: „8J5SAH OS0PPN JC39“
+    85 Hz unter einem echten JT65B-Signal) – sie wird verworfen."""
+    behalten: list[Dekodierung] = []
+    for d in sorted(res, key=lambda d: -d.sync):
+        if all(abs(d.freq_hz - b.freq_hz) >= modus.bandbreite for b in behalten):
+            behalten.append(d)
+    return sorted(behalten, key=lambda d: d.freq_hz)
