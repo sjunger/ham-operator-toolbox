@@ -7,6 +7,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- DATV (Phase 8, Beginn): DVB-S-Kanalkodierung und Modulation nach EN 300 421 (`modi/datv/dvbs`):
+  Energieverwischung, RS(204,188) (gegen `reedsolo` geprüft), Forney-Verschachtelung I = 12/M = 17,
+  Faltungscode K = 7 mit Punktierung 1/2 … 7/8, QPSK, RRC α = 0,35; vektorisiert, ≈ 6-fache Echtzeit
+  bei 333 kS/s. Rückweg (Viterbi, RS-Prüfung) für Tests; Rundlauf aller Coderaten fehlerfrei.
 - QO-100 (Phase 7): Bakennachführung (`dsp/bake`) misst die mittlere Bake (BPSK 400 Bit/s, 10489,750 MHz)
   über Quadrieren auf < 1 Hz, Suchbereich ±25 kHz, rastet nach zwei übereinstimmenden Messungen ein;
   Schalter „Bake“ im Wasserfall führt die Korrektur weich nach (ohne Neuabstimmen). Bandtabelle

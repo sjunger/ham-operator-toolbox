@@ -1,0 +1,50 @@
+"""DATV / DVB-S (EN 300 421): RS gegen reedsolo, Rundlauf aller Coderaten, Energieverwischung, Spektrum."""
+
+import numpy as np
+import pytest
+
+from hamtoolbox.modi.datv import dvbs
+
+
+def _pakete(n, seed=1):
+    rng = np.random.default_rng(seed)
+    return [bytes([0x47]) + bytes(rng.integers(0, 256, 187, dtype=np.uint8)) for _ in range(n)]
+
+
+def test_reed_solomon_wie_reedsolo():
+    reedsolo = pytest.importorskip("reedsolo")
+    rs = reedsolo.RSCodec(16, nsize=255, fcr=0, prim=0x11D, generator=2, c_exp=8)
+    for p in _pakete(5):
+        w = dvbs.rs_kodieren(p)
+        assert w == bytes(rs.encode(p)) and dvbs.rs_syndrom_null(w)
+        assert not dvbs.rs_syndrom_null(w[:100] + bytes([w[100] ^ 0x10]) + w[101:])
+
+
+def test_energieverwischung():
+    p = _pakete(8)
+    v = dvbs.verwuerfeln(p)
+    assert v[0][0] == 0xB8 and all(x[0] == 0x47 for x in v[1:])     # invertierter Sync nur am Gruppenanfang
+    assert v[0][1:] != p[0][1:]
+    assert dvbs.entwuerfeln(v) == p
+    # PRBS-Anfang (EN 300 421, Bild 2): erste Bytes nach dem Startwert 100101010000000
+    assert dvbs._PRBS[:2].tolist() == [0x03, 0xF6]
+
+
+@pytest.mark.parametrize("rate", ["1/2", "2/3", "3/4", "5/6", "7/8"])
+def test_rundlauf(rate):
+    p = _pakete(32, seed=2)
+    m = dvbs.DvbsModulator(dvbs.DvbsParameter(333_000, rate))
+    s = np.concatenate([m.symbole(p[:13]), m.symbole(p[13:])])   # Aufrufgrenzen beliebig
+    r = dvbs.zurueck(s, rate)
+    assert len(r) >= 16 and r == p[:len(r)]
+
+
+def test_basisband_bandbreite():
+    par = dvbs.DvbsParameter(333_000, "1/2")
+    y = dvbs.DvbsModulator(par, sps=6).basisband(_pakete(64))
+    rate = 6 * par.symbolrate
+    s = np.abs(np.fft.fftshift(np.fft.fft(y[: 2 ** 16]))) ** 2
+    f = np.fft.fftshift(np.fft.fftfreq(2 ** 16, 1 / rate))
+    innen = s[np.abs(f) < par.bandbreite / 2].sum() / s.sum()
+    assert innen > 0.99                                   # RRC α = 0,35: belegt SR · 1,35
+    assert abs(par.nutzrate - 306_882.35) < 1
