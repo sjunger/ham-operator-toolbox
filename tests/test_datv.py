@@ -48,3 +48,26 @@ def test_basisband_bandbreite():
     innen = s[np.abs(f) < par.bandbreite / 2].sum() / s.sum()
     assert innen > 0.99                                   # RRC α = 0,35: belegt SR · 1,35
     assert abs(par.nutzrate - 306_882.35) < 1
+
+
+@pytest.mark.parametrize("rate", ["1/2", "3/4"])
+def test_empfang_mit_kanalstoerungen(rate):
+    """Sender → Trägerablage, Phase, Taktunterschied (2,331 → 2 MS/s), Rauschen → Empfänger: Pakete fehlerfrei."""
+    from scipy import signal
+
+    from hamtoolbox.modi.datv import empfang
+    from hamtoolbox.modi.datv.sender import DatvQuelle
+    par = dvbs.DvbsParameter(333_000, rate)
+    p = _pakete(400, seed=4)
+    q = DatvQuelle(par, -500_000, pakete=p)
+    teile = []
+    while (b := q(65_536)) is not None:
+        teile.append(b)
+    x = np.concatenate(teile)
+    t = np.arange(len(x)) / q.rate
+    x = x * np.exp(1j * (2 * np.pi * 1234 * t + 0.7))
+    x = signal.resample(x, int(len(x) * 2e6 / q.rate))
+    x = x + (np.random.default_rng(5).standard_normal(len(x)) * (1 + 1j)) * 0.03
+    r = empfang.empfangen(x, 2e6, par.symbolrate, -500_000, rate, max_symbole=60_000)
+    assert r is not None and len(r.pakete) >= 16
+    assert all(pk in set(p) for pk in r.pakete) and abs(r.traeger_hz - 1234) < 5 and r.mer_db > 20

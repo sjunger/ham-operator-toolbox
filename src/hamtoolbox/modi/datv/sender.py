@@ -28,22 +28,49 @@ def samples_je_symbol(symbolrate: float) -> int:
     return max(2, math.ceil(MIN_RATE / symbolrate))
 
 
+def kennung_bild(rufzeichen: str, locator: str = "") -> Path:
+    """PNG mit Rufzeichen (und Locator) zum Einblenden – ohne den ffmpeg-Filter drawtext (fehlt oft)."""
+    import tempfile
+
+    from PIL import Image, ImageDraw, ImageFont
+    text = f"{rufzeichen} {locator}".strip()
+    schrift = None
+    for name in ("/System/Library/Fonts/Supplemental/Arial Bold.ttf", "/System/Library/Fonts/Helvetica.ttc"):
+        try:
+            schrift = ImageFont.truetype(name, 44)
+            break
+        except OSError:
+            continue
+    schrift = schrift or ImageFont.load_default(size=44)
+    probe = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
+    x0, y0, x1, y1 = probe.textbbox((0, 0), text, font=schrift)
+    bild = Image.new("RGBA", (x1 - x0 + 24, y1 - y0 + 16), (0, 0, 0, 160))
+    ImageDraw.Draw(bild).text((12 - x0, 8 - y0), text, font=schrift, fill=(255, 255, 255, 255))
+    pfad = Path(tempfile.gettempdir()) / f"hamtoolbox_datv_{rufzeichen.upper()}.png"
+    bild.save(pfad)
+    return pfad
+
+
 def ffmpeg_befehl(par: DvbsParameter, rufzeichen: str, locator: str = "", quelle: str | Path | None = None,
                   video_anteil: float = 0.8) -> list[str]:
-    """ffmpeg-Aufruf für einen CBR-Transportstrom mit der Nutzrate des Kanals."""
+    """ffmpeg-Aufruf für einen CBR-Transportstrom mit der Nutzrate des Kanals; Kennung als Einblendung."""
     ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
     rate = int(par.nutzrate)
     video = max(50_000, int(rate * video_anteil) - 40_000)
-    text = f"{rufzeichen} {locator}".strip().replace(":", r"\:")
+    text = f"{rufzeichen} {locator}".strip()
     if quelle:
         eingang = ["-re", "-stream_loop", "-1", "-i", str(quelle)]
+        audio_spur = "0:a?"
     else:
         eingang = ["-re", "-f", "lavfi", "-i", "testsrc2=size=640x480:rate=25",
                    "-f", "lavfi", "-i", "sine=frequency=1000:sample_rate=48000"]
-    filter_ = (f"scale=640:480,drawtext=text='{text}':fontcolor=white:fontsize=48:box=1:boxcolor=black@0.6:"
-               f"x=20:y=20")
+        audio_spur = "1:a"
+    n_kennung = 1 if quelle else 2
+    eingang += ["-loop", "1", "-i", str(kennung_bild(rufzeichen, locator))]
+    filter_ = f"[0:v]scale=640:480[b];[b][{n_kennung}:v]overlay=20:20:shortest=1[v]"
     return [ffmpeg, "-hide_banner", "-loglevel", "error", *eingang,
-            "-vf", filter_, "-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency",
+            "-filter_complex", filter_, "-map", "[v]", "-map", audio_spur,
+            "-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency",
             "-b:v", str(video), "-maxrate", str(video), "-bufsize", str(video), "-g", "50",
             "-c:a", "mp2", "-b:a", "32k", "-ac", "1",
             "-f", "mpegts", "-muxrate", str(rate), "-mpegts_service_id", "1",

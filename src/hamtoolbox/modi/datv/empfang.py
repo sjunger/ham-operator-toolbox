@@ -31,10 +31,10 @@ class DvbsErgebnis:
 
 
 def _sync_suchen(daten: bytes) -> int | None:
-    """Byteversatz, ab dem jedes 204. Byte ein Sync-Byte (0x47/0xB8) ist (mindestens 20-mal)."""
+    """Byteversatz, ab dem jedes 204. Byte ein Sync-Byte (0x47/0xB8) ist (mindestens 8-mal, alle)."""
     for o in range(RS_N):
         werte = daten[o::RS_N][:40]
-        if len(werte) >= 20 and sum(b in (0x47, 0xB8) for b in werte) >= len(werte) - 1:
+        if len(werte) >= 8 and all(b in (0x47, 0xB8) for b in werte):
             return o
     return None
 
@@ -82,7 +82,7 @@ def empfangen(x: np.ndarray, rate: float, symbolrate: float, ablage_hz: float, r
             v = (np.conj(s) if spiegel else s) * (1j ** dreh)
             i_b = (v.real < 0).astype(np.uint8)
             q_b = (v.imag < 0).astype(np.uint8)
-            probe = 6000
+            probe = 20_000
             bits = viterbi(i_b[:probe], q_b[:probe], rate_code)
             for bv in range(8):
                 daten = np.packbits(bits[bv:][: (len(bits) - bv) // 8 * 8]).tobytes()
