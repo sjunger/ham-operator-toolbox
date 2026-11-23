@@ -104,8 +104,14 @@ def sendemitte(belegt_von_hz: float, belegt_bis_hz: float, wunsch_hz: float, dur
         band = amateurband(belegt_von_hz)
         if band is None or not band[0] <= belegt_bis_hz <= band[1]:
             raise SendeSperre(f"Kabeltest: {belegt_von_hz / 1e6:.6f} MHz liegt in keinem Amateurband")
-        # Mitte im Band halten, mindestens 8 kHz neben dem Signal (Trägerdurchgriff abseits)
         lo, hi = band[0], band[1]
+        # zuerst wie im Betrieb: ganzer Durchlassbereich im Band, wenn das Band breit genug ist
+        halb = durchlass_hz / 2
+        if durchlass_hz > 0 and hi - lo >= durchlass_hz + 2 * rand_hz:
+            mitte = min(max(wunsch_hz, lo + halb + rand_hz), hi - halb - rand_hz)
+            if mitte - halb + rand_hz <= belegt_von_hz and belegt_bis_hz <= mitte + halb - rand_hz:
+                return mitte
+        # schmale Bänder (KW, 6 m): Mitte im Band halten, mindestens 8 kHz neben dem Signal
         if lo <= wunsch_hz <= hi:
             return wunsch_hz
         for abstand in (8_000, 4_000, 2_000):        # 60 m: nur 15 kHz breit

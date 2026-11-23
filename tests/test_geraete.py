@@ -224,3 +224,10 @@ def test_kabeltest_freigabe():
         sicherheit.pruefe(m, 14_075_450, 14_075_550, 1_750_000)
     with pytest.raises(sicherheit.SendeSperre):     # auch im Kabeltest nur Amateurbänder
         sicherheit.sendemitte(14_500_000, 14_500_100, 14_600_000, 1_750_000, kabeltest=True)
+
+
+def test_kabeltest_bevorzugt_ganzen_durchlass_im_band():
+    """Wo das Band breit genug ist (13 cm, 2 m), liegt auch im Kabeltest der ganze Filterbereich im Band."""
+    for sig, band in ((2_320_066_500, (2_320_000_000, 2_450_000_000)), (144_175_500, (144_000_000, 146_000_000))):
+        m = sicherheit.sendemitte(sig - 50, sig + 100, sig + 100_000, 1_750_000, kabeltest=True)
+        assert band[0] <= m - 875_000 and m + 875_000 <= band[1]
