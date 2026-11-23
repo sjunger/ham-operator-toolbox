@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QFileDialog, QFormLayo
 
 from hamtoolbox.modi.datv.dvbs import PUNKTIERUNG, DvbsParameter
 from hamtoolbox.modi.datv.dvbs2 import KURZ, MODCOD, NORMAL, Dvbs2Parameter
+from hamtoolbox.modi.datv.dvbt import MODULATION, SCHUTZ, DvbtParameter
 
 SYMBOLRATEN = (125_000, 250_000, 333_000, 500_000, 1_000_000, 1_500_000, 2_000_000)
 
@@ -37,12 +38,17 @@ class DatvAnsicht(QWidget):
             self.symbolrate.addItem(f"{sr / 1000:g} kS/s", sr)
         self.symbolrate.setCurrentIndex(2)
         self.norm = QComboBox()
-        self.norm.addItems(["DVB-S", "DVB-S2 QPSK", "DVB-S2 8PSK"])
+        self.norm.addItems(["DVB-S", "DVB-S2 QPSK", "DVB-S2 8PSK", "DVB-T 2 MHz"])
         self.norm.setToolTip("DVB-S2 ist experimentell (noch nicht gegen einen unabhängigen Empfänger geprüft)")
         self.rahmen = QComboBox()
         self.rahmen.addItems(["kurz (16200)", "normal (64800)"])
         self.piloten = QComboBox()
         self.piloten.addItems(["Piloten an", "Piloten aus"])
+        self.t_mod = QComboBox()
+        self.t_mod.addItems(list(MODULATION))
+        self.t_schutz = QComboBox()
+        self.t_schutz.addItems(list(SCHUTZ))
+        self.t_schutz.setCurrentText("1/4")
         self.fec = QComboBox()
         self.norm.currentIndexChanged.connect(lambda _: self._fec_liste())
         self.rahmen.currentIndexChanged.connect(lambda _: self._fec_liste())
@@ -61,6 +67,8 @@ class DatvAnsicht(QWidget):
         f.addRow("Coderate", self.fec)
         f.addRow("Rahmen (S2)", self.rahmen)
         f.addRow("", self.piloten)
+        f.addRow("Modulation (T)", self.t_mod)
+        f.addRow("Schutzintervall (T)", self.t_schutz)
         f.addRow("Quelle", q)
         lay.addLayout(f)
         self.kenndaten = QLabel("")
@@ -82,7 +90,7 @@ class DatvAnsicht(QWidget):
         lay.addStretch(1)
         self._datei: Path | None = None
         self._fec_liste()
-        for w in (self.symbolrate, self.fec, self.norm, self.rahmen, self.piloten):
+        for w in (self.symbolrate, self.fec, self.norm, self.rahmen, self.piloten, self.t_mod, self.t_schutz):
             w.currentIndexChanged.connect(lambda _: self._kenndaten())
         self._kenndaten()
 
@@ -90,7 +98,7 @@ class DatvAnsicht(QWidget):
         alt = self.fec.currentText()
         self.fec.blockSignals(True)
         self.fec.clear()
-        if self.norm.currentIndex() == 0:
+        if self.norm.currentIndex() in (0, 3):
             self.fec.addItems(list(PUNKTIERUNG))
         else:
             mod = "QPSK" if self.norm.currentIndex() == 1 else "8PSK"
@@ -99,13 +107,21 @@ class DatvAnsicht(QWidget):
         i = self.fec.findText(alt)
         self.fec.setCurrentIndex(max(0, i))
         self.fec.blockSignals(False)
-        self.rahmen.setEnabled(self.norm.currentIndex() > 0)
-        self.piloten.setEnabled(self.norm.currentIndex() > 0)
+        s2 = self.norm.currentIndex() in (1, 2)
+        t = self.norm.currentIndex() == 3
+        self.rahmen.setEnabled(s2)
+        self.piloten.setEnabled(s2)
+        self.t_mod.setEnabled(t)
+        self.t_schutz.setEnabled(t)
+        self.symbolrate.setEnabled(not t)
 
-    def parameter(self) -> DvbsParameter | Dvbs2Parameter:
+    def parameter(self) -> DvbsParameter | Dvbs2Parameter | DvbtParameter:
         sr = float(self.symbolrate.currentData())
         if self.norm.currentIndex() == 0:
             return DvbsParameter(sr, self.fec.currentText())
+        if self.norm.currentIndex() == 3:
+            return DvbtParameter(2_000_000.0, self.t_mod.currentText(), self.fec.currentText(),
+                                 self.t_schutz.currentText())
         return Dvbs2Parameter(sr, "QPSK" if self.norm.currentIndex() == 1 else "8PSK", self.fec.currentText(),
                               self.rahmen.currentIndex() == 0, self.piloten.currentIndex() == 0)
 

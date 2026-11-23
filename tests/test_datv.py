@@ -103,3 +103,31 @@ def test_datv_reiter_sendet_ueber_datei_senke(tmp_path):
     y, rate, mitte = lade_iq(tmp_path / "datv.sigmf-meta")
     assert mitte == pytest.approx(2_350_500_000) and len(y) > rate
     f.close()
+
+
+@pytest.mark.parametrize("mod,rate,schutz", [("QPSK", "1/2", "1/4"), ("16QAM", "2/3", "1/8"),
+                                             ("64QAM", "3/4", "1/32")])
+def test_dvbt_rundlauf(mod, rate, schutz):
+    from hamtoolbox.modi.datv import dvbt
+    par = dvbt.DvbtParameter(2e6, mod, rate, schutz)
+    p = _pakete(240, seed=6)
+    y = dvbt.DvbtModulator(par).basisband(p)
+    r = dvbt.zurueck(y, par)
+    assert len(r) >= 200 and r == p[:len(r)]
+
+
+def test_dvbt_konstanten():
+    from hamtoolbox.modi.datv import dvbt
+    h = dvbt.symbol_permutation()
+    assert len(h) == 1512 and len(set(h)) == 1512
+    assert abs(np.mean(np.abs(dvbt.konstellation("64QAM")) ** 2) - 1) < 1e-9
+    par = dvbt.DvbtParameter(2e6, "QPSK", "1/2", "1/4")
+    assert abs(par.nutzrate - 4_976_470.6 / 4) < 1                # 8-MHz-Wert / 4
+    tps = dvbt._tps_bits(par, 0)
+    assert tps[1:17].tolist() == [int(c) for c in "0011010111101110"]   # Synchronwort Rahmen 1
+
+
+def test_tx_filter_nach_belegung():
+    from hamtoolbox.geraete.hackrf import tx_filter_hz
+    assert tx_filter_hz(2_320_900_000, (2_320_066_450, 2_320_066_600)) == 1_750_000   # FT8 an der Bandkante
+    assert tx_filter_hz(2_350_000_000, (2_349_050_000, 2_350_950_000)) == 2_500_000   # DVB-T 2 MHz

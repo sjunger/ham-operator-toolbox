@@ -585,11 +585,14 @@ class Hauptfenster(QMainWindow):
         geraet = self._sendegeraet()
         if geraet is None:
             return
-        ablage = -500_000.0
+        from hamtoolbox.geraete.hackrf import tx_filter_hz
+        from hamtoolbox.modi.datv.dvbt import DvbtParameter
+        # DVB-S/S2: 500 kHz neben der Gerätemitte; DVB-T (OFDM): mittig, der Gleichanteil trifft nur einen Träger
+        ablage = 0.0 if isinstance(par, DvbtParameter) else -500_000.0
         mitte = f_sig - ablage
         von, bis = f_sig - par.bandbreite / 2, f_sig + par.bandbreite / 2
         try:
-            sicherheit.pruefe(mitte, von, bis, durchlass_hz=1_750_000)
+            sicherheit.pruefe(mitte, von, bis, durchlass_hz=tx_filter_hz(mitte, (von, bis)))
         except SendeSperre as exc:
             QMessageBox.warning(self, "DATV", str(exc))
             return

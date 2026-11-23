@@ -31,6 +31,19 @@ RATEN = (2e6, 4e6, 8e6, 10e6, 16e6, 20e6)
 TX_FILTER_HZ = 1_750_000
 
 
+_FILTERSTUFEN = (1_750_000, 2_500_000, 3_500_000, 5_000_000, 5_500_000, 6_000_000, 7_000_000, 8_000_000,
+                 9_000_000, 10_000_000, 12_000_000, 14_000_000, 15_000_000, 20_000_000, 24_000_000, 28_000_000)
+
+
+def tx_filter_hz(mitte_hz: float, belegt_hz: tuple[float, float] | None = None) -> int:
+    """Basisbandfilter beim Senden: kleinste Stufe des MAX2837, die den belegten Bereich samt Ablage zur Mitte
+    (+20 kHz) umfasst, mindestens 1,75 MHz – z. B. DVB-T 2 MHz (±0,95 MHz um die Mitte) → 2,5 MHz."""
+    noetig = TX_FILTER_HZ
+    if belegt_hz:
+        noetig = max(noetig, 2 * max(abs(belegt_hz[0] - mitte_hz), abs(belegt_hz[1] - mitte_hz)) + 20_000)
+    return next((s for s in _FILTERSTUFEN if s >= noetig), _FILTERSTUFEN[-1])
+
+
 class _Transfer(ctypes.Structure):
     _fields_ = [("device", ctypes.c_void_p), ("buffer", ctypes.POINTER(ctypes.c_uint8)),
                 ("buffer_length", ctypes.c_int), ("valid_length", ctypes.c_int),
@@ -227,7 +240,8 @@ class HackRF(RxQuelle, TxSenke):
         ohne Angabe gilt die ganze Bandbreite ±rate/2 als belegt. Zusätzlich muss der Durchlassbereich
         des Basisbandfilters (Mitte ± TX_FILTER_HZ/2) im Band liegen."""
         von, bis = belegt_hz or (mitte_hz - rate / 2, mitte_hz + rate / 2)
-        sicherheit.pruefe(mitte_hz, von, bis, durchlass_hz=max(TX_FILTER_HZ, rate if not belegt_hz else 0),
+        filter_hz = tx_filter_hz(mitte_hz, belegt_hz)
+        sicherheit.pruefe(mitte_hz, von, bis, durchlass_hz=max(filter_hz, rate if not belegt_hz else 0),
                           kabeltest=kabeltest)
         if self._rx_aktiv:
             raise GeraeteFehler(f"{self.name} empfängt gerade (Halbduplex) – Empfang zuerst beenden")
@@ -236,7 +250,7 @@ class HackRF(RxQuelle, TxSenke):
         self.oeffnen()
         self._einstellen(mitte_hz, rate)
         lib = bibliothek()
-        _pruefen(lib.hackrf_set_baseband_filter_bandwidth(self._dev, TX_FILTER_HZ), "Basisbandfilter")
+        _pruefen(lib.hackrf_set_baseband_filter_bandwidth(self._dev, filter_hz), "Basisbandfilter")
         lib.hackrf_set_txvga_gain(self._dev, int(self.txvga))
         lib.hackrf_set_amp_enable(self._dev, 0)
         ende_gemeldet = threading.Event()

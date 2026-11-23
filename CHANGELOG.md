@@ -7,6 +7,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- DVB-T (EN 300 744, 2k, nicht hierarchisch): QPSK/16QAM/64QAM, Coderaten 1/2 … 7/8, Schutzintervalle
+  1/4 … 1/32, Bit- und Symbolverschachtelung, Streu-/Dauer-/TPS-Piloten mit BCH-geschützten TPS;
+  2-MHz-Kanal im DATV-Reiter (doppelt umgetastet, Signal mittig). Rückweg für Tests, Rundlauf fehlerfrei.
+- HackRF: Sendefilter nach belegtem Bereich (kleinste Stufe ≥ Signal samt Ablage, mindestens 1,75 MHz).
 - DVB-S2 (EN 302 307-1, experimentell): CCM mit einem Transportstrom, QPSK (1/4 … 9/10) und 8PSK (3/5 … 9/10),
   Kurz- und Normalrahmen, Piloten wählbar; BB-Rahmen mit CRC-8, BB-Verwürfelung, BCH (t = 12/10/8), LDPC
   über die Tabellen der Norm (aus GNU Radio gr-dtv, GPL-3.0), 8PSK-Bitverschachtelung, PL-Rahmen mit

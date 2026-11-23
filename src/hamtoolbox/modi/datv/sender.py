@@ -19,6 +19,7 @@ import numpy as np
 
 from hamtoolbox.modi.datv.dvbs import TS, DvbsModulator, DvbsParameter
 from hamtoolbox.modi.datv.dvbs2 import Dvbs2Modulator, Dvbs2Parameter
+from hamtoolbox.modi.datv.dvbt import DvbtModulator, DvbtParameter
 
 log = logging.getLogger(__name__)
 
@@ -82,13 +83,24 @@ def ffmpeg_befehl(par: DvbsParameter, rufzeichen: str, locator: str = "", quelle
 class DatvQuelle:
     """Liest Transportstrom aus ffmpeg (oder Paketliste), moduliert und liefert Samples für das Sendegerät."""
 
-    def __init__(self, par: DvbsParameter | Dvbs2Parameter, ablage_hz: float = -500_000.0, befehl: list[str] | None = None,
+    def __init__(self, par: DvbsParameter | Dvbs2Parameter | DvbtParameter, ablage_hz: float = -500_000.0, befehl: list[str] | None = None,
                  pakete: list[bytes] | None = None):
         self.par = par
-        self.sps = samples_je_symbol(par.symbolrate)
-        self.rate = self.sps * par.symbolrate
         self.ablage_hz = ablage_hz
-        self.mod = Dvbs2Modulator(par, self.sps) if isinstance(par, Dvbs2Parameter) else DvbsModulator(par, self.sps)
+        self._hoch = None
+        if isinstance(par, DvbtParameter):
+            # OFDM bei 8/7 · Kanal; doppelt umtasten, damit Signal und Abstand zum Gleichanteil Platz haben
+            self.sps = 2
+            self.rate = 2 * par.rate
+            self.mod = DvbtModulator(par)
+            from scipy import signal as _sig
+            self._hoch = (_sig.firwin(63, 0.45 * par.rate, fs=self.rate) * 2).astype(np.float64)
+            self._hoch_rest = np.zeros(len(self._hoch) - 1, np.complex128)
+        else:
+            self.sps = samples_je_symbol(par.symbolrate)
+            self.rate = self.sps * par.symbolrate
+            self.mod = (Dvbs2Modulator(par, self.sps) if isinstance(par, Dvbs2Parameter)
+                        else DvbsModulator(par, self.sps))
         self._puffer: deque[np.ndarray] = deque()
         self._n_puffer = 0
         self._k = 0
@@ -104,6 +116,12 @@ class DatvQuelle:
 
     def _einspeisen(self, pakete: list[bytes]) -> None:
         y = self.mod.basisband(pakete)
+        if self._hoch is not None and len(y):
+            z = np.zeros(2 * len(y), np.complex128)
+            z[::2] = y
+            voll = np.concatenate([self._hoch_rest, z])
+            y = np.convolve(voll, self._hoch, mode="valid").astype(np.complex64)
+            self._hoch_rest = voll[-(len(self._hoch) - 1):]
         with self._lock:
             self._puffer.append(y)
             self._n_puffer += len(y)
