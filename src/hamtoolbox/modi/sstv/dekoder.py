@@ -23,6 +23,8 @@ from .modi import F_SCHWARZ, F_SYNC, F_VIS_LEADER, F_WEISS, MODI, SstvModus
 log = logging.getLogger("hamtoolbox.sstv")
 
 SYNC_SUCHE_MS = 6.0  # so weit darf ein Sync vom Zeitmodell abweichen
+# Frequenzablage (SSB-Verstimmung, Drift): am VIS-Vorspann gemessen und für das Bild abgezogen
+MAX_ABLAGE_HZ = 250.0
 # Solange noch kein Sync gefunden ist, breiter suchen: Viele Sender (MMSSTV u. a.)
 # setzen bei Scottie nach dem VIS einen zusätzlichen Start-Sync von 9 ms, PySSTV nicht.
 SYNC_SUCHE_ANFANG_MS = 30.0
@@ -79,6 +81,7 @@ class SstvDekoder:
         self._t0 = 0.0  # Ende des VIS (Sampleindex, absolut)
         self._a = self._b = 0.0  # Zeitmodell: Sync der Periode k bei a + b·k (Samples)
         self._ohne_sync = 0
+        self.ablage_hz = 0.0  # gemessene Verstimmung des laufenden Bildes
         self.bei_beginn: Callable[[Bild], None] = lambda b: None
         self.bei_zeilen: Callable[[Bild], None] = lambda b: None
         self.bei_fertig: Callable[[Bild], None] = lambda b: None
@@ -86,7 +89,10 @@ class SstvDekoder:
     # --- Eingang ------------------------------------------------------------
 
     def verarbeiten(self, x: np.ndarray) -> None:
-        self._frequenz = np.concatenate([self._frequenz, self._f(x).astype(np.float32)])
+        f = self._f(x).astype(np.float32)
+        if self.bild is not None and self.ablage_hz:
+            f -= np.float32(self.ablage_hz)
+        self._frequenz = np.concatenate([self._frequenz, f])
         if self.bild is None:
             self._vis_suchen()
         if self.bild is not None:
@@ -110,14 +116,15 @@ class SstvDekoder:
         fms = f[: n * ms].reshape(n, ms).mean(axis=1)
         # Startbit (1200 Hz, 30 ms) nach mindestens 150 ms Vorspann (1900 Hz), dann 8 Bits + Stopbit
         for i in range(max(anfang, 160), n - 300):
-            if not (fms[i - 1] > 1550 and fms[i] < 1550):
+            if not (fms[i - 1] - fms[i] > 400):          # Flanke Vorspann → Startbit (700 Hz tiefer)
                 continue
             vorspann = fms[i - 150 : i - 5]
-            if abs(np.median(vorspann) - F_VIS_LEADER) > 60 or np.mean(np.abs(vorspann - F_VIS_LEADER) < 100) < 0.8:
+            ablage = float(np.median(vorspann)) - F_VIS_LEADER
+            if abs(ablage) > MAX_ABLAGE_HZ or np.mean(np.abs(vorspann - F_VIS_LEADER - ablage) < 100) < 0.8:
                 continue
-            if abs(np.median(fms[i + 5 : i + 25]) - F_SYNC) > 60:
+            if abs(np.median(fms[i + 5 : i + 25]) - ablage - F_SYNC) > 60:
                 continue
-            bits = [np.median(fms[i + 30 * (k + 1) + 5 : i + 30 * (k + 2) - 5]) for k in range(8)]
+            bits = [np.median(fms[i + 30 * (k + 1) + 5 : i + 30 * (k + 2) - 5]) - ablage for k in range(8)]
             if any(abs(b - 1200) > 200 for b in bits):
                 continue
             werte = [1 if b < 1200 else 0 for b in bits]
@@ -132,7 +139,12 @@ class SstvDekoder:
             # genaue Flanke im Sample-Raster
             s = i * ms
             ab = max(0, s - ms)
-            flanke = ab + int(np.argmax(f[ab : s + 2 * ms] < 1550))
+            flanke = ab + int(np.argmax(f[ab : s + 2 * ms] - ablage < 1550))
+            # Ablage aus dem ganzen Vorspann und Bild abziehen (gepuffert ab der Flanke)
+            self.ablage_hz = ablage
+            self._frequenz[ab:] -= np.float32(ablage)
+            if abs(ablage) > 20:
+                log.info("SSTV: Frequenzablage %+.0f Hz ausgeglichen", ablage)
             self._starten(modus, self._basis + flanke + int(0.3 * self.rate))
             return
         self._ms_ab = self._basis + max(0, (n - 300)) * ms
@@ -279,6 +291,7 @@ class SstvDekoder:
                  "vollständig" if b.vollstaendig else "abgebrochen", b.zeilen, m.hoehe, len(b.syncs))
         self._ms_ab = int(self._ende_periode(max(0, b.zeilen // m.zeilen_je_periode - 1)))
         self.bild = None
+        self.ablage_hz = 0.0
         self.bei_fertig(b)
 
     def _kuerzen(self) -> None:

@@ -12,6 +12,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Schrägkorrektur; Robot36/72, Martin M1/M2, Scottie S1/S2/DX, PD50–PD290), Encoder PySSTV (MIT).
   Gesendet wird als Phasenverlauf (SSTV ist ein FM-Ton, in SSB konstante Hüllkurve). Bandtabelle
   Version 4 mit SSTV von 80 m bis 3 cm und QO-100.
+- SSTV: automatische Frequenzkorrektur – Ablage (SSB-Verstimmung, Drift) bis ±250 Hz am VIS-Vorspann
+  gemessen und für das Bild abgezogen (live gefunden: +84 Hz).
+- Live-Tests `sstv_live.py`, `cw_live.py` (Bake-Tastung per Korrelation, Tune-Frequenz); `jtty_live.py` und
+  `slot_live.py` mit Kabeltest und Durchlauf der ganzen Bandtabelle.
+- CW auf 13 cm bei 2320,100 MHz (Bandtabelle Version 5).
 - Kabeltest auf 60 m: Sendemitte mit 4 bzw. 2 kHz Abstand, wenn das Band für 8 kHz zu schmal ist.
 - CW-Bake (Menü „CW-Bake …“): Kennung in Morse (5–40 WpM, weiche Flanken), danach Dauerträger, wiederholt
   bis Halt Tx; die Kennung muss das eigene Rufzeichen enthalten. Betriebsart „CW-<WpM>-<Träger s>“.

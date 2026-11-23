@@ -47,6 +47,20 @@ def test_rundlauf_mit_rauschen(name):
     assert np.mean(np.abs(ist - soll)) < 20
 
 
+@pytest.mark.parametrize("ablage", [-180.0, 95.0])
+def test_frequenzablage_wird_ausgeglichen(ablage):
+    """SSB-Verstimmung bis ±250 Hz: am VIS-Vorspann gemessen und abgezogen (Live-Test: +84 Hz)."""
+    m = modi.NACH_NAME["Robot36"]
+    b = sender.bild_vorbereiten(_testbild(), m, "DO6SJR")
+    f = sender.frequenzverlauf(b, m) + ablage
+    a = 0.5 * np.sin(2 * np.pi * np.cumsum(f) / 12_000)
+    x = np.concatenate([np.zeros(6000), a, np.zeros(12_000)])
+    x = x + np.random.default_rng(2).standard_normal(len(x)) * 0.05
+    fertig = _empfangen(x)
+    assert len(fertig) == 1 and fertig[0].vollstaendig
+    assert np.mean(np.abs(np.asarray(fertig[0].als_rgb(), float) - np.asarray(b, float))) < 20
+
+
 def test_sendephase_und_betriebsart():
     m = modi.NACH_NAME["Robot36"]
     text = sender.vorbereiten(sender.bild_vorbereiten(_testbild(), m, "DO6SJR"), "Robot36")

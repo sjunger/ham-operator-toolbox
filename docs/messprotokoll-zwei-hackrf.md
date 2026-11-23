@@ -107,3 +107,51 @@ App), Sender Mitte 2320,900 MHz, TX-VGA 0, Korrektur +0,395/+0,20 ppm.
 | JT65C | dekodiert | −2 dB | +0,02 s | 1533 Hz |
 
 Restablage +31 Hz (0,013 ppm) – Abstimmauflösung und Kalibrierunsicherheit.
+
+## L2 – alle Modi mit Zeitraster auf 13 cm (23.11.2026, 12:43–13:03 UTC)
+
+`slot_live.py`, Dial 2320,065 MHz, Audio 1500 Hz, TX-VGA 0, 40 dB Kabel.
+
+| Modus | Ergebnis | S/N | DT | Frequenz |
+|---|---|---|---|---|
+| FT8 | ✓ | −1 dB | +0,04 s | 1534 Hz |
+| FT4 | ✓ | +0 dB | +0,04 s | 1535 Hz |
+| Q65-15A / 30A / 30B / 30C | ✓ ✓ ✓ ✓ | +2 / +1 / +1 / +2 dB | +0,03 s | 1533–1537 Hz |
+| Q65-60C / 60D / 120E | ✓ ✓ ✓ | +0 / +2 / −6 dB | 0,00 … +0,05 s | 1535 Hz |
+| Q65-300A | ✗ | | | |
+| JT65A / JT65B | ✓ ✓ | −2 / −2 dB | +0,02 s | 1535–1536 Hz |
+| JT4A … JT4E, JT4G | ✓ (alle 6) | −12 … −13 dB | −0,06 s | 1536–1540 Hz |
+
+17 von 18. Q65-300A: offline bis −20 dB dekodierbar, scheitert aber schon an 0,02 Hz/s Drift (Tonabstand
+0,29 Hz, 294 s); zwei HackRF halten bei 2,3 GHz keine 0,003 ppm über 5 min. Q65-300 ist deshalb nicht in
+der Bandtabelle (für Mikrowelle nicht sinnvoll).
+
+## L3 – SSTV, CW-Bake und Tune (23.11.2026, 13:2x–13:4x UTC)
+
+- SSTV (`sstv_live.py`, Dial 2320,500 MHz): mit TX-VGA 0 nur ≈ 12 dB S/N in der SSTV-Bandbreite – für die
+  FM-Demodulation zu wenig; mit TX-VGA 20 ≈ 22 dB. Robot36, Martin M1, Scottie S1, PD120 zunächst nicht
+  erkannt: Der VIS-Vorspann lag bei 1984 statt 1900 Hz (Ablage +84 Hz, Erwärmung des Senders), die
+  VIS-Erkennung erlaubte nur ±60 Hz. **Behoben:** automatische Frequenzkorrektur (Ablage am Vorspann
+  gemessen, bis ±250 Hz, für das ganze Bild abgezogen). Aus dem Mitschnitt alle vier Bilder vollständig;
+  erneut live: Robot36 240/240 Zeilen, mittlere Abweichung 12/255 ✓.
+- CW-Bake und Tune (`cw_live.py`): 13 cm Dial 2320,100 MHz (TX-VGA 0): Tastung korreliert 0,96 mit der
+  Soll-Hüllkurve, Träger S/N +19 dB (50 Hz), Tune bei −432 Hz = −500 + Ablage ✓. 6 cm Dial 5760,050 MHz
+  (TX-VGA 20, RX LNA 40/VGA 32): Korrelation 0,98, S/N +26 dB, Tune ✓. Ablage zu diesem Zeitpunkt
+  +69 Hz (13 cm) bzw. +150 Hz (6 cm) = 0,03 ppm – gegenüber L1 (0,013 ppm) durch die Erwärmung des
+  Senders nach langen Aussendungen gewachsen.
+- CW auf 13 cm von 2320,050 auf 2320,100 MHz verlegt: Bei 2320,050 MHz passt der Sendefilter des HackRF
+  (±875 kHz) nicht ins Band, die Sendeprüfung sperrt zu Recht.
+
+## L4 – Bänder unter 2,2 GHz: kein Signal (23.11.2026, 13:04–13:15 UTC)
+
+Lauf über die ganze Bandtabelle abgebrochen: 160 m und 80 m ohne Dekodierung. Träger je 3 s (Kabeltest):
+
+| Frequenz | über Rauschen (TX-VGA 0, RX LNA 16/VGA 20) |
+|---|---|
+| 1,84 / 3,57 / 14,08 / 50,31 / 144,18 MHz | 7–10 dB (= nur Rauschspitzen) |
+| 432,18 / 1296,18 MHz | 7 / 6,5 dB |
+| 2320,07 MHz | **28 dB** |
+
+Auch mit `hackrf_transfer` auf beiden Seiten (432,275 MHz): 11 dB. Erwartet wären mit 40 dB Dämpfung
+≈ 50 dB auf allen Bändern. Verdacht: Der Empfänger ist nicht leitend verbunden (Signal koppelt nur über
+die Luft ein – bei 2,3 GHz deutlich besser als bei KW). Zu prüfen am Aufbau.

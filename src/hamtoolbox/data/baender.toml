@@ -3,6 +3,7 @@
 # Beim ersten Start wird diese Datei nach <Konfigurationsordner>/baender.toml kopiert; dort darf sie
 # nach Bandplan angepasst werden. Neue Einträge einer späteren Vorlage (höhere `version`) werden
 # ergänzt, eigene Änderungen bleiben erhalten. Frequenzen sind Dial-Frequenzen (USB) in MHz.
+# 13 cm: Einträge ab 2320,050 MHz, damit der Sendefilter des HackRF (±875 kHz) ins Band passt.
 # Grundlage: Standardfrequenzen von WSJT-X (Region 1), Mikrowelle nach EME-/Bakenpraxis. Einträge, die
 # außerhalb der deutschen Bandgrenzen lägen (4 m: 70,150–70,200 MHz), sind weggelassen.
 #
@@ -14,7 +15,7 @@
 #   lo_mhz        optional: Oszillator eines Konverters (LNB, Transverter); abgestimmt wird auf dial − lo
 #   hinweis       optional: Freitext
 
-version = 4
+version = 5
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -467,7 +468,7 @@ hinweis = "JTTY (Release-Kandidat); Senden über HackRF; Frequenz nach Bandplan 
 [[band]]
 name = "13 cm"
 modus = "CW"
-dial_mhz = 2320.05
+dial_mhz = 2320.1
 experimentell = true
 hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
 

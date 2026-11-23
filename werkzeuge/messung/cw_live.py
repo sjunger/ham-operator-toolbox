@@ -52,12 +52,13 @@ def main() -> int:
     ap.add_argument("--kabeltest", action="store_true")
     ap.add_argument("--text", default="VVV DE DO6SJR JO31JF")
     ap.add_argument("--modus", default="CW-20-3")
+    ap.add_argument("--txvga", type=int, default=0)
     ap.add_argument("--lna", type=int, default=16)
     ap.add_argument("--vga", type=int, default=20)
     a = ap.parse_args()
 
     rx = geraete.erzeuge(a.rx, a.rx_ppm, {"lna": a.lna, "vga": a.vga})
-    tx = geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": 0})
+    tx = geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": a.txvga})
     rate, abstand = ABSTIMMUNG["hackrf"]
     rx.oeffnen()
     ok = 0
@@ -74,33 +75,41 @@ def main() -> int:
             print(f"{mhz:.4f} MHz Bake: Signal {auf.signal_hz / 1e6:.6f} MHz, Mitte {s.mitte_hz / 1e6:.6f} MHz, "
                   f"{len(z) / 12_000:.1f} s aufgenommen", flush=True)
             t = np.arange(len(z)) / 12_000
-            bb = z * np.exp(-2j * np.pi * 800.0 * t)
-            # Hüllkurve: Tiefpass 100 Hz
-            k = np.ones(60) / 60
-            h = np.abs(np.convolve(bb, k, mode="same"))
-            schwelle = 0.5 * np.percentile(h, 99)
-            an = (h > schwelle).astype(int)
-            soll = (cw.huellkurve(a.text, cw.modus_aus_name(a.modus), 12_000) > 0.5).astype(int)
-            ist_f, soll_f = np.flatnonzero(np.diff(an)), np.flatnonzero(np.diff(soll))
-            if len(ist_f) >= len(soll_f) + 1:
-                ist_f = ist_f[:len(soll_f) + 1]
-                fehler = np.max(np.abs(np.diff(ist_f)[1:len(soll_f)] - np.diff(soll_f)[1:])) / 12_000
-            else:
-                fehler = float("inf")
-            traeger = z[ist_f[-2] + 1200: ist_f[-1] - 1200] if len(ist_f) >= 2 else z[-6000:]
-            pegel, snr = cw.pegel_db(traeger[-6000:], 800.0)
-            gut_b = fehler < 0.005
-            print(f"  Tastung: {len(soll_f)} Flanken soll, größte Abweichung {fehler * 1000:.1f} ms → "
-                  f"{'✓' if gut_b else '✗'};  Träger: Pegel {pegel:.1f} dB, S/N {snr:+.1f} dB", flush=True)
+            # Ton zuerst im Spektrum suchen (Ablage der Geräte bis einige 100 Hz)
+            spek = np.abs(np.fft.fft(z * np.hanning(len(z)))) ** 2
+            frq = np.fft.fftfreq(len(z), 1 / 12_000)
+            nah = np.abs(frq - 800.0) < 400
+            f_ton = float(frq[nah][np.argmax(spek[nah])])
+            print(f"  Ton bei {f_ton:.1f} Hz (soll 800, Ablage {f_ton - 800:+.1f} Hz)", flush=True)
+            bb = z * np.exp(-2j * np.pi * f_ton * t)
+            # schmalbandig (≈ 50 Hz) – dann ist die Tastung auch bei kleinem Pegel sauber
+            from scipy import signal as sp
+            sos = sp.butter(4, 25, fs=12_000, output="sos")
+            h = np.abs(sp.sosfiltfilt(sos, bb))
+            soll = cw.huellkurve(a.text, cw.modus_aus_name(a.modus), 12_000)
+            # Lage per Kreuzkorrelation, dann Korrelationskoeffizient der Hüllkurven
+            k = np.correlate(h - h.mean(), soll - soll.mean(), mode="valid") if len(h) >= len(soll) else np.zeros(1)
+            lag = int(np.argmax(k))
+            ist = h[lag:lag + len(soll)]
+            r = float(np.corrcoef(ist, soll)[0, 1]) if len(ist) == len(soll) else 0.0
+            traeger = z[lag + len(soll) - 24_000: lag + len(soll) - 1_200]
+            pegel, snr = cw.pegel_db(traeger, f_ton)
+            gut_b = r > 0.9
+            print(f"  Tastung: Korrelation mit der Soll-Hüllkurve {r:.3f} → {'✓' if gut_b else '✗'};  "
+                  f"Träger: Pegel {pegel:.1f} dB, S/N {snr:+.1f} dB (50 Hz)", flush=True)
             # Tune
             auf = Auftrag("TUNE", "TUNE", dial, -cw.TUNE_UNTER_HZ, time.time() + VORLAUF_S + 0.2)
             s, z = aufnehmen(tx, rx, kanal, auf, a.kabeltest)
             # Tune liegt unterhalb der Dial-Frequenz: im komplexen Basisband bei −500 Hz
-            m = np.abs(z) > 0.5 * np.percentile(np.abs(z), 99)
-            zz = z[m]
-            f = np.angle(np.sum(zz[1:] * np.conj(zz[:-1]))) * 12_000 / (2 * np.pi) if len(zz) > 100 else float("nan")
-            gut_t = abs(f + cw.TUNE_UNTER_HZ) < 60
-            print(f"  Tune: Träger {f:+.1f} Hz relativ zur Dial-Frequenz (soll −500), {m.sum() / 12_000:.1f} s → "
+            n = len(z)
+            spek = np.abs(np.fft.fft(z * np.hanning(n))) ** 2
+            fr = np.fft.fftfreq(n, 1 / 12_000)
+            erwartet = -cw.TUNE_UNTER_HZ + (f_ton - 800.0)
+            nah = np.abs(fr - erwartet) < 150      # Störlinien abseits ausblenden
+            f = float(fr[nah][np.argmax(spek[nah])])
+            snr_t = 10 * np.log10(spek[nah].max() / np.median(spek[nah]))
+            gut_t = abs(f + cw.TUNE_UNTER_HZ - (f_ton - 800.0)) < 30   # gleiche Ablage wie die Bake
+            print(f"  Tune: Träger {f:+.1f} Hz relativ zur Dial-Frequenz (soll −500 + Ablage), {snr_t:.0f} dB über Rauschen → "
                   f"{'✓' if gut_t else '✗'}", flush=True)
             ok += gut_b and gut_t
     finally:
