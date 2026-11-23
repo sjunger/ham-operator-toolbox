@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from hamtoolbox.modi.datv.dvbs import TS, DvbsModulator, DvbsParameter
+from hamtoolbox.modi.datv.dvbs2 import Dvbs2Modulator, Dvbs2Parameter
 
 log = logging.getLogger(__name__)
 
@@ -81,13 +82,13 @@ def ffmpeg_befehl(par: DvbsParameter, rufzeichen: str, locator: str = "", quelle
 class DatvQuelle:
     """Liest Transportstrom aus ffmpeg (oder Paketliste), moduliert und liefert Samples für das Sendegerät."""
 
-    def __init__(self, par: DvbsParameter, ablage_hz: float = -500_000.0, befehl: list[str] | None = None,
+    def __init__(self, par: DvbsParameter | Dvbs2Parameter, ablage_hz: float = -500_000.0, befehl: list[str] | None = None,
                  pakete: list[bytes] | None = None):
         self.par = par
         self.sps = samples_je_symbol(par.symbolrate)
         self.rate = self.sps * par.symbolrate
         self.ablage_hz = ablage_hz
-        self.mod = DvbsModulator(par, self.sps)
+        self.mod = Dvbs2Modulator(par, self.sps) if isinstance(par, Dvbs2Parameter) else DvbsModulator(par, self.sps)
         self._puffer: deque[np.ndarray] = deque()
         self._n_puffer = 0
         self._k = 0

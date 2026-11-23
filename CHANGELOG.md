@@ -7,6 +7,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- DVB-S2 (EN 302 307-1, experimentell): CCM mit einem Transportstrom, QPSK (1/4 … 9/10) und 8PSK (3/5 … 9/10),
+  Kurz- und Normalrahmen, Piloten wählbar; BB-Rahmen mit CRC-8, BB-Verwürfelung, BCH (t = 12/10/8), LDPC
+  über die Tabellen der Norm (aus GNU Radio gr-dtv, GPL-3.0), 8PSK-Bitverschachtelung, PL-Rahmen mit
+  π/2-BPSK-Kopf, Piloten und Gold-Verwürfelung; ≈ 8-fache Echtzeit. Paritätsprüfungen für alle Raten;
+  Gegenprobe mit einem unabhängigen Empfänger steht noch aus. Im DATV-Reiter wählbar.
 - DATV: Reiter „DATV“ (Signalmitte, Symbolrate 125 kS/s … 2 MS/s, Coderate, Testbild oder Videodatei),
   ffmpeg → H.264/MP2 als MPEG-TS mit fester Rate, Rufzeichen eingeblendet und als Dienstname; Empfänger
   für Aufnahmen (Träger aus z⁴, Takt, PLL, Phasenmehrdeutigkeit, Sync-Suche) – Kette offline geprüft,
