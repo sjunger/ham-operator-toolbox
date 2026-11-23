@@ -37,6 +37,7 @@ def main() -> int:
     ap.add_argument("--baender", default="", help="nur diese Bänder (Komma-getrennt)")
     ap.add_argument("--nur-modi", default="", help="nur diese Betriebsarten (Komma-getrennt)")
     ap.add_argument("--kabeltest", action="store_true", help="Senden auf allen Amateurbändern (nur über Kabel!)")
+    ap.add_argument("--txvga", type=int, default=0, help="Sendestufe 0 … 47 dB (Verstärker bleibt aus)")
     ap.add_argument("--lna", type=int, default=16)
     ap.add_argument("--vga", type=int, default=20)
     ap.add_argument("--protokoll", default="", help="Ergebnisse als Tabelle anhängen (Markdown)")
@@ -59,7 +60,7 @@ def main() -> int:
         plan = [("", m, a.dial) for m in a.modi]
     print(f"{len(plan)} Aussendungen geplant", flush=True)
     rx = geraete.erzeuge(a.rx, a.rx_ppm, {"lna": a.lna, "vga": a.vga})
-    tx = geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": 0})
+    tx = geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": a.txvga})
     rate, abstand = ABSTIMMUNG["hackrf"]
     kanal = Kanal(plan[0][2])
     ergebnisse: list[ablauf.SlotErgebnis] = []
