@@ -112,8 +112,10 @@ class Aussendung:
         self.verzug_s = verzug_s
         self.beim_ende = beim_ende
         self.rate = RATE_SENDEN.get(art, 2_000_000.0)
-        von = auftrag.signal_hz - 50
-        bis = auftrag.signal_hz + auftrag.bandbreite_hz + 50
+        unten, oben = ba.belegt(auftrag.modus)
+        von = auftrag.signal_hz + unten - 50
+        bis = auftrag.signal_hz + oben + 50
+        self.belegt_hz = (von, bis)
         durchlass = DURCHLASS_HZ.get(art, 1_750_000.0)
         self.mitte_hz = sicherheit.sendemitte(von, bis, auftrag.signal_hz - ABLAGE_HZ.get(art, -100_000.0),
                                               durchlass, kabeltest=kabeltest)
@@ -157,7 +159,7 @@ class Aussendung:
             self.gestartet_um = beginn
             fertig = threading.Event()
             self.geraet.starte_senden(self.mitte_hz, self.rate, self._quelle, fertig.set,
-                                      belegt_hz=(a.signal_hz - 50, a.signal_hz + a.bandbreite_hz + 50),
+                                      belegt_hz=self.belegt_hz,
                                       **({"kabeltest": True} if self.kabeltest else {}))
             gesamt = (self._beginn_k + self.wellenform.n) / self.rate + 3.0
             fertig.wait(gesamt)

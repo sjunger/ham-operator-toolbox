@@ -6,6 +6,26 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- PSK31, PSK63 und PSK125 (BPSK nach G3PLX, Varicode aus SDRangel, GPL-3.0): Sendesignal mit
+  Kosinus-Hüllkurve bei Phasensprüngen (PSK31 ≈ 60 Hz breit); Empfänger mit Symboltakt aus dem
+  Amplitudenmaximum, AFC (Fang ±50 Hz über das Spektrum des quadrierten Signals, erkennt die Fehlrast bei
+  ±Baud/2), Rauschsperre aus Phasengüte und Pegel. Simulation: PSK31 fehlerfrei bis −6 dB (S/N in 2,5 kHz).
+- RTTY (Baudot/ITA2, 1,5 Stoppbits, Mark oben): 45,45 Bd/170 Hz, RTTY-50, RTTY-75, wählbare Shift
+  („RTTY-50-425“); phasenstetige FSK mit weichen Tonwechseln; Empfänger mit ATC, UART mit Start-/Stoppbit-
+  prüfung, Unshift on Space, AFC (Fang ±100 Hz über das Tonpaar, fein über die Phasendrehung der
+  Tonfilter), Umkehren. Simulation: ≥ 95 % Zeichen bis −3 dB.
+- Reiter „PSK/RTTY“: fortlaufender Empfangstext (eigene Aussendungen rot), Sendezeile, Makros F1–F8,
+  Gegenstation per Doppelklick, Rapport, Loggen; Schalter Rauschsperre, AFC, Umkehren.
+- Bandtabelle Version 7: PSK31 160 m … 3 cm und QO-100, RTTY 80 m … 3 cm und QO-100.
+- ADIF: PSK31/63/125 als MODE PSK mit SUBMODE, RTTY als MODE RTTY.
+- `werkzeuge/messung/klartext_live.py`: Live-Test mit zwei HackRF über die ganze Bandtabelle.
+  Live (Messprotokoll T1): 160 m … 13 cm fehlerfrei, 6 cm mit 100 Hz Geräteablage ohne erstes Wort.
+
+### Geändert
+- Sendeprüfung: belegter Bereich je Betriebsart (`betriebsarten.belegt`); PSK und RTTY werden auf ihre
+  Mitte abgestimmt, nicht auf Ton 0.
+
 ## [0.7.0] – 2026-11-23 – MSK144, CW, SSTV, QO-100, DATV, Bandtabelle
 
 ### Hinzugefügt

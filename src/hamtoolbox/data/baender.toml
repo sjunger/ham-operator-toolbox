@@ -9,7 +9,8 @@
 #
 # Felder:
 #   name          Anzeige, z. B. "13 cm"
-#   modus         FT8, FT4, Q65-60D, JT65B, JT4F, MSK144 (15 s), MSK144-30, JTTY, CW (Bake), SSTV …
+#   modus         FT8, FT4, Q65-60D, JT65B, JT4F, MSK144 (15 s), MSK144-30, JTTY, PSK31/63/125, RTTY,
+#                 RTTY-50, RTTY-75, CW (Bake), SSTV …
 #   dial_mhz      Dial-Frequenz in MHz (Signal liegt 200 … 3000 Hz darüber)
 #   experimentell true = sichtbar als experimentell gekennzeichnet (Hinweis vor dem Senden)
 #   lo_mhz        optional: Oszillator eines Konverters (LNB, Transverter); abgestimmt wird auf dial − lo
@@ -17,7 +18,7 @@
 #   bake_mhz      optional: Bake zur Nachführung der Konverterablage (QO-100: 10489,75)
 #   hinweis       optional: Freitext
 
-version = 6
+version = 7
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -36,6 +37,12 @@ modus = "JTTY"
 dial_mhz = 1.838
 experimentell = true
 hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
+
+[[band]]
+name = "160 m"
+modus = "PSK31"
+dial_mhz = 1.838
+hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
 
 # --- 80 m --------------------------------------------------------------------------------------
 [[band]]
@@ -65,6 +72,18 @@ name = "80 m"
 modus = "SSTV"
 dial_mhz = 3.735
 hinweis = "SSTV (USB)"
+
+[[band]]
+name = "80 m"
+modus = "PSK31"
+dial_mhz = 3.58
+hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+
+[[band]]
+name = "80 m"
+modus = "RTTY"
+dial_mhz = 3.59
+hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
 
 # --- 60 m --------------------------------------------------------------------------------------
 [[band]]
@@ -101,6 +120,18 @@ modus = "SSTV"
 dial_mhz = 7.165
 hinweis = "SSTV (USB)"
 
+[[band]]
+name = "40 m"
+modus = "PSK31"
+dial_mhz = 7.04
+hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+
+[[band]]
+name = "40 m"
+modus = "RTTY"
+dial_mhz = 7.043
+hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
+
 # --- 30 m --------------------------------------------------------------------------------------
 [[band]]
 name = "30 m"
@@ -123,6 +154,18 @@ modus = "JTTY"
 dial_mhz = 10.14
 experimentell = true
 hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
+
+[[band]]
+name = "30 m"
+modus = "PSK31"
+dial_mhz = 10.142
+hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+
+[[band]]
+name = "30 m"
+modus = "RTTY"
+dial_mhz = 10.145
+hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
 
 # --- 20 m --------------------------------------------------------------------------------------
 [[band]]
@@ -153,6 +196,18 @@ modus = "SSTV"
 dial_mhz = 14.23
 hinweis = "SSTV (USB)"
 
+[[band]]
+name = "20 m"
+modus = "PSK31"
+dial_mhz = 14.07
+hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+
+[[band]]
+name = "20 m"
+modus = "RTTY"
+dial_mhz = 14.083
+hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
+
 # --- 17 m --------------------------------------------------------------------------------------
 [[band]]
 name = "17 m"
@@ -175,6 +230,18 @@ modus = "JTTY"
 dial_mhz = 18.1
 experimentell = true
 hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
+
+[[band]]
+name = "17 m"
+modus = "PSK31"
+dial_mhz = 18.1
+hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+
+[[band]]
+name = "17 m"
+modus = "RTTY"
+dial_mhz = 18.103
+hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
 
 # --- 15 m --------------------------------------------------------------------------------------
 [[band]]
@@ -205,6 +272,18 @@ modus = "SSTV"
 dial_mhz = 21.34
 hinweis = "SSTV (USB)"
 
+[[band]]
+name = "15 m"
+modus = "PSK31"
+dial_mhz = 21.07
+hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+
+[[band]]
+name = "15 m"
+modus = "RTTY"
+dial_mhz = 21.083
+hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
+
 # --- 12 m --------------------------------------------------------------------------------------
 [[band]]
 name = "12 m"
@@ -227,6 +306,18 @@ modus = "JTTY"
 dial_mhz = 24.92
 experimentell = true
 hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
+
+[[band]]
+name = "12 m"
+modus = "PSK31"
+dial_mhz = 24.92
+hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+
+[[band]]
+name = "12 m"
+modus = "RTTY"
+dial_mhz = 24.923
+hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
 
 # --- 10 m --------------------------------------------------------------------------------------
 [[band]]
@@ -256,6 +347,18 @@ name = "10 m"
 modus = "SSTV"
 dial_mhz = 28.68
 hinweis = "SSTV (USB)"
+
+[[band]]
+name = "10 m"
+modus = "PSK31"
+dial_mhz = 28.12
+hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+
+[[band]]
+name = "10 m"
+modus = "RTTY"
+dial_mhz = 28.083
+hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
 
 # --- 6 m ---------------------------------------------------------------------------------------
 [[band]]
@@ -290,6 +393,18 @@ name = "6 m"
 modus = "SSTV"
 dial_mhz = 50.51
 hinweis = "SSTV (USB)"
+
+[[band]]
+name = "6 m"
+modus = "PSK31"
+dial_mhz = 50.29
+hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+
+[[band]]
+name = "6 m"
+modus = "RTTY"
+dial_mhz = 50.3
+hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
 
 # --- 4 m ---------------------------------------------------------------------------------------
 [[band]]
@@ -338,6 +453,18 @@ modus = "SSTV"
 dial_mhz = 144.5
 hinweis = "SSTV (USB)"
 
+[[band]]
+name = "2 m"
+modus = "PSK31"
+dial_mhz = 144.138
+hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "2 m"
+modus = "RTTY"
+dial_mhz = 144.14
+hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
+
 # --- 70 cm -------------------------------------------------------------------------------------
 [[band]]
 name = "70 cm"
@@ -374,6 +501,18 @@ modus = "SSTV"
 dial_mhz = 432.5
 hinweis = "SSTV (USB); Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "70 cm"
+modus = "PSK31"
+dial_mhz = 432.088
+hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "70 cm"
+modus = "RTTY"
+dial_mhz = 432.14
+hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
+
 # --- 23 cm -------------------------------------------------------------------------------------
 [[band]]
 name = "23 cm"
@@ -409,6 +548,18 @@ name = "23 cm"
 modus = "SSTV"
 dial_mhz = 1296.5
 hinweis = "SSTV (USB); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "23 cm"
+modus = "PSK31"
+dial_mhz = 1296.138
+hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "23 cm"
+modus = "RTTY"
+dial_mhz = 1296.14
+hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
 
 # --- 13 cm -------------------------------------------------------------------------------------
 [[band]]
@@ -480,6 +631,20 @@ modus = "SSTV"
 dial_mhz = 2320.5
 experimentell = true
 hinweis = "SSTV (USB); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "13 cm"
+modus = "PSK31"
+dial_mhz = 2320.138
+experimentell = true
+hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "13 cm"
+modus = "RTTY"
+dial_mhz = 2320.14
+experimentell = true
+hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
 
 # --- 9 cm --------------------------------------------------------------------------------------
 [[band]]
@@ -560,6 +725,20 @@ dial_mhz = 5760.5
 experimentell = true
 hinweis = "SSTV (USB); Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "6 cm"
+modus = "PSK31"
+dial_mhz = 5760.138
+experimentell = true
+hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "6 cm"
+modus = "RTTY"
+dial_mhz = 5760.14
+experimentell = true
+hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
+
 # --- 3 cm --------------------------------------------------------------------------------------
 [[band]]
 name = "3 cm"
@@ -609,6 +788,20 @@ modus = "SSTV"
 dial_mhz = 10368.5
 experimentell = true
 hinweis = "SSTV (USB); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "3 cm"
+modus = "PSK31"
+dial_mhz = 10368.138
+experimentell = true
+hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "3 cm"
+modus = "RTTY"
+dial_mhz = 10368.14
+experimentell = true
+hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
 
 # --- QO-100 Schmalband-Transponder -------------------------------------------------------------
 # Empfang des Downlinks (10489,5–10490 MHz) über LNB (lo_mhz = 9750, ZF ≈ 739,5–740 MHz), Senden auf dem
@@ -665,3 +858,23 @@ sende_versatz_mhz = 8089.5
 bake_mhz = 10489.75
 experimentell = true
 hinweis = "SSTV; Uplink 2400,200 MHz"
+
+[[band]]
+name = "QO-100"
+modus = "PSK31"
+dial_mhz = 10489.565
+experimentell = true
+lo_mhz = 9750.0
+sende_versatz_mhz = 8089.5
+bake_mhz = 10489.75
+hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "QO-100"
+modus = "RTTY"
+dial_mhz = 10489.575
+experimentell = true
+lo_mhz = 9750.0
+sende_versatz_mhz = 8089.5
+bake_mhz = 10489.75
+hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"

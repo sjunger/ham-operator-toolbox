@@ -1,5 +1,5 @@
 """Eigenschaften der Betriebsarten an einer Stelle: FT8, FT4, Q65-<Periode><Untermodus>, JT65A–C, JT4A–G
-und JTTY.
+JTTY sowie PSK31/63/125 und RTTY (Tastatur-zu-Tastatur, Frequenzangabe = Signalmitte).
 
 Alle Funktionen nehmen den Modusnamen aus der Bandtabelle („FT8“, „FT4“, „Q65-30B“, „JT4F“ …).
 """
@@ -8,12 +8,27 @@ from __future__ import annotations
 
 import numpy as np
 
-from hamtoolbox.modi import cw, ftx, jt65, msk144, q65
+from hamtoolbox.modi import cw, ftx, jt65, msk144, psk, q65, rtty
 
 
 def ist_jtty(modus: str) -> bool:
     """JTTY: ohne UTC-Raster (Tastatur-zu-Tastatur)."""
     return modus.upper() == "JTTY"
+
+
+def ist_psk(modus: str) -> bool:
+    """PSK31, PSK63, PSK125 (BPSK, ohne Zeitraster)."""
+    return psk.ist_psk(modus)
+
+
+def ist_rtty(modus: str) -> bool:
+    """RTTY (Baudot-FSK, ohne Zeitraster)."""
+    return rtty.ist_rtty(modus)
+
+
+def ist_klartext(modus: str) -> bool:
+    """Tastatur-Betriebsarten mit fortlaufendem Zeichenstrom (Reiter „PSK/RTTY“)."""
+    return ist_psk(modus) or ist_rtty(modus)
 
 
 def ist_q65(modus: str) -> bool:
@@ -80,7 +95,7 @@ def dauer(modus: str) -> float:
 
 
 def startversatz(modus: str) -> float:
-    if ist_jtty(modus) or ist_cw(modus) or ist_tune(modus) or ist_sstv(modus):
+    if ist_jtty(modus) or ist_cw(modus) or ist_tune(modus) or ist_sstv(modus) or ist_klartext(modus):
         return 0.0
     if ist_jt(modus):
         return jt65.STARTVERSATZ_S
@@ -107,6 +122,10 @@ def bandbreite(modus: str) -> float:
     if ist_jtty(modus):
         from hamtoolbox.modi import jtty
         return jtty.BANDBREITE
+    if ist_psk(modus):
+        return psk.modus_aus_name(modus).bandbreite
+    if ist_rtty(modus):
+        return rtty.modus_aus_name(modus).bandbreite
     if ist_q65(modus):
         return q65.modus_aus_name(modus).bandbreite
     if ist_jt(modus):
@@ -114,6 +133,15 @@ def bandbreite(modus: str) -> float:
     if ist_msk(modus):
         return msk144.BANDBREITE
     return 8 * ftx.TONABSTAND_HZ[modus] if modus == "FT8" else 4 * ftx.TONABSTAND_HZ[modus]
+
+
+def belegt(modus: str) -> tuple[float, float]:
+    """Belegter Bereich relativ zur Audiofrequenz der Aussendung (Hz). Meist Ton 0 … Bandbreite; PSK und
+    RTTY werden auf ihre Mitte abgestimmt."""
+    bb = bandbreite(modus)
+    if ist_klartext(modus):
+        return -bb / 2, bb / 2
+    return 0.0, bb
 
 
 def drift_raster(modus: str) -> float:
@@ -128,6 +156,8 @@ def huellkurve12(text: str, modus: str) -> np.ndarray | None:
     """Amplitudenverlauf bei 12 kS/s für Betriebsarten mit veränderlicher Hüllkurve (CW), sonst None."""
     if ist_cw(modus):
         return cw.huellkurve(text, cw.modus_aus_name(modus), ftx.RATE)
+    if ist_psk(modus):
+        return psk.huellkurve(text, psk.modus_aus_name(modus))
     return None
 
 
@@ -137,6 +167,10 @@ def phase12(text: str, modus: str) -> np.ndarray:
         return np.zeros(len(cw.huellkurve(text, cw.modus_aus_name(modus), ftx.RATE)))
     if ist_tune(modus):
         return np.zeros(int(cw.TUNE_S * ftx.RATE))
+    if ist_psk(modus):
+        return np.zeros(len(psk.huellkurve(text, psk.modus_aus_name(modus))))
+    if ist_rtty(modus):
+        return rtty.phase(text, rtty.modus_aus_name(modus))
     if ist_sstv(modus):
         from hamtoolbox.modi.sstv import sender as sstv_sender
         return sstv_sender.phase12(text)

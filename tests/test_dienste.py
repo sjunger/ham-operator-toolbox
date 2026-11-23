@@ -127,4 +127,4 @@ def test_bandtabelle_vollstaendig_und_ergaenzbar():
     nb = {x.schluessel: x for x in baender.lade_text(neu)}
     assert nb["20 m|FT8"].dial_hz == 14_075_000 and len(nb) == len(b)
     assert baender.ergaenzen(neu, v) == neu
-    assert all(ba.bekannt(m) or m in ("JTTY", "CW", "SSTV") for m in modi)
+    assert all(ba.bekannt(m) or m in ("JTTY", "CW", "SSTV", "PSK31", "RTTY") for m in modi)

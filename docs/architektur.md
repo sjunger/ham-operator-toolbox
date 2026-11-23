@@ -3,7 +3,7 @@
 ```
 UI-Schicht      ui/hauptfenster  Kopfleiste (Empfänger, Band, Dial, UTC/Periode, NTP)
                                  Reiter: Band Activity · Karte · Wasserfall (breit / schmal 0–3 kHz, Bake)
-                                         · JTTY · SSTV · DATV
+                                         · JTTY · PSK/RTTY · SSTV · DATV
                                  Menü: CW-Bake; Bedienfeld: Tune, Pegel an RX
                                  rechts: RX Frequency, Tx1–Tx6, Enable/Halt Tx, even/odd, Auto Seq, Hold Tx Freq
 Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren, Kodieren, GFSK
@@ -15,6 +15,8 @@ Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren,
                 modi/jtty        JTTY über libjttyc (Fortran aus WSJT-X 3.2.0-rc1), Dauerempfang ohne Slots
                 modi/jt65        JT65/JT4 über libjtc (Fortran aus WSJT-X, native/jt)
                 modi/msk144      MSK144/-30 über libmskc (mskrtd, native/msk), Halbblockraster
+                modi/psk         PSK31/63/125: Varicode, BPSK mit Kosinus-Hüllkurve, Empfänger mit AFC und Sperre
+                modi/rtty        RTTY: Baudot, phasenstetige FSK, Empfänger mit ATC, UART, AFC
                 modi/cw          Morse-Tastung mit weichen Flanken, CW-Bake, Tune (500 Hz unter Dial)
                 modi/sstv        Decoder (KV4P Desk, AFC ±250 Hz), Encoder (PySSTV) als Phasenverlauf
                 modi/datv        DVB-S, DVB-S2 (CCM), DVB-T (2k) mit ffmpeg-Quelle; Prüfempfänger offline
@@ -67,6 +69,8 @@ Empfänger hört die Aussendung mit (Kontrolle). Empfänger und Sender dürfen n
 
 - **JT65/JT4, MSK144:** Original-Fortran aus WSJT-X über eigene C-Schnittstellen (`native/jt`, `native/msk`),
   Abhängigkeiten ermittelt `werkzeuge/wsjtx_abhaengigkeiten.py`. Dekodiert wird im Dekodierer-Thread wie FT8.
+- **PSK/RTTY:** sofort senden wie JTTY; die Audiofrequenz ist die Signalmitte (`betriebsarten.belegt`).
+  Empfang im GUI-Takt aus dem USB-Audio (12 kS/s), Zeichen direkt in den Reiter.
 - **CW-Bake/Tune:** Wellenform mit Hüllkurve (`betriebsarten.huellkurve12`) über die normale `Aussendung`.
 - **SSTV:** Bild → Frequenzverlauf → Phase (12 kS/s) → Aussendung; Empfang aus dem 12-kS/s-Kanal.
 - **QO-100:** Bandeintrag mit LNB-Ablage, Uplink-Versatz und Bake; die Bakennachführung hört am

@@ -300,3 +300,49 @@ Unabhängiger Empfänger: GNU Radio 3.10.12 (Homebrew), DVB-T-Empfangskette aus 
 | 16QAM | 4272 | 100 % | 0 | H.264 640×480, MP2, Dienst ✓; Bild mit Kennung |
 
 Damit sind **DVB-S, DVB-S2 und DVB-T** gegen fremde Umsetzungen bestätigt.
+
+## T1 – PSK31 und RTTY auf allen Bändern (23.11.2026, 21:52–22:24 UTC)
+
+`werkzeuge/messung/klartext_live.py --tabelle --kabeltest`: alle PSK31- und RTTY-Einträge der
+Bandtabelle bis 6 cm (3 cm liegt über dem Bereich des HackRF), oberer HackRF …2e517453 sendet
+(TX-VGA 40 bis 2 m, 20 ab 70 cm, Verstärker aus), unterer …2f566163 empfängt (LNA 24/VGA 20), Kette wie in
+der App (Kanal → USB → Modem), Text „CQ CQ de DO6SJR DO6SJR JO31jf pse k“, Signal auf Dial + 1500 Hz.
+
+Drei Läufe, dazwischen Korrekturen am Empfänger:
+
+1. 28/29: Text überall richtig, aber 2–4 Müllzeichen nach dem Ende (Rauschsperre zu träge); 80 m RTTY ohne
+   erstes Zeichen. → Pegelsperre (schließt sofort, wenn das Signal endet), Sperre bei RTTY je Zeichen,
+   längerer Vorspann (PSK 1,5 s, RTTY 1 s Mark + 4 × LTRS); PSK-Taktlage wurde in einer Lage nie neu
+   bewertet (behoben).
+2. 28/29: kein Müll mehr; 6 cm RTTY mit zwei Fehlern bei 90 Hz Ablage (RTTY hatte noch keine AFC).
+   → RTTY-AFC: Fang über das Tonpaar im Spektrum (±100 Hz), fein über die Phasendrehung der Tonfilter.
+3. 27/29 (Tabelle): 160 m … 13 cm alle fehlerfrei, ohne Vor- und Nachlauf; 6 cm PSK31 und RTTY verlieren
+   das erste Wort.
+
+| Band | Modus | Signal MHz | Ablage Hz (AFC) | Text |
+|---|---|---|---|---|
+| 160 m | PSK31 | 1,8395 | −4 | ✓ |
+| 80 m | PSK31 / RTTY | 3,5815 / 3,5915 | +4 / −1 | ✓ ✓ |
+| 40 m | PSK31 / RTTY | 7,0415 / 7,0445 | 0 / +15 | ✓ ✓ |
+| 30 m | PSK31 / RTTY | 10,1435 / 10,1465 | −15 / −11 | ✓ ✓ |
+| 20 m | PSK31 / RTTY | 14,0715 / 14,0845 | +1 / −19 | ✓ ✓ |
+| 17 m | PSK31 / RTTY | 18,1015 / 18,1045 | +7 / −13 | ✓ ✓ |
+| 15 m | PSK31 / RTTY | 21,0715 / 21,0845 | −22 / +12 | ✓ ✓ |
+| 12 m | PSK31 / RTTY | 24,9215 / 24,9245 | +6 / −2 | ✓ ✓ |
+| 10 m | PSK31 / RTTY | 28,1215 / 28,0845 | +8 / +22 | ✓ ✓ |
+| 6 m | PSK31 / RTTY | 50,2915 / 50,3015 | +13 / −27 | ✓ ✓ |
+| 2 m | PSK31 / RTTY | 144,1395 / 144,1415 | −19 / −13 | ✓ ✓ |
+| 70 cm | PSK31 / RTTY | 432,0895 / 432,1415 | +7 / −14 | ✓ ✓ |
+| 23 cm | PSK31 / RTTY | 1296,1395 / 1296,1415 | +18 / +22 | ✓ ✓ |
+| 13 cm | PSK31 / RTTY | 2320,1395 / 2320,1415 | +58 / +62 | ✓ ✓ |
+| 6 cm | PSK31 / RTTY | 5760,1395 / 5760,1415 | +101 / +102 | erstes Wort fehlt |
+
+Ablagen: bis 2 m ±25 Hz (Abstimmstufen beider Geräte, zusammen bis ±30 Hz). Ab 23 cm wächst die Ablage
+mit der Frequenz und über die Zeit (6 cm: 44 → 71 → 90 → 101 Hz in 30 min) – ≈ 0,02 ppm Restfehler
+zwischen den beiden Geräten nach Stunden Betrieb (Aufwärmen, siehe `docs/hackrf.md`), nicht das Modem.
+Bei 100 Hz liegt das Signal am Rand des Fangbereichs (PSK31 ±50 Hz in Schritten, RTTY ±100 Hz); in der
+App setzt ein Klick auf die Spur im Wasserfall die RX-Frequenz. Abhilfe für Mikrowelle: ppm neu messen.
+
+Simulation (S/N in 2500 Hz, mit Rauschen vor und nach dem Signal, Rauschsperre an): PSK31 fehlerfrei bis
+−6 dB (ohne Sperre bis −8 dB), PSK63 −3 dB, PSK125 −2 dB; RTTY 45 Bd ≥ 95 % Zeichen bis −3 dB. AFC-Fang
+PSK31 ±50 Hz (auch an der Fehlrast ±Baud/2), RTTY ±90 Hz. Im reinen Rauschen (120 s) keine Ausgabe.

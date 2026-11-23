@@ -21,14 +21,17 @@ from hamtoolbox.geraete.sicherheit import SendeSperre
 from hamtoolbox.modi import sender as sendemodul
 from hamtoolbox.modi import betriebsarten as ba
 from hamtoolbox.modi import cw
-from hamtoolbox.modi.qso import QsoAblauf
+from hamtoolbox.modi.qso import QsoAblauf, QsoDaten
 from hamtoolbox.ui.dialoge import BakeDialog, LogDialog, TestgeneratorDialog
 from hamtoolbox.ui.bedienung import BandActivity, Bedienung
 from hamtoolbox.ui.einstellungen_dialog import EinstellungenDialog
 from hamtoolbox.dsp.bake import BakenNachfuehrung
 from hamtoolbox.dsp.kanal import UsbDemodulator
 from hamtoolbox.modi import jtty as jttymodul
+from hamtoolbox.modi import psk as pskmodul
+from hamtoolbox.modi import rtty as rttymodul
 from hamtoolbox.ui.jtty_ansicht import JttyAnsicht
+from hamtoolbox.ui.klartext_ansicht import KlartextAnsicht
 from hamtoolbox.ui.sstv_ansicht import SstvAnsicht
 from hamtoolbox.ui.datv_ansicht import DatvAnsicht
 from hamtoolbox.modi.sstv import dekoder as sstv_dekoder
@@ -75,6 +78,9 @@ class Hauptfenster(QMainWindow):
         self.reiter.addTab(self.wasserfall, "Wasserfall")
         self.jtty = JttyAnsicht()
         self.reiter.addTab(self.jtty, "JTTY")
+        self.klartext = KlartextAnsicht()
+        self.reiter.addTab(self.klartext, "PSK/RTTY")
+        self.klartext_empf = None          # PskEmpfaenger oder RttyEmpfaenger
         self.sstv = SstvAnsicht()
         self.reiter.addTab(self.sstv, "SSTV")
         self.sstv_dek: sstv_dekoder.SstvDekoder | None = None
@@ -142,6 +148,12 @@ class Hauptfenster(QMainWindow):
         self._jtty_meldung.connect(self._jtty_empfangen)
         self.jtty.senden.connect(self._jtty_senden)
         self.jtty.stopp.connect(self.halt_tx)
+        self.klartext.senden.connect(self._klartext_senden)
+        self.klartext.stopp.connect(self.halt_tx)
+        self.klartext.loggen.connect(self._klartext_loggen)
+        self.klartext.einstellungen_geaendert.connect(self._klartext_einstellen)
+        self.bedienung.rx_audio_geaendert.connect(
+            lambda f: self.klartext_empf.setze_frequenz(float(f)) if self.klartext_empf else None)
         self.sstv.senden.connect(self._sstv_senden)
         self.sstv.stopp.connect(self.halt_tx)
         self.datv.starten.connect(self._datv_starten)
@@ -189,6 +201,7 @@ class Hauptfenster(QMainWindow):
         s = self.e.station
         if hasattr(self, "jtty"):
             self.jtty.eigen, self.jtty.locator = s.rufzeichen, s.locator
+            self.klartext.eigen, self.klartext.locator = s.rufzeichen, s.locator
         if hasattr(self, "sstv"):
             self.sstv.eigen = s.rufzeichen
         self.bedienung.setze_station(s.rufzeichen, s.locator)
@@ -280,6 +293,7 @@ class Hauptfenster(QMainWindow):
         if not an:
             self.empfang.stoppe()
             self.sammler = None
+            self.klartext_empf = None
             if self.jtty_empf:
                 self.jtty_empf.beenden()
                 self.jtty_empf = None
@@ -331,6 +345,13 @@ class Hauptfenster(QMainWindow):
                 self.sammler.fuettern(t, y)
             if self.jtty_empf:
                 self.jtty_empf.zufuehren(self._usb(y), t)
+            if self.klartext_empf:
+                self.klartext_empf.zufuehren(self._usb(y))
+        if self.klartext_empf and neu:
+            z = self.klartext_empf.zustand
+            b = self.kopf.aktuelles_band
+            self.klartext.kopf.setText(f"{b.modus if b else ''}: {z.freq_hz:.0f} Hz, Güte {z.qualitaet:.2f} "
+                                       f"{'● Signal' if z.offen else '○ kein Signal'}")
             if self.sstv_dek:
                 self.sstv_dek.verarbeiten(self._usb(y))
 
@@ -381,6 +402,15 @@ class Hauptfenster(QMainWindow):
             self.reiter.setCurrentWidget(self.sstv)
             return
         self.sstv_dek = None
+        if b and ba.ist_klartext(b.modus):
+            self.sammler = None
+            if self.jtty_empf:
+                self.jtty_empf.beenden()
+                self.jtty_empf = None
+            self._klartext_einrichten(b.modus)
+            self.reiter.setCurrentWidget(self.klartext)
+            return
+        self.klartext_empf = None
         if b and ba.ist_jtty(b.modus):
             self.sammler = None
             if self.jtty_empf is None:
@@ -707,6 +737,9 @@ class Hauptfenster(QMainWindow):
         if test == "jtty":
             self.jtty.zustand.setText(f"Gesendet: {a.text}")
             return
+        if test == "klartext":
+            self.klartext.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
+            return
         if test == "sstv":
             self.sstv.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
             return
@@ -755,6 +788,72 @@ class Hauptfenster(QMainWindow):
                                                0, 0.0, m.freq_hz, m.text)])
             except OSError:
                 log.exception("ALL.TXT nicht schreibbar")
+
+    # --- PSK/RTTY -----------------------------------------------------------------------------
+    def _klartext_einrichten(self, modus: str) -> None:
+        f = float(self.bedienung.rx_hz.value())
+        melden = self.klartext.zeichen
+        if ba.ist_psk(modus):
+            self.klartext_empf = pskmodul.PskEmpfaenger(melden, pskmodul.modus_aus_name(modus), f)
+        else:
+            self.klartext_empf = rttymodul.RttyEmpfaenger(melden, rttymodul.modus_aus_name(modus), f)
+        self._usb = UsbDemodulator()
+        self._klartext_einstellen()
+
+    def _klartext_einstellen(self) -> None:
+        e = self.klartext_empf
+        if e is None:
+            return
+        if isinstance(e, pskmodul.PskEmpfaenger):
+            e.afc = self.klartext.afc.isChecked()
+            e.sperre = 0.4 if self.klartext.sperre.isChecked() else 0.0
+        else:
+            e.afc = self.klartext.afc.isChecked()
+            e.umgekehrt = self.klartext.umkehren.isChecked()
+            e.sperre = 0.55 if self.klartext.sperre.isChecked() else 0.0
+
+    def _klartext_senden(self, text: str) -> None:
+        """PSK oder RTTY sofort senden (kein Zeitraster)."""
+        self.klartext.eigen, self.klartext.locator = self.e.station.rufzeichen, self.e.station.locator
+        if self.aussendung and self.aussendung.laeuft:
+            self.klartext.zustand.setText("Sendet noch – bitte warten oder Stopp")
+            return
+        b = self.kopf.aktuelles_band
+        if not b or not ba.ist_klartext(b.modus):
+            self.klartext.zustand.setText("Band mit PSK31/63/125 oder RTTY wählen")
+            return
+        norm = pskmodul.normalisieren(text) if ba.ist_psk(b.modus) else rttymodul.normalisieren(text)
+        if not norm.strip():
+            return
+        if not self._sendefreigabe():
+            return
+        geraet = self._sendegeraet()
+        if geraet is None:
+            return
+        auftrag = sendemodul.Auftrag(norm, b.modus, self._tx_dial_hz(), float(self.bedienung.tx_hz.value()),
+                                     time.time() + sendemodul.VORLAUF_S + 0.2)
+        try:
+            self.aussendung = sendemodul.Aussendung(geraet[0], geraet[1], auftrag, 0.0,
+                                                    beim_ende=lambda a: self._tx_ende.emit((a, "klartext")))
+        except (SendeSperre, ValueError) as exc:
+            QMessageBox.warning(self, "Senden", str(exc))
+            return
+        self.aussendung.starte()
+        self.klartext.zeichen(("\n" if not self.klartext.empfang.toPlainText().endswith("\n") else "") + norm,
+                              eigene=True)
+        self.klartext.zustand.setText(f"Sendet {b.modus} ({self.aussendung.wellenform.dauer:.0f} s) …")
+
+    def _klartext_loggen(self) -> None:
+        b = self.kopf.aktuelles_band
+        q = QsoDaten(dx=self.klartext.gegen.text().strip().upper(), rst_gesendet=self.klartext.rapport.text(),
+                     freq_hz=self.kopf.dial.value() * 1e6 + self.bedienung.rx_hz.value())
+        d = LogDialog(q, b.modus if b else "PSK31", self.e.station.rufzeichen, self.e.station.locator, self)
+        if d.exec():
+            try:
+                pfad = adif.eintragen(d.qso())
+                self.statusBar().showMessage(f"QSO mit {d.qso().rufzeichen} geloggt ({pfad})")
+            except OSError as exc:
+                QMessageBox.warning(self, "Log", f"Logdatei nicht schreibbar: {exc}")
 
     def _jtty_senden(self, text: str) -> None:
         """JTTY sofort senden (kein Zeitraster)."""

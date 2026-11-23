@@ -1,0 +1,139 @@
+"""Reiter „PSK/RTTY“: fortlaufender Empfangstext, Sendezeile, Makros F1–F8, Gegenstation, Rapport, Loggen.
+
+Gesendet wird ein Text am Stück (Eingabetaste oder Makro); eigene Aussendungen erscheinen rot im
+Empfangsfenster. Ein Doppelklick auf ein Rufzeichen im Empfangstext übernimmt es als Gegenstation."""
+
+from __future__ import annotations
+
+import re
+
+from PySide6.QtCore import Signal
+from PySide6.QtGui import QColor, QKeySequence, QShortcut, QTextCharFormat, QTextCursor
+from PySide6.QtWidgets import (QCheckBox, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
+                               QVBoxLayout, QWidget)
+
+#: Makros (%M eigenes Rufzeichen, %H Gegenstation, %R Rapport, %G Locator)
+MAKROS = (
+    ("CQ", "CQ CQ CQ de %M %M %M\nCQ CQ CQ de %M %M %M pse k\n"),
+    ("Antwort", "%H %H de %M %M %M pse k\n"),
+    ("Rapport", "%H de %M\nur %R %R\nbtu %H de %M k\n"),
+    ("Locator", "%H de %M\nLoc %G %G\nbtu %H de %M k\n"),
+    ("Danke", "%H de %M\nTNX fer QSO, 73\n%H de %M sk\n"),
+    ("AGN?", "%H de %M AGN? AGN? k\n"),
+    ("TU", "%H TU 73 de %M sk\n"),
+    ("Ruf", "%M"),
+)
+_RUF = re.compile(r"^(?=.*\d)(?=.*[A-Z])[A-Z0-9/]{3,11}$")
+
+
+class KlartextAnsicht(QWidget):
+    senden = Signal(str)
+    stopp = Signal()
+    loggen = Signal()
+    einstellungen_geaendert = Signal()     # Rauschsperre, AFC, Umkehren
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        lay = QVBoxLayout(self)
+        oben = QHBoxLayout()
+        self.kopf = QLabel("Band mit PSK31/63/125 oder RTTY wählen")
+        oben.addWidget(self.kopf, 1)
+        self.sperre = QCheckBox("Rauschsperre")
+        self.sperre.setChecked(True)
+        self.sperre.setToolTip("Zeichen nur ausgeben, wenn ein Signal erkannt ist")
+        self.afc = QCheckBox("AFC")
+        self.afc.setChecked(True)
+        self.afc.setToolTip("Empfangsfrequenz dem Signal nachführen (PSK ±50 Hz, RTTY ±100 Hz)")
+        self.umkehren = QCheckBox("Umkehren")
+        self.umkehren.setToolTip("RTTY: Mark und Space tauschen (Gegenstation in LSB oder mit vertauschter Shift)")
+        for w in (self.sperre, self.afc, self.umkehren):
+            w.toggled.connect(self.einstellungen_geaendert)
+            oben.addWidget(w)
+        leeren = QPushButton("Leeren")
+        leeren.clicked.connect(lambda: self.empfang.clear())
+        oben.addWidget(leeren)
+        lay.addLayout(oben)
+
+        self.empfang = QPlainTextEdit()
+        self.empfang.setReadOnly(True)
+        schrift = self.empfang.font()
+        schrift.setFamily("Menlo")
+        self.empfang.setFont(schrift)
+        self.empfang.setMaximumBlockCount(5000)
+        self.empfang.mouseDoubleClickEvent = self._doppelklick
+        lay.addWidget(self.empfang, 1)
+
+        felder = QHBoxLayout()
+        felder.addWidget(QLabel("Gegenstation"))
+        self.gegen = QLineEdit()
+        self.gegen.setMaximumWidth(120)
+        felder.addWidget(self.gegen)
+        felder.addWidget(QLabel("Rapport"))
+        self.rapport = QLineEdit("599")
+        self.rapport.setMaximumWidth(60)
+        felder.addWidget(self.rapport)
+        log = QPushButton("Loggen …")
+        log.clicked.connect(self.loggen)
+        felder.addWidget(log)
+        felder.addStretch(1)
+        lay.addLayout(felder)
+
+        fk = QGridLayout()
+        for i, (name, vorlage) in enumerate(MAKROS):
+            b = QPushButton(f"F{i + 1}  {name}")
+            b.setToolTip(vorlage.replace("\n", " ⏎ "))
+            b.clicked.connect(lambda _=False, v=vorlage: self._makro(v))
+            fk.addWidget(b, i // 4, i % 4)
+            QShortcut(QKeySequence(f"F{i + 1}"), self, activated=lambda v=vorlage: self._makro(v))
+        lay.addLayout(fk)
+
+        zeile = QHBoxLayout()
+        self.text = QLineEdit()
+        self.text.setPlaceholderText("Text eingeben, Eingabetaste sendet")
+        self.text.returnPressed.connect(self._senden)
+        zeile.addWidget(self.text, 1)
+        knopf = QPushButton("Senden")
+        knopf.clicked.connect(self._senden)
+        zeile.addWidget(knopf)
+        halt = QPushButton("Stopp")
+        halt.clicked.connect(self.stopp)
+        zeile.addWidget(halt)
+        lay.addLayout(zeile)
+        self.zustand = QLabel("")
+        lay.addWidget(self.zustand)
+        self.eigen = ""
+        self.locator = ""
+
+    def makro_fuellen(self, vorlage: str) -> str:
+        return (vorlage.replace("%M", self.eigen.upper()).replace("%H", self.gegen.text().strip().upper())
+                .replace("%R", self.rapport.text().strip()).replace("%G", self.locator.upper()))
+
+    def _makro(self, vorlage: str) -> None:
+        if "%H" in vorlage and not self.gegen.text().strip():
+            self.zustand.setText("Gegenstation fehlt")
+            return
+        self.senden.emit(self.makro_fuellen(vorlage))
+
+    def _senden(self) -> None:
+        t = self.text.text()
+        if t.strip():
+            self.senden.emit(t + "\n")
+            self.text.clear()
+
+    def _doppelklick(self, ereignis) -> None:
+        c = self.empfang.cursorForPosition(ereignis.position().toPoint())
+        c.select(QTextCursor.SelectionType.WordUnderCursor)
+        wort = c.selectedText().strip().upper()
+        if _RUF.match(wort) and wort != self.eigen.upper() and wort not in ("599", "5NN"):
+            self.gegen.setText(wort)
+
+    def zeichen(self, text: str, eigene: bool = False) -> None:
+        """Empfangene (oder eigene, rot) Zeichen anhängen."""
+        c = self.empfang.textCursor()
+        c.movePosition(QTextCursor.MoveOperation.End)
+        f = QTextCharFormat()
+        if eigene:
+            f.setForeground(QColor("#d32f2f"))
+        c.insertText(text, f)
+        self.empfang.setTextCursor(c)
+        self.empfang.ensureCursorVisible()

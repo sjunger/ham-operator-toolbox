@@ -59,10 +59,15 @@ def kopf() -> str:
 
 
 def _adif_modus(m: str) -> tuple[str, str]:
-    """ADIF 3.1.4: FT4 und Q65 sind Untermodi von MFSK; JT65A–C bzw. JT4A–G Untermodi von JT65 bzw. JT4."""
+    """ADIF 3.1.4: FT4 und Q65 sind Untermodi von MFSK; JT65A–C bzw. JT4A–G Untermodi von JT65 bzw. JT4;
+    PSK31/63/125 Untermodi von PSK."""
     m = m.upper()
     if m == "FT4" or m.startswith("Q65"):
         return "MFSK", "FT4" if m == "FT4" else "Q65"
+    if m in ("PSK31", "PSK63", "PSK125"):
+        return "PSK", m
+    if m.startswith("RTTY"):
+        return "RTTY", ""
     for fam in ("JT65", "JT4"):
         if m.startswith(fam) and len(m) == len(fam) + 1:
             return fam, m
