@@ -6,6 +6,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- `werkzeuge/messung/jtty_live.py`: JTTY-Live-Test mit zwei HackRF One (Senden/Empfang über Kabel).
+- `docs/messprotokoll-zwei-hackrf.md`: Kalibrierung des zweiten HackRF (+0,33 ppm), JTTY live 3/3 dekodiert.
+
 ## [0.5.0] – 2026-11-23 – JTTY
 
 ### Hinzugefügt
