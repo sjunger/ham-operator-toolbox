@@ -222,4 +222,4 @@ Q65-30A/30B/30C/60A–D, MSK144/MSK144-30).
 
 `jtty_live.py`, „CQ DO6SJR CQ“ (1 Rahmen) und „DO6SJR 599 JO31 TU“ (3 Rahmen), 10-dB-Glied; KW TX-VGA 40,
 6 cm TX-VGA 20. 160/80/40/30/20/17/15/12/10 m: **18 von 18** Nachrichten vollständig (1478–1508 Hz);
-6 cm siehe unten; 13 cm siehe J1/J2.
+6 cm (5760,090 MHz): 2 von 2 (1591 Hz, Ablage +91 Hz = 0,016 ppm); 13 cm siehe J1/J2.
