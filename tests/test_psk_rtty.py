@@ -89,6 +89,21 @@ def test_rtty_afc(ablage):
     assert t in "".join(aus) and abs(e.f0 - 1500.0 - ablage) < 2.0
 
 
+def test_rtty_unshift_on_space_schalter():
+    """Sender ohne neues FIGS nach Leerzeichen (wie SDRangel): mit Unshift on Space werden Ziffern zu
+    Buchstaben, ohne bleiben sie Ziffern."""
+    m = rtty.modus_aus_name("RTTY")
+    codes = [rtty.LTRS] * 4 + [rtty._AUS_BUCHSTABE[c] for c in "K"] + [rtty._AUS_BUCHSTABE[" "], rtty.FIGS]
+    codes += [rtty._AUS_ZIFFER["5"], rtty._AUS_ZIFFER["9"], rtty._AUS_BUCHSTABE[" "]]
+    codes += [rtty._AUS_ZIFFER["0"], rtty._AUS_ZIFFER["0"], rtty._AUS_ZIFFER["1"], rtty.LTRS]
+    for usos, soll in ((True, "K 59 PPQ"), (False, "K 59 001")):
+        aus: list[str] = []
+        e = rtty.RttyEmpfaenger(aus.append, m, sperre=0.0, afc=False, unshift_on_space=usos)
+        for c in codes:
+            e._zeichen(c)
+        assert "".join(aus) == soll
+
+
 def test_rtty_mark_oben_und_umkehren():
     m = rtty.modus_aus_name("RTTY")
     ph = rtty.phase("RYRY", m)

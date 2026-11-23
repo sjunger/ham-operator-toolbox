@@ -46,7 +46,12 @@ class KlartextAnsicht(QWidget):
         self.afc.setToolTip("Empfangsfrequenz dem Signal nachführen (PSK ±50 Hz, RTTY ±100 Hz)")
         self.umkehren = QCheckBox("Umkehren")
         self.umkehren.setToolTip("RTTY: Mark und Space tauschen (Gegenstation in LSB oder mit vertauschter Shift)")
-        for w in (self.sperre, self.afc, self.umkehren):
+        self.usos = QCheckBox("Unshift on Space")
+        self.usos.setChecked(True)
+        self.usos.setToolTip("RTTY: nach einem Leerzeichen auf Buchstaben zurückschalten. Ausschalten, wenn die "
+                             "Gegenstation danach kein neues Ziffernzeichen sendet (Ziffern erscheinen sonst als "
+                             "Buchstaben, z. B. „PPQ“ statt „001“).")
+        for w in (self.sperre, self.afc, self.umkehren, self.usos):
             w.toggled.connect(self.einstellungen_geaendert)
             oben.addWidget(w)
         leeren = QPushButton("Leeren")

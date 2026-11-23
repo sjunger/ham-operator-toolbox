@@ -810,6 +810,7 @@ class Hauptfenster(QMainWindow):
         else:
             e.afc = self.klartext.afc.isChecked()
             e.umgekehrt = self.klartext.umkehren.isChecked()
+            e.unshift_on_space = self.klartext.usos.isChecked()
             e.sperre = 0.55 if self.klartext.sperre.isChecked() else 0.0
 
     def _klartext_senden(self, text: str) -> None:

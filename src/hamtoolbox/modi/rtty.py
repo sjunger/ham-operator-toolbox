@@ -145,11 +145,15 @@ class RttyEmpfaenger:
     DEZIMATION = 12          # 1 kS/s
 
     def __init__(self, melden: Callable[[str], None], modus: RttyModus, f0: float = 1500.0,
-                 umgekehrt: bool = False, sperre: float = 0.55, afc: bool = True):
+                 umgekehrt: bool = False, sperre: float = 0.55, afc: bool = True,
+                 unshift_on_space: bool = True):
         self.melden = melden
         self.modus = modus
         self.f0 = float(f0)
         self.umgekehrt = umgekehrt
+        # Unshift on Space: nach einem Leerzeichen auf Buchstaben zurück (Standard bei fldigi/MMTTY). Aus für
+        # Sender, die nach einem Leerzeichen kein neues FIGS senden (z. B. SDRangel).
+        self.unshift_on_space = unshift_on_space
         self.sperre = sperre
         self.rate = RATE / self.DEZIMATION
         self.bit = self.rate / modus.baud            # Werte je Bit (≈ 22)
@@ -307,7 +311,7 @@ class RttyEmpfaenger:
             self._ziffern = True
             return
         c = (ZIFFERN if self._ziffern else BUCHSTABEN)[code]
-        if c == " ":
+        if c == " " and self.unshift_on_space:
             self._ziffern = False
         if c in "\0\r\x05\x07" or not offen:
             return

@@ -24,6 +24,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - Gegenprobe mit SDRangel (Messprotokoll T2): SDRangel dekodiert unser RTTY fehlerfrei (IQ-Datei);
   HAM Operator Toolbox dekodiert live das PSK31 von SDRangel fehlerfrei und dessen RTTY bis auf die
   Ziffernumschaltung nach Leerzeichen (SDRangel sendet kein neues FIGS).
+- Schalter „Unshift on Space“ im Reiter PSK/RTTY (Vorgabe an): ausschalten für Gegenstationen, die nach
+  einem Leerzeichen kein neues FIGS senden – Ziffern erscheinen sonst als Buchstaben („PPQ“ statt „001“).
   Live (Messprotokoll T1): 160 m … 13 cm fehlerfrei, 6 cm mit 100 Hz Geräteablage ohne erstes Wort.
 
 ### Geändert
