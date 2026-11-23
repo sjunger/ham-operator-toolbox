@@ -383,3 +383,23 @@ liest HAM Operator Toolbox mit „Unshift on Space“ aus richtig.
 
 Hinweis: Ein PATCH mit `logEnabled` und Dateiname am RTTY-Demodulator ließ SDRangel abstürzen; nach dem
 Neustart war der gespeicherte Zustand (FileInput, AudioInput) unverändert.
+
+## T3 – Olivia auf allen Bändern (24.11.2026, nach 23:20 UTC)
+
+`klartext_live.py --tabelle --kabeltest --nur-modi OLIVIA-8-250,OLIVIA-16-500,OLIVIA-32-1000`: alle
+Olivia-Einträge bis 6 cm, oberer HackRF sendet (TX-VGA 40 bis 2 m, 20 ab 70 cm, Verstärker aus), unterer
+empfängt, Text „CQ CQ de DO6SJR DO6SJR JO31jf pse k“, Signalmitte auf Dial + 1500 Hz.
+
+| Band | Modus | Ablage (Raster 15,6 Hz) | Sync (σ) | Text |
+|---|---|---|---|---|
+| 80 m, 40 m, 30 m | 8/250 | +16 / 0 / −16 Hz | 21 | ✓ ✓ ✓ |
+| 20 m | 32/1000 | −16 Hz | 21 | ✓ |
+| 17 m, 15 m, 12 m, 10 m | 8/250 | 0 / −16 / 0 / +16 Hz | 20–22 | ✓ ✓ ✓ ✓ |
+| 6 m, 2 m, 70 cm, 23 cm | 16/500 | +16 / 0 / 0 / 0 Hz | 19–20 | ✓ ✓ ✓ ✓ |
+| 13 cm | 16/500 | +31 Hz | 21 | ✓ |
+| 6 cm | 16/500 | +47 Hz | 19 | ✓ |
+
+**14 von 14 fehlerfrei**, auch 6 cm (Geräteablage; Olivia sucht ±4 Tonabstände). Simulation (S/N in
+2500 Hz, Rauschen vor und nach dem Signal): 8/250 bis −15 dB, 16/500 und 32/1000 bis −13 dB fehlerfrei;
+im reinen Rauschen (120 s) keine Ausgabe. Eine Gegenprobe mit einer fremden Umsetzung (fldigi) steht aus –
+SDRangel hat kein Olivia; Kodierung und Tonlage folgen dem Quelltext von fldigi (`pj_mfsk.h`).

@@ -68,6 +68,9 @@ def _adif_modus(m: str) -> tuple[str, str]:
         return "PSK", m
     if m.startswith("RTTY"):
         return "RTTY", ""
+    if m.startswith("OLIVIA-"):
+        _, t, b = m.split("-")
+        return "OLIVIA", f"OLIVIA {t}/{b}"
     for fam in ("JT65", "JT4"):
         if m.startswith(fam) and len(m) == len(fam) + 1:
             return fam, m

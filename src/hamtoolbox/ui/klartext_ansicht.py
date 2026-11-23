@@ -36,7 +36,7 @@ class KlartextAnsicht(QWidget):
         super().__init__(parent)
         lay = QVBoxLayout(self)
         oben = QHBoxLayout()
-        self.kopf = QLabel("Band mit PSK31/63/125 oder RTTY wählen")
+        self.kopf = QLabel("Band mit PSK31/63/125, RTTY oder Olivia wählen")
         oben.addWidget(self.kopf, 1)
         self.sperre = QCheckBox("Rauschsperre")
         self.sperre.setChecked(True)

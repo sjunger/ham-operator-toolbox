@@ -7,6 +7,14 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- Olivia T/B (Töne 2…256, Bandbreite 125…2000 Hz; Bandtabelle 8/250, 16/500, 32/1000): Kodierung nach
+  fldigi (`pj_mfsk.h`, GPL-3.0): 7-Bit-Zeichen als Walsh-Funktionen (Hadamard 64), Verwürfelung
+  0xE257E6D0291574EC mit Versatz 13, Bitverteilung über 64 Symbole, Gray-Kodierung; Töne mit Fenster
+  1 − cos über zwei Symbolabstände, ±90°-Phasensprünge. Empfänger: FFT im Viertelsymbolraster, weiche Bits,
+  Hadamard-Dekodierung, Suche über 128 Blocklagen und ±4 Tonabstände mit Mittelung, Ausgabe erst bei
+  deutlicher Synchronisation. Simulation: 8/250 bis −15 dB, 16/500 und 32/1000 bis −13 dB fehlerfrei.
+  Reiter heißt jetzt „PSK/RTTY/Olivia“; Bandtabelle Version 8; ADIF MODE OLIVIA, SUBMODE „OLIVIA 8/250“.
+  Live (Messprotokoll T3): 14 von 14 Bändern 80 m … 6 cm fehlerfrei.
 - PSK31, PSK63 und PSK125 (BPSK nach G3PLX, Varicode aus SDRangel, GPL-3.0): Sendesignal mit
   Kosinus-Hüllkurve bei Phasensprüngen (PSK31 ≈ 60 Hz breit); Empfänger mit Symboltakt aus dem
   Amplitudenmaximum, AFC (Fang ±50 Hz über das Spektrum des quadrierten Signals, erkennt die Fehlrast bei

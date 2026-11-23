@@ -28,6 +28,7 @@ from hamtoolbox.ui.einstellungen_dialog import EinstellungenDialog
 from hamtoolbox.dsp.bake import BakenNachfuehrung
 from hamtoolbox.dsp.kanal import UsbDemodulator
 from hamtoolbox.modi import jtty as jttymodul
+from hamtoolbox.modi import olivia as oliviamodul
 from hamtoolbox.modi import psk as pskmodul
 from hamtoolbox.modi import rtty as rttymodul
 from hamtoolbox.ui.jtty_ansicht import JttyAnsicht
@@ -79,7 +80,7 @@ class Hauptfenster(QMainWindow):
         self.jtty = JttyAnsicht()
         self.reiter.addTab(self.jtty, "JTTY")
         self.klartext = KlartextAnsicht()
-        self.reiter.addTab(self.klartext, "PSK/RTTY")
+        self.reiter.addTab(self.klartext, "PSK/RTTY/Olivia")
         self.klartext_empf = None          # PskEmpfaenger oder RttyEmpfaenger
         self.sstv = SstvAnsicht()
         self.reiter.addTab(self.sstv, "SSTV")
@@ -795,6 +796,8 @@ class Hauptfenster(QMainWindow):
         melden = self.klartext.zeichen
         if ba.ist_psk(modus):
             self.klartext_empf = pskmodul.PskEmpfaenger(melden, pskmodul.modus_aus_name(modus), f)
+        elif ba.ist_olivia(modus):
+            self.klartext_empf = oliviamodul.OliviaEmpfaenger(melden, oliviamodul.modus_aus_name(modus), f)
         else:
             self.klartext_empf = rttymodul.RttyEmpfaenger(melden, rttymodul.modus_aus_name(modus), f)
         self._usb = UsbDemodulator()
@@ -807,6 +810,8 @@ class Hauptfenster(QMainWindow):
         if isinstance(e, pskmodul.PskEmpfaenger):
             e.afc = self.klartext.afc.isChecked()
             e.sperre = 0.4 if self.klartext.sperre.isChecked() else 0.0
+        elif isinstance(e, oliviamodul.OliviaEmpfaenger):
+            e.sperre = 11.0 if self.klartext.sperre.isChecked() else 5.0   # ohne Sperre: schwächere Synchronisation
         else:
             e.afc = self.klartext.afc.isChecked()
             e.umgekehrt = self.klartext.umkehren.isChecked()
@@ -821,9 +826,14 @@ class Hauptfenster(QMainWindow):
             return
         b = self.kopf.aktuelles_band
         if not b or not ba.ist_klartext(b.modus):
-            self.klartext.zustand.setText("Band mit PSK31/63/125 oder RTTY wählen")
+            self.klartext.zustand.setText("Band mit PSK31/63/125, RTTY oder Olivia wählen")
             return
-        norm = pskmodul.normalisieren(text) if ba.ist_psk(b.modus) else rttymodul.normalisieren(text)
+        if ba.ist_psk(b.modus):
+            norm = pskmodul.normalisieren(text)
+        elif ba.ist_olivia(b.modus):
+            norm = oliviamodul.normalisieren(text)
+        else:
+            norm = rttymodul.normalisieren(text)
         if not norm.strip():
             return
         if not self._sendefreigabe():

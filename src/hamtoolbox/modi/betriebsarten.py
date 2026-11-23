@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from hamtoolbox.modi import cw, ftx, jt65, msk144, psk, q65, rtty
+from hamtoolbox.modi import cw, ftx, jt65, msk144, olivia, psk, q65, rtty
 
 
 def ist_jtty(modus: str) -> bool:
@@ -26,9 +26,14 @@ def ist_rtty(modus: str) -> bool:
     return rtty.ist_rtty(modus)
 
 
+def ist_olivia(modus: str) -> bool:
+    """Olivia T/B (MFSK mit Walsh-Hadamard-Code, ohne Zeitraster)."""
+    return olivia.ist_olivia(modus)
+
+
 def ist_klartext(modus: str) -> bool:
     """Tastatur-Betriebsarten mit fortlaufendem Zeichenstrom (Reiter „PSK/RTTY“)."""
-    return ist_psk(modus) or ist_rtty(modus)
+    return ist_psk(modus) or ist_rtty(modus) or ist_olivia(modus)
 
 
 def ist_q65(modus: str) -> bool:
@@ -126,6 +131,8 @@ def bandbreite(modus: str) -> float:
         return psk.modus_aus_name(modus).bandbreite
     if ist_rtty(modus):
         return rtty.modus_aus_name(modus).bandbreite
+    if ist_olivia(modus):
+        return olivia.modus_aus_name(modus).bandbreite
     if ist_q65(modus):
         return q65.modus_aus_name(modus).bandbreite
     if ist_jt(modus):
@@ -158,6 +165,8 @@ def huellkurve12(text: str, modus: str) -> np.ndarray | None:
         return cw.huellkurve(text, cw.modus_aus_name(modus), ftx.RATE)
     if ist_psk(modus):
         return psk.huellkurve(text, psk.modus_aus_name(modus))
+    if ist_olivia(modus):
+        return olivia.phase_und_huelle(text, olivia.modus_aus_name(modus))[1]
     return None
 
 
@@ -171,6 +180,8 @@ def phase12(text: str, modus: str) -> np.ndarray:
         return np.zeros(len(psk.huellkurve(text, psk.modus_aus_name(modus))))
     if ist_rtty(modus):
         return rtty.phase(text, rtty.modus_aus_name(modus))
+    if ist_olivia(modus):
+        return olivia.phase_und_huelle(text, olivia.modus_aus_name(modus))[0]
     if ist_sstv(modus):
         from hamtoolbox.modi.sstv import sender as sstv_sender
         return sstv_sender.phase12(text)

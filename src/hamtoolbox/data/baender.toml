@@ -10,7 +10,7 @@
 # Felder:
 #   name          Anzeige, z. B. "13 cm"
 #   modus         FT8, FT4, Q65-60D, JT65B, JT4F, MSK144 (15 s), MSK144-30, JTTY, PSK31/63/125, RTTY,
-#                 RTTY-50, RTTY-75, CW (Bake), SSTV …
+#                 RTTY-50, RTTY-75, OLIVIA-8-250 (Töne-Bandbreite), CW (Bake), SSTV …
 #   dial_mhz      Dial-Frequenz in MHz (Signal liegt 200 … 3000 Hz darüber)
 #   experimentell true = sichtbar als experimentell gekennzeichnet (Hinweis vor dem Senden)
 #   lo_mhz        optional: Oszillator eines Konverters (LNB, Transverter); abgestimmt wird auf dial − lo
@@ -18,7 +18,7 @@
 #   bake_mhz      optional: Bake zur Nachführung der Konverterablage (QO-100: 10489,75)
 #   hinweis       optional: Freitext
 
-version = 7
+version = 8
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -85,6 +85,12 @@ modus = "RTTY"
 dial_mhz = 3.59
 hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
 
+[[band]]
+name = "80 m"
+modus = "OLIVIA-8-250"
+dial_mhz = 3.583
+hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
+
 # --- 60 m --------------------------------------------------------------------------------------
 [[band]]
 name = "60 m"
@@ -132,6 +138,12 @@ modus = "RTTY"
 dial_mhz = 7.043
 hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
 
+[[band]]
+name = "40 m"
+modus = "OLIVIA-8-250"
+dial_mhz = 7.045
+hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
+
 # --- 30 m --------------------------------------------------------------------------------------
 [[band]]
 name = "30 m"
@@ -166,6 +178,12 @@ name = "30 m"
 modus = "RTTY"
 dial_mhz = 10.145
 hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
+
+[[band]]
+name = "30 m"
+modus = "OLIVIA-8-250"
+dial_mhz = 10.1395
+hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
 
 # --- 20 m --------------------------------------------------------------------------------------
 [[band]]
@@ -208,6 +226,12 @@ modus = "RTTY"
 dial_mhz = 14.083
 hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
 
+[[band]]
+name = "20 m"
+modus = "OLIVIA-32-1000"
+dial_mhz = 14.106
+hinweis = "Olivia 32/1000 (Signalmitte bei der RX-Frequenz über Dial)"
+
 # --- 17 m --------------------------------------------------------------------------------------
 [[band]]
 name = "17 m"
@@ -242,6 +266,12 @@ name = "17 m"
 modus = "RTTY"
 dial_mhz = 18.103
 hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
+
+[[band]]
+name = "17 m"
+modus = "OLIVIA-8-250"
+dial_mhz = 18.106
+hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
 
 # --- 15 m --------------------------------------------------------------------------------------
 [[band]]
@@ -284,6 +314,12 @@ modus = "RTTY"
 dial_mhz = 21.083
 hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
 
+[[band]]
+name = "15 m"
+modus = "OLIVIA-8-250"
+dial_mhz = 21.087
+hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
+
 # --- 12 m --------------------------------------------------------------------------------------
 [[band]]
 name = "12 m"
@@ -318,6 +354,12 @@ name = "12 m"
 modus = "RTTY"
 dial_mhz = 24.923
 hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
+
+[[band]]
+name = "12 m"
+modus = "OLIVIA-8-250"
+dial_mhz = 24.926
+hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
 
 # --- 10 m --------------------------------------------------------------------------------------
 [[band]]
@@ -359,6 +401,12 @@ name = "10 m"
 modus = "RTTY"
 dial_mhz = 28.083
 hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
+
+[[band]]
+name = "10 m"
+modus = "OLIVIA-8-250"
+dial_mhz = 28.126
+hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
 
 # --- 6 m ---------------------------------------------------------------------------------------
 [[band]]
@@ -405,6 +453,12 @@ name = "6 m"
 modus = "RTTY"
 dial_mhz = 50.3
 hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
+
+[[band]]
+name = "6 m"
+modus = "OLIVIA-16-500"
+dial_mhz = 50.305
+hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
 # --- 4 m ---------------------------------------------------------------------------------------
 [[band]]
@@ -465,6 +519,12 @@ modus = "RTTY"
 dial_mhz = 144.14
 hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "2 m"
+modus = "OLIVIA-16-500"
+dial_mhz = 144.142
+hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
 # --- 70 cm -------------------------------------------------------------------------------------
 [[band]]
 name = "70 cm"
@@ -513,6 +573,12 @@ modus = "RTTY"
 dial_mhz = 432.14
 hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "70 cm"
+modus = "OLIVIA-16-500"
+dial_mhz = 432.142
+hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
 # --- 23 cm -------------------------------------------------------------------------------------
 [[band]]
 name = "23 cm"
@@ -560,6 +626,12 @@ name = "23 cm"
 modus = "RTTY"
 dial_mhz = 1296.14
 hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "23 cm"
+modus = "OLIVIA-16-500"
+dial_mhz = 1296.142
+hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
 # --- 13 cm -------------------------------------------------------------------------------------
 [[band]]
@@ -645,6 +717,13 @@ modus = "RTTY"
 dial_mhz = 2320.14
 experimentell = true
 hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "13 cm"
+modus = "OLIVIA-16-500"
+dial_mhz = 2320.142
+experimentell = true
+hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
 # --- 9 cm --------------------------------------------------------------------------------------
 [[band]]
@@ -739,6 +818,13 @@ dial_mhz = 5760.14
 experimentell = true
 hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "6 cm"
+modus = "OLIVIA-16-500"
+dial_mhz = 5760.142
+experimentell = true
+hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
 # --- 3 cm --------------------------------------------------------------------------------------
 [[band]]
 name = "3 cm"
@@ -802,6 +888,13 @@ modus = "RTTY"
 dial_mhz = 10368.14
 experimentell = true
 hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "3 cm"
+modus = "OLIVIA-16-500"
+dial_mhz = 10368.142
+experimentell = true
+hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
 # --- QO-100 Schmalband-Transponder -------------------------------------------------------------
 # Empfang des Downlinks (10489,5–10490 MHz) über LNB (lo_mhz = 9750, ZF ≈ 739,5–740 MHz), Senden auf dem
@@ -878,3 +971,13 @@ lo_mhz = 9750.0
 sende_versatz_mhz = 8089.5
 bake_mhz = 10489.75
 hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "QO-100"
+modus = "OLIVIA-8-250"
+dial_mhz = 10489.578
+experimentell = true
+lo_mhz = 9750.0
+sende_versatz_mhz = 8089.5
+bake_mhz = 10489.75
+hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"

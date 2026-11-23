@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PSK31/63/125- und RTTY-Live-Test mit zwei HackRF One: ein HackRF sendet, der andere empfängt (Kette wie
+"""PSK31/63/125-, RTTY- und Olivia-Live-Test mit zwei HackRF One: ein HackRF sendet, der andere empfängt (Kette wie
 in der App: Kanal → USB → Modem).
 
 NUR ÜBER KABEL MIT DÄMPFUNG oder im Rahmen der Genehmigung (13/6 cm). Verstärker aus; der Text trägt das
@@ -26,7 +26,7 @@ from hamtoolbox.dsp.kanal import Kanal, UsbDemodulator
 from hamtoolbox.empfang import ABSTIMMUNG
 from hamtoolbox.geraete import sicherheit
 from hamtoolbox.modi import betriebsarten as ba
-from hamtoolbox.modi import psk, rtty
+from hamtoolbox.modi import olivia, psk, rtty
 from hamtoolbox.modi.sender import Auftrag, Aussendung
 
 TEXT = "CQ CQ de DO6SJR DO6SJR JO31jf pse k"
@@ -40,7 +40,7 @@ def main() -> int:
     ap.add_argument("--rx-ppm", type=float, default=0.0)
     ap.add_argument("--modus", default="PSK31")
     ap.add_argument("--dial", type=float, default=2_320_138_000)
-    ap.add_argument("--tabelle", action="store_true", help="alle PSK-/RTTY-Einträge der Bandtabelle bis 6 GHz (ohne Konverter)")
+    ap.add_argument("--tabelle", action="store_true", help="alle PSK-/RTTY-/Olivia-Einträge der Bandtabelle bis 6 GHz (ohne Konverter)")
     ap.add_argument("--baender", default="")
     ap.add_argument("--nur-modi", default="")
     ap.add_argument("--audio", type=float, default=1500.0)
@@ -74,10 +74,12 @@ def main() -> int:
         for name, modus, dial in plan:
             txvga = a.txvga if a.txvga >= 0 else (40 if dial < 300e6 else 20)
             tx = None if a.nur_empfangen else geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": txvga})
-            soll = text if ba.ist_psk(modus) else rtty.normalisieren(text)
+            soll = rtty.normalisieren(text) if ba.ist_rtty(modus) else text
             aus: list[str] = []
             if ba.ist_psk(modus):
                 empf = psk.PskEmpfaenger(aus.append, psk.modus_aus_name(modus), a.audio + a.rx_ablage)
+            elif ba.ist_olivia(modus):
+                empf = olivia.OliviaEmpfaenger(aus.append, olivia.modus_aus_name(modus), a.audio + a.rx_ablage)
             else:
                 empf = rtty.RttyEmpfaenger(aus.append, rtty.modus_aus_name(modus), a.audio + a.rx_ablage,
                                            unshift_on_space=not a.ohne_usos)
