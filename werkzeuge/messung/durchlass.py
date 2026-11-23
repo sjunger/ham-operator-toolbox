@@ -53,9 +53,7 @@ def main() -> int:
             if band is None:
                 print(f"{mhz} MHz: kein Amateurband – übersprungen")
                 continue
-            txm = min(f + 100e3, band[1] - 1e3) if f + 100e3 > band[1] else f + 100e3
-            if txm - f < 5e3:
-                txm = f - 20e3
+            txm = sicherheit.sendemitte(f - 10, f + 10, f + 100e3, 1_750_000, kabeltest=True)
             rxm = sicherheit.empfangsmitte(f, 300e3)
             sicherheit.pruefe(txm, f - 10, f + 10, kabeltest=True)
             k = [0]
@@ -82,12 +80,16 @@ def main() -> int:
             fr = rxm + np.fft.fftshift(np.fft.fftfreq(n, 1 / RATE))
             m = np.abs(fr - f) < 2000
             spitze = float(s[m].max())
+            ablage_hz = float(fr[m][np.argmax(s[m])] - f)
+            breit = np.abs(fr - f) < 20_000
+            neben = [(round(float(fr[breit][i] - f)), round(10 * np.log10(s[breit][i] / spitze), 1))
+                     for i in np.argsort(s[breit])[::-1][:6]]
             pegel = 10 * np.log10(spitze + 1e-30)
             snr = 10 * np.log10(spitze / np.median(s))
             voll = float(np.max(np.abs(x)))
-            erg.append({"mhz": mhz, "pegel_dbfs": pegel, "snr_db": snr, "spitze_roh": voll})
-            print(f"{mhz:9.2f} MHz: Träger {pegel:6.1f} dBFS, {snr:5.1f} dB über Rauschen"
-                  f"{'  ÜBERSTEUERT' if voll > 0.95 else ''}", flush=True)
+            erg.append({"mhz": mhz, "pegel_dbfs": pegel, "snr_db": snr, "spitze_roh": voll, "ablage_hz": ablage_hz})
+            print(f"{mhz:9.4f} MHz: Träger {pegel:6.1f} dBFS, {snr:5.1f} dB über Rauschen, Ablage {ablage_hz:+.0f} Hz"
+                  f"{'  ÜBERSTEUERT' if voll > 0.95 else ''}; stärkste Linien ±20 kHz (Hz, dB): {neben}", flush=True)
             time.sleep(0.3)
     finally:
         tx.stoppe_senden()

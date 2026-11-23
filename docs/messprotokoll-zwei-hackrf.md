@@ -197,3 +197,23 @@ Auswertung:
   10 MHz gibt der HackRF kaum etwas ab.
 - Für Tests: KW bis 2 m mit TX-VGA 40, 70 cm bis 6 cm mit TX-VGA 20 (10-dB-Glied); 13 cm mit VGA 40
   würde den Empfänger übersteuern.
+
+## L5 – alle Bänder, alle Betriebsarten (23.11.2026, 15:04–16:50 UTC)
+
+10-dB-Glied, Empfänger LNA 24/VGA 20. Lauf 1 (160 m – 2 m, TX-VGA 40): **37 von 38** dekodiert;
+Lauf 2 (70 cm – 6 cm, TX-VGA 20): **22 von 23**. Nicht dekodiert: 20 m JT65A und 13 cm JT65C.
+
+Ursachen und Behebung (JT65/JT4):
+1. Die gemeldete Frequenz wanderte von Minute zu Minute (994 → 312 Hz, unabhängig vom Band): Der VHF-Pfad
+   des WSJT-X-Decoders meldet auch Kandidaten ohne Dekodierung (ft = 0) mit dem Text eines früheren
+   Kandidaten. Jetzt nur ft ≥ 1 (Tiefensuche ab Güte 3), überlappende schwächere Dekodierungen verworfen.
+2. Starke Signale (27 dB S/N) wurden nicht gefunden, weil der Rest der Minute nach dem frühen
+   Dekodierzeitpunkt ohne Daten ist – der Decoder schätzt dann ein Rauschniveau nahe null. Jetzt werden
+   solche Abschnitte mit Grundrauschen gefüllt (Mitschnitt `slot_live.py --mitschnitt`).
+
+Wiederholung JT65 (16:59–17:04 UTC): **6 von 6** – 20 m JT65A 1509 Hz, 2 m JT65B 1477 Hz, 70 cm JT65B
+(231 Hz, Nebenlinie, s. `docs/hackrf.md`), 23 cm JT65C (723 Hz, Nebenlinie), 13 cm JT65C 1546 Hz,
+6 cm JT65C 1584 Hz.
+
+**Gesamt: alle Einträge der Bandtabelle von 160 m bis 6 cm live dekodiert** (FT8, FT4, JT65A/B/C, JT4F/G,
+Q65-30A/30B/30C/60A–D, MSK144/MSK144-30).

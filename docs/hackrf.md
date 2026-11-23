@@ -24,3 +24,25 @@ Gemessen mit zwei HackRF One (r10, PortaPack mit TCXO, Firmware 2.4.0), siehe
 - Empfänger: Mitte 300 kHz über der Dial-Frequenz.
 - Der Sendepegel bei 5,7 GHz ist deutlich kleiner als bei 2,3 GHz (über 40 dB Kabel mit TX-VGA 0 nur
   mit hoher Empfängerverstärkung messbar).
+
+## Nebenlinien unterhalb 2,17 GHz (Mischerpfad)
+
+Gemessen mit `durchlass.py` (Träger, TX-VGA 20, 10 dB Kabel, 23.11.2026): neben dem Träger eine feste
+Nebenlinie
+
+| Träger | Nebenlinie | Abstand |
+|---|---|---|
+| 432,0665 / 432,1755 MHz | −1292 / −1262 Hz | −27 / −28 dBc |
+| 1296,0665 / 1296,1755 MHz | −766 Hz | −30 dBc |
+| 2320,0665 MHz | keine (bis −50 dBc) | – |
+
+Für digitale Betriebsarten ist eine Kopie 30 dB unter dem Signal ohne Bedeutung; in den Live-Tests hat der
+Decoder aber mehrmals die Kopie statt des Hauptsignals gemeldet (70 cm JT65B bei 231 Hz, 23 cm FT8/JT65C/JT4F
+bei ≈ 720 Hz statt 1500 Hz) – der Text war richtig, die Frequenz nicht. Für Messungen auf 70/23 cm deshalb
+die Lage über das Spektrum prüfen; auf 13 cm (direkte Abstimmung) tritt das nicht auf.
+
+## Pegel abhängig von der Frequenz
+
+Mit TX-VGA 20 und 10–30 dB Dämpfung: um 2,3 GHz am stärksten, darunter und bei 6 cm 20–40 dB schwächer
+(Mischerpfad bei Sender und Empfänger). Unter 10 MHz überwiegt das direkte Übersprechen zwischen zwei
+benachbarten Geräten (USB, Gehäuse). Für Tests: KW bis 2 m TX-VGA 40, 70 cm bis 6 cm TX-VGA 20.
