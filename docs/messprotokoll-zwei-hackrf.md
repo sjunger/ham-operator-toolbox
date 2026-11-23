@@ -285,3 +285,18 @@ Unabhängiger Empfänger: SDRangel 7.23.2, DATV-Demodulator (leansdr), auf dem u
 Damit sind DVB-S und DVB-S2 gegen eine fremde Umsetzung bestätigt (PL-Kopf/MODCOD, Gold-Verwürfelung,
 LDPC/BCH, BB-Rahmen, 8PSK-Abbildung und -Verschachtelung). DVB-T: SDRangel hat keinen DVB-T-Empfänger –
 Gegenprobe mit einem DVB-T-Stick o. ä. steht aus.
+
+## V4 – Gegenprobe DVB-T mit GNU Radio (23.11.2026, 18:46 UTC)
+
+Unabhängiger Empfänger: GNU Radio 3.10.12 (Homebrew), DVB-T-Empfangskette aus gr-dtv
+(`dvbt_ofdm_sym_acquisition` → FFT → `dvbt_demod_reference_signals` → `dvbt_demap` →
+`dvbt_symbol_inner_interleaver` → `dvbt_bit_inner_deinterleaver` → `dvbt_viterbi_decoder` →
+`dvbt_convolutional_deinterleaver` → `dvbt_reed_solomon_dec` → `dvbt_energy_descramble`),
+`werkzeuge/messung/dvbt_gegenprobe_gnuradio.py`, auf den Live-Aufnahmen aus V2 (2 MHz, SI 1/4, FEC 1/2):
+
+| Aufnahme | TS-Pakete | Sync | TEI gesetzt | ffprobe |
+|---|---|---|---|---|
+| QPSK | 2064 | 100 % | 0 | H.264 640×480, MP2, „DO6SJR JO31JF“ |
+| 16QAM | 4272 | 100 % | 0 | H.264 640×480, MP2, Dienst ✓; Bild mit Kennung |
+
+Damit sind **DVB-S, DVB-S2 und DVB-T** gegen fremde Umsetzungen bestätigt.
