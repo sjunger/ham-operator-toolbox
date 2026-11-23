@@ -205,6 +205,10 @@ class Hauptfenster(QMainWindow):
     def _band(self, b: baender.Band) -> None:
         self.e.sitzung.band = b.schluessel
         self._dial(b.abstimm_hz)
+        if ba.ist_msk(b.modus):
+            # MSK144 wie WSJT-X: Ton 0 bei 1000 Hz (Signalmitte 1500 Hz, belegt ≈ 2,4 kHz)
+            self.bedienung.rx_hz.setValue(1000)
+            self.bedienung.tx_hz.setValue(1000)
         if self.empfang.laeuft:
             self._dekodierung_einrichten()
         self.statusBar().showMessage(f"{b.anzeige}: Dial {b.dial_hz / 1e6:.6f} MHz"

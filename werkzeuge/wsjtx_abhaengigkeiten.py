@@ -5,13 +5,21 @@ Baut wiederholt mit CMake (Vorlage CMakeLists.vorlage) und zieht fehlende Module
 import re, sys, pathlib, shutil, subprocess
 LIB = pathlib.Path(sys.argv[1]); ZIEL = pathlib.Path(sys.argv[2]); start = sys.argv[3:]
 idx_sub, idx_mod = {}, {}
-for f in list(LIB.glob("*.f90")) + list(LIB.glob("*.f")) + list(LIB.glob("*.c")) + list(LIB.glob("ftrsd/*.c")) + list(LIB.glob("*.F90")):
+UNTER = ("", "77bit/", "ft8/", "ft4/", "ftrsd/")
+quellen = [f for u in UNTER for muster in ("*.f90", "*.f", "*.c", "*.F90") for f in LIB.glob(u + muster)
+           if not (u == "ftrsd/" and f.suffix != ".c")]
+def finde(name):
+    for u in UNTER:
+        if (LIB / u / name).exists():
+            return LIB / u / name
+    return None
+for f in quellen:
     t = f.read_text(errors="replace")
     if f.suffix == ".c":
         for m in re.finditer(r"^[A-Za-z_][\w \*]*?\b(\w+)\s*\([^;{]*\)\s*\{", t, re.M):
             idx_sub.setdefault(m.group(1).lower().rstrip("_"), f)
         continue
-    for m in re.finditer(r"^\s*(?:(?:recursive|pure|elemental|integer|real|logical|complex|character\*?\d*|double precision)\s+)*(subroutine|function)\s+(\w+)", t, re.M | re.I):
+    for m in re.finditer(r"^\s*(?:(?:recursive|pure|elemental|integer(?:\*\d)?|real(?:\*\d)?|logical(?:\*\d)?|complex(?:\*\d)?|character\*?\d*|double precision)\s+)*(subroutine|function)\s+(\w+)", t, re.M | re.I):
         idx_sub.setdefault(m.group(2).lower(), f)
     for m in re.finditer(r"^\s*module\s+(?!procedure)(\w+)", t, re.M | re.I):
         idx_mod.setdefault(m.group(1).lower(), f)
@@ -27,6 +35,7 @@ def nimm(f):
                 if g: nimm(g)
 for s in start: nimm(LIB / s)
 for f in gewaehlt: print(f.relative_to(LIB))
+print('---')
 
 # --- Schleife: bauen, fehlende Symbole nachziehen ---
 J = ZIEL
@@ -53,7 +62,7 @@ for runde in range(60):
     for m in re.finditer(r"Cannot open module file '(\w+)\.mod'", aus):
         g = idx_mod.get(m.group(1).lower()); g and nimm(g)
     for m in re.finditer(r"(?:Cannot open included file '|fatal error: '|No such file or directory.*?)([\w.]+\.(?:f90|h|f03|inc|f))", aus):
-        q = LIB / m.group(1)
+        q = finde(m.group(1)) or LIB / m.group(1)
         if q.exists() and not (J / "wsjtx" / q.name).exists(): shutil.copy(q, J / "wsjtx" / q.name); neu.add("#")
     vorher = len(gewaehlt)
     fehlend = []

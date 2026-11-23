@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from hamtoolbox.modi import ftx, jt65, q65
+from hamtoolbox.modi import ftx, jt65, msk144, q65
 
 
 def ist_jtty(modus: str) -> bool:
@@ -25,8 +25,13 @@ def ist_jt(modus: str) -> bool:
     return jt65.ist_jt(modus)
 
 
+def ist_msk(modus: str) -> bool:
+    """MSK144 (15 s) und MSK144-30."""
+    return msk144.ist_msk(modus)
+
+
 def bekannt(modus: str) -> bool:
-    if modus in ftx.PERIODE_S:
+    if modus in ftx.PERIODE_S or ist_msk(modus):
         return True
     if ist_jt(modus):
         try:
@@ -44,12 +49,16 @@ def bekannt(modus: str) -> bool:
 
 
 def periode(modus: str) -> float:
+    if ist_msk(modus):
+        return msk144.periode(modus)
     if ist_jt(modus):
         return jt65.PERIODE_S
     return float(q65.modus_aus_name(modus).periode) if ist_q65(modus) else ftx.PERIODE_S[modus]
 
 
 def dauer(modus: str) -> float:
+    if ist_msk(modus):
+        return msk144.dauer(modus)
     if ist_jt(modus):
         return jt65.modus_aus_name(modus).dauer
     return q65.modus_aus_name(modus).dauer if ist_q65(modus) else ftx.DAUER_S[modus]
@@ -60,10 +69,14 @@ def startversatz(modus: str) -> float:
         return 0.0
     if ist_jt(modus):
         return jt65.STARTVERSATZ_S
+    if ist_msk(modus):
+        return msk144.STARTVERSATZ_S
     return q65.modus_aus_name(modus).startversatz if ist_q65(modus) else 0.5
 
 
 def tonabstand(modus: str) -> float:
+    if ist_msk(modus):
+        return msk144.TONABSTAND
     if ist_jt(modus):
         return jt65.modus_aus_name(modus).tonabstand
     return q65.modus_aus_name(modus).tonabstand if ist_q65(modus) else ftx.TONABSTAND_HZ[modus]
@@ -77,6 +90,8 @@ def bandbreite(modus: str) -> float:
         return q65.modus_aus_name(modus).bandbreite
     if ist_jt(modus):
         return jt65.modus_aus_name(modus).bandbreite
+    if ist_msk(modus):
+        return msk144.BANDBREITE
     return 8 * ftx.TONABSTAND_HZ[modus] if modus == "FT8" else 4 * ftx.TONABSTAND_HZ[modus]
 
 
@@ -93,6 +108,8 @@ def phase12(text: str, modus: str) -> np.ndarray:
     if ist_jtty(modus):
         from hamtoolbox.modi import jtty
         return jtty.phase12(text)
+    if ist_msk(modus):
+        return msk144.phase(msk144.toene(text), msk144.dauer(modus), 0.0, ftx.RATE)
     if ist_jt(modus):
         m = jt65.modus_aus_name(modus)
         return jt65.phase(jt65.toene(text, m), m, 0.0, ftx.RATE)

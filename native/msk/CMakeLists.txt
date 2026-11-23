@@ -1,0 +1,18 @@
+# MSK144 aus WSJT-X (Fortran/C, GPL-3.0) als gemeinsame Bibliothek für HAM Operator Toolbox.
+# Quellenliste wird von werkzeuge/wsjtx_abhaengigkeiten.py erzeugt.
+cmake_minimum_required(VERSION 3.18)
+project(hamtoolbox_msk LANGUAGES Fortran C)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+find_library(FFTW3F fftw3f HINTS /opt/homebrew/lib /usr/local/lib REQUIRED)
+find_library(FFTW3F_THREADS fftw3f_threads HINTS /opt/homebrew/lib /usr/local/lib)
+find_path(FFTW3_INC fftw3.f03 HINTS /opt/homebrew/include /usr/local/include)
+set(W wsjtx)
+set(QUELLEN ${W}/mskrtd.f90 ${W}/packjt77.f90 ${W}/packjt.f90 ${W}/genmsk_128_90.f90 ${W}/chkcall.f90 ${W}/msk40spd.f90 ${W}/timer_module.f90 ${W}/msk144decodeframe.f90 ${W}/deg2grid.f90 ${W}/msk144signalquality.f90 ${W}/msk144sync.f90 ${W}/msk144spd.f90 ${W}/grid2deg.f90 ${W}/encode_128_90.f90 ${W}/crc.f90 ${W}/update_msk40_hasharray.f90 ${W}/analytic.f90 ${W}/fmtmsg.f90 ${W}/genmsk40.f90 ${W}/hashing.f90 ${W}/polyfit.f90 ${W}/msk144_freq_search.f90 ${W}/tweak1.f90 ${W}/bpdecode128_90.f90 ${W}/hash.f90 ${W}/encode_msk40.f90 ${W}/four2a.f90 ${W}/fftw3mod.f90 ${W}/msk40decodeframe.f90 ${W}/indexx.f90 ${W}/msk40sync.f90 ${W}/platanh.f90 ${W}/determ.f90 ${W}/msk40_freq_search.f90 ${W}/chkcrc13a.f90 ${W}/bpdecode40.f90 ${W}/nhash.c hamtoolbox_crc13.c hamtoolbox_msk.f90)
+add_library(mskc SHARED ${QUELLEN})
+target_include_directories(mskc PRIVATE ${W} ${FFTW3_INC})
+set_source_files_properties(${QUELLEN} PROPERTIES COMPILE_OPTIONS "")
+target_compile_options(mskc PRIVATE $<$<COMPILE_LANGUAGE:Fortran>:-O2 -fno-second-underscore -ffree-line-length-none -fopenmp -std=legacy -fallow-argument-mismatch> $<$<COMPILE_LANGUAGE:C>:-O2>)
+target_link_options(mskc PRIVATE -fopenmp)
+target_link_libraries(mskc PRIVATE ${FFTW3F} $<$<BOOL:${FFTW3F_THREADS}>:${FFTW3F_THREADS}>)

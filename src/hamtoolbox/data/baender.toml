@@ -8,7 +8,7 @@
 #
 # Felder:
 #   name          Anzeige, z. B. "13 cm"
-#   modus         FT8, FT4, Q65-60D, JT65B, JT4F, MSK144, JTTY …
+#   modus         FT8, FT4, Q65-60D, JT65B, JT4F, MSK144 (15 s), MSK144-30, JTTY …
 #   dial_mhz      Dial-Frequenz in MHz (Signal liegt 200 … 3000 Hz darüber)
 #   experimentell true = sichtbar als experimentell gekennzeichnet (Hinweis vor dem Senden)
 #   lo_mhz        optional: Oszillator eines Konverters (LNB, Transverter); abgestimmt wird auf dial − lo
@@ -283,7 +283,7 @@ hinweis = "EME"
 
 [[band]]
 name = "2 m"
-modus = "MSK144"
+modus = "MSK144-30"
 dial_mhz = 144.36
 hinweis = "Meteorscatter (Region 1)"
 
@@ -307,7 +307,7 @@ hinweis = "EME"
 
 [[band]]
 name = "70 cm"
-modus = "MSK144"
+modus = "MSK144-30"
 dial_mhz = 432.36
 hinweis = "Meteorscatter"
 
@@ -380,7 +380,7 @@ hinweis = "Regenstreuung; Senden über HackRF; Frequenz nach Bandplan prüfen"
 
 [[band]]
 name = "13 cm"
-modus = "MSK144"
+modus = "MSK144-30"
 dial_mhz = 2320.36
 experimentell = true
 hinweis = "Flugzeugscatter; Senden über HackRF; Frequenz nach Bandplan prüfen"

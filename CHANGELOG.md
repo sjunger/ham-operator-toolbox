@@ -7,6 +7,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- MSK144 (15 s) und MSK144-30 mit dem Original-Code aus WSJT-X (`genmsk_128_90`, Echtzeitdecoder
+  `mskrtd`, 36 Dateien) als `libmskc` (`native/msk`); CRC-13 ohne Boost nachgebildet. Decoder im
+  Halbblockraster wie WSJT-X, findet Pings ab ≈ 150 ms; Kurznachrichten (40 Bit). Bandtabelle: 6 m
+  MSK144, 2 m/70 cm/13 cm MSK144-30. Audio wie WSJT-X: Ton 0 bei 1000 Hz.
 - Bandtabelle (Version 2) mit allen Betriebsarten auf den üblichen Frequenzen von 160 m bis 3 cm
   (Grundlage: WSJT-X-Frequenzliste, Region 1; Einträge außerhalb der deutschen Bandgrenzen weggelassen).
   Eine vorhandene Benutzertabelle wird um neue Einträge ergänzt, eigene Änderungen bleiben.

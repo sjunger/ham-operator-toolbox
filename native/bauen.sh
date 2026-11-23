@@ -3,6 +3,7 @@
 #  - libftxc: FT8/FT4 (libftx, C++) und Q65-Codec (WSJT-X, C)
 #  - libjttyc: JTTY (WSJT-X 3.2.0-rc1, Fortran; braucht gfortran und FFTW: brew install gcc fftw)
 #  - libjtc:   JT65 und JT4 (WSJT-X, Fortran/C)
+#  - libmskc:  MSK144 (WSJT-X, Fortran/C)
 set -euo pipefail
 HIER="$(cd "$(dirname "$0")" && pwd)"
 ZIEL="$HIER/../src/hamtoolbox/_native"
@@ -19,7 +20,11 @@ if command -v gfortran >/dev/null; then
         -G Ninja >/dev/null
   cmake --build "$HIER/jt/build"
   cp "$HIER"/jt/build/libjtc.* "$ZIEL"/
+  cmake -S "$HIER/msk" -B "$HIER/msk/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_Fortran_COMPILER=gfortran \
+        -G Ninja >/dev/null
+  cmake --build "$HIER/msk/build"
+  cp "$HIER"/msk/build/libmskc.* "$ZIEL"/
 else
-  echo "Hinweis: gfortran fehlt – JTTY, JT65 und JT4 werden nicht gebaut (brew install gcc)."
+  echo "Hinweis: gfortran fehlt – JTTY, JT65, JT4 und MSK144 werden nicht gebaut (brew install gcc)."
 fi
 ls -l "$ZIEL"
