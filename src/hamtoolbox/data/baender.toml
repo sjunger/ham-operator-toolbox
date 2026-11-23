@@ -13,9 +13,11 @@
 #   dial_mhz      Dial-Frequenz in MHz (Signal liegt 200 … 3000 Hz darüber)
 #   experimentell true = sichtbar als experimentell gekennzeichnet (Hinweis vor dem Senden)
 #   lo_mhz        optional: Oszillator eines Konverters (LNB, Transverter); abgestimmt wird auf dial − lo
+#   sende_versatz_mhz optional: Senden auf dial − Versatz (Satellit: Uplink, z. B. QO-100 8089,5)
+#   bake_mhz      optional: Bake zur Nachführung der Konverterablage (QO-100: 10489,75)
 #   hinweis       optional: Freitext
 
-version = 5
+version = 6
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -608,78 +610,58 @@ dial_mhz = 10368.5
 experimentell = true
 hinweis = "SSTV (USB); Frequenz nach Bandplan prüfen"
 
-# --- QO-100 Schmalband (Uplink 2400 MHz, Downlink 10489 MHz über LNB) ----------------------------
-[[band]]
-name = "QO-100 Uplink"
-modus = "FT8"
-dial_mhz = 2400.040
-experimentell = true
-hinweis = "Uplink = Downlink − 8089,5 MHz"
+# --- QO-100 Schmalband-Transponder -------------------------------------------------------------
+# Empfang des Downlinks (10489,5–10490 MHz) über LNB (lo_mhz = 9750, ZF ≈ 739,5–740 MHz), Senden auf dem
+# Uplink = Downlink − sende_versatz_mhz (2400,0–2400,5 MHz) über das zweite Gerät. Die LNB-Drift gleicht
+# die Bakennachführung aus (Schalter „Bake“ im Wasserfall, mittlere Bake 10489,750 MHz, PSK 400 Bit/s).
+# Bandplan AMSAT-DL: Baken 10489,500 (CW) / 10489,750 (PSK) / 10490,000 MHz; Signale nie stärker als die Bake.
 
 [[band]]
-name = "QO-100 Downlink"
+name = "QO-100"
 modus = "FT8"
-dial_mhz = 10489.540
+dial_mhz = 10489.54
 lo_mhz = 9750.0
+sende_versatz_mhz = 8089.5
+bake_mhz = 10489.75
 experimentell = true
-hinweis = "Empfang über LNB, ZF ca. 739,54 MHz"
+hinweis = "Digimodes-Segment; Uplink 2400,040 MHz"
 
 [[band]]
-name = "QO-100 Uplink"
-modus = "FT4"
-dial_mhz = 2400.045
-experimentell = true
-hinweis = "Uplink = Downlink − 8089,5 MHz"
-
-[[band]]
-name = "QO-100 Downlink"
+name = "QO-100"
 modus = "FT4"
 dial_mhz = 10489.545
 lo_mhz = 9750.0
+sende_versatz_mhz = 8089.5
+bake_mhz = 10489.75
 experimentell = true
-hinweis = "Empfang über LNB"
+hinweis = "Uplink 2400,045 MHz"
 
 [[band]]
-name = "QO-100 Uplink"
+name = "QO-100"
 modus = "Q65-60C"
-dial_mhz = 2400.060
-experimentell = true
-hinweis = "Uplink; Frequenz nach Bandplan prüfen"
-
-[[band]]
-name = "QO-100 Downlink"
-modus = "Q65-60C"
-dial_mhz = 10489.560
+dial_mhz = 10489.56
 lo_mhz = 9750.0
+sende_versatz_mhz = 8089.5
+bake_mhz = 10489.75
 experimentell = true
-hinweis = "Empfang über LNB"
+hinweis = "Uplink 2400,060 MHz; Frequenz nach Bandplan prüfen"
 
 [[band]]
-name = "QO-100 Uplink"
+name = "QO-100"
 modus = "CW"
-dial_mhz = 2400.050
-experimentell = true
-hinweis = "CW (Bake-Test kurz, mit Rufzeichen); Uplink"
-
-[[band]]
-name = "QO-100 Downlink"
-modus = "CW"
-dial_mhz = 10489.550
+dial_mhz = 10489.55
 lo_mhz = 9750.0
+sende_versatz_mhz = 8089.5
+bake_mhz = 10489.75
 experimentell = true
-hinweis = "CW; Bake des Transponders bei 10489,500 MHz"
+hinweis = "CW (Bake-Test kurz, mit Rufzeichen); Uplink 2400,050 MHz"
 
 [[band]]
-name = "QO-100 Uplink"
-modus = "SSTV"
-dial_mhz = 2400.2
-experimentell = true
-hinweis = "SSTV; Uplink = Downlink − 8089,5 MHz"
-
-[[band]]
-name = "QO-100 Downlink"
+name = "QO-100"
 modus = "SSTV"
 dial_mhz = 10489.7
 lo_mhz = 9750.0
+sende_versatz_mhz = 8089.5
+bake_mhz = 10489.75
 experimentell = true
-hinweis = "SSTV; Empfang über LNB"
+hinweis = "SSTV; Uplink 2400,200 MHz"

@@ -25,6 +25,7 @@ from hamtoolbox.modi.qso import QsoAblauf
 from hamtoolbox.ui.dialoge import BakeDialog, LogDialog, TestgeneratorDialog
 from hamtoolbox.ui.bedienung import BandActivity, Bedienung
 from hamtoolbox.ui.einstellungen_dialog import EinstellungenDialog
+from hamtoolbox.dsp.bake import BakenNachfuehrung
 from hamtoolbox.dsp.kanal import UsbDemodulator
 from hamtoolbox.modi import jtty as jttymodul
 from hamtoolbox.ui.jtty_ansicht import JttyAnsicht
@@ -42,6 +43,7 @@ class Hauptfenster(QMainWindow):
     _zeit_geprueft = Signal(object)
     _dekodiert = Signal(object)
     _tx_ende = Signal(object)
+    _bake_gemessen = Signal(object)
     _jtty_meldung = Signal(object)
 
     def __init__(self, e: konfiguration.Einstellungen | None = None, ntp_pruefen: bool = True):
@@ -129,6 +131,8 @@ class Hauptfenster(QMainWindow):
         self._pegel_puffer = np.zeros(0, np.complex64)
         self._letzte_tx: tuple[float, str] | None = None
         self._tx_ende.connect(self._aussendung_fertig)
+        self._bake_gemessen.connect(self._bake_messung)
+        self.baken_nf: BakenNachfuehrung | None = None
         self.jtty_empf: jttymodul.JttyEmpfaenger | None = None
         self._usb = UsbDemodulator()
         self._jtty_meldung.connect(self._jtty_empfangen)
@@ -232,6 +236,12 @@ class Hauptfenster(QMainWindow):
         self.statusBar().showMessage(f"{b.anzeige}: Dial {b.dial_hz / 1e6:.6f} MHz"
                                      + (f" – {b.hinweis}" if b.hinweis else ""))
 
+    def _tx_dial_hz(self) -> float:
+        """Dial am Sendegerät: QO-100 sendet auf Downlink − 8089,5 MHz (Versatz aus der Bandtabelle)."""
+        b = self.kopf.aktuelles_band
+        d = self.kopf.dial.value() * 1e6
+        return b.sende_dial_hz(d) if b else d
+
     def _dial_hz(self) -> float:
         """Dial am Gerät (bei Konvertern abzüglich LO)."""
         b = self.kopf.aktuelles_band
@@ -319,7 +329,38 @@ class Hauptfenster(QMainWindow):
                 self.sstv_dek.verarbeiten(self._usb(y))
 
     # --- Dekodierung ---------------------------------------------------------------------------
+    def _bake_einrichten(self) -> None:
+        """Bakennachführung für Bänder mit Bake (QO-100) an den Empfang hängen."""
+        b = self.kopf.aktuelles_band
+        if self.baken_nf and self.baken_nf.verarbeite in self.empfang.beobachter:
+            self.empfang.beobachter.remove(self.baken_nf.verarbeite)
+        self.baken_nf = None
+        hat_bake = bool(b and b.bake_hz)
+        self.wasserfall.bake.setEnabled(hat_bake)
+        if not hat_bake:
+            self.wasserfall.bake.setChecked(False)
+            return
+        self.baken_nf = BakenNachfuehrung(b.bake_hz - b.lo_hz, self._bake_gemessen.emit)
+        self.empfang.beobachter.append(self.baken_nf.verarbeite)
+
+    def _bake_messung(self, m) -> None:
+        """Im GUI-Thread: Bakenmessung anzeigen und – falls eingeschaltet – die Korrektur nachführen."""
+        if not m.eingerastet:
+            self.wasserfall.info.setText(f"Bake: nicht gefunden (S/N {m.snr_db:.0f} dB)")
+            return
+        self.wasserfall.info.setText(f"Bake: {m.ablage_hz:+.0f} Hz (geglättet {m.geglaettet_hz:+.0f} Hz), "
+                                     f"S/N {m.snr_db:.0f} dB")
+        if self.wasserfall.bake.isChecked():
+            k = int(round(m.geglaettet_hz))
+            if abs(k - self.wasserfall.korrektur.value()) >= 2:
+                self.wasserfall.korrektur.blockSignals(True)
+                self.wasserfall.korrektur.setValue(k)
+                self.wasserfall.korrektur.blockSignals(False)
+                # weich nachführen: kein Neuabstimmen des Geräts, kein Neustart des Kanals
+                self.empfang.kanal.setze_dial_weich(self._dial_hz() + k)
+
     def _dekodierung_einrichten(self) -> None:
+        self._bake_einrichten()
         b = self.kopf.aktuelles_band
         if b and ba.ist_sstv(b.modus):
             if self.sstv_dek is None:
@@ -564,7 +605,7 @@ class Hauptfenster(QMainWindow):
         if geraet is None:
             self.halt_tx()
             return
-        dial = self.kopf.dial.value() * 1e6 - (b.lo_hz if b else 0)
+        dial = self._tx_dial_hz()
         if test:
             t = self._testauftraege.pop(0)
             auftrag = sendemodul.Auftrag(t["text"], modus, dial, t["audio"], slot, versatz_hz=t["versatz"],
@@ -677,7 +718,7 @@ class Hauptfenster(QMainWindow):
         except (ValueError, RuntimeError) as exc:
             self.jtty.zustand.setText(str(exc))
             return
-        dial = self.kopf.dial.value() * 1e6 - b.lo_hz
+        dial = self._tx_dial_hz()
         auftrag = sendemodul.Auftrag(norm, "JTTY", dial, float(self.bedienung.tx_hz.value()),
                                      time.time() + sendemodul.VORLAUF_S + 0.2)
         try:
@@ -717,7 +758,7 @@ class Hauptfenster(QMainWindow):
         if geraet is None:
             return
         text = sstv_sender.vorbereiten(bild, modus_name)
-        dial = self.kopf.dial.value() * 1e6 - b.lo_hz
+        dial = self._tx_dial_hz()
         auftrag = sendemodul.Auftrag(text, "SSTV", dial, 0.0, time.time() + sendemodul.VORLAUF_S + 0.2)
         try:
             self.aussendung = sendemodul.Aussendung(geraet[0], geraet[1], auftrag, 0.0,
@@ -753,7 +794,7 @@ class Hauptfenster(QMainWindow):
             zurueck("")
             return
         self.bedienung.enable_tx.setChecked(False)      # kein Senden im Raster während Tune
-        dial = self.kopf.dial.value() * 1e6 - b.lo_hz
+        dial = self._tx_dial_hz()
         auftrag = sendemodul.Auftrag("TUNE", "TUNE", dial, -cw.TUNE_UNTER_HZ, time.time() + sendemodul.VORLAUF_S + 0.2)
         try:
             self.aussendung = sendemodul.Aussendung(geraet[0], geraet[1], auftrag, 0.0,
@@ -788,7 +829,7 @@ class Hauptfenster(QMainWindow):
         if geraet is None or b is None:
             self._bake = None
             return
-        dial = self.kopf.dial.value() * 1e6 - b.lo_hz
+        dial = self._tx_dial_hz()
         k = self._bake
         auftrag = sendemodul.Auftrag(k["text"], k["modus"], dial, k["audio"], time.time() + sendemodul.VORLAUF_S + 0.2)
         try:

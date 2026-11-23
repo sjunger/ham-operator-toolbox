@@ -71,6 +71,11 @@ class Kanal:
             self.dial_hz = dial_hz
             self._umtaster = None
 
+    def setze_dial_weich(self, dial_hz: float) -> None:
+        """Dial-Frequenz ändern, ohne den Umtaster neu anzulegen (laufende Nachführung, z. B. Bake)."""
+        with self._lock:
+            self.dial_hz = dial_hz
+
     def verarbeite(self, b: IqBlock) -> None:
         with self._lock:
             if self._umtaster is None or b.rate != self._rate or b.mitte_hz != self._mitte or b.luecke:

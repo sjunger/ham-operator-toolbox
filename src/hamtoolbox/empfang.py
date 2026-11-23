@@ -44,12 +44,19 @@ class Empfang:
         self.rate = 0.0
         self.bloecke = 0
         self.luecken = 0
+        #: weitere Abnehmer der IQ-Blöcke (z. B. Bakennachführung); laufen im Empfangsthread
+        self.beobachter: list = []
 
     def _block(self, b: IqBlock) -> None:
         self.bloecke += 1
         self.luecken += b.luecke
         self.spektrum.verarbeite(b)
         self.kanal.verarbeite(b)
+        for f in list(self.beobachter):
+            try:
+                f(b)
+            except Exception:  # ein Beobachter darf den Empfang nicht stören
+                log.exception("Beobachter des Empfangs fehlgeschlagen")
 
     def starte(self, einstellung: GeraetEinstellung, dial_hz: float) -> None:
         self.stoppe()

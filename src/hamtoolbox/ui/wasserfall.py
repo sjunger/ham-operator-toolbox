@@ -156,6 +156,11 @@ class Wasserfall(QWidget):
         self.korrektur.setToolTip("Frequenzablage des Empfängers ausgleichen: positiv, wenn die Signale zu hoch "
                                   "erscheinen (zusätzlich zur ppm-Kalibrierung des Geräts)")
         oben.addWidget(self.korrektur)
+        self.bake = QCheckBox("Bake")
+        self.bake.setToolTip("Korrektur laufend aus der Lage der Bake nachführen (QO-100: mittlere Bake "
+                             "10489,750 MHz, gleicht die Drift des LNB aus). Nur bei Bändern mit Bake.")
+        self.bake.setEnabled(False)
+        oben.addWidget(self.bake)
         self.driftsuche = QCheckBox("Driftsuche")
         self.driftsuche.setToolTip("Für Empfänger mit Frequenzdrift (ESP32-C5): mehrere Driftannahmen je Slot")
         oben.addWidget(self.driftsuche)

@@ -7,6 +7,13 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- QO-100 (Phase 7): Bakennachführung (`dsp/bake`) misst die mittlere Bake (BPSK 400 Bit/s, 10489,750 MHz)
+  über Quadrieren auf < 1 Hz, Suchbereich ±25 kHz, rastet nach zwei übereinstimmenden Messungen ein;
+  Schalter „Bake“ im Wasserfall führt die Korrektur weich nach (ohne Neuabstimmen). Bandtabelle
+  Version 6: QO-100-Einträge mit LNB (9750 MHz), Uplink-Versatz 8089,5 MHz (Senden auf 2400,xxx MHz
+  über das zweite Gerät) und Bake; FT8, FT4, Q65-60C, CW, SSTV.
+- Bandtabelle: Felder `sende_versatz_mhz` (Duplex/Satellit) und `bake_mhz`.
+- `werkzeuge/messung/qo100_live.py`: QO-100 auf 13 cm nachgebildet (Bake + FT8 mit künstlicher LNB-Ablage).
 - SSTV (Phase 6): Reiter „SSTV“ mit Live-Bildaufbau, Galerie (PNG im Aufnahmeordner) und Senden eines
   Bildes (Rufzeichen und Text werden eingeblendet). Decoder und Moduszeiten aus KV4P Desk (VIS-Erkennung,
   Schrägkorrektur; Robot36/72, Martin M1/M2, Scottie S1/S2/DX, PD50–PD290), Encoder PySSTV (MIT).

@@ -21,6 +21,8 @@ class Band:
     experimentell: bool = False
     lo_hz: int = 0
     hinweis: str = ""
+    sende_versatz_hz: int = 0     # Senden auf dial − Versatz (QO-100: Uplink = Downlink − 8089,5 MHz)
+    bake_hz: int = 0              # Bake zur Nachführung der Konverterablage (QO-100: 10489,750 MHz)
 
     @property
     def schluessel(self) -> str:
@@ -31,6 +33,10 @@ class Band:
     def abstimm_hz(self) -> int:
         """Frequenz am Gerät (bei Konvertern dial − lo)."""
         return self.dial_hz - self.lo_hz
+
+    def sende_dial_hz(self, dial_hz: float) -> float:
+        """Dial-Frequenz am Sendegerät zur angezeigten Dial-Frequenz (Duplex über Versatz, sonst wie Empfang)."""
+        return dial_hz - self.sende_versatz_hz if self.sende_versatz_hz else dial_hz - self.lo_hz
 
     @property
     def anzeige(self) -> str:
@@ -55,8 +61,11 @@ def _band_aus(eintrag: dict, nr: int) -> Band:
     lo = float(eintrag.get("lo_mhz", 0.0))
     if lo < 0 or lo >= dial:
         raise BandFehler(f"Eintrag {nr}: lo_mhz muss kleiner als dial_mhz sein")
+    versatz = float(eintrag.get("sende_versatz_mhz", 0.0))
+    bake = float(eintrag.get("bake_mhz", 0.0))
     return Band(name, modus, int(round(dial * 1e6)), bool(eintrag.get("experimentell", False)),
-                int(round(lo * 1e6)), str(eintrag.get("hinweis", "")))
+                int(round(lo * 1e6)), str(eintrag.get("hinweis", "")), int(round(versatz * 1e6)),
+                int(round(bake * 1e6)))
 
 
 def lade_text(text: str) -> list[Band]:
