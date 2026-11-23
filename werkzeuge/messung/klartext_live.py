@@ -50,6 +50,8 @@ def main() -> int:
     ap.add_argument("--nur-senden", action="store_true", help="nur senden (Empfang durch ein anderes Programm)")
     ap.add_argument("--nur-empfangen", type=float, default=0.0, metavar="S",
                     help="nur so viele Sekunden empfangen (Sender ist ein anderes Programm)")
+    ap.add_argument("--ohne-usos", action="store_true",
+                    help="RTTY: Unshift on Space aus (Sender ohne neues FIGS nach Leerzeichen, z. B. SDRangel)")
     ap.add_argument("--txvga", type=int, default=-1)
     ap.add_argument("--lna", type=int, default=24)
     ap.add_argument("--vga", type=int, default=20)
@@ -77,7 +79,8 @@ def main() -> int:
             if ba.ist_psk(modus):
                 empf = psk.PskEmpfaenger(aus.append, psk.modus_aus_name(modus), a.audio + a.rx_ablage)
             else:
-                empf = rtty.RttyEmpfaenger(aus.append, rtty.modus_aus_name(modus), a.audio + a.rx_ablage)
+                empf = rtty.RttyEmpfaenger(aus.append, rtty.modus_aus_name(modus), a.audio + a.rx_ablage,
+                                           unshift_on_space=not a.ohne_usos)
             kanal = Kanal(dial)
             usb = UsbDemodulator()
             stop = threading.Event()

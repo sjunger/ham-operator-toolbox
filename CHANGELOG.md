@@ -26,6 +26,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Ziffernumschaltung nach Leerzeichen (SDRangel sendet kein neues FIGS).
 - Schalter „Unshift on Space“ im Reiter PSK/RTTY (Vorgabe an): ausschalten für Gegenstationen, die nach
   einem Leerzeichen kein neues FIGS senden – Ziffern erscheinen sonst als Buchstaben („PPQ“ statt „001“).
+  Live mit dem RTTY-Sender von SDRangel geprüft: mit Schalter aus „599 001 73“ richtig. `klartext_live.py --ohne-usos`.
   Live (Messprotokoll T1): 160 m … 13 cm fehlerfrei, 6 cm mit 100 Hz Geräteablage ohne erstes Wort.
 
 ### Geändert

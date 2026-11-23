@@ -372,9 +372,14 @@ Space), Zeichen per UDP mitgeschnitten.
     `unshiftOnSpace` 1 und 0 gleich), ein Empfänger mit Unshift on Space liest die Ziffern dann als
     Buchstaben. Baudot-Code, Bitlänge und Polarität stimmen.
 
+  - **Mit Schalter „Unshift on Space“ aus** (`klartext_live.py --ohne-usos`, 24.11.2026, 23:15 UTC):
+    „RYRYRY CQ CQ DE DO6SJR DO6SJR JO31JF PSE K 599 001 73“ vollständig richtig. (Ein Lauf davor brach bei
+    „JO“ ab: der Sender wurde nach 18 s abgeschaltet, SDRangel beginnt mit einigen Sekunden Verzug; der Rest
+    kam zu Beginn des nächsten Laufs.)
+
 Ergebnis: PSK31 in beide Richtungen bzw. gegen SDRangel bestätigt (SDRangel → HAM Operator Toolbox live), RTTY
-HAM Operator Toolbox → SDRangel (Datei) und SDRangel → HAM Operator Toolbox (live) bestätigt bis auf die Ziffernumschaltung nach
-Leerzeichen auf Seiten des SDRangel-Senders.
+HAM Operator Toolbox → SDRangel (Datei) und SDRangel → HAM Operator Toolbox (live) bestätigt; die Ziffern nach Leerzeichen
+liest HAM Operator Toolbox mit „Unshift on Space“ aus richtig.
 
 Hinweis: Ein PATCH mit `logEnabled` und Dateiname am RTTY-Demodulator ließ SDRangel abstürzen; nach dem
 Neustart war der gespeicherte Zustand (FileInput, AudioInput) unverändert.
