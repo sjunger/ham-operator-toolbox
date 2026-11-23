@@ -6,7 +6,19 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.5.1] – 2026-11-23 – Bandkante
+
+### Behoben
+- Sendeprüfung: Der ganze Durchlassbereich des Sendegeräts muss im Band liegen (HackRF: Basisbandfilter
+  1,75 MHz, ESP32-C5: 1,1 MHz mit DAC-Abbildern). Vorher wurden nur Signal, Mitte und Spiegel geprüft;
+  bei 13 cm 2320,09 MHz reichte der Filterbereich des HackRF bis 2319,32 MHz.
+- Sendemitte wird bandgerecht gewählt (`sicherheit.sendemitte`), bei 2320,09 MHz → 2320,900 MHz.
+- Empfänger-Mitte liegt jetzt über der Dial-Frequenz (Dial + Abstand), damit auch die Empfangsabstimmung
+  am unteren Bandrand im Band bleibt.
+- HackRF: Basisbandfilter wird beim Senden (1,75 MHz) und Empfangen (0,75 × Rate) ausdrücklich gesetzt.
+
 ### Hinzugefügt
+- `werkzeuge/messung/tx_bandkante.py`: Aussendung an der Bandkante mit zweitem HackRF messen.
 - `werkzeuge/messung/jtty_live.py`: JTTY-Live-Test mit zwei HackRF One (Senden/Empfang über Kabel).
 - `docs/messprotokoll-zwei-hackrf.md`: Kalibrierung des zweiten HackRF (+0,33 ppm), JTTY live 3/3 dekodiert.
 

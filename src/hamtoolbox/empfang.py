@@ -16,7 +16,9 @@ from hamtoolbox.geraete.basis import IqBlock, RxQuelle
 
 log = logging.getLogger(__name__)
 
-#: (Abtastrate, Abstand Mitte → Dial) je Geräteart
+#: (Abtastrate, Abstand Dial → Mitte) je Geräteart. Die Mitte liegt ÜBER der Dial-Frequenz: so bleibt am
+#: unteren Bandrand (13 cm: 2320,0xx MHz) auch die Empfängerabstimmung im Band – eine Gegenstation muss
+#: nie unterhalb der Bandkante senden, damit wir sie empfangen. Der Gleichanteil liegt abseits des Signals.
 ABSTIMMUNG = {"hackrf": (2_000_000.0, 300_000.0), "esp32c5": (250_000.0, 25_000.0)}
 #: Taktquellen, deren Oberwellen als Störlinien auftreten (Phase 0: 2320,000 MHz = 58 × 40 MHz)
 TAKTE_HZ = {"hackrf": (40e6,), "esp32c5": (40e6, 48e6)}
@@ -59,7 +61,7 @@ class Empfang:
         if self.art == "datei":
             rate, mitte = d.rate, d.mitte_hz
         else:
-            mitte = dial_hz - abstand
+            mitte = dial_hz + abstand
         self.kanal.setze_dial(dial_hz)
         self.spektrum.zuruecksetzen()
         self.bloecke = self.luecken = 0
@@ -69,7 +71,7 @@ class Empfang:
     def setze_dial(self, dial_hz: float) -> None:
         if self.geraet and self.art != "datei":
             abstand = ABSTIMMUNG.get(self.art, (0, 0))[1]
-            self.mitte_hz = dial_hz - abstand
+            self.mitte_hz = dial_hz + abstand
             self.geraet.setze_frequenz(self.mitte_hz)
         self.kanal.setze_dial(dial_hz)
 

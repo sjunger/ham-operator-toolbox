@@ -60,7 +60,7 @@ def main() -> int:
             time.sleep(0.1)
 
     rx.oeffnen()
-    rx.starte_empfang(a.dial - abstand, rate, kanal.verarbeite)
+    rx.starte_empfang(a.dial + abstand, rate, kanal.verarbeite)
     f = threading.Thread(target=foerdern, daemon=True)
     f.start()
     time.sleep(2)

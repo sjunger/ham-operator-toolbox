@@ -27,6 +27,8 @@ from hamtoolbox.geraete.basis import (Faehigkeiten, GeraeteFehler, IqBlock, RxQu
 log = logging.getLogger(__name__)
 
 RATEN = (2e6, 4e6, 8e6, 10e6, 16e6, 20e6)
+#: Basisbandfilter beim Senden (kleinste Einstellung des MAX2837); bestimmt den Durchlassbereich
+TX_FILTER_HZ = 1_750_000
 
 
 class _Transfer(ctypes.Structure):
@@ -74,6 +76,9 @@ def bibliothek():
         lib.hackrf_set_sample_rate.argtypes = [ctypes.c_void_p, ctypes.c_double]
         for name in ("hackrf_set_lna_gain", "hackrf_set_vga_gain", "hackrf_set_txvga_gain"):
             getattr(lib, name).argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+        lib.hackrf_set_baseband_filter_bandwidth.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+        lib.hackrf_compute_baseband_filter_bw.argtypes = [ctypes.c_uint32]
+        lib.hackrf_compute_baseband_filter_bw.restype = ctypes.c_uint32
         lib.hackrf_set_amp_enable.argtypes = [ctypes.c_void_p, ctypes.c_uint8]
         lib.hackrf_set_antenna_enable.argtypes = [ctypes.c_void_p, ctypes.c_uint8]
         lib.hackrf_start_rx.argtypes = [ctypes.c_void_p, _RUECKRUF, ctypes.c_void_p]
@@ -162,6 +167,9 @@ class HackRF(RxQuelle, TxSenke):
         self.stoppe_empfang()
         self._einstellen(mitte_hz, rate)
         lib = bibliothek()
+        # Empfangsfilter passend zur Abtastrate (wie hackrf_transfer: 0,75 × Rate)
+        _pruefen(lib.hackrf_set_baseband_filter_bandwidth(
+            self._dev, lib.hackrf_compute_baseband_filter_bw(int(0.75 * rate))), "Basisbandfilter")
         lib.hackrf_set_lna_gain(self._dev, int(self.lna))
         lib.hackrf_set_vga_gain(self._dev, int(self.vga))
         self._index = 0
@@ -216,9 +224,10 @@ class HackRF(RxQuelle, TxSenke):
                       beim_ende: Callable[[], None] | None = None,
                       belegt_hz: tuple[float, float] | None = None) -> None:
         """Startet den Sendestream. `belegt_hz` (absolut) wird zusätzlich zur Mitte freigegeben geprüft;
-        ohne Angabe gilt die ganze Bandbreite ±rate/2 als belegt."""
+        ohne Angabe gilt die ganze Bandbreite ±rate/2 als belegt. Zusätzlich muss der Durchlassbereich
+        des Basisbandfilters (Mitte ± TX_FILTER_HZ/2) im Band liegen."""
         von, bis = belegt_hz or (mitte_hz - rate / 2, mitte_hz + rate / 2)
-        sicherheit.pruefe(mitte_hz, von, bis)
+        sicherheit.pruefe(mitte_hz, von, bis, durchlass_hz=max(TX_FILTER_HZ, rate if not belegt_hz else 0))
         if self._rx_aktiv:
             raise GeraeteFehler(f"{self.name} empfängt gerade (Halbduplex) – Empfang zuerst beenden")
         if not 0 <= self.txvga <= 47:
@@ -226,6 +235,7 @@ class HackRF(RxQuelle, TxSenke):
         self.oeffnen()
         self._einstellen(mitte_hz, rate)
         lib = bibliothek()
+        _pruefen(lib.hackrf_set_baseband_filter_bandwidth(self._dev, TX_FILTER_HZ), "Basisbandfilter")
         lib.hackrf_set_txvga_gain(self._dev, int(self.txvga))
         lib.hackrf_set_amp_enable(self._dev, 0)
         ende_gemeldet = threading.Event()

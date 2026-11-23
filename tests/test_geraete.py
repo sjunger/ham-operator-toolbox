@@ -23,6 +23,12 @@ def test_sicherheit():
     # Spiegel unterhalb der Bandkante
     with pytest.raises(sicherheit.SendeSperre):
         sicherheit.pruefe(2_320_010_000, 2_320_010_000, 2_320_030_000)
+    # Durchlassbereich: Signal und Spiegel im Band, aber das Filter reicht unter 2320 MHz (Lage vom 23.11.)
+    sicherheit.pruefe(2_320_191_500, 2_320_091_450, 2_320_091_680)
+    with pytest.raises(sicherheit.SendeSperre):
+        sicherheit.pruefe(2_320_191_500, 2_320_091_450, 2_320_091_680, durchlass_hz=1_750_000)
+    sicherheit.pruefe(2_320_900_000, 2_320_091_450, 2_320_091_680, durchlass_hz=1_750_000)
+    assert sicherheit.sendemitte(2_320_091_450, 2_320_091_680, 2_320_191_500, 1_750_000) == 2_320_900_000
 
 
 def test_zeitbezug_nimmt_kleinsten_verzug():

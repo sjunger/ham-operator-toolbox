@@ -65,9 +65,32 @@ def test_aussendung_ausserhalb_gesperrt(tmp_path):
     a = sender.Auftrag("CQ DO6SJR JO31", "FT8", 2_500_000_000, 1500.0, 0.0)
     with pytest.raises(sicherheit.SendeSperre):
         sender.Aussendung(DateiSenke(f"datei:{tmp_path / 'x'}"), "hackrf", a)
-    # 13 cm an der Bandkante: Mitte liegt 100 kHz über dem Signal, also im Band
+    # Direkt an der Bandkante: der Durchlassbereich des HackRF (±875 kHz) passt nicht mehr ins Band
     a = sender.Auftrag("CQ DO6SJR JO31", "FT8", 2_320_000_500, 500.0, 0.0)
-    sender.Aussendung(DateiSenke(f"datei:{tmp_path / 'y'}"), "hackrf", a)
+    with pytest.raises(sicherheit.SendeSperre):
+        sender.Aussendung(DateiSenke(f"datei:{tmp_path / 'y'}"), "hackrf", a)
+
+
+@pytest.mark.parametrize("modus,dial", [("FT8", 2_320_065_000), ("JTTY", 2_320_090_000), ("FT8", 2_449_900_000),
+                                        ("FT8", 5_760_065_000), ("Q65-60D", 5_849_000_000)])
+def test_sendemitte_durchlass_im_band(tmp_path, modus, dial):
+    """Der ganze Durchlassbereich des HackRF (Filter 1,75 MHz) liegt im Band, das Signal innerhalb."""
+    a = sender.Auftrag("CQ DO6SJR JO31", modus, dial, 1500.0, 0.0)
+    aus = sender.Aussendung(DateiSenke(f"datei:{tmp_path / 'z'}"), "hackrf", a)
+    halb = sender.DURCHLASS_HZ["hackrf"] / 2
+    band = next((v, b) for v, b, _ in sicherheit.SENDEBEREICHE if v <= dial <= b)
+    assert band[0] <= aus.mitte_hz - halb and aus.mitte_hz + halb <= band[1]
+    assert aus.mitte_hz - halb < a.signal_hz < a.signal_hz + a.bandbreite_hz < aus.mitte_hz + halb
+    assert abs(aus.mitte_hz - a.signal_hz) <= 875_000
+    if dial == 5_760_065_000:   # mitten im Band: bevorzugte Lage 100 kHz über dem Signal
+        assert aus.mitte_hz == pytest.approx(a.signal_hz + 100_000)
+
+
+def test_esp32c5_an_der_bandkante_gesperrt(tmp_path):
+    """Die DAC-Abbilder des C5 (±500 kHz) fielen bei 2320,065 MHz unter die Bandkante."""
+    a = sender.Auftrag("CQ DO6SJR JO31", "FT8", 2_320_065_000, 1500.0, 0.0)
+    with pytest.raises(sicherheit.SendeSperre):
+        sender.Aussendung(DateiSenke(f"datei:{tmp_path / 'c'}"), "esp32c5", a)
 
 
 def test_auto_seq_ich_rufe_cq():

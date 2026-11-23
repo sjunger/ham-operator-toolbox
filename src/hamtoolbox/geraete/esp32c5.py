@@ -32,6 +32,9 @@ from hamtoolbox.geraete.basis import (Faehigkeiten, GeraeteFehler, IqBlock, RxQu
 
 log = logging.getLogger(__name__)
 
+#: Durchlassbereich beim Senden einschließlich der DAC-Abbilder bei ±500 kHz
+TX_DURCHLASS_HZ = 1_100_000
+
 SER_MAGIC = 0x4C525345
 BLOCK_MAGIC = 0x4B4C4245
 SER_IN, SER_TX_DATA = 0x01, 0x80
@@ -303,7 +306,8 @@ class ESP32C5(RxQuelle, TxSenke):
                       beim_ende: Callable[[], None] | None = None,
                       belegt_hz: tuple[float, float] | None = None) -> None:
         von, bis = belegt_hz or (mitte_hz - rate / 2, mitte_hz + rate / 2)
-        sicherheit.pruefe(mitte_hz, von, bis)
+        # DAC-Abbilder bei ±500 kHz (Phase 0: −17 … −25 dBc) gehören zum Durchlassbereich
+        sicherheit.pruefe(mitte_hz, von, bis, durchlass_hz=TX_DURCHLASS_HZ)
         self.oeffnen()
         assert self.p
         self.stoppe_empfang()

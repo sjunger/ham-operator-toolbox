@@ -8,8 +8,11 @@
   gelieferten Samples bestimmt, nicht aus einem Prozessstart (Phase 0: 0,3–1,8 s Streuung mit
   hackrf_transfer). Ein gerätespezifischer Verzug (`verzug_s`) wird abgezogen.
 
-Lage am HackRF: Mitte = Signal + 100 kHz (Signal liegt 100 kHz unter der Mitte). So bleiben LO-Durchgriff
-und Spiegel auf 13 cm über der Bandkante 2320 MHz und weit weg vom Schmalbandsegment des Gegenübers.
+Lage am HackRF: Wunsch ist Mitte = Signal + 100 kHz (LO-Durchgriff und Spiegel weg vom Signal). Die Mitte
+wird aber so weit verschoben, dass der ganze Durchlassbereich des Sendegeräts (HackRF: Basisbandfilter
+1,75 MHz, also Mitte ± 875 kHz) im Band liegt – sonst fiele das Breitbandrauschen des Senders unter die
+Bandkante. Bei 13 cm FT8/JTTY um 2320,07 MHz liegt die Mitte deshalb bei 2320,9 MHz, das Signal rund
+830 kHz darunter.
 """
 
 from __future__ import annotations
@@ -34,6 +37,8 @@ VORLAUF_S = 1.0        # Stream so früh öffnen
 RAMPE_S = 0.02
 #: Lage des Signals relativ zur Mitte des Sendegeräts (Hz)
 ABLAGE_HZ = {"hackrf": -100_000.0, "esp32c5": -30_000.0, "senke": 0.0}
+#: Durchlassbereich des Sendegeräts (Hz), muss ganz im Band liegen
+DURCHLASS_HZ = {"hackrf": 1_750_000.0, "esp32c5": 1_100_000.0, "senke": 0.0}
 RATE_SENDEN = {"hackrf": 2_000_000.0, "esp32c5": 125_000.0, "senke": 48_000.0}
 
 
@@ -101,8 +106,14 @@ class Aussendung:
         self.verzug_s = verzug_s
         self.beim_ende = beim_ende
         self.rate = RATE_SENDEN.get(art, 2_000_000.0)
-        ablage = ABLAGE_HZ.get(art, -100_000.0)
-        self.mitte_hz = auftrag.signal_hz - ablage
+        von = auftrag.signal_hz - 50
+        bis = auftrag.signal_hz + auftrag.bandbreite_hz + 50
+        durchlass = DURCHLASS_HZ.get(art, 1_750_000.0)
+        self.mitte_hz = sicherheit.sendemitte(von, bis, auftrag.signal_hz - ABLAGE_HZ.get(art, -100_000.0),
+                                              durchlass)
+        ablage = auftrag.signal_hz - self.mitte_hz
+        if abs(ablage) + auftrag.bandbreite_hz > self.rate / 2:
+            raise sicherheit.SendeSperre(f"Signal liegt außerhalb der Abtastbandbreite ({ablage / 1e3:.0f} kHz)")
         self.wellenform = Wellenform(auftrag, self.rate, ablage)
         self.abgebrochen = threading.Event()
         self.gestartet_um: float | None = None   # Unix-Zeit des ersten Signalsamples (geplant)
@@ -110,9 +121,7 @@ class Aussendung:
         self._faden: threading.Thread | None = None
         self._k = 0
         self._beginn_k = 0
-        von = auftrag.signal_hz - 50
-        bis = auftrag.signal_hz + auftrag.bandbreite_hz + 50
-        sicherheit.pruefe(self.mitte_hz, von, bis)   # wirft SendeSperre
+        sicherheit.pruefe(self.mitte_hz, von, bis, durchlass)   # wirft SendeSperre
 
     def starte(self) -> None:
         self._faden = threading.Thread(target=self._lauf, name="aussendung", daemon=True)
