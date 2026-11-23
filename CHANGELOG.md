@@ -7,6 +7,14 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- CW-Bake (Menü „CW-Bake …“): Kennung in Morse (5–40 WpM, weiche Flanken), danach Dauerträger, wiederholt
+  bis Halt Tx; die Kennung muss das eigene Rufzeichen enthalten. Betriebsart „CW-<WpM>-<Träger s>“.
+- Pegelanzeige „Pegel an RX“: S/N eines Trägers an der RX-Frequenz (50 Hz) mit Maximum, z. B. zum
+  Ausrichten von Antennen auf eine Bake.
+- Tune-Knopf wie in Minimal-FTx: Dauerträger 500 Hz unter der Dial-Frequenz (außerhalb des
+  Digimode-Bereichs), höchstens 20 s, Halt Tx oder erneutes Drücken beendet ihn.
+- Bandtabelle Version 3: CW-Einträge (2 m bis 3 cm, QO-100), 3 cm terrestrisch (FT8, Q65-30C, MSK144-30),
+  QO-100 FT4/Q65-60C/CW.
 - MSK144 (15 s) und MSK144-30 mit dem Original-Code aus WSJT-X (`genmsk_128_90`, Echtzeitdecoder
   `mskrtd`, 36 Dateien) als `libmskc` (`native/msk`); CRC-13 ohne Boost nachgebildet. Decoder im
   Halbblockraster wie WSJT-X, findet Pings ab ≈ 150 ms; Kurznachrichten (40 Bit). Bandtabelle: 6 m

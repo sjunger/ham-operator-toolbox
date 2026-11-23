@@ -7,7 +7,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QGridLayout, QGroupBox, QHBoxLayout,
-                               QHeaderView, QLabel, QLineEdit, QPushButton, QRadioButton, QSpinBox, QTableWidget,
+                               QHeaderView, QLabel, QProgressBar, QLineEdit, QPushButton, QRadioButton, QSpinBox, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
 from hamtoolbox.modi.nachrichten import standard
@@ -162,7 +162,12 @@ class Bedienung(QWidget):
         self.gerade.setChecked(True)
         self.auto_seq = QCheckBox("Auto Seq")
         self.auto_seq.setChecked(True)
-        for w in (self.enable_tx, self.halt_tx, self.gerade, self.ungerade, self.auto_seq):
+        self.tune = QPushButton("Tune")
+        self.tune.setCheckable(True)
+        self.tune.setToolTip("Dauerträger 500 Hz unter der Dial-Frequenz (außerhalb des Digimode-Bereichs), "
+                             "höchstens 20 s; erneut drücken oder Halt Tx beendet ihn.")
+        self.tune.setStyleSheet("QPushButton:checked { background:#b00020; color:white; }")
+        for w in (self.enable_tx, self.halt_tx, self.tune, self.gerade, self.ungerade, self.auto_seq):
             knoepfe.addWidget(w)
         knoepfe.addStretch(1)
         lay.addLayout(knoepfe)
@@ -175,9 +180,33 @@ class Bedienung(QWidget):
         self.sendezustand = QLabel("")
         pegel.addWidget(self.sendezustand, 1)
         lay.addLayout(pegel)
+        # Pegel an der RX-Frequenz (±25 Hz), z. B. zum Ausrichten von Antennen auf eine CW-Bake
+        rxpegel = QHBoxLayout()
+        rxpegel.addWidget(QLabel("Pegel an RX"))
+        self.pegel_balken = QProgressBar()
+        self.pegel_balken.setRange(0, 60)
+        self.pegel_balken.setFormat("%v dB S/N")
+        self.pegel_balken.setToolTip("S/N eines Trägers an der RX-Frequenz in 50 Hz Bandbreite, laufend (0,5 s). "
+                                     "Zum Ausrichten der Antenne auf eine Bake auf das Maximum drehen.")
+        self.pegel_text = QLabel("–")
+        self.pegel_text.setMinimumWidth(170)
+        rxpegel.addWidget(self.pegel_balken, 1)
+        rxpegel.addWidget(self.pegel_text)
+        lay.addLayout(rxpegel)
+        self._pegel_max = float("-inf")
         self.enable_tx.setStyleSheet("QPushButton:checked { background:#b00020; color:white; }")
         self.eigen_ruf = ""
         self.eigen_loc = ""
+
+    def zeige_pegel(self, pegel_db: float, snr_db: float) -> None:
+        if snr_db != snr_db:   # NaN
+            return
+        self._pegel_max = max(self._pegel_max, snr_db)
+        self.pegel_balken.setValue(int(max(0, min(60, round(snr_db)))))
+        self.pegel_text.setText(f"{pegel_db:6.1f} dB  S/N {snr_db:+5.1f}  max {self._pegel_max:+5.1f}")
+
+    def pegel_max_zuruecksetzen(self) -> None:
+        self._pegel_max = float("-inf")
 
     def _rx_geaendert(self, wert: int) -> None:
         if not self.hold.isChecked():

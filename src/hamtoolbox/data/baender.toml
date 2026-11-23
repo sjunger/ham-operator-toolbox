@@ -8,13 +8,13 @@
 #
 # Felder:
 #   name          Anzeige, z. B. "13 cm"
-#   modus         FT8, FT4, Q65-60D, JT65B, JT4F, MSK144 (15 s), MSK144-30, JTTY …
+#   modus         FT8, FT4, Q65-60D, JT65B, JT4F, MSK144 (15 s), MSK144-30, JTTY, CW (Bake) …
 #   dial_mhz      Dial-Frequenz in MHz (Signal liegt 200 … 3000 Hz darüber)
 #   experimentell true = sichtbar als experimentell gekennzeichnet (Hinweis vor dem Senden)
 #   lo_mhz        optional: Oszillator eines Konverters (LNB, Transverter); abgestimmt wird auf dial − lo
 #   hinweis       optional: Freitext
 
-version = 2
+version = 3
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -287,6 +287,12 @@ modus = "MSK144-30"
 dial_mhz = 144.36
 hinweis = "Meteorscatter (Region 1)"
 
+[[band]]
+name = "2 m"
+modus = "CW"
+dial_mhz = 144.05
+hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
+
 # --- 70 cm -------------------------------------------------------------------------------------
 [[band]]
 name = "70 cm"
@@ -311,6 +317,12 @@ modus = "MSK144-30"
 dial_mhz = 432.36
 hinweis = "Meteorscatter"
 
+[[band]]
+name = "70 cm"
+modus = "CW"
+dial_mhz = 432.05
+hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
+
 # --- 23 cm -------------------------------------------------------------------------------------
 [[band]]
 name = "23 cm"
@@ -334,6 +346,12 @@ name = "23 cm"
 modus = "JT4F"
 dial_mhz = 1296.065
 hinweis = "EME (Frequenz nach Absprache)"
+
+[[band]]
+name = "23 cm"
+modus = "CW"
+dial_mhz = 1296.05
+hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
 
 # --- 13 cm -------------------------------------------------------------------------------------
 [[band]]
@@ -391,6 +409,13 @@ modus = "JTTY"
 dial_mhz = 2320.09
 experimentell = true
 hinweis = "JTTY (Release-Kandidat); Senden über HackRF; Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "13 cm"
+modus = "CW"
+dial_mhz = 2320.05
+experimentell = true
+hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
 
 # --- 9 cm --------------------------------------------------------------------------------------
 [[band]]
@@ -457,6 +482,13 @@ dial_mhz = 5760.09
 experimentell = true
 hinweis = "JTTY (Release-Kandidat); Senden über HackRF; Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "6 cm"
+modus = "CW"
+dial_mhz = 5760.05
+experimentell = true
+hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
+
 # --- 3 cm --------------------------------------------------------------------------------------
 [[band]]
 name = "3 cm"
@@ -471,6 +503,34 @@ modus = "Q65-60D"
 dial_mhz = 10368.2
 experimentell = true
 hinweis = "EME/Regenstreuung; Transverter"
+
+[[band]]
+name = "3 cm"
+modus = "CW"
+dial_mhz = 10368.05
+experimentell = true
+hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "3 cm"
+modus = "FT8"
+dial_mhz = 10368.165
+experimentell = true
+hinweis = "terrestrisch (Schmalbandsegment um 10368,2); Transverter; Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "3 cm"
+modus = "Q65-30C"
+dial_mhz = 10368.200
+experimentell = true
+hinweis = "Regenstreuung; Transverter"
+
+[[band]]
+name = "3 cm"
+modus = "MSK144-30"
+dial_mhz = 10368.360
+experimentell = true
+hinweis = "Flugzeugscatter; Transverter; Frequenz nach Bandplan prüfen"
 
 # --- QO-100 Schmalband (Uplink 2400 MHz, Downlink 10489 MHz über LNB) ----------------------------
 [[band]]
@@ -487,3 +547,48 @@ dial_mhz = 10489.540
 lo_mhz = 9750.0
 experimentell = true
 hinweis = "Empfang über LNB, ZF ca. 739,54 MHz"
+
+[[band]]
+name = "QO-100 Uplink"
+modus = "FT4"
+dial_mhz = 2400.045
+experimentell = true
+hinweis = "Uplink = Downlink − 8089,5 MHz"
+
+[[band]]
+name = "QO-100 Downlink"
+modus = "FT4"
+dial_mhz = 10489.545
+lo_mhz = 9750.0
+experimentell = true
+hinweis = "Empfang über LNB"
+
+[[band]]
+name = "QO-100 Uplink"
+modus = "Q65-60C"
+dial_mhz = 2400.060
+experimentell = true
+hinweis = "Uplink; Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "QO-100 Downlink"
+modus = "Q65-60C"
+dial_mhz = 10489.560
+lo_mhz = 9750.0
+experimentell = true
+hinweis = "Empfang über LNB"
+
+[[band]]
+name = "QO-100 Uplink"
+modus = "CW"
+dial_mhz = 2400.050
+experimentell = true
+hinweis = "CW (Bake-Test kurz, mit Rufzeichen); Uplink"
+
+[[band]]
+name = "QO-100 Downlink"
+modus = "CW"
+dial_mhz = 10489.550
+lo_mhz = 9750.0
+experimentell = true
+hinweis = "CW; Bake des Transponders bei 10489,500 MHz"

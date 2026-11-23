@@ -55,6 +55,68 @@ class LogDialog(QDialog):
                         self.leistung.value() or None)
 
 
+class BakeDialog(QDialog):
+    """CW-Bake: Kennung in Morse, danach Dauerträger; wiederholt bis „Halt Tx“ (z. B. Antennen ausrichten)."""
+
+    def __init__(self, eigen: str, locator: str, audio_hz: int, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("CW-Bake")
+        self.eigen = eigen.upper()
+        lay = QVBoxLayout(self)
+        hinweis = QLabel("Sendet über das gewählte Sendegerät. Nur über Kabel mit Dämpfung oder im Rahmen der eigenen "
+                         "Genehmigung; die Kennung muss das eigene Rufzeichen enthalten. Dauerbetrieb einer Bake im "
+                         "Bakensegment nur mit Koordinierung – zum Ausrichten kurz und außerhalb des Bakensegments.")
+        hinweis.setWordWrap(True)
+        lay.addWidget(hinweis)
+        f = QFormLayout()
+        self.text = QLineEdit(f"VVV DE {self.eigen} {self.eigen} {locator[:6].upper()}".strip())
+        self.wpm = QSpinBox()
+        self.wpm.setRange(5, 40)
+        self.wpm.setValue(12)
+        self.wpm.setSuffix(" WpM")
+        self.traeger = QSpinBox()
+        self.traeger.setRange(0, 600)
+        self.traeger.setValue(20)
+        self.traeger.setSuffix(" s Träger")
+        self.audio = QSpinBox()
+        self.audio.setRange(200, 3000)
+        self.audio.setSuffix(" Hz")
+        self.audio.setValue(audio_hz)
+        self.anzahl = QSpinBox()
+        self.anzahl.setRange(0, 1000)
+        self.anzahl.setSpecialValueText("endlos (bis Halt Tx)")
+        self.anzahl.setValue(0)
+        for name, w in (("Kennung", self.text), ("Tempo", self.wpm), ("Danach", self.traeger),
+                        ("Audiofrequenz", self.audio), ("Durchgänge", self.anzahl)):
+            f.addRow(name, w)
+        lay.addLayout(f)
+        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        bb.button(QDialogButtonBox.StandardButton.Ok).setText("Bake starten")
+        bb.accepted.connect(self._pruefen)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+        self.fehler = QLabel("")
+        self.fehler.setStyleSheet("color:#b00020")
+        lay.addWidget(self.fehler)
+
+    @property
+    def modus(self) -> str:
+        return f"CW-{self.wpm.value()}-{self.traeger.value()}"
+
+    def _pruefen(self) -> None:
+        from hamtoolbox.modi import cw
+        t = self.text.text().strip().upper()
+        if not self.eigen or self.eigen not in t.split():
+            self.fehler.setText("Die Kennung muss das eigene Rufzeichen enthalten.")
+            return
+        try:
+            cw.tastung(t, cw.modus_aus_name(self.modus))
+        except ValueError as exc:
+            self.fehler.setText(str(exc))
+            return
+        self.accept()
+
+
 class TestgeneratorDialog(QDialog):
     """FT8/FT4/Q65/JT65/JT4-Testaussendung mit Frequenzversatz, Drift und S/N (zum Messen von Dekodierschwelle und Drifttoleranz)."""
 

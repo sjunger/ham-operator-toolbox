@@ -72,6 +72,7 @@ class Wellenform:
         self.rate = rate
         self.f_basis = f_basis
         self._phase12 = ba.phase12(auftrag.text, auftrag.modus)
+        self._huelle12 = ba.huellkurve12(auftrag.text, auftrag.modus)
         self.n = int(round(len(self._phase12) / RATE * rate))
         self.dauer = self.n / rate
         self._rng = np.random.default_rng(seed)
@@ -86,6 +87,8 @@ class Wellenform:
         mitte = self.dauer / 2
         ph = ph + 2 * np.pi * self.f_basis * t + np.pi * self.a.drift_hz_s * (t - mitte) ** 2
         rampe = np.clip(np.minimum(t, self.dauer - t) / RAMPE_S, 0, 1)
+        if self._huelle12 is not None:
+            rampe = rampe * np.interp(t, self._t12, self._huelle12)
         y = (self.a.pegel * rampe * innen) * np.exp(1j * ph)
         if self.a.snr_db is not None:
             # Rauschen bezogen auf 2500 Hz, unabhängig von der Geräterate

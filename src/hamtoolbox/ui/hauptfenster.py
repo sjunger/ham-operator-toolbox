@@ -6,6 +6,7 @@ import logging
 import threading
 import time
 
+import numpy as np
 from PySide6.QtCore import QByteArray, Qt, QTimer, Signal
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMainWindow, QMessageBox, QSplitter, QTabWidget, QVBoxLayout, QWidget
@@ -19,8 +20,9 @@ from hamtoolbox.geraete.basis import TxSenke
 from hamtoolbox.geraete.sicherheit import SendeSperre
 from hamtoolbox.modi import sender as sendemodul
 from hamtoolbox.modi import betriebsarten as ba
+from hamtoolbox.modi import cw
 from hamtoolbox.modi.qso import QsoAblauf
-from hamtoolbox.ui.dialoge import LogDialog, TestgeneratorDialog
+from hamtoolbox.ui.dialoge import BakeDialog, LogDialog, TestgeneratorDialog
 from hamtoolbox.ui.bedienung import BandActivity, Bedienung
 from hamtoolbox.ui.einstellungen_dialog import EinstellungenDialog
 from hamtoolbox.dsp.kanal import UsbDemodulator
@@ -83,6 +85,9 @@ class Hauptfenster(QMainWindow):
         test = QAction("Testgenerator …", self)
         test.triggered.connect(self.testgenerator)
         menue.addAction(test)
+        bake = QAction("CW-Bake …", self)
+        bake.triggered.connect(self.bake)
+        menue.addAction(bake)
         ueber = QAction("Über HAM Operator Toolbox", self)
         ueber.setMenuRole(QAction.MenuRole.AboutRole)
         ueber.triggered.connect(self.ueber)
@@ -114,6 +119,8 @@ class Hauptfenster(QMainWindow):
         self._tx_kennung = ""
         self._experimentell_bestaetigt: set[str] = set()
         self._testauftraege: list[dict] = []
+        self._bake: dict | None = None
+        self._pegel_puffer = np.zeros(0, np.complex64)
         self._letzte_tx: tuple[float, str] | None = None
         self._tx_ende.connect(self._aussendung_fertig)
         self.jtty_empf: jttymodul.JttyEmpfaenger | None = None
@@ -125,6 +132,7 @@ class Hauptfenster(QMainWindow):
             lambda f: setattr(self.jtty_empf, "f0", float(f)) if self.jtty_empf else None)
         self.bedienung.enable_tx.toggled.connect(self._enable_tx)
         self.bedienung.halt_tx.clicked.connect(self.halt_tx)
+        self.bedienung.tune.toggled.connect(self._tune)
         self.bedienung.auto_seq.toggled.connect(lambda an: setattr(self.qso, "auto_seq", an))
         self.bedienung.dx_ruf.textEdited.connect(lambda t: setattr(self.qso.qso, "dx", t.strip().upper()))
         self.bedienung.txvga.valueChanged.connect(self._txvga)
@@ -286,7 +294,12 @@ class Hauptfenster(QMainWindow):
             return
         for z in self.empfang.spektrum.abholen():
             self.wasserfall.breit_zeile(z, self.empfang.spektrum.fft)
-        for t, y in self.empfang.kanal.abholen_mit_zeit():
+        neu = self.empfang.kanal.abholen_mit_zeit()
+        if neu:
+            self._pegel_puffer = np.concatenate([self._pegel_puffer] + [y for _, y in neu])[-6000:]
+            if len(self._pegel_puffer) >= 3000:
+                self.bedienung.zeige_pegel(*cw.pegel_db(self._pegel_puffer, float(self.bedienung.rx_hz.value())))
+        for t, y in neu:
             self.wasserfall.schmal_daten(y)
             if self.sammler:
                 self.sammler.fuettern(t, y)
@@ -491,6 +504,10 @@ class Hauptfenster(QMainWindow):
     def halt_tx(self) -> None:
         """Sofort aufhören zu senden."""
         self._testauftraege.clear()
+        self._bake = None
+        self.bedienung.tune.blockSignals(True)
+        self.bedienung.tune.setChecked(False)
+        self.bedienung.tune.blockSignals(False)
         self.qso.senden_an = False
         self.bedienung.enable_tx.setChecked(False)
         if self.aussendung and self.aussendung.laeuft:
@@ -565,6 +582,21 @@ class Hauptfenster(QMainWindow):
             log.exception("ALL.TXT nicht schreibbar")
         if test == "jtty":
             self.jtty.zustand.setText(f"Gesendet: {a.text}")
+            return
+        if test == "tune":
+            self.bedienung.tune.blockSignals(True)
+            self.bedienung.tune.setChecked(False)
+            self.bedienung.tune.blockSignals(False)
+            self.bedienung.sendezustand.setText("Tune beendet")
+            return
+        if test == "bake":
+            if self._bake and not aussendung.abgebrochen.is_set():
+                self._bake["rest"] -= 1
+                if self._bake["rest"] != 0:
+                    QTimer.singleShot(1000, self._bake_senden)
+                    return
+            self._bake = None
+            self.bedienung.sendezustand.setText("Bake beendet")
             return
         if test or aussendung.abgebrochen.is_set():
             return
@@ -641,6 +673,80 @@ class Hauptfenster(QMainWindow):
                 self.bedienung.sendezustand.setText(
                     f"Kontrolle ✓ eigene Aussendung empfangen: {d.snr_db:+d} dB, DT {d.dt:+.1f} s, {d.freq_hz:.0f} Hz")
                 return
+
+    def _tune(self, an: bool) -> None:
+        """Tune: Dauerträger 500 Hz unter der Dial-Frequenz, höchstens 20 s (wie Minimal-FTx)."""
+        if not an:
+            if self.aussendung and self.aussendung.laeuft and self.aussendung.auftrag.modus == "TUNE":
+                self.aussendung.abbrechen()
+            return
+        def zurueck(text: str) -> None:
+            self.bedienung.tune.blockSignals(True)
+            self.bedienung.tune.setChecked(False)
+            self.bedienung.tune.blockSignals(False)
+            if text:
+                self.bedienung.sendezustand.setText(text)
+        if self.aussendung and self.aussendung.laeuft:
+            zurueck("Erst nach der laufenden Aussendung abstimmen")
+            return
+        b = self.kopf.aktuelles_band
+        if b is None or not self._sendefreigabe():
+            zurueck("")
+            return
+        geraet = self._sendegeraet()
+        if geraet is None:
+            zurueck("")
+            return
+        self.bedienung.enable_tx.setChecked(False)      # kein Senden im Raster während Tune
+        dial = self.kopf.dial.value() * 1e6 - b.lo_hz
+        auftrag = sendemodul.Auftrag("TUNE", "TUNE", dial, -cw.TUNE_UNTER_HZ, time.time() + sendemodul.VORLAUF_S + 0.2)
+        try:
+            self.aussendung = sendemodul.Aussendung(geraet[0], geraet[1], auftrag, 0.0,
+                                                    beim_ende=lambda a: self._tx_ende.emit((a, "tune")))
+        except (SendeSperre, ValueError) as exc:
+            zurueck("")
+            QMessageBox.warning(self, "Tune", str(exc))
+            return
+        self.aussendung.starte()
+        self.bedienung.sendezustand.setStyleSheet("color:#b00020")
+        self.bedienung.sendezustand.setText(f"Tune: Träger auf {(dial - cw.TUNE_UNTER_HZ) / 1e6:.6f} MHz (max. "
+                                            f"{cw.TUNE_S:.0f} s)")
+
+    def bake(self) -> None:
+        """CW-Bake starten: Kennung + Träger, wiederholt bis Halt Tx oder Zahl der Durchgänge."""
+        d = BakeDialog(self.e.station.rufzeichen, self.e.station.locator, self.bedienung.tx_hz.value(), self)
+        if not d.exec() or not self._sendefreigabe():
+            return
+        self._bake = dict(text=d.text.text().strip().upper(), modus=d.modus, audio=float(d.audio.value()),
+                          rest=d.anzahl.value() or -1)
+        self.bedienung.pegel_max_zuruecksetzen()
+        self._bake_senden()
+
+    def _bake_senden(self) -> None:
+        if not self._bake:
+            return
+        if self.aussendung and self.aussendung.laeuft:
+            QTimer.singleShot(500, self._bake_senden)
+            return
+        geraet = self._sendegeraet()
+        b = self.kopf.aktuelles_band
+        if geraet is None or b is None:
+            self._bake = None
+            return
+        dial = self.kopf.dial.value() * 1e6 - b.lo_hz
+        k = self._bake
+        auftrag = sendemodul.Auftrag(k["text"], k["modus"], dial, k["audio"], time.time() + sendemodul.VORLAUF_S + 0.2)
+        try:
+            self.aussendung = sendemodul.Aussendung(geraet[0], geraet[1], auftrag, 0.0,
+                                                    beim_ende=lambda a: self._tx_ende.emit((a, "bake")))
+        except (SendeSperre, ValueError) as exc:
+            self._bake = None
+            QMessageBox.warning(self, "CW-Bake", str(exc))
+            return
+        self.aussendung.starte()
+        self.bedienung.sendezustand.setStyleSheet("color:#b00020")
+        self.bedienung.sendezustand.setText(f"Bake: {k['text']} ({k['modus']})"
+                                            + ("" if k["rest"] < 0 else f", noch {k['rest']}"))
 
     def testgenerator(self) -> None:
         b = self.kopf.aktuelles_band

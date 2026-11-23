@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from hamtoolbox.modi import ftx, jt65, msk144, q65
+from hamtoolbox.modi import cw, ftx, jt65, msk144, q65
 
 
 def ist_jtty(modus: str) -> bool:
@@ -23,6 +23,16 @@ def ist_q65(modus: str) -> bool:
 def ist_jt(modus: str) -> bool:
     """JT65A–C und JT4A–G (60 s)."""
     return jt65.ist_jt(modus)
+
+
+def ist_tune(modus: str) -> bool:
+    """Tune-Träger (Abstimmen von Endstufe/Antennentuner)."""
+    return modus.upper() == "TUNE"
+
+
+def ist_cw(modus: str) -> bool:
+    """CW-Bake (ohne Zeitraster, keine Dekodierung)."""
+    return cw.ist_cw(modus)
 
 
 def ist_msk(modus: str) -> bool:
@@ -65,7 +75,7 @@ def dauer(modus: str) -> float:
 
 
 def startversatz(modus: str) -> float:
-    if ist_jtty(modus):
+    if ist_jtty(modus) or ist_cw(modus) or ist_tune(modus):
         return 0.0
     if ist_jt(modus):
         return jt65.STARTVERSATZ_S
@@ -83,6 +93,10 @@ def tonabstand(modus: str) -> float:
 
 
 def bandbreite(modus: str) -> float:
+    if ist_cw(modus):
+        return cw.BANDBREITE
+    if ist_tune(modus):
+        return 10.0
     if ist_jtty(modus):
         from hamtoolbox.modi import jtty
         return jtty.BANDBREITE
@@ -103,8 +117,19 @@ def drift_raster(modus: str) -> float:
     return 1.0
 
 
+def huellkurve12(text: str, modus: str) -> np.ndarray | None:
+    """Amplitudenverlauf bei 12 kS/s für Betriebsarten mit veränderlicher Hüllkurve (CW), sonst None."""
+    if ist_cw(modus):
+        return cw.huellkurve(text, cw.modus_aus_name(modus), ftx.RATE)
+    return None
+
+
 def phase12(text: str, modus: str) -> np.ndarray:
     """Phasenverlauf der Aussendung bei 12 kS/s mit Ton 0 bei 0 Hz (für den Sender)."""
+    if ist_cw(modus):
+        return np.zeros(len(cw.huellkurve(text, cw.modus_aus_name(modus), ftx.RATE)))
+    if ist_tune(modus):
+        return np.zeros(int(cw.TUNE_S * ftx.RATE))
     if ist_jtty(modus):
         from hamtoolbox.modi import jtty
         return jtty.phase12(text)

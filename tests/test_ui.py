@@ -181,3 +181,63 @@ def test_jtty_senden_ueber_datei_senke(app, tmp_path):
     r.beenden()
     assert any(m.fertig and m.text == "CQ DO6SJR CQ" for m in erg)
     f.close()
+
+
+def test_cw_bake_ueber_datei_senke(app, tmp_path):
+    """CW-Bake: Kennung in Morse + Träger; die Hüllkurve in der Datei-Senke entspricht der Tastung."""
+    from hamtoolbox.geraete.datei import lade_iq
+    from hamtoolbox.modi import cw
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen, e.station.standort_text, e.station.locator = "DO6SJR", "JO31jf", "JO31jf"
+    e.geraete.append(konfiguration.Geraet(f"senke:{tmp_path / 'bake'}", "senden", "Datei-Senke"))
+    e.sitzung.sender, e.sitzung.band = e.geraete[0].kennung, "13 cm|CW"
+    f = Hauptfenster(e, ntp_pruefen=False)
+    f._experimentell_bestaetigt.add("13 cm|CW")
+    f._bake = dict(text="DE DO6SJR", modus="CW-25-1", audio=800.0, rest=1)
+    f._bake_senden()
+    ende = time.time() + 20
+    while time.time() < ende and f.bedienung.sendezustand.text() != "Bake beendet":
+        app.processEvents()
+        time.sleep(0.05)
+    assert f.bedienung.sendezustand.text() == "Bake beendet"
+    y, rate, mitte = lade_iq(tmp_path / "bake.sigmf-meta")
+    an = (np.abs(y) > 0.45).astype(int)
+    soll = (cw.huellkurve("DE DO6SJR", cw.modus_aus_name("CW-25-1"), rate) > 0.5).astype(int)
+    # Tastflanken vergleichen (die allgemeine 20-ms-Ein-/Ausblendung verschiebt nur die erste Flanke)
+    ist_f, soll_f = np.flatnonzero(np.diff(an)), np.flatnonzero(np.diff(soll))
+    assert len(ist_f) == len(soll_f) + 1          # in der Datei endet zusätzlich der Träger
+    ist_f = ist_f[:-1]
+    assert np.max(np.abs(np.diff(ist_f)[1:] - np.diff(soll_f)[1:])) <= 0.002 * rate
+    # Kennung: Tastelemente D=3, E=1, D=3, O=3, 6=5, S=3, J=4, R=3 → 25, dazu der Träger
+    assert (len(soll_f) + 1) // 2 == 25 + 1
+    f.close()
+
+
+def test_tune_traeger_unter_dial(app, tmp_path):
+    """Tune: Dauerträger 500 Hz unter der Dial-Frequenz, beendet sich selbst bzw. mit Halt Tx."""
+    from hamtoolbox.geraete.datei import lade_iq
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen, e.station.standort_text, e.station.locator = "DO6SJR", "JO31jf", "JO31jf"
+    e.geraete.append(konfiguration.Geraet(f"senke:{tmp_path / 'tune'}", "senden", "Datei-Senke"))
+    e.sitzung.sender, e.sitzung.band = e.geraete[0].kennung, "13 cm|FT8"
+    f = Hauptfenster(e, ntp_pruefen=False)
+    f._experimentell_bestaetigt.add("13 cm|FT8")
+    f.bedienung.tune.setChecked(True)
+    assert f.aussendung.auftrag.modus == "TUNE" and f.aussendung.auftrag.signal_hz == 2_320_064_500
+    ende = time.time() + 4
+    while time.time() < ende:
+        app.processEvents()
+        time.sleep(0.05)
+    f.halt_tx()
+    ende = time.time() + 5
+    while time.time() < ende and f.bedienung.sendezustand.text() != "Tune beendet":
+        app.processEvents()
+        time.sleep(0.05)
+    assert not f.bedienung.tune.isChecked()
+    y, rate, mitte = lade_iq(tmp_path / "tune.sigmf-meta")
+    z = y[np.abs(y) > 0.45]
+    f_ist = np.angle(np.sum(z[1:] * np.conj(z[:-1]))) * rate / (2 * np.pi)
+    assert abs(mitte + f_ist - 2_320_064_500) < 2
+    f.close()
