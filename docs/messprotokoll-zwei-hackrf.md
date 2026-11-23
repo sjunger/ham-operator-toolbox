@@ -59,3 +59,39 @@ JTTY-Lauf wie J1 (`jtty_live.py`, Empfänger jetzt Dial + 300 kHz): **3 von 3** 
 Filterkante unproblematisch. Empfangen bei 1778–1780 Hz statt 1648 Hz in J1 bei gleichen Sollfrequenzen:
 die Ablage hängt von der Abstimmung ab (Auflösung der HackRF-Synthesizer), nicht nur vom Quarzfehler.
 Seitenband: USB (Töne steigend; bei vertauschtem Seitenband wäre JTTY nicht dekodierbar).
+
+## A1 – Ablage in Abhängigkeit von der Abstimmung (23.11.2026, ca. 12:35 UTC)
+
+`werkzeuge/messung/abstimm_ablage.py`: unmodulierter Träger, je 2 s gemessen (FFT, ±0,1 Hz), Sender
+TX-VGA 0 über 40 dB Kabel. Reihe A variiert die Empfangsmitte, Reihe B die Sendemitte; alle Mitten und der
+Sendefilter im Band. Korrektur dabei: Sender +0,39 ppm, Empfänger +0,33 ppm.
+
+| Band | Träger | Reihe A (6 bzw. 3 Mitten) | Reihe B | Mittel |
+|---|---|---|---|---|
+| 13 cm | 2320,500 MHz | +274 … +299 Hz | +267 … +292 Hz | +285 Hz = **0,123 ppm** |
+| 6 cm | 5760,500 MHz | +729 … +743 Hz | +732 … +746 Hz | +738 Hz = **0,128 ppm** |
+
+Die Ablage hängt nicht von der Abstimmung ab und wächst mit der Frequenz: ein Fehler der
+Referenzkalibrierung, keine Eigenart der Abstimmung. Die Streuung (±12 Hz auf 13 cm) ist die
+Abstimmauflösung (siehe `docs/hackrf.md`). Auf 6 cm war mit LNA 16/VGA 20 kein Träger erkennbar
+(HackRF gibt dort wenig ab); gemessen mit LNA 40/VGA 32.
+
+## K2 – LTE-Kalibrierung des Empfängers mit Antenne (23.11.2026)
+
+Die erste Kalibrierung (K1, +0,33 ppm) entstand mit dem Empfänger am Kabel – LTE kam nur schwach über das
+Kabel an. Mit Antenne, je LNA 24/VGA 16 und LNA 16/VGA 10:
+
+| Träger | Ergebnisse |
+|---|---|
+| 796 MHz | +0,204, +0,209 ppm |
+| 806 MHz | +0,184, +0,184 ppm |
+| 816 MHz | +0,202, +0,206 ppm |
+| 2650 MHz | +0,209 ppm (+0,052 bei Güte 0,66 verworfen) |
+
+Mittel **+0,200 ppm** – passt zum Wert aus A1 (0,33 − 0,123 = +0,205 ppm). Eingetragen:
+Empfänger …2f566163 **+0,20 ppm**, Sender …2e517453 **+0,395 ppm**.
+
+Kontrolle 13 cm mit +0,205/+0,39 ppm: Ablage −6,4 … +16,7 Hz (nur noch Abstimmauflösung).
+
+Hinweis zu J1/J2: Zwischen J1 (+148 Hz) und J2 (+278 Hz) liegen 23 min; der Unterschied von 0,056 ppm
+ist Erwärmung nach dem Einschalten (beide HackRF waren kurz vorher angesteckt).

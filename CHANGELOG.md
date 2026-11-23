@@ -6,6 +6,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- `docs/hackrf.md`: Eigenarten des HackRF One (Referenzfehler, Abstimmauflösung ≈ 29 Hz, Aufwärmen, Bandkanten).
+- `werkzeuge/messung/abstimm_ablage.py`: Ablage zweier HackRF gegen Sende-/Empfangsmitte messen.
+- Messprotokoll A1/K2: Ablage proportional zur Frequenz (0,12 ppm) → Kalibrierung des Empfängers mit
+  Antenne neu (+0,20 ppm statt +0,33 ppm), Rest danach ±17 Hz.
+
 ## [0.5.1] – 2026-11-23 – Bandkante
 
 ### Behoben
