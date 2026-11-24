@@ -76,6 +76,83 @@ def test_umtaster_und_entschachteler_stetig():
     assert (np.concatenate([e(daten[k:k + 997]) for k in range(0, 30_000, 997)]) == ref).all()
 
 
+def test_vorstufe_c_wie_python_kette():
+    """C-Vorstufe = Gleichanteil-Sperre → Oszillator → Umtaster → RRC in Python (bis auf Laufzeit, float32)."""
+    from hamtoolbox.modi.datv.dvbs_strom import Gleichanteil, Oszillator, c_vorstufe
+    rng = np.random.default_rng(9)
+    for rate, ziel, mit_rrc in ((2_664_000, 1_332_000, True), (6_000_000, 2_000_000 * 8 / 7, False)):
+        x = (rng.standard_normal(200_000) + 1j * rng.standard_normal(200_000)).astype(np.complex64) + 0.3
+        from fractions import Fraction
+        fr = Fraction(ziel / rate).limit_denominator(1000)
+        u, g, o = Umtaster(fr.numerator, fr.denominator), Gleichanteil(rate), Oszillator(-500_000.0, rate)
+        h = dvbs.rrc(0.35, 4) if mit_rrc else None
+        zi = np.zeros(len(h) - 1, complex) if mit_rrc else None
+        ref = []
+        for k in range(0, len(x), 30_001):
+            z = u(g(x[k:k + 30_001]) * o(len(x[k:k + 30_001])))
+            if mit_rrc:
+                z, zi = signal.lfilter(h, 1.0, z, zi=zi)
+            ref.append(z)
+        ref = np.concatenate(ref)
+        v = c_vorstufe(rate, ziel, -500_000.0, h)
+        c = np.concatenate([v(x[k:k + 17_777]) for k in range(0, len(x), 17_777)])
+        lag = int(np.argmax([abs(np.vdot(c[5000 + s:15000 + s], ref[5000:15000])) for s in range(-100, 100)])) - 100
+        a, b = c[5000 + lag:60_000 + lag], ref[5000:5000 + 55_000]
+        assert np.linalg.norm(a - b) / np.linalg.norm(b) < 1e-5
+
+
+def test_ldpc_bch_crc_c_wie_python():
+    from hamtoolbox.modi.datv import dvbs2 as s2
+    from hamtoolbox.modi.datv import dvbs2_empfang as e2
+    rng = np.random.default_rng(10)
+    for rate, kurz in (("1/2", True), ("2/3", False)):
+        n = 16200 if kurz else 64800
+        for sigma in (0.6, 0.85):
+            llr = 2 * (1 + rng.standard_normal(n) * sigma) / sigma ** 2          # Nullwort
+            hc, okc = e2.ldpc_dekodieren(llr, rate, kurz)
+            hp, okp = e2._ldpc_python(llr, rate, kurz)
+            assert okc == okp and (not okc or (hc == hp).all())
+        kbch, _, t = (s2.KURZ if kurz else s2.NORMAL)[rate]
+        m = rng.integers(0, 2, kbch).astype(np.uint8)
+        assert (s2.bch_kodieren(m, kurz, t) == s2._bch_python(m, s2.bch_generator(kurz, t))).all()
+    for _ in range(50):
+        d = rng.integers(0, 256, int(rng.integers(1, 200)), dtype=np.uint8)
+        assert s2._crc8(d) == s2._crc8_python(d)
+
+
+@pytest.mark.parametrize("mod", ["QPSK", "16QAM", "64QAM"])
+def test_dvbt_zellen_c_wie_numpy(mod):
+    from hamtoolbox.modi.datv import dvbt
+    from hamtoolbox.modi.datv.dvbt_empfang import SymbolAuswertung
+    rng = np.random.default_rng(11)
+    par = dvbt.DvbtParameter(2e6, mod, "1/2", "1/4")
+    sa_c, sa_p = SymbolAuswertung(par, weich=True), SymbolAuswertung(par, weich=True)
+    sa_p._c = None
+    y = dvbt.DvbtModulator(par).basisband(_pakete(64))
+    n = dvbt.N_FFT
+    for s in range(3):
+        a0 = s * (n + n // 4) + n // 4
+        nutz = y[a0:a0 + n] + (rng.standard_normal(n) + 1j * rng.standard_normal(n)) * 0.02
+        a, b = sa_c(nutz), sa_p(nutz)
+        assert (a[0] == b[0]).all() and a[1] == pytest.approx(b[1], rel=1e-5) and a[2] == pytest.approx(b[2])
+
+
+def test_pulsformer_und_verschachteler_wie_bisher():
+    rng = np.random.default_rng(12)
+    h = dvbs.rrc(0.35, 4)
+    s = rng.standard_normal(3000) + 1j * rng.standard_normal(3000)
+    p = dvbs.Pulsformer(h, 4)
+    y = np.concatenate([p(s[k:k + 333]) for k in range(0, 3000, 333)])
+    hoch = np.zeros(12000, complex)
+    hoch[::4] = s
+    assert np.allclose(y, np.convolve(np.concatenate([np.zeros(len(h) - 1), hoch]), h, mode="valid"))
+    d = rng.integers(0, 256, 12000, dtype=np.uint8).tobytes()
+    v, e = dvbs.Verschachteler(), dvbs.Verschachteler(entschachteln=True)
+    zurueck = e(b"".join(v(d[k:k + 777]) for k in range(0, 12000, 777)))
+    verz = (dvbs.I_VERSCH - 1) * dvbs.M_VERSCH * dvbs.I_VERSCH
+    assert zurueck[verz:] == d[:len(d) - verz]
+
+
 def _signal(par, pakete, rxrate, dauer, ppm, ablage, rausch, rng):
     from hamtoolbox.modi.datv.sender import DatvQuelle
     q = DatvQuelle(par, ablage, pakete=pakete)

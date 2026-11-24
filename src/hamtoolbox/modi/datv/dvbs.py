@@ -152,23 +152,48 @@ def entwuerfeln(pakete: list[bytes]) -> list[bytes]:
 
 # --- Verschachtelung ------------------------------------------------------------------------------
 class Verschachteler:
-    """Forney-Verschachteler I = 12, M = 17 (Zweig j: Verzögerung j·M Byte), stetig über Aufrufe."""
+    """Forney-Verschachteler I = 12, M = 17 (Zweig j: Verzögerung j·M Byte), stetig über Aufrufe.
+    Vektorisiert: Byte n stammt von n − d(n mod 12)·12·17 mit d(j) = j (bzw. 11 − j beim Entschachteln),
+    davor Nullen."""
+
+    _GESCHICHTE = (I_VERSCH - 1) * M_VERSCH * I_VERSCH
 
     def __init__(self, entschachteln: bool = False):
-        self.zweige = [[0] * ((I_VERSCH - 1 - j if entschachteln else j) * M_VERSCH) for j in range(I_VERSCH)]
-        self._j = 0
+        self.entschachteln = entschachteln
+        self._hist = np.zeros(0, np.uint8)
+        self._n = 0
 
     def __call__(self, daten: bytes) -> bytes:
-        aus = bytearray()
-        for b in daten:
-            z = self.zweige[self._j]
-            if z:
-                z.append(b)
-                aus.append(z.pop(0))
-            else:
-                aus.append(b)
-            self._j = (self._j + 1) % I_VERSCH
-        return bytes(aus)
+        neu = np.frombuffer(bytes(daten), np.uint8)
+        buf = np.concatenate([self._hist, neu])
+        idx = self._n + np.arange(len(neu))
+        j = idx % I_VERSCH
+        d = (I_VERSCH - 1 - j) if self.entschachteln else j
+        quelle = idx - d * M_VERSCH * I_VERSCH
+        rel = quelle - (self._n - len(self._hist))
+        aus = np.where(quelle >= 0, buf[np.clip(rel, 0, None)], 0).astype(np.uint8)
+        self._n += len(neu)
+        self._hist = buf[-self._GESCHICHTE:]
+        return aus.tobytes()
+
+
+class Pulsformer:
+    """Wurzel-Kosinus-Formung mit sps Samples je Symbol, stetig über Aufrufe – polyphas (upfirdn), ohne die
+    nullgefüllten Zwischenwerte zu rechnen; gleich der Faltung der nullgefüllten Folge."""
+
+    def __init__(self, h: np.ndarray, sps: int):
+        from scipy import signal as _signal
+        self._upfirdn = _signal.upfirdn
+        self.h, self.sps = np.asarray(h, np.float64), sps
+        self._nsym = -(-(len(h) - 1) // sps)
+        self._hist = np.zeros(self._nsym, np.complex128)
+
+    def __call__(self, s: np.ndarray) -> np.ndarray:
+        x = np.concatenate([self._hist, s])
+        y = self._upfirdn(self.h, x, up=self.sps)
+        a = self._nsym * self.sps
+        self._hist = x[-self._nsym:]
+        return y[a:a + len(s) * self.sps]
 
 
 # --- Faltungscode und Punktierung -----------------------------------------------------------------
@@ -357,7 +382,7 @@ class DvbsModulator:
         self._versch = Verschachteler()
         self._falt = Faltungskodierer(par.coderate)
         self._h = rrc(par.alpha, sps)
-        self._rest = np.zeros(len(self._h) - 1, np.complex128)
+        self._form = Pulsformer(self._h, sps)
         self._wartend: list[bytes] = []      # Pakete bis zur nächsten vollen Achtergruppe
 
     def symbole(self, pakete: list[bytes]) -> np.ndarray:
@@ -372,11 +397,7 @@ class DvbsModulator:
         return ((1 - 2 * i.astype(np.float64)) + 1j * (1 - 2 * q.astype(np.float64))) / np.sqrt(2)
 
     def basisband(self, pakete: list[bytes]) -> np.ndarray:
-        s = self.symbole(pakete)
-        hoch = np.zeros(len(s) * self.sps, np.complex128)
-        hoch[::self.sps] = s
-        y = np.convolve(np.concatenate([self._rest, hoch]), self._h, mode="valid")
-        self._rest = np.concatenate([self._rest, hoch])[-(len(self._h) - 1):]
+        y = self._form(self.symbole(pakete))
         return (y * np.sqrt(self.sps)).astype(np.complex64)
 
 

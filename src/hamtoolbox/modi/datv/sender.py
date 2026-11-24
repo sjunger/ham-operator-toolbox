@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from hamtoolbox.modi.datv.dvbs import TS, DvbsModulator, DvbsParameter
+from hamtoolbox.modi.datv.dvbs import TS, DvbsModulator, DvbsParameter, Pulsformer
 from hamtoolbox.modi.datv.dvbs2 import Dvbs2Modulator, Dvbs2Parameter
 from hamtoolbox.modi.datv.dvbt import DvbtModulator, DvbtParameter
 
@@ -95,7 +95,7 @@ class DatvQuelle:
             self.mod = DvbtModulator(par)
             from scipy import signal as _sig
             self._hoch = (_sig.firwin(63, 0.45 * par.rate, fs=self.rate) * 2).astype(np.float64)
-            self._hoch_rest = np.zeros(len(self._hoch) - 1, np.complex128)
+            self._hoch_form = Pulsformer(self._hoch, 2)
         else:
             self.sps = samples_je_symbol(par.symbolrate)
             self.rate = self.sps * par.symbolrate
@@ -117,11 +117,7 @@ class DatvQuelle:
     def _einspeisen(self, pakete: list[bytes]) -> None:
         y = self.mod.basisband(pakete)
         if self._hoch is not None and len(y):
-            z = np.zeros(2 * len(y), np.complex128)
-            z[::2] = y
-            voll = np.concatenate([self._hoch_rest, z])
-            y = np.convolve(voll, self._hoch, mode="valid").astype(np.complex64)
-            self._hoch_rest = voll[-(len(self._hoch) - 1):]
+            y = self._hoch_form(y).astype(np.complex64)
         with self._lock:
             self._puffer.append(y)
             self._n_puffer += len(y)

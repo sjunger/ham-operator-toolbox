@@ -57,6 +57,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - DATV-Prüfempfänger 20- bis 50-mal schneller (C-Kern), alle schneller als Echtzeit: DVB-S 333 kS/s 4,0×
   (vorher 0,23×), 1 MS/s 1,75× (0,08×), DVB-S2 QPSK/8PSK 7,8×/6,7×, DVB-T QPSK/16QAM 2,0×/1,4× (0,06×/0,03×).
   DVB-S und DVB-T korrigieren jetzt mit Reed-Solomon statt nur fehlerfreie Pakete zu nehmen.
+- DATV zeitkritisch in C (Vorbereitung Raspberry Pi): Vorstufe (Gleichanteil, Oszillator, Polyphasen-Umtaster,
+  RRC), Viterbi (16 Bit, komplementäre Zweigkosten, 1 M Schritte 0,014 s), LDPC Min-Sum, DVB-T-Zellauswertung,
+  BCH und CRC-8; Pulsformung polyphas, Verschachteler vektorisiert. Empfang (Mac): DVB-S/S2 333 kS/s 16–18×,
+  1 MS/s 5,5–6×, DVB-T 3,5–5× Echtzeit; Senden DVB-S2 8PSK 1,5× → 10,7×. `werkzeuge/messung/datv_leistung.py`
+  misst die Echtzeitfaktoren ohne Hardware (für den Vergleich Pi 4 / Pi 5).
 - DATV-Senden: RS-Kodierung im C-Kern; der DVB-T-Modulator schafft 16QAM jetzt 5× statt 0,7–1× Echtzeit
   (vorher fiel der Sender nach einigen Sekunden aus, weil der Vorrat leerlief).
 - Sendefreigabe: alle Amateurfunkbänder in Deutschland statt nur 13 cm und 6 cm. Klasse A ist nur durch AFuV

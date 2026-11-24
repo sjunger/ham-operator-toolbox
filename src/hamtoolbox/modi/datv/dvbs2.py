@@ -22,7 +22,7 @@ from importlib import resources
 
 import numpy as np
 
-from hamtoolbox.modi.datv.dvbs import TS, rrc
+from hamtoolbox.modi.datv.dvbs import TS, Pulsformer, rrc
 
 # Rahmengrößen: (Kbch, Nbch = Kldpc, t) je Coderate
 NORMAL = {"1/4": (16008, 16200, 12), "1/3": (21408, 21600, 12), "2/5": (25728, 25920, 12),
@@ -55,7 +55,14 @@ BPSK = {0: {0: (1 + 1j) * _R, 1: (-1 - 1j) * _R}, 1: {0: (-1 + 1j) * _R, 1: (1 -
 
 
 def _crc8(daten: np.ndarray) -> int:
-    """CRC-8, Polynom x^8+x^7+x^6+x^4+x^2+1 (0xD5), Startwert 0, MSB zuerst."""
+    """CRC-8, Polynom x^8+x^7+x^6+x^4+x^2+1 (0xD5), Startwert 0, MSB zuerst. C-Kern, sonst Python."""
+    from hamtoolbox.modi.datv import nativ
+    if nativ.verfuegbar():
+        return nativ.crc8(np.asarray(daten, np.uint8))
+    return _crc8_python(daten)
+
+
+def _crc8_python(daten: np.ndarray) -> int:
     c = 0
     for b in daten:
         c ^= int(b)
@@ -90,8 +97,15 @@ def bch_generator(kurz: bool, t: int) -> np.ndarray:
 
 
 def bch_kodieren(nachricht: np.ndarray, kurz: bool, t: int) -> np.ndarray:
-    """Systematisch: Nachricht (Bits, höchster Grad zuerst) + Rest von m(x)·x^r mod g(x)."""
+    """Systematisch: Nachricht (Bits, höchster Grad zuerst) + Rest von m(x)·x^r mod g(x). C-Kern, sonst Python."""
+    from hamtoolbox.modi.datv import nativ
     g = bch_generator(kurz, t)
+    if nativ.verfuegbar() and len(g) - 1 <= 256:
+        return np.concatenate([nachricht, nativ.bch_kodieren(nachricht, g[::-1])])
+    return _bch_python(nachricht, g)
+
+
+def _bch_python(nachricht: np.ndarray, g: np.ndarray) -> np.ndarray:
     r = len(g) - 1
     g_hoch = g[::-1].astype(bool)              # höchster Grad zuerst
     reg = np.zeros(r, bool)
@@ -227,7 +241,7 @@ class Dvbs2Modulator:
         self._bis_up = 0                         # Bits bis zum Beginn des nächsten Nutzerpakets im Puffer
         self._crc_vorher = 0
         self._h = rrc(par.alpha, sps)
-        self._rest = np.zeros(len(self._h) - 1, np.complex128)
+        self._form = Pulsformer(self._h, sps)
         mc = MODCOD[(par.modulation, par.coderate)]
         self._kopf = np.array([BPSK[i & 1][b] for i, b in
                                enumerate(SOF + list(_pls(mc, par.kurz, par.piloten)))])
@@ -289,9 +303,5 @@ class Dvbs2Modulator:
         return np.concatenate(rahmen) if rahmen else np.zeros(0, np.complex128)
 
     def basisband(self, pakete: list[bytes]) -> np.ndarray:
-        s = self.symbole(pakete)
-        hoch = np.zeros(len(s) * self.sps, np.complex128)
-        hoch[::self.sps] = s
-        y = np.convolve(np.concatenate([self._rest, hoch]), self._h, mode="valid")
-        self._rest = np.concatenate([self._rest, hoch])[-(len(self._h) - 1):]
+        y = self._form(self.symbole(pakete))
         return (y * np.sqrt(self.sps)).astype(np.complex64)

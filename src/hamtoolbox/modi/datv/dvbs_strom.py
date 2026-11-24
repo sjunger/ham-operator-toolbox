@@ -153,17 +153,20 @@ class DatvStand:
 DvbsStand = DatvStand
 
 
+def c_vorstufe(rate: float, ziel: float, ablage_hz: float, fir: np.ndarray | None = None) -> nativ.Vorstufe:
+    """Gleichanteil-Sperre, Mischen, Umtasten rate → ziel (rational) und optional FIR – im C-Kern."""
+    fr = Fraction(ziel / rate).limit_denominator(1000)
+    h = Umtaster(fr.numerator, fr.denominator).h if (fr.numerator, fr.denominator) != (1, 1) else np.ones(1)
+    return nativ.Vorstufe(fr.numerator, fr.denominator, h, fir, 1.0 - 2 * np.pi * 100.0 / rate, ablage_hz, rate)
+
+
 class Symbolvorstufe:
-    """Mischen, Umtasten auf SPS, RRC, Symboltakt. Liefert Abschnitte zu 2048 Symbolen (ohne Trägerkorrektur)."""
+    """Mischen, Umtasten auf SPS, RRC (C-Kern), Symboltakt. Liefert Abschnitte zu 2048 Symbolen
+    (ohne Trägerkorrektur)."""
 
     def __init__(self, rate: float, symbolrate: float, ablage_hz: float, alpha: float = 0.35):
         self.rate, self.ablage = rate, ablage_hz
-        fr = Fraction(SPS * symbolrate / rate).limit_denominator(1000)
-        self._umt = Umtaster(fr.numerator, fr.denominator)
-        self._h = rrc(alpha, SPS)
-        self._zi = np.zeros(len(self._h) - 1, np.complex128)
-        self._osz = Oszillator(ablage_hz, rate)
-        self._dc = Gleichanteil(rate)
+        self._c = c_vorstufe(rate, SPS * symbolrate, ablage_hz, rrc(alpha, SPS))
         self.neu()
 
     def neu(self) -> None:
@@ -172,9 +175,7 @@ class Symbolvorstufe:
         self._pos = None
 
     def __call__(self, iq: np.ndarray) -> Iterator[np.ndarray]:
-        z = self._umt(self._dc(iq) * self._osz(len(iq)))
-        z, self._zi = signal.lfilter(self._h, 1.0, z, zi=self._zi)
-        self._z = np.concatenate([self._z, z])
+        self._z = np.concatenate([self._z, self._c(iq)])
         lang = _ABSCHNITT * SPS
         while True:
             pos = self._pos if self._pos is not None else 1

@@ -81,6 +81,7 @@ class SymbolAuswertung:
         i = np.arange(len(self.punkte))
         self._eins = [((i >> (v - 1 - e)) & 1).astype(bool) for e in range(v)]   # Bit e (MSB zuerst) = 1
         self._achsen = self._achsen_trennen()
+        self._c = self._c_tabellen() if weich else None
 
     def lage(self, tr: np.ndarray) -> np.ndarray:
         """Maß je Lage im Streupilotmuster (l mod 4): differentielle Korrelation benachbarter Streupiloten –
@@ -105,6 +106,34 @@ class SymbolAuswertung:
             else:
                 return None
         return aus
+
+    def _c_tabellen(self) -> dict | None:
+        """Tabellen für die Zellauswertung im C-Kern (nur bei trennbaren Achsen und vorhandenem Kern)."""
+        from hamtoolbox.modi.datv import nativ
+        if self._achsen is None or not nativ.verfuegbar():
+            return None
+        v, nlev = self.v, max(len(s) for _, s, _ in self._achsen)
+        stufen = np.zeros((v, nlev), np.float32)
+        eins = np.zeros((v, nlev), np.uint8)
+        for e, (_, s, m) in enumerate(self._achsen):
+            stufen[e, :len(s)], eins[e, :len(s)] = s, m
+            stufen[e, len(s):] = s[-1]                      # Auffüllen mit einer vorhandenen Stufe
+            eins[e, len(s):] = m[-1]
+        nc = dvbt.DATEN_JE_SYMBOL
+        return dict(achse=np.array([a for a, _, _ in self._achsen], np.int8), stufen=stufen.ravel(),
+                    eins=eins.ravel(), nlev=nlev, h=np.ascontiguousarray(self.h, np.int32),
+                    bit_idx=np.ascontiguousarray(self._bit_idx, np.int32).ravel(),
+                    perm=np.array(self.perm, np.int32), llr=np.zeros(nc * v, np.float32),
+                    lw=np.zeros(nc * v, np.float32), aus=np.zeros(nc * v, np.float32))
+
+    def _weich_c(self, zellen: np.ndarray, gewicht: np.ndarray, l4: int) -> tuple[np.ndarray, float, float]:
+        from hamtoolbox.modi.datv import nativ
+        c = self._c
+        f, l = nativ.dvbt_weich(zellen, gewicht, self.v, c, l4 % 2)
+        w = c["aus"]
+        m = float(np.mean(np.abs(w))) + 1e-12
+        self._skala = m if self._skala is None else 0.9 * self._skala + 0.1 * m
+        return np.clip(np.round(w * (32 / self._skala)), -127, 127).astype(np.int8), f, l
 
     def _weich(self, zellen: np.ndarray, gewicht: np.ndarray, l4: int) -> np.ndarray:
         """Max-Log-LLR je Bit, |H|²-gewichtet, entschachtelt und auf int8 gebracht."""
@@ -147,6 +176,8 @@ class SymbolAuswertung:
         kanal = np.interp(k, pil, hk.real) + 1j * np.interp(k, pil, hk.imag)
         gl = tr / kanal
         zellen = gl[self.hilfs._daten_traeger[l4]]
+        if self.weich and self._c is not None:
+            return self._weich_c(zellen, np.abs(kanal[self.hilfs._daten_traeger[l4]]) ** 2, l4)
         punkte = self.punkte
         idx = np.argmin(np.abs(zellen[:, None] - punkte[None, :]), axis=1)
         fehler = float(np.mean(np.abs(zellen - punkte[idx]) ** 2))

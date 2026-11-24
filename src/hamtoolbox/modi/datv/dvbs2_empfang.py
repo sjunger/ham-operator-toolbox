@@ -45,9 +45,26 @@ def _paritaetsmatrix(rate: str, kurz: bool) -> tuple[np.ndarray, np.ndarray, int
     return pruef[ordnung], var[ordnung], n, n_par
 
 
+@lru_cache(maxsize=None)
+def _kanten_c(rate: str, kurz: bool) -> tuple[np.ndarray, np.ndarray, int, int]:
+    """Kanten für den C-Kern: Beginn je Prüfknoten (mit Endmarke) und Variable je Kante (int32)."""
+    pruef, var, n, n_par = _paritaetsmatrix(rate, kurz)
+    start = np.flatnonzero(np.r_[True, pruef[1:] != pruef[:-1]])
+    return np.r_[start, len(pruef)].astype(np.int32), var.astype(np.int32), n, len(start)
+
+
 def ldpc_dekodieren(llr: np.ndarray, rate: str, kurz: bool, iterationen: int = 40,
                     faktor: float = 0.75) -> tuple[np.ndarray, bool]:
-    """Normalisiertes Min-Sum. llr > 0 ⇒ Bit 0. Liefert (harte Bits, Syndrom null)."""
+    """Normalisiertes Min-Sum. llr > 0 ⇒ Bit 0. Liefert (harte Bits, Syndrom null). C-Kern, sonst Python."""
+    from hamtoolbox.modi.datv import nativ
+    if nativ.verfuegbar():
+        start, var, n, n_pruef = _kanten_c(rate, kurz)
+        return nativ.ldpc(llr, start, var, n_pruef, iterationen, faktor)
+    return _ldpc_python(llr, rate, kurz, iterationen, faktor)
+
+
+def _ldpc_python(llr: np.ndarray, rate: str, kurz: bool, iterationen: int = 40,
+                 faktor: float = 0.75) -> tuple[np.ndarray, bool]:
     pruef, var, n, n_par = _paritaetsmatrix(rate, kurz)
     starts = np.flatnonzero(np.r_[True, pruef[1:] != pruef[:-1]])
     m_vc = llr[var].astype(np.float64)

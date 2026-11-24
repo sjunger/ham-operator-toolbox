@@ -14,18 +14,17 @@
 
 from __future__ import annotations
 
-from fractions import Fraction
-
 import numpy as np
 
 from hamtoolbox.modi.datv import dvbt
-from hamtoolbox.modi.datv.dvbs_strom import DatvStand, FecRueckweg, Gleichanteil, Oszillator, Umtaster
+from hamtoolbox.modi.datv.dvbs_strom import DatvStand, FecRueckweg, c_vorstufe
 from hamtoolbox.modi.datv.dvbt_empfang import SymbolAuswertung, symbolbeginn
 
 _GUETE = 0.7                      # Präfix-Korrelation für die Akquise mindestens
 _FEC_VERSUCHE = 3                 # vergebliche FEC-Akquisen → Symbollage neu suchen
 _NACHFUEHREN = 8                  # Symbole je Nachführung von Lage und Ablage
 _PROBE_BITS = 40_000              # Kanalbits für die FEC-Akquise
+_BUENDEL = 8                      # Symbole je Aufruf des FEC-Rückwegs (weniger Aufrufe)
 _VORHALT = 8                      # FFT-Fenster so viele Samples früh (im Schutzintervall): kein Übergriff
 
 
@@ -38,14 +37,12 @@ class DvbtStrom:
         self.g = self.n * z // nn
         self.lang = self.n + self.g
         self.fs = par.rate
-        fr = Fraction(self.fs / rate).limit_denominator(1000)
-        self._umt = Umtaster(fr.numerator, fr.denominator)
-        self._osz = Oszillator(ablage_hz, rate)
-        self._dc = Gleichanteil(rate)
+        self._c = c_vorstufe(rate, self.fs, ablage_hz)
         self._sa = SymbolAuswertung(par, weich=True)
         self._fec = FecRueckweg(par.coderate, self.stand)
         self._y = np.zeros(0, np.complex128)
         self._y0 = 0                      # absoluter Sampleindex von _y[0]
+        self._drehung: dict = {}
         self._neu()
 
     def _neu(self) -> None:
@@ -54,6 +51,7 @@ class DvbtStrom:
         self._seit = 0
         self._l4 = None                   # Lage im Streupilotmuster des vorigen Symbols
         self._probe: list[np.ndarray] = []
+        self._buendel: list[np.ndarray] = []
         self._versuche = 0
         self._fehler: list[float] = []
         self._leistung: list[float] = []
@@ -61,8 +59,7 @@ class DvbtStrom:
         self.stand.sync = False
 
     def __call__(self, iq: np.ndarray) -> list[bytes]:
-        z = self._dc(iq) * self._osz(len(iq))
-        self._y = np.concatenate([self._y, self._umt(z)])
+        self._y = np.concatenate([self._y, self._c(iq)])
         if self._pos is None and not self._akquise():
             return []
         aus: list[bytes] = []
@@ -106,8 +103,16 @@ class DvbtStrom:
         return int(np.argmax(summe)) - weite
 
     def _korrigiert(self, a: int, laenge: int) -> np.ndarray:
-        k = self._y0 + a + np.arange(laenge)
-        return self._y[a:a + laenge] * np.exp(-2j * np.pi * self._df * k / self.fs)
+        """Samples ab a, um die Ablage korrigiert (Phase über den absoluten Index stetig). Der Drehvektor wird
+        je (Ablage, Länge) nur einmal berechnet."""
+        schluessel = (self._df, laenge)
+        vek = self._drehung.get(schluessel)
+        if vek is None:
+            if len(self._drehung) > 4:
+                self._drehung.clear()
+            vek = self._drehung[schluessel] = np.exp(-2j * np.pi * self._df * np.arange(laenge) / self.fs)
+        start = np.exp(-2j * np.pi * ((self._df * (self._y0 + a) / self.fs) % 1.0))
+        return self._y[a:a + laenge] * (start * vek)
 
     def _nachfuehren(self) -> None:
         """Lage und Ablage aus der Präfix-Korrelation der kommenden Symbole (Lage ±8 Samples)."""
@@ -156,7 +161,11 @@ class DvbtStrom:
                     self._neu()                             # Lage oder Ablage falsch: von vorn
                 return []
             bits = alle[-_PROBE_BITS:]
-        aus = self._fec(bits)
+        self._buendel.append(bits)
+        if len(self._buendel) < _BUENDEL:
+            return []
+        aus = self._fec(np.concatenate(self._buendel))
+        self._buendel = []
         if self._fec.verloren:
             self._neu()
         return aus
