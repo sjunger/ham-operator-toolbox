@@ -87,9 +87,20 @@ class Hauptfenster(QMainWindow):
         self.karte = Karte()
         self.wasserfall = Wasserfall(zeilen=self.e.anzeige.wasserfall_zeilen)
         self.wasserfall.setze_pegel(self.e.anzeige.wasserfall_min_db, self.e.anzeige.wasserfall_max_db)
-        self.reiter.addTab(self.activity, "Band Activity")
+        # Band Activity und Wasserfall gibt es nur einmal: Sie wandern in den gerade gewählten Reiter
+        # (einzeln oder zusammen in „Band Activity + Wasserfall“), damit nichts doppelt rechnet.
+        self._seite_ba, self._seite_wf = QWidget(), QWidget()
+        for seite, w in ((self._seite_ba, self.activity), (self._seite_wf, self.wasserfall)):
+            s_lay = QVBoxLayout(seite)
+            s_lay.setContentsMargins(0, 0, 0, 0)
+            s_lay.addWidget(w)
+        self._kombi = QSplitter(Qt.Orientation.Vertical)
+        self._kombi_groessen: list[int] | None = None
+        self.reiter.addTab(self._seite_ba, "Band Activity")
         self.reiter.addTab(self.karte, "Karte")
-        self.reiter.addTab(self.wasserfall, "Wasserfall")
+        self.reiter.addTab(self._seite_wf, "Wasserfall")
+        self.reiter.addTab(self._kombi, "Band Activity + Wasserfall")
+        self.reiter.currentChanged.connect(self._reiter_gewechselt)
         self.jtty = JttyAnsicht()
         self.reiter.addTab(self.jtty, "JTTY")
         self.klartext = KlartextAnsicht()
@@ -162,6 +173,7 @@ class Hauptfenster(QMainWindow):
         self._zeit_geprueft.connect(self.kopf.zeige_zeitpruefung)
         self._dekodiert.connect(self._ergebnis)
         self.activity.liste.doppelklick.connect(self._uebernehmen)
+        self.wasserfall.station_gewaehlt.connect(self._uebernehmen)
         self.bedienung.rx_liste.doppelklick.connect(self._uebernehmen)
         self.wasserfall.korrektur.valueChanged.connect(lambda _: self._dial(self._dial_hz()))
         self.wasserfall.korrektur_gewaehlt.connect(lambda k: self.wasserfall.korrektur.setValue(int(round(k))))
@@ -254,6 +266,25 @@ class Hauptfenster(QMainWindow):
             self._ntp.timeout.connect(self._ntp_pruefen)
             self._ntp.start(15 * 60 * 1000)
         self.statusBar().showMessage(f"HAM Operator Toolbox {__version__} – bereit")
+
+    def _reiter_gewechselt(self, i: int) -> None:
+        seite = self.reiter.widget(i)
+        if seite is self._kombi:
+            self._kombi.insertWidget(0, self.wasserfall)
+            self._kombi.insertWidget(1, self.activity)
+            if self._kombi_groessen is None:
+                h = max(400, self._kombi.height())
+                self._kombi_groessen = [int(h * 0.55), int(h * 0.45)]
+            self._kombi.setSizes(self._kombi_groessen)
+        else:
+            if self.wasserfall.parent() is self._kombi:
+                self._kombi_groessen = self._kombi.sizes()
+            if seite is self._seite_ba:
+                self._seite_ba.layout().addWidget(self.activity)
+            elif seite is self._seite_wf:
+                self._seite_wf.layout().addWidget(self.wasserfall)
+        self.activity.show()
+        self.wasserfall.show()
 
     # --- Einstellungen und Station -------------------------------------------------------------
     def _station_uebernehmen(self) -> None:
@@ -604,6 +635,9 @@ class Hauptfenster(QMainWindow):
                 hinweis += f"  (Drift {d.drift_hz_s:+.0f} Hz/s)"
             werte = (utc, d.snr_db, d.dt, int(round(d.freq_hz)), d.text)
             self.activity.liste.zeile(*werte, hervorheben=art, daten=d, hinweis=hinweis.strip())
+            if d.sender or woerter:
+                kurz = (("CQ " if art == "cq" else "") + d.sender) if d.sender else " ".join(woerter[:2])
+                self.wasserfall.station(d.freq_hz, kurz, art, d)
             if an_mich or abs(d.freq_hz - rx) <= 60:
                 self.bedienung.rx_liste.zeile(*werte, hervorheben=art, daten=d, hinweis=hinweis.strip())
             zeilen.append(alltxt.zeile(erg.beginn, dial, "Rx", erg.modus, d.snr_db, d.dt, d.freq_hz, d.text))

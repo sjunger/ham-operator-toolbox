@@ -1,6 +1,9 @@
 """Spektrum und Wasserfall: Breitbandansicht (ganzer Empfangsausschnitt) und Schmalbandansicht
 (0 … 3 kHz ab Dial-Frequenz, wie der Decoder sie sieht). Marker für Dial, RX- und TX-Frequenz sowie
 bekannte Störlinien. Ein Klick in die Schmalbandansicht setzt die RX-Frequenz.
+
+Dekodierte Stationen erscheinen als Beschriftung an ihrer Frequenz (CQ grün, Anruf an mich rot) und wandern mit
+dem Wasserfall nach unten; ein Doppelklick auf eine Beschriftung wählt die Station (wie in Band Activity).
 """
 
 from __future__ import annotations
@@ -39,10 +42,14 @@ class _Bild:
         self.item.setRect(x0, 0, x1 - x0, self.zeilen)
 
 
+FARBEN = {"cq": "#5fd38d", "an_mich": "#ff6b6b", "": "#e8e8e8"}
+
+
 class Ansicht(QWidget):
     """Spektrumkurve oben, Wasserfall unten, gemeinsame Frequenzachse."""
 
     geklickt = Signal(float, bool)  # x-Wert (Hz bzw. MHz je nach Ansicht), Umschalttaste gedrückt
+    station_gewaehlt = Signal(object)   # Doppelklick auf eine Beschriftung: deren Daten (Dekodierung)
 
     def __init__(self, x_name: str, zeilen: int, parent=None):
         super().__init__(parent)
@@ -69,6 +76,8 @@ class Ansicht(QWidget):
         self._mittel: np.ndarray | None = None
         self._x: np.ndarray | None = None
         self.marker: dict[str, pg.InfiniteLine] = {}
+        self.beschriftungen: list[list] = []     # [TextItem, x, Zeile bei Erzeugung, Daten]
+        self._zeilen_gesamt = 0
         self.wf.scene().sigMouseClicked.connect(self._klick)
 
     def setze_pegel(self, unten: float, oben: float, auto: bool = True) -> None:
@@ -97,6 +106,37 @@ class Ansicht(QWidget):
         self.kurve.setData(x, db)
         self.mittel.setData(x, self._mittel)
         self.bild.zeile(db, x[0], x[-1])
+        self._zeilen_gesamt += 1
+        self._beschriftungen_nachfuehren()
+
+    def beschriften(self, x: float, text: str, art: str = "", daten=None) -> None:
+        """Station an der Frequenz x (Achse der Ansicht) in der obersten Wasserfallzeile beschriften."""
+        item = pg.TextItem(text, color=FARBEN.get(art, FARBEN[""]), anchor=(0.0, 0.0), fill=pg.mkBrush(0, 0, 0, 140))
+        self.wf.addItem(item)
+        item.setPos(x, 0)
+        self.beschriftungen.append([item, x, self._zeilen_gesamt, daten])
+
+    def _beschriftungen_nachfuehren(self) -> None:
+        bleiben = []
+        for b in self.beschriftungen:
+            y = self._zeilen_gesamt - b[2]
+            if y >= self.bild.zeilen:
+                self.wf.removeItem(b[0])
+                continue
+            b[0].setPos(b[1], y)
+            bleiben.append(b)
+        self.beschriftungen = bleiben
+
+    def beschriftung_bei(self, x: float, y: float, dx: float) -> list | None:
+        """Nächste Beschriftung um (x, y): höchstens dx entfernt (Achseneinheiten) und bis zu 25 Zeilen darunter."""
+        beste, abstand = None, None
+        for b in self.beschriftungen:
+            item_y = self._zeilen_gesamt - b[2]
+            if abs(b[1] - x) <= dx and -3 <= y - item_y <= 25:
+                a = abs(b[1] - x) + 0.01 * abs(y - item_y)
+                if abstand is None or a < abstand:
+                    beste, abstand = b, a
+        return beste
 
     def setze_marker(self, name: str, x: float | None, farbe: str, text: str = "") -> None:
         if x is None:
@@ -126,8 +166,19 @@ class Ansicht(QWidget):
         if ereignis.button() != Qt.MouseButton.LeftButton:
             return
         pos = self.wf.vb.mapSceneToView(ereignis.scenePos())
+        if ereignis.double():
+            self.doppelklick(float(pos.x()), float(pos.y()))
+            return
         shift = bool(ereignis.modifiers() & Qt.KeyboardModifier.ShiftModifier)
         self.geklickt.emit(float(pos.x()), shift)
+
+    def doppelklick(self, x: float, y: float) -> None:
+        """Doppelklick an (x, y) in Achseneinheiten: nächste beschriftete Station wählen."""
+        bereich = self.wf.vb.viewRange()[0]
+        dx = max(1e-9, 0.03 * (bereich[1] - bereich[0]))    # 3 % der sichtbaren Breite
+        b = self.beschriftung_bei(x, y, dx)
+        if b is not None and b[3] is not None:
+            self.station_gewaehlt.emit(b[3])
 
 
 class Wasserfall(QWidget):
@@ -135,6 +186,7 @@ class Wasserfall(QWidget):
 
     rx_audio_gewaehlt = Signal(float)
     korrektur_gewaehlt = Signal(float)  # Hz: ein bekanntes Signal (Shift-Klick) soll auf der RX-Frequenz liegen
+    station_gewaehlt = Signal(object)   # Doppelklick auf eine beschriftete Station
 
     def __init__(self, zeilen: int = 400, parent=None):
         super().__init__(parent)
@@ -178,6 +230,8 @@ class Wasserfall(QWidget):
         self.breit_knopf.toggled.connect(self._umschalten)
         self.schmal.geklickt.connect(self._schmal_klick)
         self.breit.geklickt.connect(self._breit_klick)
+        self.schmal.station_gewaehlt.connect(self.station_gewaehlt)
+        self.breit.station_gewaehlt.connect(self.station_gewaehlt)
         self.dial_hz = 0.0
         self.rx_audio_hz = 1500.0
         self.korrektur.setToolTip(self.korrektur.toolTip() + ". Shift-Klick im Breitband auf ein bekanntes Signal "
@@ -205,6 +259,11 @@ class Wasserfall(QWidget):
         audio = x_mhz * 1e6 - self.dial_hz
         if 0 <= audio <= SCHMAL_BIS_HZ:
             self.rx_audio_gewaehlt.emit(round(audio))
+
+    def station(self, audio_hz: float, text: str, art: str = "", daten=None) -> None:
+        """Dekodierte Station beschriften: Schmalband bei der Audiofrequenz, Breitband bei Dial + Audio."""
+        self.schmal.beschriften(audio_hz, text, art, daten)
+        self.breit.beschriften((self.dial_hz + audio_hz) / 1e6, text, art, daten)
 
     def setze_pegel(self, unten: float, oben: float) -> None:
         self.breit.setze_pegel(unten, oben)

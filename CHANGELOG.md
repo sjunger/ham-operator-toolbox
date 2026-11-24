@@ -6,6 +6,14 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- Reiter „Band Activity + Wasserfall“: Wasserfall oben, Liste unten, Trennlinie verschiebbar. Beide Ansichten
+  gibt es nur einmal; sie wandern in den gewählten Reiter.
+- Rufzeichen im Wasserfall: Dekodierte Stationen werden an ihrer Frequenz beschriftet (CQ grün, Anruf an mich
+  rot) und wandern mit dem Wasserfall nach unten (Schmal- und Breitbandansicht).
+- Doppelklick auf eine beschriftete Station im Wasserfall übernimmt sie wie in Band Activity (Gegenstation,
+  RX-Frequenz, Anruf in der Gegenperiode).
+
 ## [0.9.0] – 2026-11-24 – ATV, DATV-Empfang, Bandplan, Makros
 
 ### Hinzugefügt
