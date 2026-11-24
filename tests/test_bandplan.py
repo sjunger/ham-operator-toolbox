@@ -59,6 +59,8 @@ def test_vorlage_angebot():
     bewertung = {b.schluessel: sender.sendebewertung(b, "A") for b in vorlage}
     assert bewertung["20 m|FT8"] == (True, "")
     assert bewertung["20 m|HELL"][0] is False                  # 14,0615: CW-Segment
+    assert bewertung["80 m|HELL"] == (True, "")               # DARC-Hell-Contest 3,580–3,600 MHz
+    assert bewertung["40 m|HELL"] == (True, "")               # 7,040–7,050 MHz
     assert bewertung["2 m|SSTV"] == (True, "")                # 144,500: Bildmitte
     assert bewertung["QO-100|FT8"] == (True, "")              # Uplink 2400 MHz
     n = {b.schluessel: sender.sendebewertung(b, "N") for b in vorlage}

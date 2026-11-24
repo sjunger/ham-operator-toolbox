@@ -16,13 +16,26 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - Labor-Modus (Menü HAM Operator Toolbox): Senden nur über Kabel; Bandplan und Klasse entfallen, alle Einträge der
   Bandtabelle werden angeboten, die Aussendung bleibt in einem Amateurfunkband. Bestätigung beim Einschalten,
   rote Anzeige in der Statusleiste, endet mit dem Beenden der App.
+- DATV-Empfang (DVB-S) im Reiter DATV: fortlaufender Empfänger (`modi/datv/dvbs_strom`) mit Bild über ffmpeg,
+  Kennzahlen (Sync, MER, Ablage, Pakete, fehlerhafte Pakete, korrigierte Bytes, TS-Rate) und wahlweisem
+  Mitschnitt des Transportstroms (Aufnahmeordner `datv`). Taktnachführung ohne Symbolverlust, Neuakquise nach
+  Synchronverlust, Polarität über das Verhältnis der Sync-Bytes 0x47/0xB8; nicht korrigierbare Pakete gehen mit
+  gesetztem Fehlerbit (TEI) an den Videodekoder. Empfangsmitte neben dem Signal, nur innerhalb eines
+  Amateurfunkbands. `datv_live.py --strom` prüft live in Echtzeit.
+- C-Kern `native/datv` (`libdatvc`, über `native/bauen.sh`): Viterbi (bitgleich zur Python-Fassung, auch
+  fortlaufend), QPSK-PLL und Reed-Solomon-Korrektur RS(204,188) mit bis zu 8 Bytefehlern.
 
 ### Geändert
+- DATV-Prüfempfänger 20- bis 50-mal schneller (C-Kern), alle schneller als Echtzeit: DVB-S 333 kS/s 4,0×
+  (vorher 0,23×), 1 MS/s 1,75× (0,08×), DVB-S2 QPSK/8PSK 7,8×/6,7×, DVB-T QPSK/16QAM 2,0×/1,4× (0,06×/0,03×).
+  DVB-S und DVB-T korrigieren jetzt mit Reed-Solomon statt nur fehlerfreie Pakete zu nehmen.
 - Sendefreigabe: alle Amateurfunkbänder in Deutschland statt nur 13 cm und 6 cm. Klasse A ist nur durch AFuV
   und Bandplan eingeschränkt. Die Prüfung, dass Signal, Spiegel und Filterbereich des Sendegeräts ganz im Band
   liegen, bleibt.
 - Bandgrenzen nach AFuV 2024: 6 m 50,0–52,0 MHz, 9 cm 3400–3475 MHz.
 - SSTV: belegter Bereich 1000–2400 Hz über Dial (vorher 0–2400 Hz).
+- Bandtabelle: Feld-Hell auf 80 m bei 3,580 MHz und 40 m bei 7,040 MHz (Bereiche des DARC-Hell-Contests,
+  Bandplan: Digimodes bis 500 Hz) statt im CW- bzw. 200-Hz-Segment.
 
 ## [0.8.0] – 2026-11-24 – PSK, RTTY, Olivia, Feld-Hell, KG-STV
 

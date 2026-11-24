@@ -95,8 +95,8 @@ hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
 [[band]]
 name = "80 m"
 modus = "HELL"
-dial_mhz = 3.576
-hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+dial_mhz = 3.58
+hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); DARC-Hell-Contest 3,580–3,600 MHz"
 
 [[band]]
 name = "80 m"
@@ -160,8 +160,8 @@ hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
 [[band]]
 name = "40 m"
 modus = "HELL"
-dial_mhz = 7.0355
-hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+dial_mhz = 7.04
+hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); DARC-Hell-Contest 7,040–7,050 MHz"
 
 [[band]]
 name = "40 m"
