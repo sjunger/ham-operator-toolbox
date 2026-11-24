@@ -13,6 +13,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Positionsbake alle 10–120 min. Empfänger mit drei Entscheidern verschiedener Mark/Space-Gewichtung und
   Takt-PLL. Gegenprobe mit Direwolf in beide Richtungen; im Rauschtest von Direwolf (100 Rahmen) dekodiert
   HAM Operator Toolbox 37, Direwolf selbst 38. Bandtabelle (Version 12): 2 m APRS 144,800 MHz; ADIF-Modus PKT.
+  Live über Kabel 10 von 10 Rahmen, Direwolf auf dem live demodulierten Audio ebenfalls 10 von 10 (V11).
 - Reiter „Band Activity + Wasserfall“ an zweiter Stelle (Reihenfolge: Band Activity, Band Activity + Wasserfall,
   Wasserfall, Karte): Wasserfall oben, Liste unten, Trennlinie verschiebbar, keine Ansicht klappt auf null
   zusammen. Beide Ansichten gibt es nur einmal; sie wandern in den gewählten Reiter.

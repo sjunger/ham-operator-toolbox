@@ -623,3 +623,17 @@ Aufbau wie V9. Quelle: Videodatei (testsrc2 720 × 576, Ton 440 Hz, AAC), Ton ü
 | FM-ATV, Preemphase CCIR 405-1 | 2340,000 MHz | 15 s | −5 dBFS | 258 | ja | 440 Hz über 14,9 s | 0 |
 
 Ton der Datei statt 1-kHz-Testton erkannt; FM-Bild mit Preemphase und Deemphase ohne Fehler.
+
+## V11 – Packet Radio (AX.25, AFSK 1200 über FM) (24.11.2026)
+
+Aufbau wie V8–V10 (K4, Kabel mit 10-dB-Glied), TX-VGA 40, RX LNA 24 / VGA 20. `werkzeuge/messung/packet_live.py`:
+10 Aussendungen auf 144,800 MHz (FM ±3 kHz, belegt 144,7945–144,8055 MHz, je 0,67–0,73 s), abwechselnd
+APRS-Position und APRS-Nachricht von DO6SJR-7 über WIDE1-1.
+
+| Empfänger | Rahmen fehlerfrei |
+|---|---|
+| HAM Operator Toolbox (Kanal der App, FM/AFSK-Empfänger) | 10 von 10 |
+| Direwolf 1.8.1 (`atest`) auf dem live demodulierten FM-Audio | 10 von 10 |
+
+Offline-Gegenprobe vorher: HAM Operator Toolbox → Direwolf 5/5, Direwolf → HAM Operator Toolbox 2/2; Rauschtest von Direwolf
+(`gen_packets -n 100`): Direwolf 38, HAM Operator Toolbox 37 Rahmen.
