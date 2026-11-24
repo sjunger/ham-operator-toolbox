@@ -3,7 +3,7 @@
 ```
 UI-Schicht      ui/hauptfenster  Kopfleiste (Empfänger, Band, Dial, UTC/Periode, NTP)
                                  Reiter: Band Activity · Karte · Wasserfall (breit / schmal 0–3 kHz, Bake)
-                                         · JTTY · PSK/RTTY/Olivia · HELL · SSTV · DATV
+                                         · JTTY · PSK/RTTY/Olivia · HELL · SSTV · KG-STV · DATV
                                  Menü: CW-Bake; Bedienfeld: Tune, Pegel an RX
                                  rechts: RX Frequency, Tx1–Tx6, Enable/Halt Tx, even/odd, Auto Seq, Hold Tx Freq
 Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren, Kodieren, GFSK
@@ -17,6 +17,7 @@ Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren,
                 modi/msk144      MSK144/-30 über libmskc (mskrtd, native/msk), Halbblockraster
                 modi/psk         PSK31/63/125: Varicode, BPSK mit Kosinus-Hüllkurve, Empfänger mit AFC und Sperre
                 modi/rtty        RTTY: Baudot, phasenstetige FSK, Empfänger mit ATC, UART, AFC
+                modi/kgstv       KG-STV: Protokoll, JPEG-Kacheln, MSK/4-FSK-Modem, Sitzung (Bild, Text)
                 modi/hell        Feld-Hell: Zeichensatz, getasteter Träger, Spaltenbild, Prüfleser
                 modi/olivia      Olivia: Walsh-Hadamard-Code wie fldigi, MFSK, Empfänger mit Block-/Frequenzsuche
                 modi/cw          Morse-Tastung mit weichen Flanken, CW-Bake, Tune (500 Hz unter Dial)

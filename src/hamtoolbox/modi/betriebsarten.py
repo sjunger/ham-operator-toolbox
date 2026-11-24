@@ -36,6 +36,12 @@ def ist_hell(modus: str) -> bool:
     return hell.ist_hell(modus)
 
 
+def ist_kgstv(modus: str) -> bool:
+    """KG-STV (digitale Standbilder, MSK/4-FSK 1200 Baud; Audio 0 Hz, absolute Tonfrequenz 1200 … 1800 Hz)."""
+    from hamtoolbox.modi import kgstv
+    return kgstv.ist_kgstv(modus)
+
+
 def ist_klartext(modus: str) -> bool:
     """Tastatur-Betriebsarten ohne Zeitraster, auf die Signalmitte abgestimmt (Reiter „PSK/RTTY/Olivia“, „HELL“)."""
     return ist_psk(modus) or ist_rtty(modus) or ist_olivia(modus) or ist_hell(modus)
@@ -105,7 +111,8 @@ def dauer(modus: str) -> float:
 
 
 def startversatz(modus: str) -> float:
-    if ist_jtty(modus) or ist_cw(modus) or ist_tune(modus) or ist_sstv(modus) or ist_klartext(modus):
+    if ist_jtty(modus) or ist_cw(modus) or ist_tune(modus) or ist_sstv(modus) or ist_klartext(modus) \
+            or ist_kgstv(modus):
         return 0.0
     if ist_jt(modus):
         return jt65.STARTVERSATZ_S
@@ -127,6 +134,8 @@ def bandbreite(modus: str) -> float:
         return cw.BANDBREITE
     if ist_tune(modus):
         return 10.0
+    if ist_kgstv(modus):
+        return 1_400.0         # 1200 … 1800 Hz samt Modulationsseitenbändern
     if ist_sstv(modus):
         return 2_400.0         # 1100 … 2300 Hz über der Dial-Frequenz (Audio 0 Hz)
     if ist_jtty(modus):
@@ -153,6 +162,8 @@ def belegt(modus: str) -> tuple[float, float]:
     """Belegter Bereich relativ zur Audiofrequenz der Aussendung (Hz). Meist Ton 0 … Bandbreite; PSK und
     RTTY werden auf ihre Mitte abgestimmt."""
     bb = bandbreite(modus)
+    if ist_kgstv(modus):
+        return 800.0, 2_200.0   # absolute Audiofrequenz (Auftrag mit Audio 0 Hz)
     if ist_klartext(modus):
         return -bb / 2, bb / 2
     return 0.0, bb
@@ -196,6 +207,9 @@ def phase12(text: str, modus: str) -> np.ndarray:
     if ist_sstv(modus):
         from hamtoolbox.modi.sstv import sender as sstv_sender
         return sstv_sender.phase12(text)
+    if ist_kgstv(modus):
+        from hamtoolbox.modi import kgstv
+        return kgstv.phase12(text)
     if ist_jtty(modus):
         from hamtoolbox.modi import jtty
         return jtty.phase12(text)

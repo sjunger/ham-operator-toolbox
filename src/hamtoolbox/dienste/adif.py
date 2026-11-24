@@ -68,6 +68,8 @@ def _adif_modus(m: str) -> tuple[str, str]:
         return "PSK", m
     if m.startswith("RTTY"):
         return "RTTY", ""
+    if m == "KG-STV":
+        return "SSTV", ""                    # ADIF kennt KG-STV nicht; Bildbetrieb als SSTV
     if m == "HELL":
         return "HELL", ""                    # Feld-Hell ist die Grundform von HELL (ADIF)
     if m.startswith("OLIVIA-"):

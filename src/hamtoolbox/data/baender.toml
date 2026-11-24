@@ -11,7 +11,7 @@
 #   name          Anzeige, z. B. "13 cm"
 #   modus         FT8, FT4, Q65-60D, JT65B, JT4F, MSK144 (15 s), MSK144-30, JTTY, PSK31/63/125, RTTY,
 #                 RTTY-50, RTTY-75, OLIVIA-8-250 (Töne-Bandbreite), HELL (Feld-Hell),
-#                 CW (Bake), SSTV …
+#                 KG-STV, CW (Bake), SSTV …
 #   dial_mhz      Dial-Frequenz in MHz (Signal liegt 200 … 3000 Hz darüber)
 #   experimentell true = sichtbar als experimentell gekennzeichnet (Hinweis vor dem Senden)
 #   lo_mhz        optional: Oszillator eines Konverters (LNB, Transverter); abgestimmt wird auf dial − lo
@@ -19,7 +19,7 @@
 #   bake_mhz      optional: Bake zur Nachführung der Konverterablage (QO-100: 10489,75)
 #   hinweis       optional: Freitext
 
-version = 9
+version = 10
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -98,6 +98,12 @@ modus = "HELL"
 dial_mhz = 3.576
 hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "80 m"
+modus = "KG-STV"
+dial_mhz = 3.735
+hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+
 # --- 60 m --------------------------------------------------------------------------------------
 [[band]]
 name = "60 m"
@@ -156,6 +162,12 @@ name = "40 m"
 modus = "HELL"
 dial_mhz = 7.0355
 hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "40 m"
+modus = "KG-STV"
+dial_mhz = 7.165
+hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
 
 # --- 30 m --------------------------------------------------------------------------------------
 [[band]]
@@ -257,6 +269,12 @@ modus = "HELL"
 dial_mhz = 14.0615
 hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "20 m"
+modus = "KG-STV"
+dial_mhz = 14.23
+hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+
 # --- 17 m --------------------------------------------------------------------------------------
 [[band]]
 name = "17 m"
@@ -357,6 +375,12 @@ modus = "HELL"
 dial_mhz = 21.0615
 hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "15 m"
+modus = "KG-STV"
+dial_mhz = 21.34
+hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+
 # --- 12 m --------------------------------------------------------------------------------------
 [[band]]
 name = "12 m"
@@ -451,6 +475,12 @@ modus = "HELL"
 dial_mhz = 28.0615
 hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "10 m"
+modus = "KG-STV"
+dial_mhz = 28.68
+hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+
 # --- 6 m ---------------------------------------------------------------------------------------
 [[band]]
 name = "6 m"
@@ -502,6 +532,12 @@ name = "6 m"
 modus = "OLIVIA-16-500"
 dial_mhz = 50.305
 hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "6 m"
+modus = "KG-STV"
+dial_mhz = 50.51
+hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
 
 # --- 4 m ---------------------------------------------------------------------------------------
 [[band]]
@@ -574,6 +610,12 @@ modus = "HELL"
 dial_mhz = 144.1455
 hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "2 m"
+modus = "KG-STV"
+dial_mhz = 144.5
+hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+
 # --- 70 cm -------------------------------------------------------------------------------------
 [[band]]
 name = "70 cm"
@@ -634,6 +676,12 @@ modus = "HELL"
 dial_mhz = 432.1455
 hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "70 cm"
+modus = "KG-STV"
+dial_mhz = 432.5
+hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+
 # --- 23 cm -------------------------------------------------------------------------------------
 [[band]]
 name = "23 cm"
@@ -693,6 +741,12 @@ name = "23 cm"
 modus = "HELL"
 dial_mhz = 1296.1455
 hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "23 cm"
+modus = "KG-STV"
+dial_mhz = 1296.5
+hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
 
 # --- 13 cm -------------------------------------------------------------------------------------
 [[band]]
@@ -792,6 +846,13 @@ modus = "HELL"
 dial_mhz = 2320.1455
 experimentell = true
 hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "13 cm"
+modus = "KG-STV"
+dial_mhz = 2320.5
+experimentell = true
+hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
 
 # --- 9 cm --------------------------------------------------------------------------------------
 [[band]]
@@ -900,6 +961,13 @@ dial_mhz = 5760.1455
 experimentell = true
 hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "6 cm"
+modus = "KG-STV"
+dial_mhz = 5760.5
+experimentell = true
+hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+
 # --- 3 cm --------------------------------------------------------------------------------------
 [[band]]
 name = "3 cm"
@@ -970,6 +1038,13 @@ modus = "OLIVIA-16-500"
 dial_mhz = 10368.142
 experimentell = true
 hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "3 cm"
+modus = "KG-STV"
+dial_mhz = 10368.5
+experimentell = true
+hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
 
 # --- QO-100 Schmalband-Transponder -------------------------------------------------------------
 # Empfang des Downlinks (10489,5–10490 MHz) über LNB (lo_mhz = 9750, ZF ≈ 739,5–740 MHz), Senden auf dem
@@ -1056,3 +1131,13 @@ lo_mhz = 9750.0
 sende_versatz_mhz = 8089.5
 bake_mhz = 10489.75
 hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "QO-100"
+modus = "KG-STV"
+dial_mhz = 10489.625
+experimentell = true
+lo_mhz = 9750.0
+sende_versatz_mhz = 8089.5
+bake_mhz = 10489.75
+hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"

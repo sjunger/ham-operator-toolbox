@@ -29,11 +29,14 @@ from hamtoolbox.dsp.bake import BakenNachfuehrung
 from hamtoolbox.dsp.kanal import UsbDemodulator
 from hamtoolbox.modi import jtty as jttymodul
 from hamtoolbox.modi import hell as hellmodul
+from hamtoolbox.modi import kgstv as kgstvmodul
+from hamtoolbox.modi.kgstv import modem as kgstv_modem
 from hamtoolbox.modi import olivia as oliviamodul
 from hamtoolbox.modi import psk as pskmodul
 from hamtoolbox.modi import rtty as rttymodul
 from hamtoolbox.ui.jtty_ansicht import JttyAnsicht
 from hamtoolbox.ui.hell_ansicht import HellAnsicht
+from hamtoolbox.ui.kgstv_ansicht import KgstvAnsicht
 from hamtoolbox.ui.klartext_ansicht import KlartextAnsicht
 from hamtoolbox.ui.sstv_ansicht import SstvAnsicht
 from hamtoolbox.ui.datv_ansicht import DatvAnsicht
@@ -90,7 +93,9 @@ class Hauptfenster(QMainWindow):
         self.hell = HellAnsicht()
         self.reiter.addTab(self.hell, "HELL")
         self.sstv = SstvAnsicht()
+        self.kgstv = KgstvAnsicht()
         self.reiter.addTab(self.sstv, "SSTV")
+        self.reiter.addTab(self.kgstv, "KG-STV")
         self.sstv_dek: sstv_dekoder.SstvDekoder | None = None
         self.datv = DatvAnsicht()
         self.reiter.addTab(self.datv, "DATV")
@@ -165,6 +170,9 @@ class Hauptfenster(QMainWindow):
         self.bedienung.rx_audio_geaendert.connect(
             lambda f: self.klartext_empf.setze_frequenz(float(f)) if self.klartext_empf else None)
         self.sstv.senden.connect(self._sstv_senden)
+        self.kgstv.bild_senden.connect(self._kgstv_bild_senden)
+        self.kgstv.text_senden.connect(self._kgstv_text_senden)
+        self.kgstv.stopp.connect(self.halt_tx)
         self.sstv.stopp.connect(self.halt_tx)
         self.datv.starten.connect(self._datv_starten)
         self.datv.stoppen.connect(self._datv_stoppen)
@@ -413,6 +421,16 @@ class Hauptfenster(QMainWindow):
             self.reiter.setCurrentWidget(self.sstv)
             return
         self.sstv_dek = None
+        if b and kgstvmodul.ist_kgstv(b.modus):
+            self.sammler = None
+            if self.jtty_empf:
+                self.jtty_empf.beenden()
+                self.jtty_empf = None
+            sitzung = kgstvmodul.Sitzungsempfang(self.kgstv.kachel, self.kgstv.nachricht, self.kgstv.fertig)
+            self.klartext_empf = kgstv_modem.Empfaenger(sitzung.rahmen)
+            self._usb = UsbDemodulator()
+            self.reiter.setCurrentWidget(self.kgstv)
+            return
         if b and ba.ist_klartext(b.modus):
             self.sammler = None
             if self.jtty_empf:
@@ -752,6 +770,9 @@ class Hauptfenster(QMainWindow):
             ansicht = self.hell if ba.ist_hell(a.modus) else self.klartext
             ansicht.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
             return
+        if test == "kgstv":
+            self.kgstv.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
+            return
         if test == "sstv":
             self.sstv.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
             return
@@ -957,6 +978,49 @@ class Hauptfenster(QMainWindow):
         self.aussendung.starte()
         self.bedienung.sendezustand.setStyleSheet("color:#b00020")
         self.sstv.zustand.setText(f"Sendet {modus_name} ({sstv_sender.dauer_s(modus_name):.0f} s) …")
+
+    # --- KG-STV -------------------------------------------------------------------------------
+    def _kgstv_bild_senden(self, bild, sc: int, fsk4: bool, faltung: bool) -> None:
+        self.kgstv.eigen = self.e.station.rufzeichen
+        if not self.e.station.rufzeichen:
+            self.kgstv.zustand.setText("Rufzeichen fehlt (Einstellungen)")
+            return
+        self._kgstv_senden(kgstvmodul.rahmen_bild(bild, self.e.station.rufzeichen, sc, fsk4, faltung))
+
+    def _kgstv_text_senden(self, text: str, fsk4: bool, faltung: bool) -> None:
+        if not self.e.station.rufzeichen:
+            self.kgstv.zustand.setText("Rufzeichen fehlt (Einstellungen)")
+            return
+        rahmen = kgstvmodul.rahmen_text(self.e.station.rufzeichen, text, fsk4, faltung)
+        self.kgstv.nachricht(f"(gesendet) {self.e.station.rufzeichen.upper()}>{text}")
+        self._kgstv_senden(rahmen)
+
+    def _kgstv_senden(self, rahmen) -> None:
+        """KG-STV sofort senden (ohne Zeitraster)."""
+        if self.aussendung and self.aussendung.laeuft:
+            self.kgstv.zustand.setText("Sendet noch – bitte warten oder Stopp")
+            return
+        b = self.kopf.aktuelles_band
+        if not b or not kgstvmodul.ist_kgstv(b.modus):
+            self.kgstv.zustand.setText("Band mit Betriebsart KG-STV wählen")
+            return
+        if not self._sendefreigabe():
+            return
+        geraet = self._sendegeraet()
+        if geraet is None:
+            return
+        text = kgstvmodul.vorbereiten(rahmen)
+        auftrag = sendemodul.Auftrag(text, kgstvmodul.MODUS, self._tx_dial_hz(), 0.0,
+                                     time.time() + sendemodul.VORLAUF_S + 0.2)
+        try:
+            self.aussendung = sendemodul.Aussendung(geraet[0], geraet[1], auftrag, 0.0,
+                                                    beim_ende=lambda a: self._tx_ende.emit((a, "kgstv")))
+        except (SendeSperre, ValueError) as exc:
+            QMessageBox.warning(self, "KG-STV", str(exc))
+            return
+        self.aussendung.starte()
+        self.bedienung.sendezustand.setStyleSheet("color:#b00020")
+        self.kgstv.zustand.setText(f"Sendet ({kgstvmodul.dauer_s(rahmen):.0f} s) …")
 
     def _tune(self, an: bool) -> None:
         """Tune: Dauerträger 500 Hz unter der Dial-Frequenz, höchstens 20 s (wie Minimal-FTx)."""

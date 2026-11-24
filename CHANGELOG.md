@@ -7,6 +7,15 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- KG-STV (digitale Standbilder nach JJ0OBZ): eigene Umsetzung nach der übersetzten und nachgeprüften
+  Protokollbeschreibung des Projekts multiplatform-KGSTV (G0ORX u. a.). 1200 Baud, MSK (1200/1800 Hz) oder
+  4-FSK, Kopf mit Faltungscode K = 7, CRC-16/AUG-CCITT, Verwürfelung, Bild 320 × 240 in 300 JPEG-Kacheln
+  (Standardtabellen, Skala wie im Original), Rufzeichen und Kurznachrichten. Empfänger: Sync-Suche,
+  Frequenzablage aus der Sync-Folge, MSK über die Phasendifferenz je Symbol, 4-FSK kohärent mit
+  Phasennachführung. Gegen sechs Aufnahmen des Originalprogramms geprüft: Text und je 300/300 Kacheln
+  (MSK/4-FSK, mit und ohne Faltungscode). Reiter „KG-STV“ (Empfangsbild, Kurznachrichten, Senden von Bild
+  oder Text), Bandtabelle Version 10 (SSTV-Frequenzen, QO-100 10489,625 MHz), `werkzeuge/kgstv_datei.py`
+  (Aufnahme → PNG). Live: Messprotokoll T6.
 - Feld-Hell (Hellschreiber): 2,5 Zeichen/s, 7 Spalten zu 14 Elementen (245 Elemente/s), getasteter Träger
   mit weichen Flanken; Zeichensatz 5 × 7 auf 11 Elementen wie fldigi. Reiter „HELL“ mit laufendem
   Empfangsbild (Doppeldruck), Sendezeile und Makros. Prüfleser `hell.lesen` für Tests und Messungen

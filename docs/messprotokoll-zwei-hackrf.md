@@ -473,3 +473,36 @@ Für Mikrowelle vor Messreihen kurz mit `durchlass.py` prüfen.
 
 Hinweis: Die Einstellungsdatei der App war am 24.11. um 00:11 durch eine Prüfung mit dem Hauptfenster
 überschrieben worden (behoben, siehe Changelog); sie wurde mit den neuen Werten wiederhergestellt.
+
+## T6 – KG-STV (24.11.2026)
+
+**Gegenprobe mit dem Originalprogramm** (KG-STV 1.0.1 von JJ0OBZ): sechs Aufnahmen aus der Sammlung des
+Projekts multiplatform-KGSTV (nur lokal verwendet, nicht im Repository), dekodiert mit `modi/kgstv`:
+
+| Aufnahme | Ergebnis |
+|---|---|
+| MSK, Text | „TEST3>The Quick Brown Fox Jumps Over The Lazy Dog 0123456789“, CRC ✓ |
+| 4-FSK, Text | dasselbe ✓ |
+| MSK ohne / mit Faltungscode, Bild | Rufzeichen „TEST3“, **300/300** Kacheln |
+| 4-FSK ohne / mit Faltungscode, Bild | Rufzeichen „TEST3“, **300/300** Kacheln |
+
+Die Datenmenge der Originalkacheln (112 365 Bit) entspricht unserer Kodierung desselben Bildes (112 457 Bit,
+sc = 10); das Bild stimmt inhaltlich mit dem Referenzbild überein (mittlere Abweichung 13 Stufen in
+detailreichen Kacheln, flache Flächen nahezu gleich – vermutlich eine etwas anders skalierte Vorlage).
+4-FSK: Die Phasendifferenz an den Symbolgrenzen ließ in der MP3-Aufnahme ≈ 1 % Symbolfehler; mit kohärenter
+Entscheidung (alle Abtastwerte je Symbol, Phasennachführung) fehlerfrei.
+
+**Simulation** (S/N in 2500 Hz, 100 Kacheln): MSK ohne Fehlerschutz 100/100 ab 10 dB; MSK CONV 88/100 bei
+4 dB; 4-FSK ohne Fehlerschutz 96/100 bei 16 dB; 4-FSK CONV 71/100 bei 10 dB. 4-FSK verkraftet ±150 Hz Ablage.
+
+**Live über Kabel** (`klartext_live.py --nur-modi KG-STV`, Rufzeichen + 40 Kacheln + Kurznachricht,
+TX-VGA 40 bis 2 m, 20 ab 70 cm):
+
+| Einstellung | Ergebnis |
+|---|---|
+| MSK | 40 m … 6 cm vollständig; 80 m 39/40 Kacheln |
+| 4-FSK | 10 m … 13 cm vollständig; 15/20/40 m 35–39/40; 80 m nichts; 6 cm 14/40 (Ablage +103 Hz, Wandern) |
+| 4-FSK + CONV | 40 m, 20 m vollständig; 6 cm 38/40; 80 m 30/40 |
+
+4-FSK ohne Fehlerschutz braucht ≈ 16 dB; unter 10 MHz ist der HackRF-Pegel klein und das Übersprechen
+zwischen den Geräten hoch (siehe L4), auf 6 cm wandert die Frequenz. Für schwache Signale CONV wählen.

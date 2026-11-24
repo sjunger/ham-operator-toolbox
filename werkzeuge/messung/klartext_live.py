@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PSK31/63/125-, RTTY-, Olivia- und Feld-Hell-Live-Test mit zwei HackRF One: ein HackRF sendet, der andere empfängt (Kette wie
+"""PSK31/63/125-, RTTY-, Olivia-, Feld-Hell- und KG-STV-Live-Test mit zwei HackRF One: ein HackRF sendet, der andere empfängt (Kette wie
 in der App: Kanal → USB → Modem).
 
 NUR ÜBER KABEL MIT DÄMPFUNG oder im Rahmen der Genehmigung (13/6 cm). Verstärker aus; der Text trägt das
@@ -28,7 +28,9 @@ from hamtoolbox.dsp.kanal import Kanal, UsbDemodulator
 from hamtoolbox.empfang import ABSTIMMUNG
 from hamtoolbox.geraete import sicherheit
 from hamtoolbox.modi import betriebsarten as ba
+import hamtoolbox.modi.kgstv as kgstv
 from hamtoolbox.modi import hell, olivia, psk, rtty
+from hamtoolbox.modi.kgstv import modem as kgstv_modem
 from hamtoolbox.modi.sender import Auftrag, Aussendung
 
 TEXT = "CQ CQ de DO6SJR DO6SJR JO31jf pse k"
@@ -54,6 +56,9 @@ def main() -> int:
                     help="nur so viele Sekunden empfangen (Sender ist ein anderes Programm)")
     ap.add_argument("--ohne-usos", action="store_true",
                     help="RTTY: Unshift on Space aus (Sender ohne neues FIGS nach Leerzeichen, z. B. SDRangel)")
+    ap.add_argument("--kgstv-4fsk", action="store_true", help="KG-STV: Daten in 4-FSK statt MSK")
+    ap.add_argument("--kgstv-conv", action="store_true", help="KG-STV: Daten mit Faltungscode")
+    ap.add_argument("--kgstv-kacheln", type=int, default=40, help="KG-STV: so viele Bildkacheln (von 300) senden")
     ap.add_argument("--txvga", type=int, default=-1)
     ap.add_argument("--lna", type=int, default=24)
     ap.add_argument("--vga", type=int, default=20)
@@ -62,7 +67,7 @@ def main() -> int:
         nur_b = {x.strip() for x in a.baender.split(",") if x.strip()}
         nur_m = {x.strip().upper() for x in a.nur_modi.split(",") if x.strip()}
         plan = [(b.name, b.modus, float(b.dial_hz)) for b in baender.lade_text(baender.vorlage_text())
-                if ba.ist_klartext(b.modus) and not b.lo_hz and b.dial_hz < 6e9 and (not nur_b or b.name in nur_b)
+                if (ba.ist_klartext(b.modus) or ba.ist_kgstv(b.modus)) and not b.lo_hz and b.dial_hz < 6e9 and (not nur_b or b.name in nur_b)
                 and (not nur_m or b.modus.upper() in nur_m)]
     else:
         plan = [("", a.modus, a.dial)]
@@ -79,9 +84,22 @@ def main() -> int:
             soll = rtty.normalisieren(text) if ba.ist_rtty(modus) else (hell.normalisieren(text).strip()
                                                                          if ba.ist_hell(modus) else text)
             spalten: list = []
+            kg_fertig: list = []
+            if ba.ist_kgstv(modus):
+                from PIL import Image
+                y, x = np.mgrid[0:240, 0:320]
+                testbild = np.stack([(x * 255 // 319), (y * 255 // 239), (((x // 40) + (y // 40)) % 2 * 200)],
+                                    axis=-1).astype(np.uint8)
+                kg_rahmen = (kgstv.rahmen_bild(testbild, "DO6SJR", 10, a.kgstv_4fsk, a.kgstv_conv, 2)[
+                    :2 + a.kgstv_kacheln] + kgstv.rahmen_text("DO6SJR", text, a.kgstv_4fsk, a.kgstv_conv))
+                soll = f"DO6SJR {a.kgstv_kacheln} DO6SJR>{text}"
             aus: list[str] = []
             if ba.ist_psk(modus):
                 empf = psk.PskEmpfaenger(aus.append, psk.modus_aus_name(modus), a.audio + a.rx_ablage)
+            elif ba.ist_kgstv(modus):
+                kg_texte: list = []
+                sitzung = kgstv.Sitzungsempfang(bei_text=kg_texte.append, bei_ende=kg_fertig.append)
+                empf = kgstv_modem.Empfaenger(sitzung.rahmen)
             elif ba.ist_hell(modus):
                 empf = hell.HellEmpfaenger(spalten.append, hell.modus_aus_name(modus), a.audio + a.rx_ablage)
             elif ba.ist_olivia(modus):
@@ -108,7 +126,9 @@ def main() -> int:
             fehler = ""
             if tx:
                 fertig = threading.Event()
-                s = Aussendung(tx, "hackrf", Auftrag(soll, modus, dial, a.audio, time.time() + 1.3),
+                inhalt = kgstv.vorbereiten(kg_rahmen) if ba.ist_kgstv(modus) else soll
+                s = Aussendung(tx, "hackrf", Auftrag(inhalt, modus, dial, 0.0 if ba.ist_kgstv(modus) else a.audio,
+                                                     time.time() + 1.3),
                                beim_ende=lambda _s: fertig.set(), kabeltest=a.kabeltest)
                 print(f"TX {time.strftime('%H:%M:%S', time.gmtime())} {name or ''} {modus} "
                       f"{(dial + a.audio) / 1e6:.6f} MHz, TX-VGA {txvga}, {s.wellenform.dauer:.0f} s", flush=True)
@@ -127,11 +147,20 @@ def main() -> int:
             stop.set()
             fd.join(2)
             rx.stoppe_empfang()
-            empfangen = hell.lesen(np.array(spalten)) if ba.ist_hell(modus) else "".join(aus).strip()
+            if ba.ist_kgstv(modus):
+                b = kg_fertig[0] if kg_fertig else sitzung.aktuell
+                empfangen = f"{b.rufzeichen} {b.kacheln} {' '.join(kg_texte)}".strip()
+            elif ba.ist_hell(modus):
+                empfangen = hell.lesen(np.array(spalten))
+            else:
+                empfangen = "".join(aus).strip()
             guete = SequenceMatcher(None, soll.upper(), empfangen.upper()).ratio()
             ok = soll.upper() in empfangen.upper()
             z = getattr(empf, "zustand", None)
-            info = f", Frequenz {z.freq_hz:.1f} Hz, Güte {z.qualitaet:.2f}" if z else f", {len(spalten)} Spalten"
+            if ba.ist_kgstv(modus):
+                info = f", Ablage {empf.ablage_hz:+.1f} Hz"
+            else:
+                info = f", Frequenz {z.freq_hz:.1f} Hz, Güte {z.qualitaet:.2f}" if z else f", {len(spalten)} Spalten"
             print(f"  RX {empfangen!r}\n  {'✓' if ok else '✗'} Übereinstimmung {guete:.0%}{info}"
                   f"{'  Fehler: ' + fehler if fehler else ''}", flush=True)
             ergebnisse.append((name, modus, dial, ok, guete))
