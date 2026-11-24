@@ -562,3 +562,21 @@ C-LDPC und C-Zellauswertung. Je 20 s:
 DVB-T erreicht jetzt 19,3 dB MER statt 11,2 dB (V6): die C-Vorstufe sperrt den Gleichanteil des Empfängers
 wirksamer. Die Ablage von ≈ −300 Hz in allen drei Läufen ist Drift der beiden HackRF gegenüber K3 (≈ 0,12 ppm);
 die C-Vorstufe misst eine vorgegebene Ablage in den Tests auf ±5 Hz.
+
+## K4 – Neue Kalibrierung (24.11.2026, nach V7)
+
+Anlass: In V7 lagen die beiden HackRF ≈ 300 Hz auf 13 cm auseinander (≈ 0,12 ppm Drift gegenüber K3).
+
+Empfänger …2f566163 mit Antenne gegen LTE (`lte_kalibrierung.py`, LNA 24/VGA 16, Verstärker und Bias aus):
+
+| Träger | Ergebnis |
+|---|---|
+| 796 MHz | +0,268 ppm |
+| 806 MHz | +0,245 ppm |
+| 816 MHz | +0,280 ppm |
+| 2650 MHz | +0,188 ppm |
+
+Mittel **+0,245 ppm** (K3 +0,11). Danach Kabel zurück; Sender …2e517453 über Kabel gegen den Empfänger
+(`durchlass.py`, TX-VGA 20) auf 432,3 / 1296,3 / 2320,3 / 5760,3 MHz: mit +0,373 ppm +27 / +12 / +50 / +150 Hz
+→ Ausgleichsgerade +0,025 ppm → **+0,398 ppm**. Kontrolle mit +0,398/+0,245: −3 / −11 / −3 / +12 Hz
+(Abstimmauflösung). In die Einstellungen der App eingetragen (Sicherung `einstellungen.toml.vor-k4`).
