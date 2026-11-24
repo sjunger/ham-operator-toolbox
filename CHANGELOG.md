@@ -17,8 +17,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   70 cm Bildträger 434,250 MHz, belegt 6,85 MHz) und FM-ATV (PAL-FBAS, Ton-Unterträger 6,5 MHz, Hub ±2 MHz,
   belegt 17,9 MHz; 13 cm und 23 cm). Quelle: Testbild, Standbild oder Video über ffmpeg mit eingeblendetem
   Rufzeichen. Empfang mit Zeilen- und Bildsynchronisation als Schwarzweißbild. Bandplan: Träger im ATV-Segment,
-  Breite nach AFuV (FM-Fernsehen auf 23 cm bis 18 MHz). Livetest mit zwei HackRF steht noch aus
-  (`werkzeuge/messung/atv_live.py`).
+  Breite nach AFuV (FM-Fernsehen auf 23 cm bis 18 MHz). Live über Kabel: AM-ATV 434,25 MHz, FM-ATV 2340 und
+  1280 MHz in Echtzeit ohne verworfene Blöcke (Messprotokoll V8, `werkzeuge/messung/atv_live.py`).
 - Sendefreigabe nach Genehmigungsklasse und Bandplan (`geraete/bandplan.py`): Bänder und höchste belegte
   Bandbreite je Klasse A, E, N nach AFuV Anlage 1 (BGBl. 2024 I Nr. 175), Segmente des IARU-Region-1-Bandplans
   (KW und UKW bis 3 cm, Novi Sad 2020) mit Bandbreite und vorgesehener Art (Telegrafie, Digimodes, Bild,

@@ -87,29 +87,46 @@ class Modulator:
     def breite(self) -> int:
         return self.fbas.breite
 
+    def _je_vollbild(self, n: int) -> dict:
+        """Bildträger, Tonträger und Ton-Unterträger: Ganzzahlige Schwingungen je Vollbild (40 ms), daher
+        einmal berechnet und je Vollbild wiederverwendet."""
+        if getattr(self, "_fest_n", None) != n:
+            t = np.arange(n) / self.rate
+            fest = {}
+            if self.par.art == AM:
+                fc = self.par.traeger_ablage
+                fest["traeger"] = np.exp(2j * np.pi * ((fc * t) % 1.0)).astype(np.complex64)
+                if self.par.ton:
+                    fest["ton"] = (0.2 * np.exp(2j * np.pi * (((5.5e6 + fc) * t) % 1.0)
+                                                + 1j * 30.0 * np.sin(2 * np.pi * 1000.0 * t))).astype(np.complex64)
+            elif self.par.ton:
+                fest["unter"] = (0.4e6 * np.cos(2 * np.pi * ((6.5e6 * t) % 1.0)
+                                                + 50.0 * np.sin(2 * np.pi * 1000.0 * t))).astype(np.float32)
+            self._fest, self._fest_n = fest, n
+        return self._fest
+
     def vollbild(self, rgb: np.ndarray) -> np.ndarray:
         v = self.fbas.vollbild(rgb)
-        n = len(v)
-        t = (self._k + np.arange(n)) / self.rate
-        self._k += n
+        fest = self._je_vollbild(len(v))
         if self.par.art == AM:
-            a = 0.75 - v * (0.25 / 0.3)        # linear: Sync 100 %, Schwarz 75 %, Weiß ≈ 17 %
-            a = np.clip(a, 0.02, 1.0)
-            fc = self.par.traeger_ablage
-            y = self._vsb(a) * np.exp(2j * np.pi * ((fc * t) % 1.0))
+            a = np.clip(0.75 - v * np.float32(0.25 / 0.3), 0.02, 1.0)   # linear: Sync 100 %, Schwarz 75 %, Weiß ≈ 17 %
+            y = self._vsb(a).astype(np.complex64) * fest["traeger"]
             if self.par.ton:
-                ton = 5.5e6 + fc
-                y = y + 0.2 * np.exp(2j * np.pi * ((ton * t) % 1.0) + 1j * 30.0 * np.sin(2 * np.pi * 1000.0 * t))
-            return (0.75 * y).astype(np.complex64)
+                y += fest["ton"]
+            return (np.float32(0.75) * y).astype(np.complex64)
         # FM: FBAS −0,3 … 0,7 V → −2 … +2 MHz, Ton-Unterträger 6,5 MHz
-        x = self._tief(v).real
-        f = 4.0e6 * (x - 0.2)
+        f = (4.0e6 * (self._tief(v).real - 0.2)).astype(np.float32)
         if self.par.ton:
-            unter = np.cos(2 * np.pi * ((6.5e6 * t) % 1.0) + 50.0 * np.sin(2 * np.pi * 1000.0 * t))
-            f = f + 0.4e6 * unter
-        ph = self._phase + 2 * np.pi * np.cumsum(f) / self.rate
+            f += fest["unter"]
+        ph = np.cumsum(f, dtype=np.float64)
+        ph *= 2 * np.pi / self.rate
+        ph += self._phase
         self._phase = float(ph[-1] % (2 * np.pi))
-        return (0.9 * np.exp(1j * ph)).astype(np.complex64)
+        ph32 = (ph % (2 * np.pi)).astype(np.float32)
+        y = np.empty(len(ph32), np.complex64)
+        y.real, y.imag = np.cos(ph32), np.sin(ph32)
+        y *= np.float32(0.9)
+        return y
 
 
 class Demodulator:

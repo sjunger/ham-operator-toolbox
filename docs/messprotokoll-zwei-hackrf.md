@@ -580,3 +580,20 @@ Mittel **+0,245 ppm** (K3 +0,11). Danach Kabel zurück; Sender …2e517453 über
 (`durchlass.py`, TX-VGA 20) auf 432,3 / 1296,3 / 2320,3 / 5760,3 MHz: mit +0,373 ppm +27 / +12 / +50 / +150 Hz
 → Ausgleichsgerade +0,025 ppm → **+0,398 ppm**. Kontrolle mit +0,398/+0,245: −3 / −11 / −3 / +12 Hz
 (Abstimmauflösung). In die Einstellungen der App eingetragen (Sicherung `einstellungen.toml.vor-k4`).
+
+## V8 – ATV analog: AM-ATV und FM-ATV (24.11.2026, nach K4)
+
+Aufbau wie K4: Sender …2e517453 (+0,398 ppm) → Kabel mit 10-dB-Dämpfungsglied → Empfänger …2f566163
+(+0,245 ppm), Verstärker und Bias aus, TX-VGA 20, RX LNA 16 / VGA 20. Quelle: ffmpeg-Testbild mit Rufzeichen,
+Empfänger der App (`AtvEmpfang`) in Echtzeit, `werkzeuge/messung/atv_live.py`.
+
+| Art | Träger | belegt | Rate | Dauer | Pegel RX | Bilder | verworfen |
+|---|---|---|---|---|---|---|---|
+| AM-ATV (PAL B/G, Ton 5,5 MHz) | 434,250 MHz | 433,000–439,850 MHz | 10 MS/s | 20 s | −25 dBFS | 761 | 0 |
+| FM-ATV (Ton-Unterträger 6,5 MHz) | 2340,000 MHz | 2331,05–2348,95 MHz | 20 MS/s | 20 s | −6 dBFS | 543 | 0 |
+| FM-ATV | 1280,000 MHz | 1271,05–1288,95 MHz | 20 MS/s | 20 s | −22 dBFS | 518 | 0 |
+
+Alle Bilder mit lesbarem Rufzeichen; AM-ATV bei −25 dBFS sichtbar verrauscht. Die FM-Sendequelle schaffte
+zunächst nur 462 von 500 Vollbildern (39 ms je Vollbild); nach dem Zwischenspeichern von Bild-, Ton- und
+Unterträger (ganzzahlige Schwingungen je Vollbild) 24 ms (AM 8 ms). Kontrolle FM-ATV 2340 MHz, 10 s:
+253 Vollbilder gesendet, 380 Bilder empfangen.
