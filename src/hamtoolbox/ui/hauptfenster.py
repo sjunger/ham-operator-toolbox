@@ -782,7 +782,7 @@ class Hauptfenster(QMainWindow):
 
     # --- DATV-Empfang --------------------------------------------------------------------------
     def _datv_empfang_starten(self, par, f_sig: float, mitschnitt: bool) -> None:
-        """DVB-S empfangen: eigenes Empfangsgerät der Kopfleiste, Signal neben der Gerätemitte, Bild über ffmpeg."""
+        """DVB-S/S2/T empfangen: eigenes Empfangsgerät der Kopfleiste, Signal neben der Gerätemitte, Bild über ffmpeg."""
         from hamtoolbox.dienste import pfade
         from hamtoolbox.geraete.basis import RxQuelle
         from hamtoolbox.modi.datv import nativ
@@ -848,7 +848,10 @@ class Hauptfenster(QMainWindow):
         teile = [("● Sync" if st.sync else "○ sucht Signal")]
         if st.sync:
             teile.append(f"MER {st.mer_db:.1f} dB, Ablage {st.ablage_hz - emp.abst.ablage_hz:+.0f} Hz")
-        teile.append(f"Pakete {st.pakete} (fehlerhaft {st.fehlerhaft}, korrigierte Bytes {st.korrigiert})")
+        if st.rahmen_ok:
+            teile.append(f"Rahmen {st.rahmen_ok}/{st.rahmen} (LDPC), Pakete {st.pakete}")
+        else:
+            teile.append(f"Pakete {st.pakete} (fehlerhaft {st.fehlerhaft}, korrigierte Bytes {st.korrigiert})")
         teile.append(f"TS {emp.ts_rate / 1e3:.0f} kbit/s, Bilder {nr}")
         if emp.verworfen or emp.luecken:
             teile.append(f"verworfene Blöcke {emp.verworfen}, Lücken {emp.luecken}")

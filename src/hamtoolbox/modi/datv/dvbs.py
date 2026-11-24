@@ -60,7 +60,14 @@ _G = _generator()
 
 
 def rs_kodieren(paket: bytes) -> bytes:
-    """188 Byte → 204 Byte (16 Prüfbytes angehängt)."""
+    """188 Byte → 204 Byte (16 Prüfbytes angehängt); C-Kern, sonst Python."""
+    from hamtoolbox.modi.datv import nativ
+    if nativ.verfuegbar():
+        return nativ.rs_kodieren(bytes(paket))
+    return _rs_kodieren_python(paket)
+
+
+def _rs_kodieren_python(paket: bytes) -> bytes:
     rest = [0] * 16
     for byte in paket:
         f = byte ^ rest[0]
@@ -218,8 +225,10 @@ class Faltungskodierer:
         return s[0::2], s[1::2]
 
 
-def _entpunktieren(i_bits: np.ndarray, q_bits: np.ndarray, rate: str) -> tuple[np.ndarray, np.ndarray]:
-    """I/Q-Bits → X/Y-Folgen des Faltungscodes, ausgelassene Stellen = −1."""
+def _entpunktieren(i_bits: np.ndarray, q_bits: np.ndarray, rate: str, leer: int = -1
+                   ) -> tuple[np.ndarray, np.ndarray]:
+    """I/Q-Bits (oder weiche Werte) → X/Y-Folgen des Faltungscodes, ausgelassene Stellen = `leer`
+    (−1 für harte Bits, 0 für weiche Werte)."""
     px, py = PUNKTIERUNG[rate]
     p = len(px)
     gesendet = []
@@ -233,8 +242,8 @@ def _entpunktieren(i_bits: np.ndarray, q_bits: np.ndarray, rate: str) -> tuple[n
     je_block = len(gesendet)
     n_bloecke = len(s) // je_block
     n = n_bloecke * p
-    x = np.full(n, -1, np.int8)
-    y = np.full(n, -1, np.int8)
+    x = np.full(n, leer, np.int8)
+    y = np.full(n, leer, np.int8)
     for idx, (k, xy) in enumerate(gesendet):
         werte = s[idx::je_block][:n_bloecke]
         (x if xy == 0 else y)[k::p][:n_bloecke] = werte
@@ -260,8 +269,14 @@ def viterbi(i_bits: np.ndarray, q_bits: np.ndarray, rate: str = "1/2") -> np.nda
     from hamtoolbox.modi.datv import nativ
     x, y = _entpunktieren(i_bits, q_bits, rate)
     if nativ.verfuegbar():
-        return nativ.viterbi_block(x, y, ausgabetabelle())
+        return nativ.viterbi_block(weich(x), weich(y), ausgabetabelle())
     return _viterbi_python(x, y)
+
+
+def weich(b: np.ndarray) -> np.ndarray:
+    """Harte Bits (0/1, −1 = ausgelassen) → weiche Werte für den C-Kern (+127 / −127, 0 = ausgelassen)."""
+    b = np.asarray(b, np.int16)
+    return np.where(b < 0, 0, 127 - 254 * b).astype(np.int8)
 
 
 def _viterbi_python(x: np.ndarray, y: np.ndarray) -> np.ndarray:

@@ -24,9 +24,10 @@ def test_viterbi_c_bitgleich_mit_python(rate):
     i[rng.random(len(i)) < 0.03] ^= 1
     x, y = dvbs._entpunktieren(i, q, rate)
     ref = dvbs._viterbi_python(x, y)
-    assert (nativ.viterbi_block(x, y, dvbs.ausgabetabelle()) == ref).all()
+    wx, wy = dvbs.weich(x), dvbs.weich(y)
+    assert (nativ.viterbi_block(wx, wy, dvbs.ausgabetabelle()) == ref).all()
     v = nativ.ViterbiStrom(dvbs.ausgabetabelle(), 256)
-    strom = np.concatenate([v(x[k:k + 777], y[k:k + 777]) for k in range(0, len(x), 777)])
+    strom = np.concatenate([v(wx[k:k + 777], wy[k:k + 777]) for k in range(0, len(x), 777)])
     assert len(strom) == len(x) - 256 and (strom == ref[:len(strom)]).all()
 
 
@@ -114,6 +115,62 @@ def test_dvbs_strom_mit_stoerungen_und_unterbrechung(rate, rausch):
     assert e.stand.mer_db > 5
 
 
+def _stueckweise(e, y, rng, groesste=150_000):
+    aus, k = [], 0
+    while k < len(y):
+        n = int(rng.integers(5000, groesste))
+        aus += e(y[k:k + n])
+        k += n
+    return aus
+
+
+def _luecke(y, rng, von, bis):
+    a, b = int(von), int(bis)
+    y[a:b] = (rng.standard_normal(b - a) + 1j * rng.standard_normal(b - a)) * np.std(y[:a]) * 0.7
+
+
+@pytest.mark.parametrize("mod, rate, kurz, piloten, rausch", [("QPSK", "1/2", True, True, 0.3),
+                                                               ("8PSK", "2/3", False, True, 0.15),
+                                                               ("QPSK", "3/4", True, False, 0.2)])
+def test_dvbs2_strom(mod, rate, kurz, piloten, rausch):
+    from hamtoolbox.modi.datv import dvbs2 as s2
+    from hamtoolbox.modi.datv.dvbs2_strom import Dvbs2Strom
+    rng = np.random.default_rng(3)
+    pakete = _pakete(200)
+    par = s2.Dvbs2Parameter(333_000, mod, rate, kurz, piloten)
+    y = _signal(par, pakete * 12, 2_000_000, 2.0, 0.4, -500_000.0, rausch, rng)
+    if kurz and piloten:
+        _luecke(y, rng, 1.4e6, 1.8e6)                      # Unterbrechung → Neuakquise
+    e = Dvbs2Strom(2_000_000, par, -500_000.0)
+    aus = _stueckweise(e, y, rng)
+    assert len(aus) > 200 and all(p in set(pakete) for p in aus)
+    assert e.stand.sync and e.stand.ablage_hz == pytest.approx(-500_000 + 700, abs=5)
+    assert e.stand.akquisen == (2 if kurz and piloten else 1)
+    assert e.stand.rahmen_ok >= e.stand.rahmen - (12 if kurz and piloten else 0)
+
+
+@pytest.mark.parametrize("mod, rate, schutz, rausch", [("QPSK", "1/2", "1/4", 0.2), ("16QAM", "2/3", "1/8", 0.1)])
+def test_dvbt_strom(mod, rate, schutz, rausch):
+    """Auch ganzzahlige Trägerablage (700 Hz > halber Trägerabstand 558 Hz) und Taktablage."""
+    from hamtoolbox.modi.datv import dvbt
+    from hamtoolbox.modi.datv.dvbt_strom import DvbtStrom
+    rng = np.random.default_rng(4)
+    pakete = _pakete(200)
+    par = dvbt.DvbtParameter(2_000_000.0, mod, rate, schutz)
+    y = _signal(par, pakete * 20, 6_000_000, 2.5, 0.4, -1_100_000.0, rausch, rng)
+    if mod == "QPSK":
+        _luecke(y, rng, 6.0e6, 7.8e6)
+    e = DvbtStrom(6_000_000, par, -1_100_000.0)
+    aus = _stueckweise(e, y, rng, 300_000)
+    gut = [p for p in aus if not p[1] & 0x80]
+    assert len(gut) > 1000 and all(p in set(pakete) for p in gut)
+    assert e.stand.sync and e.stand.ablage_hz == pytest.approx(-1_100_000 + 700, abs=5)
+    if mod == "QPSK":
+        assert e.stand.akquisen == 2 and e.stand.fehlerhaft <= 70     # Verlust erst nach 64 Paketen erkannt
+    else:
+        assert e.stand.fehlerhaft == 0
+
+
 def test_empfang_offline_nutzt_c_kern():
     rng = np.random.default_rng(8)
     pakete = _pakete(96)
@@ -123,14 +180,16 @@ def test_empfang_offline_nutzt_c_kern():
     assert r is not None and len(r.pakete) > 100 and all(p in set(pakete) for p in r.pakete)
 
 
-def test_datv_reiter_empfaengt_bild_aus_datei(tmp_path):
-    """Reiter DATV: DVB-S aus einer I/Q-Datei (Dateigerät, Echtzeit) → Sync, Pakete, Bild über ffmpeg."""
+@pytest.mark.parametrize("norm", [0, 1, 3])               # Index im Reiter: DVB-S, DVB-S2 QPSK, DVB-T 2 MHz
+def test_datv_reiter_empfaengt_bild_aus_datei(tmp_path, norm):
+    """Reiter DATV: DVB-S/S2/T aus einer I/Q-Datei (Dateigerät, Echtzeit) → Sync, Pakete, Bild über ffmpeg."""
     import subprocess
     import time
 
     from PySide6.QtWidgets import QApplication
 
     from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.modi.datv import dvbs2, dvbt
     from hamtoolbox.modi.datv.empfaenger import ffmpeg_pfad
     from hamtoolbox.modi.datv.sender import DatvQuelle
     from hamtoolbox.ui.hauptfenster import Hauptfenster
@@ -141,7 +200,8 @@ def test_datv_reiter_empfaengt_bild_aus_datei(tmp_path):
     subprocess.run([ff, "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=10", "-t", "3",
                     "-c:v", "libx264", "-g", "5", "-b:v", "120k", "-f", "mpegts", str(ts)], check=True)
     roh = ts.read_bytes()
-    par = dvbs.DvbsParameter(333_000, "1/2")
+    par = {0: dvbs.DvbsParameter(333_000, "1/2"), 1: dvbs2.Dvbs2Parameter(333_000, "QPSK", "1/2", True, True),
+           3: dvbt.DvbtParameter(2_000_000.0, "QPSK", "1/2", "1/4")}[norm]   # wie die Vorgaben im Reiter
     q = DatvQuelle(par, -500_000.0, pakete=[roh[i:i + 188] for i in range(0, len(roh) - 187, 188)])
     teile = []
     while sum(len(t) for t in teile) < q.rate * 3:
@@ -159,6 +219,7 @@ def test_datv_reiter_empfaengt_bild_aus_datei(tmp_path):
     e.sitzung.empfaenger = kennung
     f = Hauptfenster(e, ntp_pruefen=False)
     f.datv.frequenz.setValue(f_sig / 1e6)
+    f.datv.norm.setCurrentIndex(norm)
     f.datv.symbolrate.setCurrentIndex(f.datv.symbolrate.findData(333_000))
     f.datv.fec.setCurrentText("1/2")
     f.datv._empfang_anstossen()
@@ -169,6 +230,7 @@ def test_datv_reiter_empfaengt_bild_aus_datei(tmp_path):
         time.sleep(0.05)
     emp = f._datv_rx[1]
     assert emp.stand.sync and emp.stand.pakete > 100 and emp.bild()[0] >= 5
+    assert type(f.datv.parameter()) is type(par) and emp.par == par
     assert "Sync" in f.datv.rx_werte.text() and f.datv.rx_bild.pixmap() is not None
     f._datv_empfang_stoppen()
     assert f._datv_rx is None and f.datv.rx_start.isEnabled()

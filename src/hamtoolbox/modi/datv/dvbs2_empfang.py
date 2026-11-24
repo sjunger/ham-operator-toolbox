@@ -103,23 +103,73 @@ def _crc8_bits(bits: np.ndarray) -> int:
     return s2._crc8(np.packbits(bits))
 
 
-def empfangen(x: np.ndarray, rate: float, ablage_hz: float, par: s2.Dvbs2Parameter,
-              max_rahmen: int = 60) -> Dvbs2Ergebnis | None:
-    sps = 4
-    t = np.arange(len(x)) / rate
-    z = x * np.exp(-2j * np.pi * ablage_hz * t)
-    from fractions import Fraction
-    fr = Fraction(sps * par.symbolrate / rate).limit_denominator(2000)
-    z = signal.resample_poly(z, fr.numerator, fr.denominator)
-    z = np.convolve(z, rrc(par.alpha, sps), mode="same")
-    z = z / (np.sqrt(np.mean(np.abs(z) ** 2)) + 1e-12)
-    abschnitt = 2048 * sps
-    sym = []
-    for a in range(0, len(z) - abschnitt, abschnitt):
-        blk = z[a:a + abschnitt]
-        e = [np.mean(np.abs(blk[p::sps]) ** 2) for p in range(sps)]
-        sym.append(blk[int(np.argmax(e))::sps])
-    s = np.concatenate(sym)
+def rahmen_dekodieren(r: np.ndarray, par: s2.Dvbs2Parameter) -> tuple[np.ndarray | None, float, float]:
+    """Ein PL-Rahmen (Symbole ab Kopfbeginn, grob frequenzkorrigiert) → (BB-Rahmen-Bits nach Entwürfelung
+    oder None, Rauschleistung σ², Phase des Kopfs). Phase aus Kopf und Pilotblöcken (linear interpoliert)."""
+    lang = par.symbole_je_rahmen
+    kopf = _kopf(par)
+    n_daten = (16200 if par.kurz else 64800) // par.bits_je_symbol
+    slots = n_daten // 90
+    gold = s2._gold()
+    kbch, nbch, tt = (s2.KURZ if par.kurz else s2.NORMAL)[par.coderate]
+    pilot = (1 + 1j) / np.sqrt(2)
+    kopfphase = float(np.angle(np.sum(r[:90] * np.conj(kopf))))
+    stuetz_pos, stuetz_phase = [45.0], [kopfphase]
+    daten = []
+    pos = 90
+    roh = r[90:lang] * np.conj(1j ** gold[:lang - 90])
+    for j in range(slots):
+        daten.append(np.arange(pos, pos + 90))
+        pos += 90
+        if par.piloten and (j + 1) % 16 == 0 and j < slots - 1:
+            p = roh[pos - 90:pos - 90 + 36]
+            stuetz_pos.append(pos + 18.0)
+            stuetz_phase.append(np.angle(np.sum(p * np.conj(pilot))))
+            pos += 36
+    ph = np.unwrap(np.array(stuetz_phase))
+    idx = np.concatenate(daten)
+    phase = np.interp(idx, stuetz_pos, ph) if len(ph) > 1 else np.full(len(idx), ph[0])
+    y = roh[idx - 90] * np.exp(-1j * phase)
+    konst = s2.QPSK if par.modulation == "QPSK" else s2.PSK8
+    naechst = konst[np.argmin(np.abs(y[:, None] - konst[None, :]), axis=1)]
+    sigma2 = float(np.mean(np.abs(y - naechst) ** 2)) + 1e-6
+    llr = _llr(y, par.modulation, sigma2)
+    if par.modulation == "8PSK":
+        zeilen = len(llr) // 3
+        m = llr.reshape(zeilen, 3)
+        if par.coderate == "3/5":
+            m = m[:, ::-1]
+        llr = m.T.ravel()
+    hart, gut = ldpc_dekodieren(llr, par.coderate, par.kurz)
+    if not gut:
+        return None, sigma2, kopfphase
+    return hart[:kbch] ^ s2._prbs(kbch), sigma2, kopfphase
+
+
+def bb_pakete(bb: np.ndarray | None, rest: np.ndarray | None) -> tuple[list[bytes], np.ndarray | None]:
+    """BB-Rahmen → TS-Pakete (über SYNCD); `rest` = angefangenes Paket aus dem vorigen Rahmen."""
+    if bb is None:
+        return [], None
+    kopfb = np.packbits(bb[:80])
+    if s2._crc8(kopfb[:9]) != kopfb[9]:
+        return [], None
+    dfl = int(kopfb[4]) << 8 | int(kopfb[5])
+    syncd = int(kopfb[7]) << 8 | int(kopfb[8])
+    feld = bb[80:80 + dfl]
+    strom = feld[syncd:] if rest is None else np.concatenate([rest, feld])
+    upl = TS * 8
+    n_up = len(strom) // upl
+    pakete = []
+    for i in range(n_up):
+        daten = np.packbits(strom[i * upl:(i + 1) * upl])
+        daten[0] = 0x47                       # Byte 0 trägt die CRC-8 des vorigen Pakets
+        pakete.append(bytes(daten))
+    return pakete, strom[n_up * upl:]
+
+
+def rahmen_suchen(s: np.ndarray, par: s2.Dvbs2Parameter, max_rahmen: int = 60
+                  ) -> tuple[list[int], float] | None:
+    """Rahmenbeginne (Symbolindex) und Trägerablage (Hz) in den Symbolen s; None, wenn s zu kurz ist."""
     kopf = _kopf(par)
     # differentielle Korrelation (frequenzunabhängig)
     d = s[1:] * np.conj(s[:-1])
@@ -167,79 +217,43 @@ def empfangen(x: np.ndarray, rate: float, ablage_hz: float, par: s2.Dvbs2Paramet
                        for b in rahmen_beginn])
     if len(phasen) > 1:
         df += np.angle(np.mean(np.exp(1j * np.diff(phasen)))) / (2 * np.pi * lang) * par.symbolrate
-    n_daten = (16200 if par.kurz else 64800) // par.bits_je_symbol
-    slots = n_daten // 90
-    gold = s2._gold()
-    kbch, nbch, tt = (s2.KURZ if par.kurz else s2.NORMAL)[par.coderate]
-    pilot = (1 + 1j) / np.sqrt(2)
+    return rahmen_beginn, float(df)
+
+
+def empfangen(x: np.ndarray, rate: float, ablage_hz: float, par: s2.Dvbs2Parameter,
+              max_rahmen: int = 60) -> Dvbs2Ergebnis | None:
+    sps = 4
+    t = np.arange(len(x)) / rate
+    z = x * np.exp(-2j * np.pi * ablage_hz * t)
+    from fractions import Fraction
+    fr = Fraction(sps * par.symbolrate / rate).limit_denominator(2000)
+    z = signal.resample_poly(z, fr.numerator, fr.denominator)
+    z = np.convolve(z, rrc(par.alpha, sps), mode="same")
+    z = z / (np.sqrt(np.mean(np.abs(z) ** 2)) + 1e-12)
+    abschnitt = 2048 * sps
+    sym = []
+    for a in range(0, len(z) - abschnitt, abschnitt):
+        blk = z[a:a + abschnitt]
+        e = [np.mean(np.abs(blk[p::sps]) ** 2) for p in range(sps)]
+        sym.append(blk[int(np.argmax(e))::sps])
+    s = np.concatenate(sym)
+    gefunden = rahmen_suchen(s, par, max_rahmen)
+    if gefunden is None:
+        return None
+    rahmen_beginn, df = gefunden
+    lang = par.symbole_je_rahmen
     bitstrom = []
     fehler_mer, ok = [], 0
     for b in rahmen_beginn:
         r = s[b:b + lang] * np.exp(-2j * np.pi * df * (np.arange(lang) + b) / par.symbolrate)
-        # Phasenstützstellen: Kopf und Pilotblöcke
-        stuetz_pos, stuetz_phase = [45.0], [np.angle(np.sum(r[:90] * np.conj(kopf)))]
-        daten = []
-        pos = 90
-        roh = r[90:] * np.conj(1j ** gold[:lang - 90])
-        for j in range(slots):
-            daten.append(np.arange(pos, pos + 90))
-            pos += 90
-            if par.piloten and (j + 1) % 16 == 0 and j < slots - 1:
-                p = roh[pos - 90:pos - 90 + 36]
-                stuetz_pos.append(pos + 18.0)
-                stuetz_phase.append(np.angle(np.sum(p * np.conj(pilot))))
-                pos += 36
-        ph = np.unwrap(np.array(stuetz_phase))
-        idx = np.concatenate(daten)
-        if len(ph) > 1:
-            phase = np.interp(idx, stuetz_pos, ph)
-        else:
-            phase = np.full(len(idx), ph[0])
-        y = roh[idx - 90] * np.exp(-1j * phase)
-        konst = s2.QPSK if par.modulation == "QPSK" else s2.PSK8
-        naechst = konst[np.argmin(np.abs(y[:, None] - konst[None, :]), axis=1)]
-        sigma2 = float(np.mean(np.abs(y - naechst) ** 2)) + 1e-6
+        bb, sigma2, _ = rahmen_dekodieren(r, par)
         fehler_mer.append(sigma2)
-        llr = _llr(y, par.modulation, sigma2)
-        if par.modulation == "8PSK":
-            zeilen = len(llr) // 3
-            m = llr.reshape(zeilen, 3)
-            if par.coderate == "3/5":
-                m = m[:, ::-1]
-            llr = m.T.ravel()
-        hart, gut = ldpc_dekodieren(llr, par.coderate, par.kurz)
-        if not gut:
-            bitstrom.append(None)
-            continue
-        ok += 1
-        bb = hart[:kbch] ^ s2._prbs(kbch)
+        ok += bb is not None
         bitstrom.append(bb)
-    # Nutzerpakete zurückgewinnen
     pakete: list[bytes] = []
-    upl = TS * 8
     rest = None
     for bb in bitstrom:
-        if bb is None:
-            rest = None
-            continue
-        kopfb = np.packbits(bb[:80])
-        if s2._crc8(kopfb[:9]) != kopfb[9]:
-            rest = None
-            continue
-        dfl = int(kopfb[4]) << 8 | int(kopfb[5])
-        syncd = int(kopfb[7]) << 8 | int(kopfb[8])
-        feld = bb[80:80 + dfl]
-        if rest is None:
-            strom = feld[syncd:]
-        else:
-            strom = np.concatenate([rest, feld])
-        n_up = len(strom) // upl
-        for i in range(n_up):
-            up = strom[i * upl:(i + 1) * upl]
-            # Byte 0 trägt die CRC-8 des vorigen Pakets – hier nur Sync wiederherstellen
-            daten = np.packbits(up)
-            daten[0] = 0x47
-            pakete.append(bytes(daten))
-        rest = strom[n_up * upl:]
+        neu, rest = bb_pakete(bb, rest)
+        pakete += neu
     sigma = np.mean(fehler_mer) if fehler_mer else 1.0
     return Dvbs2Ergebnis(pakete, len(rahmen_beginn), ok, df, float(10 * np.log10(1 / sigma)))

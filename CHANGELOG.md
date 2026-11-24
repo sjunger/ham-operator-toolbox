@@ -29,13 +29,24 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   gesetztem Fehlerbit (TEI) an den Videodekoder. Empfangsmitte neben dem Signal, nur innerhalb eines
   Amateurfunkbands. `datv_live.py --strom` prüft live in Echtzeit: 333 kS/s 1/2, 1 MS/s 2/3 und 250 kS/s 7/8
   über Kabel je 20 s ohne fehlerhaftes Paket, rund 24 Bilder/s (Messprotokoll V5).
+- DATV-Empfang auch für DVB-S2 (`dvbs2_strom`: Rahmenverfolgung mit Taktschlupf, Ablage-Nachführung über die
+  Kopfphase, Nutzerpakete über Rahmengrenzen) und DVB-T (`dvbt_strom`: Symbollage und Ablage aus dem
+  Schutzintervall, ganzzahlige Ablage über die Dauerpiloten, vorhergesagte Streupilotlage, FFT-Fenster im
+  Schutzintervall). Der Reiter empfängt mit denselben Einstellungen wie beim Senden; DVB-S2 zeigt die Rahmen
+  mit LDPC-Erfolg. Live über Kabel je 20 s: DVB-S2 QPSK 1/2 797/797 und 8PSK 2/3 827/827 Rahmen, DVB-T QPSK 1/2
+  und 16QAM 2/3 ohne fehlerhaftes Paket, 16QAM 1/2 bei MER 10,3 dB 0,1 % (Messprotokoll V6).
+- Weiche Entscheidungen für DVB-S und DVB-T (Viterbi mit int8-Werten, DVB-T Max-Log-LLR mit Kanalgewichtung):
+  rund 2 dB Gewinn. Gleichanteil-Sperre vor dem Mischer (der Gleichanteil des Empfängers störte die
+  DVB-T-Synchronisation).
 - C-Kern `native/datv` (`libdatvc`, über `native/bauen.sh`): Viterbi (bitgleich zur Python-Fassung, auch
-  fortlaufend), QPSK-PLL und Reed-Solomon-Korrektur RS(204,188) mit bis zu 8 Bytefehlern.
+  fortlaufend), QPSK-PLL und Reed-Solomon RS(204,188): Korrektur mit bis zu 8 Bytefehlern und Kodierung.
 
 ### Geändert
 - DATV-Prüfempfänger 20- bis 50-mal schneller (C-Kern), alle schneller als Echtzeit: DVB-S 333 kS/s 4,0×
   (vorher 0,23×), 1 MS/s 1,75× (0,08×), DVB-S2 QPSK/8PSK 7,8×/6,7×, DVB-T QPSK/16QAM 2,0×/1,4× (0,06×/0,03×).
   DVB-S und DVB-T korrigieren jetzt mit Reed-Solomon statt nur fehlerfreie Pakete zu nehmen.
+- DATV-Senden: RS-Kodierung im C-Kern; der DVB-T-Modulator schafft 16QAM jetzt 5× statt 0,7–1× Echtzeit
+  (vorher fiel der Sender nach einigen Sekunden aus, weil der Vorrat leerlief).
 - Sendefreigabe: alle Amateurfunkbänder in Deutschland statt nur 13 cm und 6 cm. Klasse A ist nur durch AFuV
   und Bandplan eingeschränkt. Die Prüfung, dass Signal, Spiegel und Filterbereich des Sendegeräts ganz im Band
   liegen, bleibt.

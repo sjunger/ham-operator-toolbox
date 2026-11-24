@@ -1,22 +1,25 @@
 """DVB-S-Empfang fortlaufend: IQ-Blöcke beliebiger Länge hinein, MPEG-TS-Pakete (188 Byte) heraus.
+Dazu die gemeinsamen Bausteine für DVB-S2 und DVB-T (Umtaster, Symbolvorstufe, FEC-Rückweg).
 
 Ablauf je Block (Zustand bleibt über Blockgrenzen erhalten):
-1. Mischen (stetiger Oszillator), rational auf 4 Samples je Symbol umtasten, RRC-Filter.
-2. Grobe Trägerablage aus der 4. Potenz (nur bei deutlicher Linie, nach jeder gescheiterten Akquise neu),
-   danach entscheidungsgestützte PLL (C-Kern).
-3. Symboltakt: je 2048 Symbole die beste Abtastphase in der Nähe der bisherigen (±1 Sample) –
+1. Symbolvorstufe: Mischen (stetiger Oszillator), rational auf 4 Samples je Symbol umtasten, RRC-Filter,
+   Symboltakt je 2048 Symbole über die beste Abtastphase in der Nähe der bisherigen (±1 Sample) –
    die Lage wird absolut weitergeführt, so geht bei Taktablage kein Symbol verloren.
-4. Akquise: alle 8 Phasenlagen und Punktierungsphasen mit Viterbi probieren, bis alle 204 Byte ein
+2. Grobe Trägerablage aus der 4. Potenz der Symbole (nur bei deutlicher Linie, nach jeder gescheiterten
+   Akquise neu), danach entscheidungsgestützte PLL (C-Kern).
+3. FEC-Rückweg (auch für DVB-T):
+   Akquise: alle 8 Phasenlagen und Punktierungsphasen mit Viterbi probieren, bis alle 204 Byte ein
    Sync-Byte erscheint; danach nur noch die gefundene Lage (Viterbi fortlaufend, Tiefe 256).
-5. Entschachtelung, RS-Korrektur (bis 8 Byte), Entwürfelung in Gruppen zu 8 Paketen.
+   Entschachtelung, RS-Korrektur (bis 8 Byte), Entwürfelung in Gruppen zu 8 Paketen.
    Nicht korrigierbare Pakete werden mit gesetztem Fehlerbit (TEI) weitergegeben.
-6. Nach 64 Paketen ohne gültiges Sync-Byte in Folge: neue Akquise.
+   Nach 64 Paketen ohne gültiges Sync-Byte in Folge: neue Akquise.
 
 Braucht den C-Kern (native/bauen.sh): Viterbi fortlaufend und RS-Korrektur.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from fractions import Fraction
 
@@ -25,13 +28,15 @@ from scipy import signal
 
 from hamtoolbox.modi.datv import nativ
 from hamtoolbox.modi.datv.dvbs import (I_VERSCH, M_VERSCH, PUNKTIERUNG, RS_N, SYNC, TS, _PRBS, _entpunktieren,
-                                    ausgabetabelle, rrc, viterbi)
+                                    ausgabetabelle, rrc)
 from hamtoolbox.modi.datv.empfang import _sync_suchen, qpsk_pll
 
 SPS = 4
 _ABSCHNITT = 2048                 # Symbole je Taktentscheidung
-_PROBE = 24_000                   # Symbole für die Akquise
+_PROBE = 24_000                   # Symbole für die Akquise (QPSK: 48 000 Kanalbits)
+_LINIE_SYM = 1 << 14              # Symbole für die Schätzung der Trägerablage
 _VERLUST = 64                     # Pakete ohne Sync in Folge → neue Akquise
+_SKALA_QPSK = 64                  # weiche Werte: |I| = 1/√2 → ≈ 45
 _LINIE = 50                       # Trägerlinie der 4. Potenz: Spitze / Mittel des Spektrums mindestens
 
 _MASKE = np.concatenate([[0], _PRBS]).astype(np.uint8)
@@ -74,6 +79,40 @@ class Umtaster:
         return aus
 
 
+class Gleichanteil:
+    """Gleichanteil-Sperre vor dem Mischer (y[n] = x[n] − x[n−1] + r·y[n−1], Kerbe ≈ ±100 Hz um 0 Hz):
+    der Gleichanteil des Empfängers liegt sonst nach dem Mischen als starke Linie neben dem Signal."""
+
+    def __init__(self, rate: float, eck_hz: float = 100.0):
+        self._r = 1.0 - 2 * np.pi * eck_hz / rate
+        self._zi = np.zeros(1, np.complex128)
+
+    def __call__(self, x: np.ndarray) -> np.ndarray:
+        y, self._zi = signal.lfilter([1.0, -1.0], [1.0, -self._r], np.asarray(x, np.complex128), zi=self._zi)
+        return y
+
+
+class Oszillator:
+    """exp(−2πj·f·n/rate) fortlaufend. Ist f/rate ein Bruch mit kurzer Periode (ganzzahlige Ablage), aus einer
+    Tabelle – deutlich schneller als exp je Sample –, sonst gerechnet."""
+
+    def __init__(self, f: float, rate: float):
+        self.f, self.rate = f, rate
+        self._n = 0
+        self._tab = None
+        if float(f).is_integer() and float(rate).is_integer():
+            periode = Fraction(int(f), int(rate)).denominator
+            if periode <= 1 << 20:
+                self._tab = np.exp(-2j * np.pi * f * np.arange(periode) / rate)
+
+    def __call__(self, n: int) -> np.ndarray:
+        k = self._n + np.arange(n)
+        self._n += n
+        if self._tab is not None:
+            return self._tab[k % len(self._tab)]
+        return np.exp(-2j * np.pi * self.f * k / self.rate)
+
+
 class Entschachteler:
     """Forney-Entschachtelung I = 12, M = 17, vektorisiert: Byte n stammt von n − (11 − n mod 12)·204."""
 
@@ -95,41 +134,84 @@ class Entschachteler:
 
 
 @dataclass
-class DvbsStand:
+class DatvStand:
+    """Kennzahlen eines laufenden Empfangs (von der Oberfläche gelesen)."""
     sync: bool = False
     mer_db: float = 0.0
     ablage_hz: float = 0.0
     pakete: int = 0
     fehlerhaft: int = 0
-    korrigiert: int = 0           # korrigierte Bytes insgesamt
+    korrigiert: int = 0           # korrigierte Bytes insgesamt (RS)
     akquisen: int = 0
+    rahmen: int = 0               # DVB-S2: Rahmen, DVB-T: OFDM-Symbole
+    rahmen_ok: int = 0            # DVB-S2: LDPC fehlerfrei
+
+    def mer(self, wert: float) -> None:
+        self.mer_db = wert if self.mer_db == 0 else 0.8 * self.mer_db + 0.2 * wert
 
 
-class DvbsStrom:
-    def __init__(self, rate: float, symbolrate: float, ablage_hz: float = 0.0, rate_code: str = "1/2"):
-        self.rate, self.symbolrate, self.ablage, self.rate_code = rate, symbolrate, ablage_hz, rate_code
+DvbsStand = DatvStand
+
+
+class Symbolvorstufe:
+    """Mischen, Umtasten auf SPS, RRC, Symboltakt. Liefert Abschnitte zu 2048 Symbolen (ohne Trägerkorrektur)."""
+
+    def __init__(self, rate: float, symbolrate: float, ablage_hz: float, alpha: float = 0.35):
+        self.rate, self.ablage = rate, ablage_hz
         fr = Fraction(SPS * symbolrate / rate).limit_denominator(1000)
         self._umt = Umtaster(fr.numerator, fr.denominator)
-        self._fs = rate * fr.numerator / fr.denominator          # tatsächliche Rate nach dem Umtasten
-        self._h = rrc(0.35, SPS)
+        self._h = rrc(alpha, SPS)
         self._zi = np.zeros(len(self._h) - 1, np.complex128)
-        self._n_ein = 0
-        self.stand = DvbsStand()
+        self._osz = Oszillator(ablage_hz, rate)
+        self._dc = Gleichanteil(rate)
+        self.neu()
+
+    def neu(self) -> None:
+        """Taktlage vergessen (nach Synchronverlust); Filterzustände bleiben."""
+        self._z = np.zeros(0, np.complex128)
+        self._pos = None
+
+    def __call__(self, iq: np.ndarray) -> Iterator[np.ndarray]:
+        z = self._umt(self._dc(iq) * self._osz(len(iq)))
+        z, self._zi = signal.lfilter(self._h, 1.0, z, zi=self._zi)
+        self._z = np.concatenate([self._z, z])
+        lang = _ABSCHNITT * SPS
+        while True:
+            pos = self._pos if self._pos is not None else 1
+            if len(self._z) < pos + lang + 2 + (SPS if self._pos is None else 0):
+                return
+            if self._pos is None:
+                e = [np.mean(np.abs(self._z[p:p + lang:SPS]) ** 2) for p in range(SPS)]
+                pos = int(np.argmax(e)) + SPS
+            else:
+                e = [np.mean(np.abs(self._z[pos + d:pos + d + lang:SPS]) ** 2) for d in (-1, 0, 1)]
+                pos += int(np.argmax(e)) - 1
+            s = self._z[pos:pos + lang:SPS]
+            weiter = pos + lang - 1                         # ein Sample Vorlauf für den Vergleich mit −1
+            self._z = self._z[weiter:]
+            self._pos = 1
+            yield s
+
+
+class FecRueckweg:
+    """Äußerer Teil von DVB-S und DVB-T: weiche Kanalwerte (int8 seriell, X/Y punktiert, positiv = Bit 0)
+    → TS-Pakete.
+
+    `akquise` probiert Kandidaten (z. B. Phasenlagen) samt Punktierungs-, Bit- und Bytelage; danach
+    verarbeitet der Aufruf fortlaufend Bits der gefundenen Lage. `verloren` meldet Synchronverlust."""
+
+    def __init__(self, rate_code: str, stand: DatvStand):
+        self.rate_code, self.stand = rate_code, stand
         self._ausg = ausgabetabelle()
         px, py = PUNKTIERUNG[rate_code]
         self._je_block = sum(c == "1" for c in px + py)
-        self._zuruecksetzen()
+        self.neu()
 
-    # --- Zustand der Rückgewinnung (bei Synchronverlust neu) --------------------------------------
-    def _zuruecksetzen(self) -> None:
-        self._z = np.zeros(0, np.complex128)
-        self._pos = None                  # Abtastlage des nächsten Symbols in _z
-        self._df = None                   # grobe Ablage (Hz) bei 4·SR
-        self._nco = 0                     # Samplezähler für die grobe Korrektur
-        self._pll = [0.0, 0.0]
-        self._sym = []                    # Symbole während der Akquise
-        self._lage = None                 # (spiegel, dreh, o_bit, bv, o_byte)
-        self._seriell = np.zeros(0, np.uint8)
+    def neu(self) -> None:
+        self.schluessel = None
+        self.verloren = False
+        self._invert = 0
+        self._seriell = np.zeros(0, np.int8)
         self._vit = None
         self._bits = np.zeros(0, np.uint8)
         self._ueberspringen = 0
@@ -140,121 +222,44 @@ class DvbsStrom:
         self._gruppe: list[tuple[np.ndarray, bool]] = []
         self._gruppe_lage = None
         self._ohne_sync = 0
-        self.stand.sync = False
 
-    def __call__(self, iq: np.ndarray) -> list[bytes]:
-        n = np.arange(len(iq)) + self._n_ein
-        self._n_ein += len(iq)
-        z = np.asarray(iq, np.complex128) * np.exp(-2j * np.pi * self.ablage * n / self.rate)
-        z = self._umt(z)
-        z, self._zi = signal.lfilter(self._h, 1.0, z, zi=self._zi)
-        self._z = np.concatenate([self._z, z])
-        return self._symbole()
-
-    # --- Symbole ----------------------------------------------------------------------------------
-    def _ablage_schaetzen(self) -> bool:
-        """Grobe Trägerablage aus der Linie der 4. Potenz; False, wenn zu wenig Daten vorliegen."""
-        while self._df is None:
-            if len(self._z) < 1 << 16:
-                return False
-            blk = self._z[: 1 << 16]
-            blk = blk / (np.sqrt(np.mean(np.abs(blk) ** 2)) + 1e-12)
-            s4 = np.abs(np.fft.fft(blk ** 4)) ** 2
-            spitze = int(np.argmax(s4))
-            if s4[spitze] < _LINIE * np.mean(s4):
-                self._z = self._z[1 << 15:]                 # keine Trägerlinie (nur Rauschen): weiterschieben
-                self._nco += 1 << 15
-                continue
-            f = np.fft.fftfreq(len(blk), 1 / self._fs)
-            self._df = float(f[spitze] / 4)
-        return True
-
-    def _symbole(self) -> list[bytes]:
-        aus: list[bytes] = []
-        lang = _ABSCHNITT * SPS
-        while self._ablage_schaetzen():
-            pos = self._pos if self._pos is not None else 1
-            if len(self._z) < pos + lang + 2:
-                break
-            if self._pos is None:
-                e = [np.mean(np.abs(self._z[p:p + lang:SPS]) ** 2) for p in range(SPS)]
-                pos = int(np.argmax(e)) + SPS
-            else:
-                e = [np.mean(np.abs(self._z[pos + d:pos + d + lang:SPS]) ** 2) for d in (-1, 0, 1)]
-                pos += int(np.argmax(e)) - 1
-            s = self._z[pos:pos + lang:SPS]
-            k = self._nco + SPS * np.arange(len(s)) + pos
-            s = s * np.exp(-2j * np.pi * self._df * k / self._fs)
-            s = s / (np.sqrt(np.mean(np.abs(s) ** 2)) + 1e-12)
-            s = qpsk_pll(s, self._pll)
-            ideal = (np.sign(s.real) + 1j * np.sign(s.imag)) / np.sqrt(2)
-            st = s / (np.mean(np.abs(s)) + 1e-12)
-            mer = float(10 * np.log10(1 / (np.mean(np.abs(st - ideal) ** 2) + 1e-12)))
-            self.stand.mer_db = mer if self.stand.mer_db == 0 else 0.8 * self.stand.mer_db + 0.2 * mer
-            self.stand.ablage_hz = self.ablage + self._df + self._pll[1] * self.symbolrate / (2 * np.pi)
-            weiter = pos + lang - 1                         # ein Sample Vorlauf für den Vergleich mit −1
-            self._nco += weiter
-            self._z = self._z[weiter:]
-            self._pos = 1
-            aus += self._verarbeiten(s)
-        return aus
-
-    def _verarbeiten(self, s: np.ndarray) -> list[bytes]:
-        if self._lage is None:
-            self._sym.append(s)
-            if sum(len(x) for x in self._sym) < _PROBE:
-                return []
-            alle = np.concatenate(self._sym)
-            self._sym = []
-            if not self._akquise(alle[-_PROBE:]):
-                self._df, self._pll = None, [0.0, 0.0]       # Ablage auf frischen Daten neu schätzen
-                return []
-            return self._laufen(alle[-_PROBE:])
-        return self._laufen(s)
-
-    def _harte_bits(self, s: np.ndarray, spiegel: bool, dreh: int) -> np.ndarray:
-        v = (np.conj(s) if spiegel else s) * (1j ** dreh)
-        b = np.empty(2 * len(v), np.uint8)
-        b[0::2], b[1::2] = v.real < 0, v.imag < 0
-        return b
-
-    def _akquise(self, s: np.ndarray) -> bool:
-        for spiegel in (False, True):
-            for dreh in range(4):
-                ser = self._harte_bits(s, spiegel, dreh)
-                for o in range(self._je_block):
-                    r = ser[o:]
-                    r = r[: len(r) // 2 * 2]
-                    bits = viterbi(r[0::2], r[1::2], self.rate_code)
-                    for bv in range(8):
-                        daten = np.packbits(bits[bv:][: (len(bits) - bv) // 8 * 8]).tobytes()
-                        ob = _sync_suchen(daten)
-                        if ob is not None:
-                            # 180° invertiert alle Bits (Code mit ungerader Abgriffzahl) – 0x47 wird zu 0xB8;
-                            # richtig gepolt ist nur jedes 8. Sync-Byte 0xB8
-                            if daten[ob::RS_N].count(0xB8) > daten[ob::RS_N].count(SYNC):
-                                dreh = (dreh + 2) % 4
-                            self._lage = (spiegel, dreh, o, bv, ob)
-                            self._seriell = np.zeros(0, np.uint8)
-                            self._vit = nativ.ViterbiStrom(self._ausg, 256)
-                            self._ueberspringen = o
-                            self._bits_weg = bv + 8 * ob
-                            self._entsch = Entschachteler()
-                            self.stand.akquisen += 1
-                            self.stand.sync = True
-                            return True
+    def akquise(self, kandidaten: Iterable[tuple[object, np.ndarray]]) -> bool:
+        """Kandidaten (Schlüssel, weiche Werte ab Probenbeginn); bei Erfolg ist `schluessel` gesetzt und der
+        Rückweg erwartet als Nächstes dieselben Werte ab Probenbeginn."""
+        for schluessel, ser in kandidaten:
+            for o in range(self._je_block):
+                r = ser[o:]
+                r = r[: len(r) // 2 * 2]
+                x, y = _entpunktieren(r[0::2], r[1::2], self.rate_code, leer=0)
+                bits = nativ.viterbi_block(x, y, self._ausg)
+                for bv in range(8):
+                    daten = np.packbits(bits[bv:][: (len(bits) - bv) // 8 * 8]).tobytes()
+                    ob = _sync_suchen(daten)
+                    if ob is None:
+                        continue
+                    self.neu()
+                    # 180° invertiert alle Bits (Code mit ungerader Abgriffzahl) – 0x47 wird zu 0xB8;
+                    # richtig gepolt ist nur jedes 8. Sync-Byte 0xB8
+                    self._invert = int(daten[ob::RS_N].count(0xB8) > daten[ob::RS_N].count(SYNC))
+                    self.schluessel = schluessel
+                    self._vit = nativ.ViterbiStrom(self._ausg, 256)
+                    self._ueberspringen = o
+                    self._bits_weg = bv + 8 * ob
+                    self._entsch = Entschachteler()
+                    self.stand.akquisen += 1
+                    self.stand.sync = True
+                    return True
         return False
 
-    def _laufen(self, s: np.ndarray) -> list[bytes]:
-        spiegel, dreh, _, _, _ = self._lage
-        ser = np.concatenate([self._seriell, self._harte_bits(s, spiegel, dreh)])
+    def __call__(self, ser_neu: np.ndarray) -> list[bytes]:
+        ser = np.concatenate([self._seriell, ser_neu])
         if self._ueberspringen:
             weg = min(self._ueberspringen, len(ser))
             ser, self._ueberspringen = ser[weg:], self._ueberspringen - weg
         nutz = len(ser) // (2 * self._je_block) * (2 * self._je_block)
         self._seriell = ser[nutz:]
-        ser = ser[:nutz]
-        x, y = _entpunktieren(ser[0::2], ser[1::2], self.rate_code)
+        ser = -ser[:nutz] if self._invert else ser[:nutz]
+        x, y = _entpunktieren(ser[0::2], ser[1::2], self.rate_code, leer=0)
         bits = np.concatenate([self._bits, self._vit(x, y)])
         if self._bits_weg:
             weg = min(self._bits_weg, len(bits))
@@ -289,7 +294,8 @@ class DvbsStrom:
             else:
                 self._ohne_sync += 1
                 if self._ohne_sync >= _VERLUST:
-                    self._zuruecksetzen()
+                    self.verloren = True
+                    self.stand.sync = False
                     return aus
             if self._gruppe_lage is None:
                 continue                                    # Gruppenanfang noch nicht gesehen
@@ -313,7 +319,84 @@ class DvbsStrom:
         return aus
 
 
-def rx_rate(symbolrate: float, mindest: float = 2.0e6) -> float:
-    """Empfangsrate für den HackRF: ganzzahliges Vielfaches von 4·SR, mindestens `mindest`."""
-    k = int(np.ceil(mindest / (SPS * symbolrate)))
-    return k * SPS * symbolrate
+def ablage_aus_linie(s: np.ndarray, rate: float, potenz: int) -> float | None:
+    """Trägerablage aus der Spektrallinie von s^potenz; None ohne deutliche Linie (nur Rauschen)."""
+    blk = s / (np.sqrt(np.mean(np.abs(s) ** 2)) + 1e-12)
+    sp = np.abs(np.fft.fft(blk ** potenz)) ** 2
+    spitze = int(np.argmax(sp))
+    if sp[spitze] < _LINIE * np.mean(sp):
+        return None
+    return float(np.fft.fftfreq(len(blk), 1 / rate)[spitze] / potenz)
+
+
+class DvbsStrom:
+    def __init__(self, rate: float, symbolrate: float, ablage_hz: float = 0.0, rate_code: str = "1/2"):
+        self.rate, self.symbolrate, self.ablage, self.rate_code = rate, symbolrate, ablage_hz, rate_code
+        self.stand = DatvStand()
+        self._vor = Symbolvorstufe(rate, symbolrate, ablage_hz)
+        self._fec = FecRueckweg(rate_code, self.stand)
+        self._zuruecksetzen()
+
+    def _zuruecksetzen(self) -> None:
+        self._vor.neu()
+        self._fec.neu()
+        self._vorrat: list[np.ndarray] = []   # Symbole vor der Ablageschätzung
+        self._df = None                       # grobe Ablage (Hz)
+        self._n = 0                           # Symbolzähler für die grobe Korrektur
+        self._pll = [0.0, 0.0]
+        self._sym: list[np.ndarray] = []      # Symbole während der Akquise
+        self.stand.sync = False
+
+    def __call__(self, iq: np.ndarray) -> list[bytes]:
+        aus: list[bytes] = []
+        for s in self._vor(iq):
+            if self._df is None:
+                self._vorrat.append(s)
+                if sum(len(v) for v in self._vorrat) < _LINIE_SYM:
+                    continue
+                alle = np.concatenate(self._vorrat)
+                self._vorrat = []
+                self._df = ablage_aus_linie(alle[-_LINIE_SYM:], self.symbolrate, 4)
+                if self._df is None:
+                    continue                                # nur Rauschen: weiter sammeln
+                teile = [alle[i:i + _ABSCHNITT] for i in range(0, len(alle), _ABSCHNITT)]
+            else:
+                teile = [s]
+            for b in teile:
+                aus += self._abschnitt(b)
+        return aus
+
+    def _abschnitt(self, s: np.ndarray) -> list[bytes]:
+        k = self._n + np.arange(len(s))
+        self._n += len(s)
+        s = s * np.exp(-2j * np.pi * self._df * k / self.symbolrate)
+        s = s / (np.sqrt(np.mean(np.abs(s) ** 2)) + 1e-12)
+        s = qpsk_pll(s, self._pll)
+        ideal = (np.sign(s.real) + 1j * np.sign(s.imag)) / np.sqrt(2)
+        st = s / (np.mean(np.abs(s)) + 1e-12)
+        self.stand.mer(float(10 * np.log10(1 / (np.mean(np.abs(st - ideal) ** 2) + 1e-12))))
+        self.stand.ablage_hz = self.ablage + self._df + self._pll[1] * self.symbolrate / (2 * np.pi)
+        if self._fec.schluessel is None:
+            self._sym.append(s)
+            if sum(len(x) for x in self._sym) < _PROBE:
+                return []
+            probe = np.concatenate(self._sym)[-_PROBE:]
+            self._sym = []
+            if not self._fec.akquise((((sp, dr), _weich(probe, sp, dr))
+                                      for sp in (False, True) for dr in range(4))):
+                self._df, self._pll = None, [0.0, 0.0]      # Ablage auf frischen Daten neu schätzen
+                return []
+            s = probe
+        sp, dr = self._fec.schluessel
+        aus = self._fec(_weich(s, sp, dr))
+        if self._fec.verloren:
+            self._zuruecksetzen()
+        return aus
+
+
+def _weich(s: np.ndarray, spiegel: bool, dreh: int) -> np.ndarray:
+    """QPSK-Symbole (Effektivwert 1) → weiche Werte I, Q, I, Q … (positiv = Bit 0), ±127 begrenzt."""
+    v = (np.conj(s) if spiegel else s) * (1j ** dreh)
+    w = np.empty(2 * len(v))
+    w[0::2], w[1::2] = v.real, v.imag
+    return np.clip(np.round(w * _SKALA_QPSK), -127, 127).astype(np.int8)

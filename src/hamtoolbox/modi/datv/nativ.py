@@ -1,5 +1,5 @@
-"""C-Kern für den DATV-Empfang (native/datv/datv.c → hamtoolbox/_native/libdatvc.*): Viterbi, QPSK-PLL und
-Reed-Solomon-Korrektur RS(204,188).
+"""C-Kern für DATV (native/datv/datv.c → hamtoolbox/_native/libdatvc.*): Viterbi, QPSK-PLL und
+Reed-Solomon RS(204,188) – Korrektur beim Empfang, Kodierung beim Senden.
 
 Fehlt die Bibliothek (native/bauen.sh nicht ausgeführt), rechnen die Aufrufer in Python weiter.
 """
@@ -52,12 +52,14 @@ def bibliothek():
                                           ctypes.POINTER(ctypes.c_double), ctypes.c_double, ctypes.c_double]
             lib.datv_rs_dekodieren.argtypes = [_u8]
             lib.datv_rs_dekodieren.restype = ctypes.c_int
+            lib.datv_rs_kodieren.argtypes = [_u8, _u8, ctypes.c_long]
             _lib = lib
         return _lib
 
 
 def viterbi_block(x: np.ndarray, y: np.ndarray, ausg: np.ndarray) -> np.ndarray:
-    """Ganzer Block, vollständige Rückverfolgung (bitgleich zur Python-Fassung)."""
+    """Ganzer Block, vollständige Rückverfolgung. x/y: weiche Werte (int8, positiv = Bit 0, 0 = ausgelassen);
+    mit ±127 aus harten Bits bitgleich zur Python-Fassung (`dvbs.weich`)."""
     n = len(x)
     bits = np.zeros(n, np.uint8)
     if bibliothek().datv_viterbi_block(np.ascontiguousarray(x, np.int8), np.ascontiguousarray(y, np.int8), n,
@@ -67,7 +69,7 @@ def viterbi_block(x: np.ndarray, y: np.ndarray, ausg: np.ndarray) -> np.ndarray:
 
 
 class ViterbiStrom:
-    """Fortlaufender Dekoder; die Bits kommen um `tiefe` Schritte verzögert heraus."""
+    """Fortlaufender Dekoder (weiche Werte wie `viterbi_block`); die Bits kommen um `tiefe` Schritte verzögert."""
 
     def __init__(self, ausg: np.ndarray, tiefe: int = 256):
         self._lib = bibliothek()
@@ -103,3 +105,12 @@ def rs_dekodieren(block: bytes) -> tuple[bytes | None, int]:
     feld = np.frombuffer(block, np.uint8).copy()
     n = bibliothek().datv_rs_dekodieren(feld)
     return (feld.tobytes(), n) if n >= 0 else (None, -1)
+
+
+def rs_kodieren(pakete: bytes) -> bytes:
+    """n·188 Byte → n·204 Byte (je Paket 16 Prüfbytes angehängt)."""
+    ein = np.frombuffer(pakete, np.uint8).copy()
+    n = len(ein) // 188
+    aus = np.zeros(n * 204, np.uint8)
+    bibliothek().datv_rs_kodieren(ein, aus, n)
+    return aus.tobytes()

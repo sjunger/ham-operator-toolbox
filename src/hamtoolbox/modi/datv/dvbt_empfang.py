@@ -16,7 +16,7 @@ import numpy as np
 from scipy import signal
 
 from hamtoolbox.modi.datv import dvbt
-from hamtoolbox.modi.datv.dvbs import I_VERSCH, M_VERSCH, RS_N, TS, Verschachteler, entwuerfeln, rs_dekodieren, viterbi
+from hamtoolbox.modi.datv.dvbs import I_VERSCH, M_VERSCH, RS_N, Verschachteler, entwuerfeln, rs_dekodieren, viterbi
 from hamtoolbox.modi.datv.empfang import _sync_suchen
 
 
@@ -30,8 +30,14 @@ class DvbtErgebnis:
 
 def _symbolbeginn(z: np.ndarray, n: int, g: int) -> tuple[int, float]:
     """Beginn eines Symbols (Index des Präfixes) und Phase der Präfix-Korrelation."""
+    beginn, phase, _ = symbolbeginn(z, n, g)
+    return beginn, phase
+
+
+def symbolbeginn(z: np.ndarray, n: int, g: int, max_symbole: int = 40) -> tuple[int, float, float]:
+    """Wie `_symbolbeginn`, dazu die Güte (mittlere normierte Präfix-Korrelation, 0 … 1)."""
     lang = n + g
-    m = min(len(z) - lang - n, 40 * lang)
+    m = min(len(z) - lang - n, max_symbole * lang)
     prod = z[:m + g] * np.conj(z[n:n + m + g])
     kum = np.concatenate([[0], np.cumsum(prod)])
     korr = kum[g:g + m] - kum[:m]
@@ -43,7 +49,120 @@ def _symbolbeginn(z: np.ndarray, n: int, g: int) -> tuple[int, float]:
     gefaltet = metrik[:k * lang].reshape(k, lang).sum(axis=0)
     beginn = int(np.argmax(gefaltet))
     phase = float(np.angle(np.sum(korr[beginn::lang][:k])))
-    return beginn, phase
+    return beginn, phase, float(gefaltet[beginn] / k)
+
+
+class SymbolAuswertung:
+    """Ein OFDM-Symbol (n Samples Nutzzeit, frequenzkorrigiert) → Kanalbits (seriell, vor dem Viterbi),
+    dazu Fehler- und Signalleistung der Zellen für die MER.
+
+    `weich=True`: statt harter Bits weiche Werte (int8, positiv = Bit 0) aus Max-Log-LLR je Bit, gewichtet mit
+    |H|² des Trägers (Kanalgüte), mit gleitender Skala auf mittleren Betrag ≈ 32 gebracht."""
+
+    def __init__(self, par: dvbt.DvbtParameter, weich: bool = False):
+        self.weich = weich
+        self._skala: float | None = None
+        self.n = dvbt.N_FFT
+        self.k = np.arange(dvbt.K_MAX + 1)
+        self.bins = (self.k - dvbt.K_MAX // 2) % self.n
+        self.w = 4 / 3 * 2 * (0.5 - dvbt.pilotfolge().astype(float))
+        self.cp = np.array(dvbt.CPILOTEN)
+        self.hilfs = dvbt.DvbtModulator(par)
+        self.punkte = dvbt.konstellation(par.modulation)
+        self.h = dvbt.symbol_permutation()
+        self.v = v = par.v
+        self.perm = [((i % v) // (v // 2)) + 2 * (i % (v // 2)) for i in range(v)]
+        # Bitentschachtelung vorberechnet: Ausgang (Block, j, kk) = Bit (v−1−perm[kk]) der Zelle
+        # (j − Versatz[perm[kk]]) mod 126 desselben Blocks
+        j = np.arange(126)
+        self._bit_idx = np.array([(j - dvbt._BIT_VERSATZ[self.perm[kk]]) % 126 for kk in range(v)])
+        self._bit_shift = np.array([v - 1 - self.perm[kk] for kk in range(v)])[:, None]
+        self._perm_spalte = np.array(self.perm)[:, None]
+        i = np.arange(len(self.punkte))
+        self._eins = [((i >> (v - 1 - e)) & 1).astype(bool) for e in range(v)]   # Bit e (MSB zuerst) = 1
+        self._achsen = self._achsen_trennen()
+
+    def lage(self, tr: np.ndarray) -> np.ndarray:
+        """Maß je Lage im Streupilotmuster (l mod 4): differentielle Korrelation benachbarter Streupiloten –
+        unempfindlich gegen Kanal- und Zeitversatzphase (die direkte Summe löscht sich dabei teilweise aus)."""
+        werte = np.zeros(4)
+        for l4 in range(4):
+            p = tr[3 * l4::12] * self.w[3 * l4::12]
+            werte[l4] = np.abs(np.sum(p[1:] * np.conj(p[:-1])))
+        return werte
+
+    def _achsen_trennen(self) -> list | None:
+        """Je Bit: (Achse 0 = I / 1 = Q, Stufen, Maske „Bit = 1“ je Stufe), wenn das Bit nur von einer Achse
+        abhängt (quadratisches QAM mit Gray je Achse, wie bei DVB-T); sonst None (dann über alle Punkte)."""
+        aus = []
+        for eins in self._eins:
+            for achse, koord in ((0, self.punkte.real), (1, self.punkte.imag)):
+                stufen = np.unique(np.round(koord, 9))
+                werte = [set(eins[np.isclose(koord, s)]) for s in stufen]
+                if all(len(w) == 1 for w in werte):
+                    aus.append((achse, stufen, np.array([w.pop() for w in werte])))
+                    break
+            else:
+                return None
+        return aus
+
+    def _weich(self, zellen: np.ndarray, gewicht: np.ndarray, l4: int) -> np.ndarray:
+        """Max-Log-LLR je Bit, |H|²-gewichtet, entschachtelt und auf int8 gebracht."""
+        llr = np.empty((len(zellen), self.v))
+        if self._achsen is not None:
+            koord = (zellen.real, zellen.imag)
+            for e, (achse, stufen, eins) in enumerate(self._achsen):
+                d2 = (koord[achse][:, None] - stufen[None, :]) ** 2
+                llr[:, e] = d2[:, eins].min(axis=1) - d2[:, ~eins].min(axis=1)
+        else:
+            d2 = np.abs(zellen[:, None] - self.punkte[None, :]) ** 2
+            for e, eins in enumerate(self._eins):
+                llr[:, e] = d2[:, eins].min(axis=1) - d2[:, ~eins].min(axis=1)
+        llr *= gewicht[:, None]
+        if l4 % 2 == 0:
+            lw = llr[self.h]
+        else:
+            lw = np.empty_like(llr)
+            lw[self.h] = llr
+        sel = lw.reshape(-1, 126, self.v)[:, self._bit_idx, self._perm_spalte]     # (Block, kk, j)
+        w = sel.transpose(0, 2, 1).ravel()
+        m = float(np.mean(np.abs(w))) + 1e-12
+        self._skala = m if self._skala is None else 0.9 * self._skala + 0.1 * m
+        return np.clip(np.round(w * (32 / self._skala)), -127, 127).astype(np.int8)
+
+    def __call__(self, nutz: np.ndarray, erwartet: int | None = None) -> tuple[np.ndarray, float, float]:
+        """`erwartet`: vorhergesagte Lage im Streupilotmuster; gilt, solange ihr Maß nicht deutlich (< ½)
+        hinter dem besten zurückbleibt."""
+        k, w, v, perm = self.k, self.w, self.v, self.perm
+        spek = np.fft.fft(nutz) / np.sqrt(self.n)
+        tr = spek[self.bins] / 0.3
+        werte = self.lage(tr)
+        l4 = int(np.argmax(werte))
+        if erwartet is not None and werte[erwartet] >= 0.5 * werte[l4]:
+            l4 = erwartet
+        self.l4 = l4
+        sp = np.arange(3 * l4, dvbt.K_MAX + 1, 12)
+        pil = np.union1d(sp, self.cp)
+        hk = tr[pil] / w[pil]
+        kanal = np.interp(k, pil, hk.real) + 1j * np.interp(k, pil, hk.imag)
+        gl = tr / kanal
+        zellen = gl[self.hilfs._daten_traeger[l4]]
+        punkte = self.punkte
+        idx = np.argmin(np.abs(zellen[:, None] - punkte[None, :]), axis=1)
+        fehler = float(np.mean(np.abs(zellen - punkte[idx]) ** 2))
+        leistung = float(np.mean(np.abs(punkte[idx]) ** 2))
+        # Parität des Symbols aus l mod 4 (l gerade ⇔ l4 gerade)
+        if l4 % 2 == 0:
+            xw = idx[self.h]
+        else:
+            xw = np.empty_like(idx)
+            xw[self.h] = idx
+        if self.weich:
+            return self._weich(zellen, np.abs(kanal[self.hilfs._daten_traeger[l4]]) ** 2, l4), fehler, leistung
+        w126 = xw.reshape(-1, 126)
+        sel = (w126[:, self._bit_idx] >> self._bit_shift) & 1          # (Block, kk, j)
+        bits = sel.transpose(0, 2, 1).astype(np.uint8).ravel()
+        return bits, fehler, leistung
 
 
 def empfangen(x: np.ndarray, rate: float, signal_hz_rel: float, par: dvbt.DvbtParameter) -> DvbtErgebnis | None:
@@ -60,49 +179,16 @@ def empfangen(x: np.ndarray, rate: float, signal_hz_rel: float, par: dvbt.DvbtPa
     beginn, phase = _symbolbeginn(y, n, g)
     df = -phase * fs / (2 * np.pi * n)            # Bruchteil der Trägerablage
     y = y * np.exp(-2j * np.pi * df * np.arange(len(y)) / fs)
-    k = np.arange(dvbt.K_MAX + 1)
-    bins = (k - dvbt.K_MAX // 2) % n
-    w = 4 / 3 * 2 * (0.5 - dvbt.pilotfolge().astype(float))
-    cp = np.array(dvbt.CPILOTEN)
-    hilfs = dvbt.DvbtModulator(par)
-    punkte = dvbt.konstellation(par.modulation)
-    h = dvbt.symbol_permutation()
-    v = par.v
-    perm = [((i % v) // (v // 2)) + 2 * (i % (v // 2)) for i in range(v)]
+    sa = SymbolAuswertung(par)
     bits, fehler, leistung = [], [], []
     s0 = beginn + g                                # Beginn der Nutzzeit des ersten Symbols
     n_sym = (len(y) - s0 - n) // lang
     for s in range(n_sym):
         a = s0 + s * lang
-        spek = np.fft.fft(y[a:a + n]) / np.sqrt(n)
-        tr = spek[bins] / 0.3
-        # Lage im Streupilotmuster
-        werte = [np.abs(np.sum(tr[3 * l4::12] * w[3 * l4::12])) for l4 in range(4)]
-        l4 = int(np.argmax(werte))
-        sp = np.arange(3 * l4, dvbt.K_MAX + 1, 12)
-        pil = np.union1d(sp, cp)
-        hk = tr[pil] / w[pil]
-        kanal = np.interp(k, pil, hk.real) + 1j * np.interp(k, pil, hk.imag)
-        gl = tr / kanal
-        zellen = gl[hilfs._daten_traeger[l4]]
-        idx = np.argmin(np.abs(zellen[:, None] - punkte[None, :]), axis=1)
-        fehler.append(np.mean(np.abs(zellen - punkte[idx]) ** 2))
-        leistung.append(np.mean(np.abs(punkte[idx]) ** 2))
-        # Parität des Symbols aus l mod 4 (l gerade ⇔ l4 gerade)
-        if l4 % 2 == 0:
-            xw = idx[h]
-        else:
-            xw = np.empty_like(idx)
-            xw[h] = idx
-        for blk in range(dvbt.DATEN_JE_SYMBOL // 126):
-            ww = xw[blk * 126:(blk + 1) * 126]
-            b = np.zeros((v, 126), np.uint8)
-            for e in range(v):
-                b[e][(np.arange(126) + dvbt._BIT_VERSATZ[e]) % 126] = (ww >> (v - 1 - e)) & 1
-            gg = np.zeros((126, v), np.uint8)
-            for kk in range(v):
-                gg[:, kk] = b[perm[kk]]
-            bits.append(gg.ravel())
+        b, f, l = sa(y[a:a + n])
+        bits.append(b)
+        fehler.append(f)
+        leistung.append(l)
     if not bits:
         return None
     mer = float(10 * np.log10(np.median(leistung) / (np.median(fehler) + 1e-12)))   # Median: Ausreißer-Symbole

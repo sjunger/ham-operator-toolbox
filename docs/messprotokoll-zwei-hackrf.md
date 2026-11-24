@@ -523,3 +523,27 @@ der Gerätemitte. Je 20 s:
 Je Lauf eine Akquise, Sync durchgehend, RS musste nichts korrigieren. Mitgeschnittener Transportstrom
 (ffprobe): H.264 640×480, MP2, Dienst „DO6SJR JO31JF“; dekodiertes Bild mit Kennung und Zeitstempel ✓.
 Gegenüber V1 (MER 7,3 dB mit der trägen Offline-PLL bei TX-VGA 0) hier dauernd ≥ 11 dB.
+
+## V6 – DVB-S2 und DVB-T in Echtzeit mit Bild (24.11.2026)
+
+`datv_live.py --strom`, Aufbau wie V5 (2350,000 MHz, Kabel mit 10-dB-Glied, Verstärker aus). DVB-T ab dem
+dritten Lauf mit Sender und Empfänger als getrennte Prozesse (`--nur-senden` / `--nur-empfangen`). Je 20 s:
+
+| Norm | Einstellung | TX-VGA | Ergebnis | Bilder | MER |
+|---|---|---|---|---|---|
+| DVB-S2 | QPSK 1/2, kurz, Piloten, 333 kS/s | 20 | 797/797 Rahmen, 3684 Pakete | 457 | 14,6–20,9 dB |
+| DVB-S2 | 8PSK 2/3, normal, Piloten, 1 MS/s | 20 | 827/827 Rahmen, 23 621 Pakete | 447 | 11,9–14,3 dB |
+| DVB-T | QPSK 1/2, SI 1/4 | 20 | 16 601 Pakete, 0 fehlerhaft | 490 | 8,4 dB |
+| DVB-T | 16QAM 1/2, SI 1/8 | 20 | 36 874 Pakete, 40 fehlerhaft (0,1 %) | 489 | 10,3 dB |
+| DVB-T | 16QAM 2/3, SI 1/8 | 30 (RX-LNA 8) | 49 169 Pakete, 0 fehlerhaft | 490 | 11,2 dB |
+
+Gefunden und behoben:
+- 16QAM 2/3 scheiterte zuerst bei MER 10,3 dB: harte Entscheidungen brauchen ≈ 12,5 dB → weiche
+  Entscheidungen (Max-Log-LLR, Viterbi mit int8-Werten), ≈ 2 dB Gewinn.
+- Danach rastete DVB-T im reinen Empfangsprozess nicht ein: der Gleichanteil des Empfängers (45 dB über dem
+  Rauschboden) lag nach dem Mischen knapp neben dem Signal und überdeckte die Präfix-Korrelation →
+  Gleichanteil-Sperre vor dem Mischer.
+- 16QAM brach nach ≈ 6 s ab: der DVB-T-Modulator (RS-Kodierung in Python) schaffte nur 0,7–1× Echtzeit,
+  `DatvQuelle` füllte dann mit Nullen auf → RS-Kodierung im C-Kern, Modulator 5×.
+- 10 dB mehr Sendepegel brachten nur 1 dB MER: die Strecke ist durch den Sender begrenzt (Gleichanteil in
+  Bandmitte bei DVB-T, IQ-Fehler), nicht durch Rauschen.

@@ -7,8 +7,9 @@ Verstärker aus.
 
     python datv_live.py --tx … --rx … --frequenz 2350.0 --symbolrate 333000 --fec 1/2 --ausgabe empfang.ts
 
-Mit `--strom` läuft statt der Offline-Auswertung der fortlaufende Empfänger der App (DvbsStrom, Bild über
-ffmpeg) in Echtzeit am Empfangsgerät mit; jede Sekunde eine Zeile mit Sync, MER, Paketen und Bildern.
+Mit `--strom` läuft statt der Offline-Auswertung der fortlaufende Empfänger der App (DVB-S, DVB-S2 oder
+DVB-T, Bild über ffmpeg) in Echtzeit am Empfangsgerät mit; jede Sekunde eine Zeile mit Sync, MER, Paketen
+(DVB-S2: Rahmen mit LDPC-Erfolg) und Bildern.
 """
 
 from __future__ import annotations
@@ -55,6 +56,8 @@ def main() -> int:
     ap.add_argument("--iq", default="", help="Aufnahme (komplex64, 2 MS/s bzw. Rate) hier als .npy speichern")
     ap.add_argument("--strom", action="store_true", help="DVB-S: fortlaufender Empfänger der App in Echtzeit")
     ap.add_argument("--bild", default="", help="mit --strom: letztes dekodiertes Bild hier als PNG speichern")
+    ap.add_argument("--nur-empfangen", action="store_true",
+                    help="mit --strom: nur empfangen (Sender läuft als eigener Prozess mit --nur-senden)")
     a = ap.parse_args()
 
     from hamtoolbox.modi.datv.dvbs2 import Dvbs2Parameter
@@ -68,6 +71,11 @@ def main() -> int:
         par = dvbs.DvbsParameter(a.symbolrate, a.fec)
     f_sig = a.frequenz * 1e6
     ablage = 0.0 if a.norm == "dvbt" else -500_000.0
+    if a.nur_empfangen:
+        if not a.strom:
+            raise SystemExit("--nur-empfangen nur zusammen mit --strom")
+        rx = geraete.erzeuge(a.rx, a.rx_ppm, {"lna": a.lna, "vga": a.vga})
+        return _strom(a, par, f_sig, None, None, rx, 0.0, (f_sig - par.bandbreite / 2, f_sig + par.bandbreite / 2))
     quelle = DatvQuelle(par, ablage, befehl=ffmpeg_befehl(par, a.rufzeichen, a.locator))
     tx_mitte = f_sig - ablage
     von, bis = f_sig - par.bandbreite / 2, f_sig + par.bandbreite / 2
@@ -168,8 +176,6 @@ def _strom(a, par, f_sig, quelle, tx, rx, tx_mitte, belegt) -> int:
     from PIL import Image
 
     from hamtoolbox.modi.datv.empfaenger import DatvEmpfang, abstimmung
-    if a.norm != "dvbs":
-        raise SystemExit("--strom gibt es nur für DVB-S")
     abst = abstimmung(par, f_sig)
     band = sicherheit.amateurband(abst.mitte_hz)
     if not band or not band[0] <= belegt[0] <= belegt[1] <= band[1]:
@@ -181,19 +187,22 @@ def _strom(a, par, f_sig, quelle, tx, rx, tx_mitte, belegt) -> int:
         time.sleep(1.5)                       # ffmpeg anlaufen lassen
         rx.oeffnen()
         rx.starte_empfang(abst.mitte_hz, abst.rate, emp.block)
-        tx.starte_senden(tx_mitte, quelle.rate, quelle, belegt_hz=belegt)
+        if tx:
+            tx.starte_senden(tx_mitte, quelle.rate, quelle, belegt_hz=belegt)
         for s in range(int(a.sekunden)):
             time.sleep(1.0)
             st = emp.stand
+            rahmen = f"  Rahmen {st.rahmen_ok}/{st.rahmen}" if a.norm == "dvbs2" else ""
             print(f"{s + 1:3d} s  {'Sync' if st.sync else '----'}  MER {st.mer_db:5.1f} dB  Ablage "
                   f"{st.ablage_hz - abst.ablage_hz:+6.0f} Hz  Pakete {st.pakete:6d}  fehlerhaft {st.fehlerhaft:4d}  "
                   f"korr. Bytes {st.korrigiert:5d}  TS {emp.ts_rate / 1e3:5.0f} kbit/s  Bilder {emp.bild()[0]:4d}  "
-                  f"verworfen {emp.verworfen}  Akquisen {st.akquisen}", flush=True)
+                  f"verworfen {emp.verworfen}  Akquisen {st.akquisen}{rahmen}", flush=True)
     finally:
-        quelle.beenden()
-        tx.stoppe_senden()
+        if tx:
+            quelle.beenden()
+            tx.stoppe_senden()
+            tx.schliessen()
         rx.stoppe_empfang()
-        tx.schliessen()
         rx.schliessen()
         emp.beenden()
     nr, bild = emp.bild()
@@ -202,8 +211,11 @@ def _strom(a, par, f_sig, quelle, tx, rx, tx_mitte, belegt) -> int:
         print("Bild gespeichert:", a.bild)
     st = emp.stand
     ok = st.sync and nr > 0 and st.fehlerhaft <= 0.01 * st.pakete
+    if a.norm == "dvbs2":
+        ok = ok and st.rahmen_ok >= 0.99 * st.rahmen
     print(f"Ergebnis: {'✓' if ok else '✗'}  {st.pakete} Pakete, {st.fehlerhaft} fehlerhaft, {nr} Bilder, "
-          f"MER {st.mer_db:.1f} dB, verworfene Blöcke {emp.verworfen}")
+          f"MER {st.mer_db:.1f} dB, verworfene Blöcke {emp.verworfen}"
+          + (f", Rahmen {st.rahmen_ok}/{st.rahmen} (LDPC)" if a.norm == "dvbs2" else ""))
     return 0 if ok else 1
 
 

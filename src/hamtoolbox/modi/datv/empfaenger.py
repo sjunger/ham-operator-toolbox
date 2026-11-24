@@ -1,8 +1,9 @@
-"""DATV-Empfang (DVB-S) im Betrieb: Gerät → Warteschlange → DvbsStrom → ffmpeg (TS → RGB-Bilder) → Anzeige.
+"""DATV-Empfang (DVB-S, DVB-S2, DVB-T) im Betrieb: Gerät → Warteschlange → fortlaufender Empfänger der Norm
+(DvbsStrom, Dvbs2Strom, DvbtStrom) → ffmpeg (TS → RGB-Bilder) → Anzeige.
 
 Drei Fäden, die Oberfläche holt nur ab:
 - Geräterückruf: legt IQ-Blöcke in eine Warteschlange (nie blockieren; bei Rückstau werden Blöcke verworfen).
-- Rechenfaden: DvbsStrom → TS-Pakete → ffmpeg (stdin) und wahlweise in eine .ts-Datei.
+- Rechenfaden: Empfänger → TS-Pakete → ffmpeg (stdin) und wahlweise in eine .ts-Datei.
 - Lesefaden: ffmpeg liefert Rohbilder (RGB, fest BREITE × HOEHE); das jeweils neueste wird bereitgehalten.
 """
 
@@ -20,7 +21,11 @@ from pathlib import Path
 import numpy as np
 
 from hamtoolbox.modi.datv.dvbs import DvbsParameter
-from hamtoolbox.modi.datv.dvbs_strom import SPS, DvbsStand, DvbsStrom
+from hamtoolbox.modi.datv.dvbs2 import Dvbs2Parameter
+from hamtoolbox.modi.datv.dvbs_strom import SPS, DatvStand, DvbsStrom
+from hamtoolbox.modi.datv.dvbt import DvbtParameter
+
+Parameter = DvbsParameter | Dvbs2Parameter | DvbtParameter
 
 log = logging.getLogger(__name__)
 
@@ -43,17 +48,28 @@ class Abstimmung:
     ablage_hz: float              # Signal relativ zur Gerätemitte
 
 
-def abstimmung(par: DvbsParameter, f_sig: float, mindest_rate: float = 2.0e6) -> Abstimmung:
+def abstimmung(par: Parameter, f_sig: float, mindest_rate: float = 2.0e6) -> Abstimmung:
     """Signal neben die Gerätemitte legen (Gleichanteil und LO-Übersprechen außerhalb des Signals) und eine
-    Rate wählen, die ein ganzzahliges Vielfaches von 4·SR ist und das Signal mit Rand fasst."""
-    ablage = -max(500_000.0, par.bandbreite / 2 + 150_000.0)
+    Rate wählen, die das Signal mit Rand fasst: DVB-S/S2 ganzzahliges Vielfaches von 4·SR, DVB-T volle MS/s."""
+    ablage = -float(np.ceil(max(500_000.0, par.bandbreite / 2 + 150_000.0) / 1000) * 1000)   # volle kHz
     k = 1
     while True:
-        rate = k * SPS * par.symbolrate
+        rate = k * 1e6 if isinstance(par, DvbtParameter) else k * SPS * par.symbolrate
         if rate >= mindest_rate and abs(ablage) + par.bandbreite / 2 <= 0.4 * rate:
             break
         k += 1
     return Abstimmung(f_sig - ablage, rate, ablage)
+
+
+def empfaenger(par: Parameter, abst: Abstimmung):
+    """Fortlaufender Empfänger passend zur Norm."""
+    if isinstance(par, Dvbs2Parameter):
+        from hamtoolbox.modi.datv.dvbs2_strom import Dvbs2Strom
+        return Dvbs2Strom(abst.rate, par, abst.ablage_hz)
+    if isinstance(par, DvbtParameter):
+        from hamtoolbox.modi.datv.dvbt_strom import DvbtStrom
+        return DvbtStrom(abst.rate, par, abst.ablage_hz)
+    return DvbsStrom(abst.rate, par.symbolrate, abst.ablage_hz, par.coderate)
 
 
 def decoder_befehl(ffmpeg: str) -> list[str]:
@@ -65,12 +81,12 @@ def decoder_befehl(ffmpeg: str) -> list[str]:
 
 
 class DatvEmpfang:
-    """DVB-S-Empfang samt Bilddekodierung. `bild()` und `stand` sind threadsicher abrufbar."""
+    """DATV-Empfang samt Bilddekodierung. `bild()` und `stand` sind threadsicher abrufbar."""
 
-    def __init__(self, par: DvbsParameter, abst: Abstimmung, ts_datei: Path | None = None,
+    def __init__(self, par: Parameter, abst: Abstimmung, ts_datei: Path | None = None,
                  ffmpeg: str | None = None, mit_bild: bool = True):
         self.par, self.abst = par, abst
-        self.strom = DvbsStrom(abst.rate, par.symbolrate, abst.ablage_hz, par.coderate)
+        self.strom = empfaenger(par, abst)
         self._q: queue.Queue = queue.Queue(maxsize=_MAX_WARTEN)
         self._ende = threading.Event()
         self._lock = threading.Lock()
@@ -148,7 +164,7 @@ class DatvEmpfang:
             return self._bild_nr, self._bild
 
     @property
-    def stand(self) -> DvbsStand:
+    def stand(self) -> DatvStand:
         return self.strom.stand
 
     @property

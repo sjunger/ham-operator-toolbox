@@ -1,4 +1,4 @@
-"""Reiter „DATV“: DVB-S/S2/T senden (Testbild mit Rufzeichen oder Videodatei), DVB-S empfangen mit Bild,
+"""Reiter „DATV“: DVB-S/S2/T senden (Testbild mit Rufzeichen oder Videodatei) und empfangen mit Bild,
 Kenndaten des Kanals."""
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ SYMBOLRATEN = (125_000, 250_000, 333_000, 500_000, 1_000_000, 1_500_000, 2_000_0
 class DatvAnsicht(QWidget):
     starten = Signal(object, object, float)     # DvbsParameter, Videodatei oder None, Signalmitte (Hz)
     stoppen = Signal()
-    empfangen = Signal(object, float, bool)     # DvbsParameter, Signalmitte (Hz), Transportstrom mitschneiden
+    empfangen = Signal(object, float, bool)     # Parameter der Norm, Signalmitte (Hz), Transportstrom mitschneiden
     empfang_stoppen = Signal()
 
     def __init__(self, parent=None):
@@ -31,7 +31,7 @@ class DatvAnsicht(QWidget):
         aussen.addLayout(lay, 2)
         hinweis = QLabel("Senden: DVB-S, DVB-S2 und DVB-T über das Sendegerät; Rufzeichen und Locator stehen im Bild "
                          "und als Dienstname. Senden nur im Rahmen der eigenen Genehmigung oder über Kabel mit "
-                         "Dämpfung. Empfangen: DVB-S über das Empfangsgerät der Kopfleiste.")
+                         "Dämpfung. Empfangen: dieselben Einstellungen über das Empfangsgerät der Kopfleiste.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         lay.addWidget(hinweis)
@@ -162,7 +162,7 @@ class DatvAnsicht(QWidget):
         rx.addWidget(self.rx_werte)
         knoepfe = QHBoxLayout()
         self.rx_start = QPushButton("Empfangen")
-        self.rx_start.setToolTip("DVB-S mit Signalmitte, Symbolrate und Coderate von links")
+        self.rx_start.setToolTip("Norm, Signalmitte, Symbolrate, Coderate usw. wie links eingestellt")
         self.rx_stopp = QPushButton("Stopp")
         self.rx_ts = QCheckBox("Transportstrom mitschneiden")
         self.rx_ts.setToolTip("Schreibt den empfangenen Transportstrom als .ts in den Aufnahmeordner (datv)")
@@ -176,9 +176,6 @@ class DatvAnsicht(QWidget):
         aussen.addLayout(rx, 3)
 
     def _empfang_anstossen(self) -> None:
-        if self.norm.currentIndex() != 0:
-            self.rx_werte.setText("Empfang derzeit nur DVB-S – Norm links auf DVB-S stellen")
-            return
         self.empfangen.emit(self.parameter(), self.frequenz.value() * 1e6, self.rx_ts.isChecked())
 
     def zeige_bild(self, bild: np.ndarray) -> None:

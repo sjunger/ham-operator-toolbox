@@ -1,6 +1,10 @@
 /* DATV-Hilfskerne für HAM Operator Toolbox (GPL-3.0): Viterbi für den DVB-Faltungscode (K = 7, 64 Zustände)
- * mit harten Entscheidungen und Auslassungen (Punktierung), die QPSK-Trägerregelung und die
+ * mit weichen Entscheidungen und Auslassungen (Punktierung), die QPSK-Trägerregelung und die
  * Reed-Solomon-Korrektur RS(204,188).
+ *
+ * Weiche Werte: int8, positiv = Bit 0 wahrscheinlich, 0 = ausgelassen. Kosten eines Zweigs mit erwartetem
+ * Bit b: 127 − s (b = 0) bzw. 127 + s (b = 1). Harte Bits als ±127 ergeben genau die Hamming-Metrik
+ * (×254, gleicher Versatz für alle Zweige) – dieselben Entscheidungen wie der harte Viterbi.
  *
  * Die Ausgabetabelle (Zustand, Bit) → (X, Y) kommt aus Python (dvbs.py), damit Code und Kern nicht
  * auseinanderlaufen. Zustand = letzte 6 Bits, Folgezustand = ((alt << 1) | bit) & 63.
@@ -13,26 +17,57 @@
 #include <string.h>
 
 #define NZ 64
-#define GROSS 1000000000LL
+#define GROSS 100000000
 
-/* Ein Schritt: neue Metrik und Entscheidung (Vorgänger-Hochbit) je Zielzustand. */
-static inline void schritt(const int64_t *alt, int64_t *neu, uint8_t *entsch, const int8_t *ausg, int8_t x, int8_t y)
+/* Vorzeichen der Zweigkosten je Schmetterling: Vorgänger i bzw. i + 32, Bit 0 bzw. 1 → Ziel 2i bzw. 2i + 1.
+ * Kosten = 254 + sx·x + sy·y mit sx = +1, wenn das erwartete X-Bit 1 ist, sonst −1 (ebenso Y). */
+typedef struct {
+    int16_t ax0[32], ay0[32], bx0[32], by0[32];   /* Vorgänger i,      Bit 0 / 1 */
+    int16_t ax1[32], ay1[32], bx1[32], by1[32];   /* Vorgänger i + 32, Bit 0 / 1 */
+} Zweige;
+
+static void zweige(const int8_t *ausg, Zweige *zw)
 {
-    int64_t mini = INT64_MAX;
-    for (int z = 0; z < NZ; z++) {
-        int b = z & 1;
-        int a0 = z >> 1, a1 = a0 | 32;
-        const int8_t *o0 = ausg + (a0 * 2 + b) * 2, *o1 = ausg + (a1 * 2 + b) * 2;
-        int64_t k0 = alt[a0], k1 = alt[a1];
-        if (x >= 0) { k0 += o0[0] != x; k1 += o1[0] != x; }
-        if (y >= 0) { k0 += o0[1] != y; k1 += o1[1] != y; }
-        if (k1 < k0) { neu[z] = k1; entsch[z] = 1; } else { neu[z] = k0; entsch[z] = 0; }
-        if (neu[z] < mini) mini = neu[z];
+    for (int i = 0; i < 32; i++) {
+        const int8_t *a0 = ausg + (i * 2 + 0) * 2, *a1 = ausg + (i * 2 + 1) * 2;
+        const int8_t *b0 = ausg + ((i + 32) * 2 + 0) * 2, *b1 = ausg + ((i + 32) * 2 + 1) * 2;
+        zw->ax0[i] = a0[0] ? 1 : -1; zw->ay0[i] = a0[1] ? 1 : -1;
+        zw->bx0[i] = a1[0] ? 1 : -1; zw->by0[i] = a1[1] ? 1 : -1;
+        zw->ax1[i] = b0[0] ? 1 : -1; zw->ay1[i] = b0[1] ? 1 : -1;
+        zw->bx1[i] = b1[0] ? 1 : -1; zw->by1[i] = b1[1] ? 1 : -1;
     }
-    for (int z = 0; z < NZ; z++) neu[z] -= mini;
 }
 
-static int bester(const int64_t *m)
+/* Ein Schritt in Schmetterlingsform (für SIMD): neue Metrik und Entscheidung (1 = Vorgänger i + 32) je Ziel.
+ * Gleichstand: der kleinere Vorgänger gewinnt. */
+static inline void schritt(const int32_t *alt, int32_t *neu, uint8_t *entsch, const Zweige *zw, int8_t x, int8_t y)
+{
+    int32_t n0[32], n1[32];
+    uint8_t e0[32], e1[32];
+    int32_t mini = INT32_MAX;
+    for (int i = 0; i < 32; i++) {
+        int32_t p0 = alt[i] + 254 + zw->ax0[i] * x + zw->ay0[i] * y;        /* i      → 2i     */
+        int32_t q0 = alt[i + 32] + 254 + zw->ax1[i] * x + zw->ay1[i] * y;   /* i + 32 → 2i     */
+        int32_t p1 = alt[i] + 254 + zw->bx0[i] * x + zw->by0[i] * y;        /* i      → 2i + 1 */
+        int32_t q1 = alt[i + 32] + 254 + zw->bx1[i] * x + zw->by1[i] * y;   /* i + 32 → 2i + 1 */
+        e0[i] = q0 < p0;
+        e1[i] = q1 < p1;
+        n0[i] = q0 < p0 ? q0 : p0;
+        n1[i] = q1 < p1 ? q1 : p1;
+    }
+    for (int i = 0; i < 32; i++) {
+        mini = n0[i] < mini ? n0[i] : mini;
+        mini = n1[i] < mini ? n1[i] : mini;
+    }
+    for (int i = 0; i < 32; i++) {
+        neu[2 * i] = n0[i] - mini;
+        neu[2 * i + 1] = n1[i] - mini;
+        entsch[2 * i] = e0[i];
+        entsch[2 * i + 1] = e1[i];
+    }
+}
+
+static int bester(const int32_t *m)
 {
     int b = 0;
     for (int z = 1; z < NZ; z++) if (m[z] < m[b]) b = z;
@@ -52,12 +87,14 @@ static int zurueck(const uint8_t *entsch, long n, int st, uint8_t *bits)
 /* Ganzer Block mit vollständiger Rückverfolgung; Start im Zustand 0. x/y: 0, 1 oder −1 (ausgelassen). */
 int datv_viterbi_block(const int8_t *x, const int8_t *y, long n, const int8_t *ausg, uint8_t *bits)
 {
-    int64_t m[2][NZ];
+    int32_t m[2][NZ];
+    Zweige zw;
+    zweige(ausg, &zw);
     for (int z = 0; z < NZ; z++) m[0][z] = GROSS;
     m[0][0] = 0;
     uint8_t *entsch = malloc((size_t)(n > 0 ? n : 1) * NZ);
     if (!entsch) return -1;
-    for (long t = 0; t < n; t++) schritt(m[t & 1], m[(t + 1) & 1], entsch + t * NZ, ausg, x[t], y[t]);
+    for (long t = 0; t < n; t++) schritt(m[t & 1], m[(t + 1) & 1], entsch + t * NZ, &zw, x[t], y[t]);
     zurueck(entsch, n, bester(m[n & 1]), bits);
     free(entsch);
     return 0;
@@ -65,8 +102,8 @@ int datv_viterbi_block(const int8_t *x, const int8_t *y, long n, const int8_t *a
 
 /* --- Fortlaufender Dekoder: Bits erscheinen mit der Verzögerung `tiefe` ----------------------------- */
 typedef struct {
-    int8_t ausg[NZ * 2 * 2];
-    int64_t m[NZ];
+    Zweige zw;
+    int32_t m[NZ];
     uint8_t *entsch;
     long n, platz, tiefe;
 } Viterbi;
@@ -75,7 +112,7 @@ Viterbi *datv_viterbi_neu(const int8_t *ausg, long tiefe)
 {
     Viterbi *v = calloc(1, sizeof(Viterbi));
     if (!v) return NULL;
-    memcpy(v->ausg, ausg, sizeof v->ausg);
+    zweige(ausg, &v->zw);
     for (int z = 0; z < NZ; z++) v->m[z] = GROSS;
     v->m[0] = 0;
     v->tiefe = tiefe;
@@ -97,9 +134,9 @@ long datv_viterbi_weiter(Viterbi *v, const int8_t *x, const int8_t *y, long n, u
         v->entsch = e;
         v->platz = p;
     }
-    int64_t tmp[NZ];
+    int32_t tmp[NZ];
     for (long t = 0; t < n; t++) {
-        schritt(v->m, tmp, v->entsch + (v->n + t) * NZ, v->ausg, x[t], y[t]);
+        schritt(v->m, tmp, v->entsch + (v->n + t) * NZ, &v->zw, x[t], y[t]);
         memcpy(v->m, tmp, sizeof tmp);
     }
     v->n += n;
@@ -222,4 +259,44 @@ int datv_rs_dekodieren(uint8_t *block)
     if (n != l) return -1;                                            /* Fehler im verkürzten Teil → unbrauchbar */
     for (int k = 0; k < n; k++) block[pos[k]] ^= wert[k];
     return n;
+}
+
+/* RS-Kodierung: 188 Byte → 204 Byte (16 Prüfbytes), Generator Π (x − α^i), i = 0 … 15, wie dvbs.py. */
+static uint8_t g_gen[RS_2T + 1];
+static int g_gen_bereit;
+
+static void gen_init(void)
+{
+    if (g_gen_bereit) return;
+    gf_init();
+    uint8_t g[RS_2T + 1] = {1};
+    int laenge = 1;
+    for (int i = 0; i < RS_2T; i++) {
+        uint8_t neu[RS_2T + 1] = {0};
+        memcpy(neu, g, (size_t)laenge);
+        for (int j = 0; j < laenge; j++) neu[j + 1] ^= gmul(g[j], gexp[i]);
+        laenge++;
+        memcpy(g, neu, sizeof g);
+    }
+    memcpy(g_gen, g, sizeof g_gen);
+    g_gen_bereit = 1;
+}
+
+void datv_rs_kodieren(const uint8_t *paket, uint8_t *wort, long n_pakete)
+{
+    gen_init();
+    for (long k = 0; k < n_pakete; k++) {
+        const uint8_t *p = paket + k * 188;
+        uint8_t *w = wort + k * RS_N;
+        uint8_t rest[RS_2T] = {0};
+        for (int i = 0; i < 188; i++) {
+            uint8_t f = p[i] ^ rest[0];
+            memmove(rest, rest + 1, RS_2T - 1);
+            rest[RS_2T - 1] = 0;
+            if (f)
+                for (int j = 0; j < RS_2T; j++) rest[j] ^= gmul(g_gen[j + 1], f);
+        }
+        memcpy(w, p, 188);
+        memcpy(w + 188, rest, RS_2T);
+    }
 }
