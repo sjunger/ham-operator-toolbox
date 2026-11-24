@@ -11,6 +11,7 @@ from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
                                QPushButton, QVBoxLayout, QWidget)
 
+from hamtoolbox.modi.datv import leistung
 from hamtoolbox.modi.datv.dvbs import PUNKTIERUNG, DvbsParameter
 from hamtoolbox.modi.datv.dvbs2 import KURZ, MODCOD, NORMAL, Dvbs2Parameter
 from hamtoolbox.modi.datv.dvbt import MODULATION, SCHUTZ, DvbtParameter
@@ -34,6 +35,10 @@ class DatvAnsicht(QWidget):
                          "Dämpfung. Empfangen: dieselben Einstellungen über das Empfangsgerät der Kopfleiste.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
+        self._profil = leistung.profil()
+        self._rx_laeuft = False
+        if self._profil.eingeschraenkt:
+            hinweis.setText(hinweis.text() + f" Ausgegraut: {self._profil.grund()}.")
         lay.addWidget(hinweis)
         f = QFormLayout()
         self.frequenz = QDoubleSpinBox()
@@ -101,7 +106,9 @@ class DatvAnsicht(QWidget):
         self._fec_liste()
         for w in (self.symbolrate, self.fec, self.norm, self.rahmen, self.piloten, self.t_mod, self.t_schutz):
             w.currentIndexChanged.connect(lambda _: self._kenndaten())
+            w.currentIndexChanged.connect(lambda _: self._grenzen())
         self._kenndaten()
+        self._grenzen()
 
     def _fec_liste(self) -> None:
         alt = self.fec.currentText()
@@ -175,6 +182,52 @@ class DatvAnsicht(QWidget):
         rx.addLayout(knoepfe)
         aussen.addLayout(rx, 3)
 
+    # --- Grenzen des Rechners (Raspberry Pi) ---------------------------------------------------------
+    @staticmethod
+    def _eintrag(box: QComboBox, i: int, an: bool, grund: str) -> None:
+        item = box.model().item(i)
+        item.setEnabled(an)
+        item.setToolTip("" if an else grund)
+
+    def _grenzen(self) -> None:
+        """Was dieser Rechner nicht in Echtzeit schafft, ausgrauen (Senden: Auswahl; Empfang: Knopf)."""
+        p, grund = self._profil, self._profil.grund()
+        norm = self.norm.currentIndex()
+        for w in (self.norm, self.symbolrate, self.t_mod):
+            w.blockSignals(True)
+        self._eintrag(self.norm, 3, bool(p.t_senden), grund)
+        if norm == 3 and not p.t_senden:
+            self.norm.setCurrentIndex(0)
+            norm = 0
+        schluessel = "DVB-S" if norm == 0 else "DVB-S2"
+        erlaubt = []
+        for i in range(self.symbolrate.count()):
+            an = norm == 3 or p.kann_senden(leistung.beispiel(schluessel, float(self.symbolrate.itemData(i))))
+            self._eintrag(self.symbolrate, i, an, grund)
+            if an:
+                erlaubt.append(i)
+        if erlaubt and self.symbolrate.currentIndex() not in erlaubt:
+            self.symbolrate.setCurrentIndex(max(i for i in erlaubt if i < self.symbolrate.currentIndex())
+                                            if any(i < self.symbolrate.currentIndex() for i in erlaubt) else erlaubt[0])
+        for i in range(self.t_mod.count()):
+            self._eintrag(self.t_mod, i, self.t_mod.itemText(i) in p.t_senden or not p.eingeschraenkt, grund)
+        if p.eingeschraenkt and p.t_senden and self.t_mod.currentText() not in p.t_senden:
+            self.t_mod.setCurrentText(p.t_senden[0])
+        for w in (self.norm, self.symbolrate, self.t_mod):
+            w.blockSignals(False)
+        self._fec_liste()
+        self._kenndaten()
+        par = self.parameter()
+        rx = p.kann_empfangen(par)
+        self.rx_start.setEnabled(rx and not self._rx_laeuft)
+        self.rx_start.setToolTip("Norm, Signalmitte, Symbolrate, Coderate usw. wie links eingestellt" if rx
+                                 else f"Empfang mit dieser Einstellung {grund}")
+        self.start.setEnabled(p.kann_senden(par))
+
+    def empfang_gestartet(self) -> None:
+        self._rx_laeuft = True
+        self.rx_start.setEnabled(False)
+
     def _empfang_anstossen(self) -> None:
         self.empfangen.emit(self.parameter(), self.frequenz.value() * 1e6, self.rx_ts.isChecked())
 
@@ -186,4 +239,5 @@ class DatvAnsicht(QWidget):
 
     def empfang_beendet(self, text: str = "Empfang gestoppt") -> None:
         self.rx_werte.setText(text)
-        self.rx_start.setEnabled(True)
+        self._rx_laeuft = False
+        self._grenzen()

@@ -851,7 +851,7 @@ class Hauptfenster(QMainWindow):
             QMessageBox.warning(self, "DATV", str(exc))
             return
         self._datv_rx = (d, emp, 0)
-        self.datv.rx_start.setEnabled(False)
+        self.datv.empfang_gestartet()
         self.datv.rx_werte.setText(f"Empfang {f_sig / 1e6:.3f} MHz (Gerätemitte {a.mitte_hz / 1e6:.3f} MHz, "
                                    f"{a.rate / 1e6:g} MS/s) – sucht Signal …")
         self._datv_takt.start(200)

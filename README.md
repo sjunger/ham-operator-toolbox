@@ -12,7 +12,8 @@ geprüft ([Messprotokoll](docs/messprotokoll-zwei-hackrf.md)). CAT-Transceiver f
 
 Codecs aus WSJT-X (GPL-3.0) für Q65, JT65/JT4, MSK144 und JTTY. Zum Bauen werden gfortran und FFTW
 gebraucht (`brew install gcc fftw`). SSTV braucht Pillow und PySSTV (über `pip` installiert), DATV
-braucht ffmpeg (`brew install ffmpeg`).
+braucht ffmpeg (`brew install ffmpeg`). Auf einem Raspberry Pi graut der Reiter DATV aus, was der Rechner
+nicht in Echtzeit schafft; `werkzeuge/messung/datv_leistung.py` misst das ohne Hardware.
 
 ## Starten
 

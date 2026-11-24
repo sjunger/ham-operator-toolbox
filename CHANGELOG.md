@@ -61,7 +61,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   RRC), Viterbi (16 Bit, komplementäre Zweigkosten, 1 M Schritte 0,014 s), LDPC Min-Sum, DVB-T-Zellauswertung,
   BCH und CRC-8; Pulsformung polyphas, Verschachteler vektorisiert. Empfang (Mac): DVB-S/S2 333 kS/s 16–18×,
   1 MS/s 5,5–6×, DVB-T 3,5–5× Echtzeit; Senden DVB-S2 8PSK 1,5× → 10,7×. `werkzeuge/messung/datv_leistung.py`
-  misst die Echtzeitfaktoren ohne Hardware (für den Vergleich Pi 4 / Pi 5).
+  misst die Echtzeitfaktoren ohne Hardware (für den Vergleich Pi 4 / Pi 5). Auf einem Raspberry Pi graut der
+  Reiter DATV aus, was nicht in Echtzeit geht (Pi 4: kein DVB-T, Empfang bis 333 kS/s; Pi 5: DVB-T-Empfang nur
+  QPSK, bis 1 MS/s; vorläufig, aus Mac-Messungen hochgerechnet; `HAMTOOLBOX_RECHNER=pi4|pi5|voll` gibt das
+  Profil vor).
 - DATV-Senden: RS-Kodierung im C-Kern; der DVB-T-Modulator schafft 16QAM jetzt 5× statt 0,7–1× Echtzeit
   (vorher fiel der Sender nach einigen Sekunden aus, weil der Vorrat leerlief).
 - Sendefreigabe: alle Amateurfunkbänder in Deutschland statt nur 13 cm und 6 cm. Klasse A ist nur durch AFuV

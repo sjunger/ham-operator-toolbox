@@ -312,3 +312,34 @@ def test_datv_reiter_empfaengt_bild_aus_datei(tmp_path, norm):
     f._datv_empfang_stoppen()
     assert f._datv_rx is None and f.datv.rx_start.isEnabled()
     f.close()
+
+
+@pytest.mark.parametrize("rechner", ["voll", "pi4", "pi5"])
+def test_reiter_graut_aus_was_der_rechner_nicht_schafft(rechner, monkeypatch):
+    from PySide6.QtWidgets import QApplication
+
+    from hamtoolbox.modi.datv import leistung
+    from hamtoolbox.ui.datv_ansicht import DatvAnsicht
+    monkeypatch.setenv("HAMTOOLBOX_RECHNER", rechner)
+    leistung.profil.cache_clear()
+    try:
+        app = QApplication.instance() or QApplication([])
+        w = DatvAnsicht()
+        p = leistung.profil()
+        an = [w.norm.model().item(i).isEnabled() for i in range(w.norm.count())]
+        assert an[3] == bool(p.t_senden) or not p.eingeschraenkt
+        w.norm.setCurrentIndex(3)
+        if rechner == "pi4":
+            assert w.norm.currentIndex() == 0                 # DVB-T gesperrt → zurück auf DVB-S
+        w.norm.setCurrentIndex(0)
+        w.symbolrate.setCurrentIndex(w.symbolrate.findData(1_000_000))
+        assert w.start.isEnabled()
+        assert w.rx_start.isEnabled() == (rechner != "pi4")
+        w.symbolrate.setCurrentIndex(w.symbolrate.findData(2_000_000))
+        assert w.symbolrate.currentData() == (2_000_000 if rechner != "pi4" else 1_000_000)
+        w.empfang_gestartet()
+        assert not w.rx_start.isEnabled()
+        w.empfang_beendet()
+        app.processEvents()
+    finally:
+        leistung.profil.cache_clear()

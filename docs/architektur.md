@@ -94,8 +94,13 @@ Empfänger hört die Aussendung mit (Kontrolle). Empfänger und Sender dürfen n
   absolute Abtastlage, PLL, Akquise über Phasenlage/Polarität/Punktierungsphase, Viterbi, Entschachtelung,
   RS-Korrektur, Entwürfelung; DVB-S2 mit Rahmenverfolgung und LDPC aus `dvbs2_empfang`, DVB-T mit
   OFDM-Symbolverfolgung, weichen Werten und demselben FEC-Rückweg) und gibt die TS-Pakete an ffmpeg, das RGB-Bilder liefert; die Oberfläche holt
-  das neueste Bild alle 200 ms ab. Viterbi (weich), PLL und RS(204,188) liegen als C-Kern in `native/datv`
-  (`libdatvc`, ctypes, `modi/datv/nativ`); ohne ihn rechnen die Offline-Prüfempfänger in Python weiter.
+  das neueste Bild alle 200 ms ab. Zeitkritisch ist alles im C-Kern `native/datv` (`libdatvc`, ctypes,
+  `modi/datv/nativ`): Vorstufe (Gleichanteil-Sperre, Oszillator, Polyphasen-Umtaster, RRC; Skalarprodukte mit
+  8 Teilsummen für SIMD/NEON), Viterbi (weich, 16 Bit, komplementäre Zweigkosten des DVB-Codes), QPSK-PLL,
+  RS(204,188) (Korrektur und Kodierung), LDPC Min-Sum, DVB-T-Zellauswertung (LLR, Entschachtelung), BCH,
+  CRC-8. Die Python-Fassungen bleiben als Referenz (Tests vergleichen beide); die fortlaufenden Empfänger
+  brauchen den Kern. `modi/datv/leistung` kennt die Grenzen des Rechners (Raspberry Pi 4/5, erkannt über
+  /proc/device-tree/model, vorläufig): der Reiter graut aus, was nicht in Echtzeit geht.
 - **ATV (analog):** `AtvQuelle` liest Rohbilder (RGB, 520 bzw. 1040 × 576) aus ffmpeg, `FbasErzeuger` baut
   daraus PAL-FBAS (Farbträgerphase über den absoluten Sample-Index, PAL-Folge nach 4 Vollbildern zwischen-
   gespeichert), der Modulator macht AM-ATV bei 10 MS/s (Bildträger 2,175 MHz unter der Gerätemitte) bzw.
