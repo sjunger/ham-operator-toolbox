@@ -7,8 +7,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
-- Reiter „Band Activity + Wasserfall“: Wasserfall oben, Liste unten, Trennlinie verschiebbar. Beide Ansichten
-  gibt es nur einmal; sie wandern in den gewählten Reiter.
+- Reiter „Band Activity + Wasserfall“ an zweiter Stelle (Reihenfolge: Band Activity, Band Activity + Wasserfall,
+  Wasserfall, Karte): Wasserfall oben, Liste unten, Trennlinie verschiebbar, keine Ansicht klappt auf null
+  zusammen. Beide Ansichten gibt es nur einmal; sie wandern in den gewählten Reiter.
 - Rufzeichen im Wasserfall: Dekodierte Stationen werden an ihrer Frequenz beschriftet (CQ grün, Anruf an mich
   rot) und wandern mit dem Wasserfall nach unten (Schmal- und Breitbandansicht).
 - Doppelklick auf eine beschriftete Station im Wasserfall übernimmt sie wie in Band Activity (Gegenstation,

@@ -95,11 +95,12 @@ class Hauptfenster(QMainWindow):
             s_lay.setContentsMargins(0, 0, 0, 0)
             s_lay.addWidget(w)
         self._kombi = QSplitter(Qt.Orientation.Vertical)
+        self._kombi.setChildrenCollapsible(False)       # keine Ansicht auf null Höhe zusammenklappen
         self._kombi_groessen: list[int] | None = None
         self.reiter.addTab(self._seite_ba, "Band Activity")
-        self.reiter.addTab(self.karte, "Karte")
-        self.reiter.addTab(self._seite_wf, "Wasserfall")
         self.reiter.addTab(self._kombi, "Band Activity + Wasserfall")
+        self.reiter.addTab(self._seite_wf, "Wasserfall")
+        self.reiter.addTab(self.karte, "Karte")
         self.reiter.currentChanged.connect(self._reiter_gewechselt)
         self.jtty = JttyAnsicht()
         self.reiter.addTab(self.jtty, "JTTY")
@@ -272,12 +273,13 @@ class Hauptfenster(QMainWindow):
         if seite is self._kombi:
             self._kombi.insertWidget(0, self.wasserfall)
             self._kombi.insertWidget(1, self.activity)
-            if self._kombi_groessen is None:
-                h = max(400, self._kombi.height())
-                self._kombi_groessen = [int(h * 0.55), int(h * 0.45)]
-            self._kombi.setSizes(self._kombi_groessen)
+            self._kombi.setStretchFactor(0, 11)
+            self._kombi.setStretchFactor(1, 9)
+            self.activity.setMinimumHeight(120)
+            # Aufteilung erst, wenn der Reiter seine Größe hat (beim Start ist er noch nicht ausgelegt)
+            QTimer.singleShot(0, self._kombi_aufteilen)
         else:
-            if self.wasserfall.parent() is self._kombi:
+            if self.wasserfall.parent() is self._kombi and min(self._kombi.sizes()) >= 120:
                 self._kombi_groessen = self._kombi.sizes()
             if seite is self._seite_ba:
                 self._seite_ba.layout().addWidget(self.activity)
@@ -285,6 +287,15 @@ class Hauptfenster(QMainWindow):
                 self._seite_wf.layout().addWidget(self.wasserfall)
         self.activity.show()
         self.wasserfall.show()
+
+    def _kombi_aufteilen(self) -> None:
+        if self.wasserfall.parent() is not self._kombi:
+            return
+        if self._kombi_groessen and min(self._kombi_groessen) >= 120:
+            self._kombi.setSizes(self._kombi_groessen)
+        else:
+            h = max(400, self._kombi.height())
+            self._kombi.setSizes([int(h * 0.55), int(h * 0.45)])
 
     # --- Einstellungen und Station -------------------------------------------------------------
     def _station_uebernehmen(self) -> None:

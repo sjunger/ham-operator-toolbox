@@ -39,7 +39,8 @@ def test_hauptfenster_kombi_reiter_und_station(tmp_path):
     e.station.rufzeichen, e.station.locator = "DO6SJR", "JO31jf"
     f = Hauptfenster(e, ntp_pruefen=False)
     kombi = f.reiter.indexOf(f._kombi)
-    assert f.reiter.tabText(kombi) == "Band Activity + Wasserfall"
+    assert [f.reiter.tabText(i) for i in range(4)] == ["Band Activity", "Band Activity + Wasserfall", "Wasserfall",
+                                                       "Karte"]
     f.reiter.setCurrentIndex(kombi)
     app.processEvents()
     assert f.wasserfall.parent() is f._kombi and f.activity.parent() is f._kombi
@@ -60,4 +61,25 @@ def test_hauptfenster_kombi_reiter_und_station(tmp_path):
     assert b and b[-1][0].toPlainText() == "CQ DL1ABC"
     f.wasserfall.schmal.station_gewaehlt.emit(b[-1][3])
     assert f.bedienung.dx_ruf.text() == "DL1ABC" and f.bedienung.rx_hz.value() == 1500
+    f.close()
+
+
+def test_kombi_beim_start_beide_sichtbar(tmp_path):
+    """Startet die App im kombinierten Reiter, hat Band Activity trotzdem Höhe."""
+    import time
+
+    app = _app()
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    e = konfiguration.Einstellungen()
+    e.sitzung.reiter = 1
+    f = Hauptfenster(e, ntp_pruefen=False)
+    f.resize(1400, 860)
+    f.show()
+    ende = time.time() + 2
+    while time.time() < ende:
+        app.processEvents()
+    assert f.reiter.currentWidget() is f._kombi
+    groessen = f._kombi.sizes()
+    assert min(groessen) >= 120 and f.activity.isVisible() and f.wasserfall.isVisible(), groessen
     f.close()

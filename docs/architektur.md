@@ -2,7 +2,8 @@
 
 ```
 UI-Schicht      ui/hauptfenster  Kopfleiste (Empfänger, Band, Dial, UTC/Periode, NTP)
-                                 Reiter: Band Activity · Karte · Wasserfall (breit / schmal 0–3 kHz, Bake)
+                                 Reiter: Band Activity · Band Activity + Wasserfall · Wasserfall (breit / schmal
+                                         0–5 kHz, Bake, Rufzeichen) · Karte
                                          · JTTY · PSK/RTTY/Olivia · HELL · SSTV · KG-STV · DATV · ATV
                                  Menü: CW-Bake, Contest-Modus, Labor-Modus; Bedienfeld: Tune, Pegel an RX
                 ui/makros        Makro-Dialog (F1–F8) und CQ-Schleife; ui/tonausgabe (QtMultimedia, 48 kHz)

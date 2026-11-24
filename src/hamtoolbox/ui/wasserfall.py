@@ -227,6 +227,7 @@ class Wasserfall(QWidget):
         lay.addWidget(self.schmal, 1)
         lay.addWidget(self.breit, 1)
         self.breit.hide()
+        self.schmal.spek.setXRange(0.0, SCHMAL_BIS_HZ, padding=0)    # schon vor dem ersten Spektrum
         self.breit_knopf.toggled.connect(self._umschalten)
         self.schmal.geklickt.connect(self._schmal_klick)
         self.breit.geklickt.connect(self._breit_klick)
