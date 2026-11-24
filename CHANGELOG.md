@@ -7,6 +7,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- Makros bearbeitbar (PSK/RTTY/Olivia, HELL, JTTY): Knopf „Makros …“ öffnet den Dialog für F1–F8 (Name, Text,
+  Vorgabe je Taste); gespeichert in `makros.toml` im Konfigurationsordner. HELL hat jetzt ebenfalls F1–F8 mit
+  Rapport und Locator.
+- CQ-Schleife (PSK/RTTY/Olivia, HELL): sendet F1 wiederholt mit einstellbarer Pause nach dem Ende der Aussendung,
+  höchstens n Durchgänge; hält bei Stopp/Halt Tx und – bei Textempfang – sobald jemand das eigene Rufzeichen
+  sendet.
 - ATV (analog), Reiter „ATV“: AM-ATV nach PAL B/G in Farbe (Negativmodulation, Restseitenband, FM-Ton 5,5 MHz,
   70 cm Bildträger 434,250 MHz, belegt 6,85 MHz) und FM-ATV (PAL-FBAS, Ton-Unterträger 6,5 MHz, Hub ±2 MHz,
   belegt 17,9 MHz; 13 cm und 23 cm). Quelle: Testbild, Standbild oder Video über ffmpeg mit eingeblendetem

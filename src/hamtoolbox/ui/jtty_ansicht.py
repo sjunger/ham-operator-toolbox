@@ -10,6 +10,8 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QAbstractItemView, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
                                QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
+from hamtoolbox.dienste import makros as makrodienst
+from hamtoolbox.ui.makros import MakroDialog
 from hamtoolbox.modi import jtty
 
 
@@ -52,14 +54,19 @@ class JttyAnsicht(QWidget):
         felder.addStretch(1)
         lay.addLayout(felder)
 
+        self.makros = makrodienst.lade("jtty")
         fk = QGridLayout()
         self.f_tasten: list[QPushButton] = []
-        for i, vorlage in enumerate(jtty.VORLAGEN):
-            b = QPushButton(f"F{i + 1}  {vorlage}")
-            b.clicked.connect(lambda _=False, v=vorlage: self._vorlage(v))
+        for i in range(makrodienst.ANZAHL):
+            b = QPushButton()
+            b.clicked.connect(lambda _=False, i=i: self._vorlage(self.makros[i][1]))
             fk.addWidget(b, i // 4, i % 4)
             self.f_tasten.append(b)
-            QShortcut(QKeySequence(f"F{i + 1}"), self, activated=lambda v=vorlage: self._vorlage(v))
+            QShortcut(QKeySequence(f"F{i + 1}"), self, activated=lambda i=i: self._vorlage(self.makros[i][1]))
+        bearbeiten = QPushButton("Makros …")
+        bearbeiten.clicked.connect(self._makros_bearbeiten)
+        fk.addWidget(bearbeiten, 2, 3)
+        self._tasten_beschriften()
         lay.addLayout(fk)
 
         zeile = QHBoxLayout()
@@ -80,6 +87,18 @@ class JttyAnsicht(QWidget):
         self.eigen = ""
         self.locator = ""
         self._zeilen: dict[int, int] = {}     # Nachrichtenkennung → Tabellenzeile
+
+    def _tasten_beschriften(self) -> None:
+        for i, (name, text) in enumerate(self.makros):
+            self.f_tasten[i].setText(f"F{i + 1}  {name}")
+            self.f_tasten[i].setToolTip(text)
+
+    def _makros_bearbeiten(self) -> None:
+        d = MakroDialog("jtty", self.makros, self)
+        if d.exec():
+            self.makros = d.ergebnis()
+            makrodienst.speichere("jtty", self.makros)
+            self._tasten_beschriften()
 
     def _vorlage(self, vorlage: str) -> None:
         text = jtty.vorlage_fuellen(vorlage, self.eigen, self.gegen.text(), self.austausch.text(),

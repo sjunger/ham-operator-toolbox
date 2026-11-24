@@ -12,17 +12,9 @@ from PySide6.QtGui import QColor, QKeySequence, QShortcut, QTextCharFormat, QTex
 from PySide6.QtWidgets import (QCheckBox, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
                                QVBoxLayout, QWidget)
 
-#: Makros (%M eigenes Rufzeichen, %H Gegenstation, %R Rapport, %G Locator)
-MAKROS = (
-    ("CQ", "CQ CQ CQ de %M %M %M\nCQ CQ CQ de %M %M %M pse k\n"),
-    ("Antwort", "%H %H de %M %M %M pse k\n"),
-    ("Rapport", "%H de %M\nur %R %R\nbtu %H de %M k\n"),
-    ("Locator", "%H de %M\nLoc %G %G\nbtu %H de %M k\n"),
-    ("Danke", "%H de %M\nTNX fer QSO, 73\n%H de %M sk\n"),
-    ("AGN?", "%H de %M AGN? AGN? k\n"),
-    ("TU", "%H TU 73 de %M sk\n"),
-    ("Ruf", "%M"),
-)
+from hamtoolbox.dienste import makros as makrodienst
+from hamtoolbox.ui.makros import CqSchleife, MakroDialog
+
 _RUF = re.compile(r"^(?=.*\d)(?=.*[A-Z])[A-Z0-9/]{3,11}$")
 
 
@@ -83,14 +75,24 @@ class KlartextAnsicht(QWidget):
         felder.addStretch(1)
         lay.addLayout(felder)
 
+        self.makros = makrodienst.lade("klartext")
         fk = QGridLayout()
-        for i, (name, vorlage) in enumerate(MAKROS):
-            b = QPushButton(f"F{i + 1}  {name}")
-            b.setToolTip(vorlage.replace("\n", " ⏎ "))
-            b.clicked.connect(lambda _=False, v=vorlage: self._makro(v))
+        self.f_tasten: list[QPushButton] = []
+        for i in range(makrodienst.ANZAHL):
+            b = QPushButton()
+            b.clicked.connect(lambda _=False, i=i: self._makro(self.makros[i][1]))
             fk.addWidget(b, i // 4, i % 4)
-            QShortcut(QKeySequence(f"F{i + 1}"), self, activated=lambda v=vorlage: self._makro(v))
+            self.f_tasten.append(b)
+            QShortcut(QKeySequence(f"F{i + 1}"), self, activated=lambda i=i: self._makro(self.makros[i][1]))
+        self._tasten_beschriften()
         lay.addLayout(fk)
+        schleife = QHBoxLayout()
+        self.schleife = CqSchleife(lambda: self.makro_fuellen(self.makros[0][1]))
+        schleife.addWidget(self.schleife, 1)
+        bearbeiten = QPushButton("Makros …")
+        bearbeiten.clicked.connect(self._makros_bearbeiten)
+        schleife.addWidget(bearbeiten)
+        lay.addLayout(schleife)
 
         zeile = QHBoxLayout()
         self.text = QLineEdit()
@@ -108,6 +110,18 @@ class KlartextAnsicht(QWidget):
         lay.addWidget(self.zustand)
         self.eigen = ""
         self.locator = ""
+
+    def _tasten_beschriften(self) -> None:
+        for i, (name, text) in enumerate(self.makros):
+            self.f_tasten[i].setText(f"F{i + 1}  {name}")
+            self.f_tasten[i].setToolTip(text.replace("\n", " ⏎ "))
+
+    def _makros_bearbeiten(self) -> None:
+        d = MakroDialog("klartext", self.makros, self)
+        if d.exec():
+            self.makros = d.ergebnis()
+            makrodienst.speichere("klartext", self.makros)
+            self._tasten_beschriften()
 
     def makro_fuellen(self, vorlage: str) -> str:
         return (vorlage.replace("%M", self.eigen.upper()).replace("%H", self.gegen.text().strip().upper())
@@ -142,3 +156,6 @@ class KlartextAnsicht(QWidget):
         c.insertText(text, f)
         self.empfang.setTextCursor(c)
         self.empfang.ensureCursorVisible()
+        if not eigene:
+            self.schleife.eigen = self.eigen
+            self.schleife.empfangen(text)

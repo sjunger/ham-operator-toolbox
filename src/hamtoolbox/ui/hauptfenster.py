@@ -189,6 +189,10 @@ class Hauptfenster(QMainWindow):
         self.jtty.stopp.connect(self.halt_tx)
         self.klartext.senden.connect(self._klartext_senden)
         self.hell.senden.connect(self._klartext_senden)
+        self.klartext.schleife.senden_fn = self._klartext_senden
+        self.hell.schleife.senden_fn = self._klartext_senden
+        self.klartext.schleife.meldung.connect(self.statusBar().showMessage)
+        self.hell.schleife.meldung.connect(self.statusBar().showMessage)
         self.hell.stopp.connect(self.halt_tx)
         self.klartext.stopp.connect(self.halt_tx)
         self.klartext.loggen.connect(self._klartext_loggen)
@@ -257,7 +261,7 @@ class Hauptfenster(QMainWindow):
         if hasattr(self, "jtty"):
             self.jtty.eigen, self.jtty.locator = s.rufzeichen, s.locator
             self.klartext.eigen, self.klartext.locator = s.rufzeichen, s.locator
-            self.hell.eigen = s.rufzeichen
+            self.hell.eigen, self.hell.locator = s.rufzeichen, s.locator
         if hasattr(self, "sstv"):
             self.sstv.eigen = s.rufzeichen
         self.bedienung.setze_station(s.rufzeichen, s.locator)
@@ -1028,6 +1032,9 @@ class Hauptfenster(QMainWindow):
 
     def halt_tx(self) -> None:
         """Sofort aufhören zu senden."""
+        if hasattr(self, "klartext"):
+            self.klartext.schleife.stoppen("Halt Tx")
+            self.hell.schleife.stoppen("Halt Tx")
         self._datv_stoppen()
         self._atv_stoppen()
         self._testauftraege.clear()
@@ -1113,6 +1120,7 @@ class Hauptfenster(QMainWindow):
         if test == "klartext":
             ansicht = self.hell if ba.ist_hell(a.modus) else self.klartext
             ansicht.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
+            ansicht.schleife.ausgesendet(aussendung.abgebrochen.is_set())
             return
         if test == "kgstv":
             self.kgstv.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
@@ -1198,18 +1206,18 @@ class Hauptfenster(QMainWindow):
             e.unshift_on_space = self.klartext.usos.isChecked()
             e.sperre = 0.55 if self.klartext.sperre.isChecked() else 0.0
 
-    def _klartext_senden(self, text: str) -> None:
-        """PSK, RTTY, Olivia oder Hell sofort senden (kein Zeitraster)."""
+    def _klartext_senden(self, text: str) -> bool:
+        """PSK, RTTY, Olivia oder Hell sofort senden (kein Zeitraster); True, wenn die Aussendung läuft."""
         self.klartext.eigen, self.klartext.locator = self.e.station.rufzeichen, self.e.station.locator
-        self.hell.eigen = self.e.station.rufzeichen
+        self.hell.eigen, self.hell.locator = self.e.station.rufzeichen, self.e.station.locator
         b = self.kopf.aktuelles_band
         ansicht = self.hell if b and ba.ist_hell(b.modus) else self.klartext
         if self.aussendung and self.aussendung.laeuft:
             ansicht.zustand.setText("Sendet noch – bitte warten oder Stopp")
-            return
+            return False
         if not b or not ba.ist_klartext(b.modus):
             ansicht.zustand.setText("Band mit PSK31/63/125, RTTY, Olivia oder HELL wählen")
-            return
+            return False
         if ba.ist_hell(b.modus):
             norm = hellmodul.normalisieren(text)
         elif ba.ist_psk(b.modus):
@@ -1219,12 +1227,12 @@ class Hauptfenster(QMainWindow):
         else:
             norm = rttymodul.normalisieren(text)
         if not norm.strip():
-            return
+            return False
         if not self._sendefreigabe():
-            return
+            return False
         geraet = self._sendegeraet()
         if geraet is None:
-            return
+            return False
         auftrag = sendemodul.Auftrag(norm, b.modus, self._tx_dial_hz(), float(self.bedienung.tx_hz.value()),
                                      time.time() + sendemodul.VORLAUF_S + 0.2)
         try:
@@ -1232,12 +1240,13 @@ class Hauptfenster(QMainWindow):
                                                     beim_ende=lambda a: self._tx_ende.emit((a, "klartext")))
         except (SendeSperre, ValueError) as exc:
             QMessageBox.warning(self, "Senden", str(exc))
-            return
+            return False
         self.aussendung.starte()
         if ansicht is self.klartext:
             self.klartext.zeichen(("\n" if not self.klartext.empfang.toPlainText().endswith("\n") else "") + norm,
                                   eigene=True)
         ansicht.zustand.setText(f"Sendet {b.modus}: {norm} ({self.aussendung.wellenform.dauer:.0f} s) …")
+        return True
 
     def _klartext_loggen(self) -> None:
         b = self.kopf.aktuelles_band

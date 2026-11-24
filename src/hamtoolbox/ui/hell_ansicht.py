@@ -9,15 +9,17 @@ from __future__ import annotations
 import numpy as np
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QImage, QPixmap
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
+from hamtoolbox.dienste import makros as makrodienst
 from hamtoolbox.modi.hell import ELEMENTE_JE_SPALTE
+from hamtoolbox.ui.makros import CqSchleife, MakroDialog
 
 ZEILEN = 2                  # Bildzeilen (jede zeigt die Spalten doppelt)
 BREITE = 900                # sichtbare Spalten je Zeile
 SKALA = 3                   # Bildpunkte je Element (senkrecht)
 
-MAKROS = (("CQ", "CQ CQ CQ DE %M %M %M PSE K"), ("Antwort", "%H DE %M %M K"), ("73", "%H TU 73 DE %M SK"))
 
 
 class HellAnsicht(QWidget):
@@ -43,15 +45,34 @@ class HellAnsicht(QWidget):
         self.gegen = QLineEdit()
         self.gegen.setMaximumWidth(120)
         felder.addWidget(self.gegen)
-        for name, vorlage in MAKROS:
-            b = QPushButton(name)
-            b.clicked.connect(lambda _=False, v=vorlage: self._makro(v))
-            felder.addWidget(b)
+        felder.addWidget(QLabel("Rapport"))
+        self.rapport = QLineEdit("599")
+        self.rapport.setMaximumWidth(60)
+        felder.addWidget(self.rapport)
         leeren = QPushButton("Leeren")
         leeren.clicked.connect(self.leeren)
         felder.addWidget(leeren)
         felder.addStretch(1)
         lay.addLayout(felder)
+        self.makros = makrodienst.lade("hell")
+        fk = QGridLayout()
+        self.f_tasten: list[QPushButton] = []
+        for i in range(makrodienst.ANZAHL):
+            b = QPushButton()
+            b.clicked.connect(lambda _=False, i=i: self._makro(self.makros[i][1]))
+            fk.addWidget(b, i // 4, i % 4)
+            self.f_tasten.append(b)
+            QShortcut(QKeySequence(f"F{i + 1}"), self, activated=lambda i=i: self._makro(self.makros[i][1]))
+        self._tasten_beschriften()
+        lay.addLayout(fk)
+        schleife = QHBoxLayout()
+        # Hell wird mit dem Auge gelesen: keine automatische Erkennung einer Antwort
+        self.schleife = CqSchleife(lambda: self.makro_fuellen(self.makros[0][1]), erkennung=False)
+        schleife.addWidget(self.schleife, 1)
+        bearbeiten = QPushButton("Makros …")
+        bearbeiten.clicked.connect(self._makros_bearbeiten)
+        schleife.addWidget(bearbeiten)
+        lay.addLayout(schleife)
 
         zeile = QHBoxLayout()
         self.text = QLineEdit()
@@ -68,13 +89,30 @@ class HellAnsicht(QWidget):
         self.zustand = QLabel("")
         lay.addWidget(self.zustand)
         self.eigen = ""
+        self.locator = ""
         self._zeigen()
+
+    def _tasten_beschriften(self) -> None:
+        for i, (name, text) in enumerate(self.makros):
+            self.f_tasten[i].setText(f"F{i + 1}  {name}")
+            self.f_tasten[i].setToolTip(text)
+
+    def _makros_bearbeiten(self) -> None:
+        d = MakroDialog("hell", self.makros, self)
+        if d.exec():
+            self.makros = d.ergebnis()
+            makrodienst.speichere("hell", self.makros)
+            self._tasten_beschriften()
+
+    def makro_fuellen(self, vorlage: str) -> str:
+        return (vorlage.replace("%M", self.eigen.upper()).replace("%H", self.gegen.text().strip().upper())
+                .replace("%R", self.rapport.text().strip()).replace("%G", self.locator.upper()))
 
     def _makro(self, vorlage: str) -> None:
         if "%H" in vorlage and not self.gegen.text().strip():
             self.zustand.setText("Gegenstation fehlt")
             return
-        self.senden.emit(vorlage.replace("%M", self.eigen.upper()).replace("%H", self.gegen.text().strip().upper()))
+        self.senden.emit(self.makro_fuellen(vorlage))
 
     def _senden(self) -> None:
         t = self.text.text().strip()
