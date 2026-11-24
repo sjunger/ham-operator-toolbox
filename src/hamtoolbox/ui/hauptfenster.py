@@ -38,6 +38,8 @@ from hamtoolbox.modi import rtty as rttymodul
 from hamtoolbox.ui.jtty_ansicht import JttyAnsicht
 from hamtoolbox.ui.hell_ansicht import HellAnsicht
 from hamtoolbox.ui.kgstv_ansicht import KgstvAnsicht
+from hamtoolbox.ui.packet_ansicht import PacketAnsicht
+from hamtoolbox.modi import packet as packetmodul
 from hamtoolbox.ui.klartext_ansicht import KlartextAnsicht
 from hamtoolbox.ui.sstv_ansicht import SstvAnsicht
 from hamtoolbox.ui.datv_ansicht import DatvAnsicht
@@ -106,13 +108,16 @@ class Hauptfenster(QMainWindow):
         self.reiter.addTab(self.jtty, "JTTY")
         self.klartext = KlartextAnsicht()
         self.reiter.addTab(self.klartext, "PSK/RTTY/Olivia")
-        self.klartext_empf = None          # PSK-, RTTY-, Olivia- oder Hell-Empfänger
+        self.klartext_empf = None          # PSK-, RTTY-, Olivia-, Hell- oder Packet-Empfänger
+        self._letzte_packet: set[bytes] = set()
         self.hell = HellAnsicht()
         self.reiter.addTab(self.hell, "HELL")
         self.sstv = SstvAnsicht()
         self.kgstv = KgstvAnsicht()
         self.reiter.addTab(self.sstv, "SSTV")
         self.reiter.addTab(self.kgstv, "KG-STV")
+        self.packet = PacketAnsicht()
+        self.reiter.addTab(self.packet, "Packet")
         self.sstv_dek: sstv_dekoder.SstvDekoder | None = None
         self.datv = DatvAnsicht()
         self.reiter.addTab(self.datv, "DATV")
@@ -216,6 +221,8 @@ class Hauptfenster(QMainWindow):
         self.kgstv.bild_senden.connect(self._kgstv_bild_senden)
         self.kgstv.text_senden.connect(self._kgstv_text_senden)
         self.kgstv.stopp.connect(self.halt_tx)
+        self.packet.senden.connect(self._packet_senden)
+        self.packet.stopp.connect(self.halt_tx)
         self.sstv.stopp.connect(self.halt_tx)
         self.datv.starten.connect(self._datv_starten)
         self.datv.stoppen.connect(self._datv_stoppen)
@@ -306,6 +313,8 @@ class Hauptfenster(QMainWindow):
             self.hell.eigen, self.hell.locator = s.rufzeichen, s.locator
         if hasattr(self, "sstv"):
             self.sstv.eigen = s.rufzeichen
+        if hasattr(self, "packet"):
+            self.packet.eigen, self.packet.locator = s.rufzeichen, s.locator
         self.bedienung.setze_station(s.rufzeichen, s.locator)
         if hasattr(self, "qso"):
             self.qso.eigen, self.qso.locator = s.rufzeichen, s.locator
@@ -571,6 +580,17 @@ class Hauptfenster(QMainWindow):
             self.reiter.setCurrentWidget(self.sstv)
             return
         self.sstv_dek = None
+        if b and packetmodul.ist_packet(b.modus):
+            self.sammler = None
+            if self.jtty_empf:
+                self.jtty_empf.beenden()
+                self.jtty_empf = None
+            from hamtoolbox.modi.packet.afsk import AfskEmpfaenger
+            self.klartext_empf = AfskEmpfaenger(self._packet_empfangen)
+            self._usb = lambda y: y                     # FM: komplexes Basisband um die Kanalmitte
+            self.packet.kopf.setText(f"Packet 1200 Bd AFSK, FM – Kanal {b.dial_hz / 1e6:.4f} MHz")
+            self.reiter.setCurrentWidget(self.packet)
+            return
         if b and kgstvmodul.ist_kgstv(b.modus):
             self.sammler = None
             if self.jtty_empf:
@@ -1097,6 +1117,7 @@ class Hauptfenster(QMainWindow):
         if hasattr(self, "klartext"):
             self.klartext.schleife.stoppen("Halt Tx")
             self.hell.schleife.stoppen("Halt Tx")
+            self.packet.bake_stoppen()
         self._datv_stoppen()
         self._atv_stoppen()
         self._testauftraege.clear()
@@ -1183,6 +1204,9 @@ class Hauptfenster(QMainWindow):
             ansicht = self.hell if ba.ist_hell(a.modus) else self.klartext
             ansicht.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
             ansicht.schleife.ausgesendet(aussendung.abgebrochen.is_set())
+            return
+        if test == "packet":
+            self.packet.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
             return
         if test == "kgstv":
             self.kgstv.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
@@ -1409,6 +1433,51 @@ class Hauptfenster(QMainWindow):
         rahmen = kgstvmodul.rahmen_text(self.e.station.rufzeichen, text, fsk4, faltung)
         self.kgstv.nachricht(f"(gesendet) {self.e.station.rufzeichen.upper()}>{text}")
         self._kgstv_senden(rahmen)
+
+    # --- Packet -------------------------------------------------------------------------------
+    def _packet_empfangen(self, r) -> None:
+        a = self.packet.rahmen(r)
+        quelle = str(r.quelle)
+        if a.art == "Position" and a.lat is not None:
+            from hamtoolbox.modi.packet import aprs
+            self.karte.melde_station(quelle, aprs.locator_aus(a.lat, a.lon), time.time())
+        if self._letzte_packet and r.kodieren() in self._letzte_packet:
+            self.packet.zustand.setText("Kontrolle ✓ eigene Aussendung empfangen")
+        try:
+            alltxt.anhaengen([alltxt.zeile(time.time(), self.kopf.dial.value() * 1e6, "Rx", "PACKET", 0, 0.0, 0.0,
+                                           r.text())])
+        except OSError:
+            log.exception("ALL.TXT nicht schreibbar")
+
+    def _packet_senden(self, rahmen) -> None:
+        """AX.25-UI-Rahmen sofort senden (FM, Kanalmitte = Dial)."""
+        self.packet.eigen, self.packet.locator = self.e.station.rufzeichen, self.e.station.locator
+        if self.aussendung and self.aussendung.laeuft:
+            self.packet.zustand.setText("Sendet noch – bitte warten oder Stopp")
+            return
+        b = self.kopf.aktuelles_band
+        if not b or not packetmodul.ist_packet(b.modus):
+            self.packet.zustand.setText("Band mit Betriebsart PACKET wählen")
+            return
+        if not self._sendefreigabe():
+            return
+        geraet = self._sendegeraet()
+        if geraet is None:
+            return
+        auftrag = sendemodul.Auftrag(packetmodul.vorbereiten(rahmen), packetmodul.MODUS, self._tx_dial_hz(), 0.0,
+                                     time.time() + sendemodul.VORLAUF_S + 0.2)
+        try:
+            self.aussendung = sendemodul.Aussendung(geraet[0], geraet[1], auftrag, 0.0,
+                                                    beim_ende=lambda a: self._tx_ende.emit((a, "packet")))
+        except (SendeSperre, ValueError) as exc:
+            QMessageBox.warning(self, "Packet", str(exc))
+            return
+        self.aussendung.starte()
+        self._letzte_packet = {r.kodieren() for r in rahmen}
+        for r in rahmen:
+            self.packet.rahmen(r, eigene=True)
+        self.bedienung.sendezustand.setStyleSheet("color:#b00020")
+        self.packet.zustand.setText(f"Sendet ({packetmodul.dauer_s(rahmen):.1f} s) …")
 
     def _kgstv_senden(self, rahmen) -> None:
         """KG-STV sofort senden (ohne Zeitraster)."""

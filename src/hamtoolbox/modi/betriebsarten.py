@@ -42,6 +42,11 @@ def ist_kgstv(modus: str) -> bool:
     return kgstv.ist_kgstv(modus)
 
 
+def ist_packet(modus: str) -> bool:
+    from hamtoolbox.modi import packet
+    return packet.ist_packet(modus)
+
+
 def ist_klartext(modus: str) -> bool:
     """Tastatur-Betriebsarten ohne Zeitraster, auf die Signalmitte abgestimmt (Reiter „PSK/RTTY/Olivia“, „HELL“)."""
     return ist_psk(modus) or ist_rtty(modus) or ist_olivia(modus) or ist_hell(modus)
@@ -112,7 +117,7 @@ def dauer(modus: str) -> float:
 
 def startversatz(modus: str) -> float:
     if ist_jtty(modus) or ist_cw(modus) or ist_tune(modus) or ist_sstv(modus) or ist_klartext(modus) \
-            or ist_kgstv(modus):
+            or ist_kgstv(modus) or ist_packet(modus):
         return 0.0
     if ist_jt(modus):
         return jt65.STARTVERSATZ_S
@@ -136,6 +141,9 @@ def bandbreite(modus: str) -> float:
         return 10.0
     if ist_kgstv(modus):
         return 1_400.0         # 1200 … 1800 Hz samt Modulationsseitenbändern
+    if ist_packet(modus):
+        from hamtoolbox.modi import packet
+        return packet.BANDBREITE_HZ
     if ist_sstv(modus):
         return 2_400.0         # 1100 … 2300 Hz über der Dial-Frequenz (Audio 0 Hz)
     if ist_jtty(modus):
@@ -171,7 +179,7 @@ def art(modus: str) -> str:
 
 def feste_audio(modus: str) -> bool:
     """Signallage unabhängig von der TX-Audiofrequenz (Auftrag mit Audio 0 Hz)."""
-    return ist_sstv(modus) or ist_kgstv(modus)
+    return ist_sstv(modus) or ist_kgstv(modus) or ist_packet(modus)
 
 
 def belegt(modus: str) -> tuple[float, float]:
@@ -182,6 +190,8 @@ def belegt(modus: str) -> tuple[float, float]:
         return 800.0, 2_200.0   # absolute Audiofrequenz (Auftrag mit Audio 0 Hz)
     if ist_sstv(modus):
         return 1_000.0, 2_400.0  # VIS 1100 Hz … Weiß 2300 Hz (Auftrag mit Audio 0 Hz)
+    if ist_packet(modus):
+        return -bb / 2, bb / 2   # FM um die Kanalmitte (Dial; Auftrag mit Audio 0 Hz)
     if ist_klartext(modus):
         return -bb / 2, bb / 2
     return 0.0, bb
@@ -228,6 +238,9 @@ def phase12(text: str, modus: str) -> np.ndarray:
     if ist_kgstv(modus):
         from hamtoolbox.modi import kgstv
         return kgstv.phase12(text)
+    if ist_packet(modus):
+        from hamtoolbox.modi import packet
+        return packet.phase12(text)
     if ist_jtty(modus):
         from hamtoolbox.modi import jtty
         return jtty.phase12(text)

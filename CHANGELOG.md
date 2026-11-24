@@ -7,6 +7,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **Packet Radio** (AX.25, 1200 Bd AFSK nach Bell 202 über FM ±3 kHz), Reiter „Packet“: Monitor der Rahmen mit
+  APRS-Auswertung (Position unkomprimiert/komprimiert, Nachricht, Bestätigung, Status), Positionen auf der Karte;
+  Senden von UI-Rahmen (Text, APRS-Position aus dem Locator, Status, Nachricht) mit SSID, Ziel und Pfad;
+  Positionsbake alle 10–120 min. Empfänger mit drei Entscheidern verschiedener Mark/Space-Gewichtung und
+  Takt-PLL. Gegenprobe mit Direwolf in beide Richtungen; im Rauschtest von Direwolf (100 Rahmen) dekodiert
+  HAM Operator Toolbox 37, Direwolf selbst 38. Bandtabelle (Version 12): 2 m APRS 144,800 MHz; ADIF-Modus PKT.
 - Reiter „Band Activity + Wasserfall“ an zweiter Stelle (Reihenfolge: Band Activity, Band Activity + Wasserfall,
   Wasserfall, Karte): Wasserfall oben, Liste unten, Trennlinie verschiebbar, keine Ansicht klappt auf null
   zusammen. Beide Ansichten gibt es nur einmal; sie wandern in den gewählten Reiter.
