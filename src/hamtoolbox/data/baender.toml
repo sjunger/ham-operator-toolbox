@@ -11,7 +11,7 @@
 #   name          Anzeige, z. B. "13 cm"
 #   modus         FT8, FT4, Q65-60D, JT65B, JT4F, MSK144 (15 s), MSK144-30, JTTY, PSK31/63/125, RTTY,
 #                 RTTY-50, RTTY-75, OLIVIA-8-250 (Töne-Bandbreite), HELL (Feld-Hell),
-#                 KG-STV, PACKET (AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte), CW (Bake), SSTV …
+#                 KG-STV, FREEDV (Modus im Reiter: 700D, 700E, 1600), PACKET (AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte), CW (Bake), SSTV …
 #   dial_mhz      Dial-Frequenz in MHz (Signal liegt 200 … 3000 Hz darüber)
 #   experimentell true = sichtbar als experimentell gekennzeichnet (Hinweis vor dem Senden)
 #   lo_mhz        optional: Oszillator eines Konverters (LNB, Transverter); abgestimmt wird auf dial − lo
@@ -21,7 +21,7 @@
 # Feld-Hell: Signalmitte bei der TX-Audiofrequenz über Dial; Dial so, dass bei 1500 Hz die Frequenz des
 # Feld Hell Club bzw. des DARC-Hell-Contests (80 m 3,580–3,600, 40 m 7,040–7,050 MHz) getroffen wird.
 
-version = 12
+version = 13
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -112,6 +112,12 @@ modus = "KG-STV"
 dial_mhz = 3.735
 hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
 
+[[band]]
+name = "80 m"
+modus = "FREEDV"
+dial_mhz = 3.63
+hinweis = "FreeDV (digitale Sprache, USB), IARU-Aktivitätszentrum für digitale Sprache"
+
 # --- 60 m --------------------------------------------------------------------------------------
 [[band]]
 name = "60 m"
@@ -176,6 +182,12 @@ name = "40 m"
 modus = "KG-STV"
 dial_mhz = 7.165
 hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+
+[[band]]
+name = "40 m"
+modus = "FREEDV"
+dial_mhz = 7.177
+hinweis = "FreeDV (digitale Sprache, USB), übliche FreeDV-Frequenz"
 
 # --- 30 m --------------------------------------------------------------------------------------
 [[band]]
@@ -283,6 +295,12 @@ modus = "KG-STV"
 dial_mhz = 14.23
 hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
 
+[[band]]
+name = "20 m"
+modus = "FREEDV"
+dial_mhz = 14.236
+hinweis = "FreeDV (digitale Sprache, USB), übliche FreeDV-Frequenz"
+
 # --- 17 m --------------------------------------------------------------------------------------
 [[band]]
 name = "17 m"
@@ -329,6 +347,12 @@ name = "17 m"
 modus = "HELL"
 dial_mhz = 18.1035
 hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "17 m"
+modus = "FREEDV"
+dial_mhz = 18.15
+hinweis = "FreeDV (digitale Sprache, USB), IARU-Aktivitätszentrum für digitale Sprache"
 
 # --- 15 m --------------------------------------------------------------------------------------
 [[band]]
@@ -389,6 +413,12 @@ modus = "KG-STV"
 dial_mhz = 21.34
 hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
 
+[[band]]
+name = "15 m"
+modus = "FREEDV"
+dial_mhz = 21.18
+hinweis = "FreeDV (digitale Sprache, USB), IARU-Aktivitätszentrum für digitale Sprache"
+
 # --- 12 m --------------------------------------------------------------------------------------
 [[band]]
 name = "12 m"
@@ -435,6 +465,12 @@ name = "12 m"
 modus = "HELL"
 dial_mhz = 24.9225
 hinweis = "Feld-Hell, Feld Hell Club 24,924 MHz"
+
+[[band]]
+name = "12 m"
+modus = "FREEDV"
+dial_mhz = 24.96
+hinweis = "FreeDV (digitale Sprache, USB), IARU-Aktivitätszentrum für digitale Sprache"
 
 # --- 10 m --------------------------------------------------------------------------------------
 [[band]]
@@ -494,6 +530,12 @@ name = "10 m"
 modus = "KG-STV"
 dial_mhz = 28.68
 hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+
+[[band]]
+name = "10 m"
+modus = "FREEDV"
+dial_mhz = 28.33
+hinweis = "FreeDV (digitale Sprache, USB), IARU-Aktivitätszentrum für digitale Sprache"
 
 # --- 6 m ---------------------------------------------------------------------------------------
 [[band]]

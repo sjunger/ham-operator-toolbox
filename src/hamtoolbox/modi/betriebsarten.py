@@ -47,6 +47,11 @@ def ist_packet(modus: str) -> bool:
     return packet.ist_packet(modus)
 
 
+def ist_freedv(modus: str) -> bool:
+    from hamtoolbox.modi import freedv
+    return freedv.ist_freedv(modus)
+
+
 def ist_klartext(modus: str) -> bool:
     """Tastatur-Betriebsarten ohne Zeitraster, auf die Signalmitte abgestimmt (Reiter „PSK/RTTY/Olivia“, „HELL“)."""
     return ist_psk(modus) or ist_rtty(modus) or ist_olivia(modus) or ist_hell(modus)
@@ -144,6 +149,10 @@ def bandbreite(modus: str) -> float:
     if ist_packet(modus):
         from hamtoolbox.modi import packet
         return packet.BANDBREITE_HZ
+    if ist_freedv(modus):
+        from hamtoolbox.modi import freedv
+        von, bis = freedv.BELEGT[modus.upper()]
+        return bis - von
     if ist_sstv(modus):
         return 2_400.0         # 1100 … 2300 Hz über der Dial-Frequenz (Audio 0 Hz)
     if ist_jtty(modus):
@@ -168,6 +177,8 @@ def bandbreite(modus: str) -> float:
 
 def art(modus: str) -> str:
     """Art der Aussendung für Bandplan und Genehmigung: "cw", "digital", "bild" oder "tv"."""
+    if ist_freedv(modus):
+        return "sprache"
     if ist_cw(modus) or ist_tune(modus):
         return "cw"
     if ist_sstv(modus) or ist_kgstv(modus):
@@ -179,7 +190,7 @@ def art(modus: str) -> str:
 
 def feste_audio(modus: str) -> bool:
     """Signallage unabhängig von der TX-Audiofrequenz (Auftrag mit Audio 0 Hz)."""
-    return ist_sstv(modus) or ist_kgstv(modus) or ist_packet(modus)
+    return ist_sstv(modus) or ist_kgstv(modus) or ist_packet(modus) or ist_freedv(modus)
 
 
 def belegt(modus: str) -> tuple[float, float]:
@@ -192,6 +203,9 @@ def belegt(modus: str) -> tuple[float, float]:
         return 1_000.0, 2_400.0  # VIS 1100 Hz … Weiß 2300 Hz (Auftrag mit Audio 0 Hz)
     if ist_packet(modus):
         return -bb / 2, bb / 2   # FM um die Kanalmitte (Dial; Auftrag mit Audio 0 Hz)
+    if ist_freedv(modus):
+        from hamtoolbox.modi import freedv
+        return freedv.BELEGT[modus.upper()]   # Modem-Audio um 1500 Hz über Dial (USB)
     if ist_klartext(modus):
         return -bb / 2, bb / 2
     return 0.0, bb

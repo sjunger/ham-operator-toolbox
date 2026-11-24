@@ -39,6 +39,8 @@ from hamtoolbox.ui.jtty_ansicht import JttyAnsicht
 from hamtoolbox.ui.hell_ansicht import HellAnsicht
 from hamtoolbox.ui.kgstv_ansicht import KgstvAnsicht
 from hamtoolbox.ui.packet_ansicht import PacketAnsicht
+from hamtoolbox.ui.freedv_ansicht import FreedvAnsicht
+from hamtoolbox.modi import freedv as freedvmodul
 from hamtoolbox.modi import packet as packetmodul
 from hamtoolbox.ui.klartext_ansicht import KlartextAnsicht
 from hamtoolbox.ui.sstv_ansicht import SstvAnsicht
@@ -118,6 +120,10 @@ class Hauptfenster(QMainWindow):
         self.reiter.addTab(self.kgstv, "KG-STV")
         self.packet = PacketAnsicht()
         self.reiter.addTab(self.packet, "Packet")
+        self.freedv = FreedvAnsicht()
+        self.reiter.addTab(self.freedv, "FreeDV")
+        self._freedv_tx: tuple | None = None          # (Gerät, FreedvQuelle, Mikrofon oder None, Zeitgeber)
+        self._freedv_ton = None                       # Tonausgabe während des Empfangs
         self.sstv_dek: sstv_dekoder.SstvDekoder | None = None
         self.datv = DatvAnsicht()
         self.reiter.addTab(self.datv, "DATV")
@@ -222,6 +228,8 @@ class Hauptfenster(QMainWindow):
         self.kgstv.text_senden.connect(self._kgstv_text_senden)
         self.kgstv.stopp.connect(self.halt_tx)
         self.packet.senden.connect(self._packet_senden)
+        self.freedv.ptt.connect(self._freedv_ptt)
+        self.freedv.modus_geaendert.connect(lambda: self.empfang.laeuft and self._dekodierung_einrichten())
         self.packet.stopp.connect(self.halt_tx)
         self.sstv.stopp.connect(self.halt_tx)
         self.datv.starten.connect(self._datv_starten)
@@ -315,6 +323,8 @@ class Hauptfenster(QMainWindow):
             self.sstv.eigen = s.rufzeichen
         if hasattr(self, "packet"):
             self.packet.eigen, self.packet.locator = s.rufzeichen, s.locator
+        if hasattr(self, "freedv") and not self.freedv.text_tx.text():
+            self.freedv.text_tx.setText(f"{s.rufzeichen} {s.locator[:6]}".strip())
         self.bedienung.setze_station(s.rufzeichen, s.locator)
         if hasattr(self, "qso"):
             self.qso.eigen, self.qso.locator = s.rufzeichen, s.locator
@@ -527,6 +537,12 @@ class Hauptfenster(QMainWindow):
                 self.klartext_empf.zufuehren(self._usb(y))
             if self.sstv_dek:
                 self.sstv_dek.verarbeiten(self._usb(y))
+        if isinstance(self.klartext_empf, freedvmodul.FreedvEmpfaenger) and neu:
+            st = self.klartext_empf.stand
+            self.freedv.zeige_stand(st.sync, st.snr_db, st.text, st.bits, st.bitfehler)
+            a = self.klartext_empf.ton_holen()
+            if self._freedv_ton is not None and not self._freedv_tx:
+                self._freedv_ton.schreiben(a, self.freedv.lautstaerke.value() / 100)
         if self.klartext_empf and neu and hasattr(self.klartext_empf, "zustand"):
             z = self.klartext_empf.zustand
             b = self.kopf.aktuelles_band
@@ -580,6 +596,33 @@ class Hauptfenster(QMainWindow):
             self.reiter.setCurrentWidget(self.sstv)
             return
         self.sstv_dek = None
+        if not (b and freedvmodul.ist_freedv(b.modus)):
+            self._freedv_ton_stoppen()
+        if b and freedvmodul.ist_freedv(b.modus):
+            self.sammler = None
+            if self.jtty_empf:
+                self.jtty_empf.beenden()
+                self.jtty_empf = None
+            if not freedvmodul.verfuegbar():
+                self.freedv.kopf.setText("libcodec2 fehlt (brew install codec2)")
+                self.klartext_empf = None
+                return
+            if isinstance(self.klartext_empf, freedvmodul.FreedvEmpfaenger):
+                self.klartext_empf.beenden()
+            self.klartext_empf = freedvmodul.FreedvEmpfaenger(self.freedv.modus_name(),
+                                                              testrahmen=self.freedv.testrahmen.isChecked(),
+                                                              rauschsperre=self.freedv.sperre.isChecked())
+            self._usb = UsbDemodulator()
+            if self._freedv_ton is None:
+                from hamtoolbox.ui.tonausgabe import TonAusgabe
+                try:
+                    self._freedv_ton = TonAusgabe()
+                except Exception as exc:  # kein Audioausgang: Anzeige trotzdem
+                    log.warning("FreeDV: Tonausgabe nicht möglich: %s", exc)
+            self.freedv.kopf.setText(f"FreeDV {self.freedv.modus.currentText()} – USB, Dial {b.dial_hz / 1e6:.4f} MHz "
+                                     "(Modem um 1500 Hz)")
+            self.reiter.setCurrentWidget(self.freedv)
+            return
         if b and packetmodul.ist_packet(b.modus):
             self.sammler = None
             if self.jtty_empf:
@@ -1114,6 +1157,8 @@ class Hauptfenster(QMainWindow):
 
     def halt_tx(self) -> None:
         """Sofort aufhören zu senden."""
+        if getattr(self, "_freedv_tx", None):
+            self._freedv_stoppen()
         if hasattr(self, "klartext"):
             self.klartext.schleife.stoppen("Halt Tx")
             self.hell.schleife.stoppen("Halt Tx")
@@ -1434,6 +1479,125 @@ class Hauptfenster(QMainWindow):
         self.kgstv.nachricht(f"(gesendet) {self.e.station.rufzeichen.upper()}>{text}")
         self._kgstv_senden(rahmen)
 
+    # --- FreeDV -------------------------------------------------------------------------------
+    def _freedv_ton_stoppen(self) -> None:
+        if getattr(self, "_freedv_ton", None) is not None:
+            self._freedv_ton.stoppen()
+            self._freedv_ton = None
+
+    def _freedv_ptt(self, an: bool) -> None:
+        if not an:
+            self._freedv_stoppen()
+            return
+        try:
+            self._freedv_starten()
+        except Exception as exc:  # Gerät, Freigabe, Bibliothek oder Datei verständlich melden
+            log.exception("FreeDV: Senden lässt sich nicht starten")
+            QMessageBox.warning(self, "FreeDV", str(exc))
+            self.freedv.ptt_loesen()
+            self._freedv_stoppen()
+
+    def _freedv_starten(self) -> None:
+        from hamtoolbox.modi.datv.empfaenger import ffmpeg_pfad
+        self.freedv.ptt_loesen()                       # erst nach erfolgreichem Start wieder eindrücken
+        b = self.kopf.aktuelles_band
+        if self._freedv_tx or self._datv or self._atv or (self.aussendung and self.aussendung.laeuft):
+            self.freedv.zustand.setText("Es wird schon gesendet – erst Stopp")
+            return
+        if not b or not freedvmodul.ist_freedv(b.modus):
+            self.freedv.zustand.setText("Band mit Betriebsart FREEDV wählen")
+            return
+        if not freedvmodul.verfuegbar():
+            raise OSError("libcodec2 fehlt (brew install codec2)")
+        if not self._sendefreigabe():
+            return
+        geraet = self._sendegeraet()
+        if geraet is None:
+            return
+        modus = self.freedv.modus_name()
+        dial = self._tx_dial_hz()
+        u, o = freedvmodul.BELEGT[modus]
+        von, bis = dial + u - 50, dial + o + 50
+        labor = sicherheit.FREIGABE.labor
+        if not labor:
+            sicherheit.betrieb(von, bis, o - u, "sprache")
+        art = geraet[1]
+        rate = sendemodul.RATE_SENDEN.get(art, 2_000_000.0)
+        durchlass = sendemodul.DURCHLASS_HZ.get(art, 1_750_000.0)
+        # Gerätemitte wie bei den übrigen Aussendungen neben dem Signal (HackRF: 100 kHz darüber)
+        mitte = sicherheit.sendemitte(von, bis, dial + 1_500.0 - sendemodul.ABLAGE_HZ.get(art, -100_000.0),
+                                      durchlass, kabeltest=labor)
+        sicherheit.pruefe(mitte, von, bis, durchlass, kabeltest=labor)
+        datei = None
+        if self.freedv.quelle.currentIndex() == 1:
+            if not self.freedv.datei:
+                raise ValueError("Keine Audiodatei gewählt")
+            datei = freedvmodul.sprache_aus_datei(self.freedv.datei, ffmpeg_pfad() or "ffmpeg")
+        s = self.e.station
+        text = self.freedv.text_tx.text().strip() or f"{s.rufzeichen} {s.locator[:6]}".strip()
+        quelle = freedvmodul.FreedvQuelle(modus, rate, dial - mitte, text, self.freedv.testrahmen.isChecked(),
+                                          datei_sprache=datei)
+        mikro = None
+        if datei is None and not self.freedv.testrahmen.isChecked():
+            mikro = self._mikrofon_starten(quelle)
+        geraet[0].starte_senden(mitte, rate, quelle, belegt_hz=(von, bis), kabeltest=labor)
+        zeit = QTimer(self)
+        zeit.setSingleShot(True)
+        zeit.timeout.connect(lambda: (self.freedv.zustand.setText("Nach 10 Minuten automatisch beendet"),
+                                      self._freedv_stoppen()))
+        zeit.start(10 * 60 * 1000)
+        self._freedv_tx = (geraet[0], quelle, mikro, zeit)
+        self.freedv.senden.blockSignals(True)
+        self.freedv.senden.setChecked(True)
+        self.freedv.senden.blockSignals(False)
+        herkunft = "Testrahmen" if self.freedv.testrahmen.isChecked() else ("Datei" if datei is not None else "Mikrofon")
+        self.freedv.zustand.setText(f"Sendet FreeDV {self.freedv.modus.currentText()} auf {dial / 1e6:.4f} MHz USB "
+                                    f"({herkunft}) …")
+        self.bedienung.sendezustand.setStyleSheet("color:#b00020")
+        self.bedienung.sendezustand.setText("FreeDV sendet")
+
+    def _mikrofon_starten(self, quelle):
+        """Mikrofon mit 8 kHz mono; die Abholung im 50-ms-Takt speist die Sendequelle."""
+        from PySide6.QtMultimedia import QAudioFormat, QAudioSource, QMediaDevices
+        fmt = QAudioFormat()
+        fmt.setSampleRate(freedvmodul.MODEM_RATE)
+        fmt.setChannelCount(1)
+        fmt.setSampleFormat(QAudioFormat.SampleFormat.Int16)
+        geraet = QMediaDevices.defaultAudioInput()
+        if geraet.isNull():
+            raise OSError("Kein Mikrofon gefunden")
+        src = QAudioSource(geraet, fmt)
+        io = src.start()
+        takt = QTimer(self)
+
+        def abholen() -> None:
+            daten = bytes(io.readAll().data()) if io else b""
+            if daten:
+                quelle.sprache_zufuehren(np.frombuffer(daten[:len(daten) // 2 * 2], "<i2"))
+        takt.timeout.connect(abholen)
+        takt.start(50)
+        return (src, takt)
+
+    def _freedv_stoppen(self) -> None:
+        if not self._freedv_tx:
+            self.freedv.ptt_loesen()
+            return
+        geraet, quelle, mikro, zeit = self._freedv_tx
+        self._freedv_tx = None
+        zeit.stop()
+        if mikro:
+            mikro[1].stop()
+            mikro[0].stop()
+        quelle.beenden()
+        try:
+            geraet.stoppe_senden()
+        except Exception:
+            log.exception("FreeDV: Stoppen fehlgeschlagen")
+        self.freedv.ptt_loesen()
+        self.freedv.zustand.setText("Empfang")
+        self.bedienung.sendezustand.setStyleSheet("")
+        self.bedienung.sendezustand.setText("FreeDV gestoppt")
+
     # --- Packet -------------------------------------------------------------------------------
     def _packet_empfangen(self, r) -> None:
         a = self.packet.rahmen(r)
@@ -1603,6 +1767,7 @@ class Hauptfenster(QMainWindow):
         self.halt_tx()
         self._datv_empfang_stoppen()
         self._atv_empfang_stoppen()
+        self._freedv_ton_stoppen()
         if self.jtty_empf:
             self.jtty_empf.beenden()
             self.jtty_empf = None

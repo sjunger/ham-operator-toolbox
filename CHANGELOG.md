@@ -7,6 +7,13 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **FreeDV** (digitale Sprache) über libcodec2 (`brew install codec2`, LGPL-2.1, dynamisch geladen), Reiter
+  „FreeDV“: Modi 700D, 700E und 1600 als USB um 1500 Hz. Empfang mit Wiedergabe, Synchronisation, SNR,
+  Textkanal und Rauschsperre; Senden per Sprechtaste vom Mikrofon oder aus einer Audiodatei, Rufzeichen im
+  Textkanal, Testrahmen zur Bitfehlermessung, höchstens 10 Minuten am Stück. Bandtabelle (Version 13): FreeDV
+  auf 80/40/20/17/15/12/10 m (IARU-Aktivitätszentren für digitale Sprache, 40/20 m auf 7,177/14,236 MHz).
+  Bandplan: neue Art „Sprechfunk“ (alle Betriebsarten und SSB-Segmente, nicht Digimode-Segmente). ADIF
+  DIGITALVOICE/FREEDV. Der Starter fragt das Mikrofon mit Begründung an.
 - **Packet Radio** (AX.25, 1200 Bd AFSK nach Bell 202 über FM ±3 kHz), Reiter „Packet“: Monitor der Rahmen mit
   APRS-Auswertung (Position unkomprimiert/komprimiert, Nachricht, Bestätigung, Status), Positionen auf der Karte;
   Senden von UI-Rahmen (Text, APRS-Position aus dem Locator, Status, Nachricht) mit SSID, Ziel und Pfad;

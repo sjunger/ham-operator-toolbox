@@ -68,6 +68,8 @@ def _adif_modus(m: str) -> tuple[str, str]:
         return "PSK", m
     if m.startswith("RTTY"):
         return "RTTY", ""
+    if m.startswith("FREEDV"):
+        return "DIGITALVOICE", "FREEDV"
     if m == "PACKET":
         return "PKT", ""
     if m == "KG-STV":

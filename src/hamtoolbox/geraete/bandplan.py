@@ -7,7 +7,7 @@ Zwei Tabellen:
 * `SEGMENTE`: IARU-Region-1-Bandplan (KW: Novi Sad 2020, gültig ab 16.10.2020; UKW/UHF/SHF:
   Novi Sad, Dezember 2020) mit höchster Bandbreite und den Arten von Aussendungen, die das Segment vorsieht.
 
-Arten einer Aussendung (`betriebsarten.art`): "cw" (Telegrafie, Abstimmträger), "digital" (Schmalband-
+Arten einer Aussendung (`betriebsarten.art`): "sprache" (Sprechfunk, auch FreeDV), "cw" (Telegrafie, Abstimmträger), "digital" (Schmalband-
 Digimodes und MGM wie FT8, PSK31, RTTY), "bild" (SSTV, KG-STV, Fax), "tv" (DATV, AM-ATV) und "fmtv" (FM-ATV;
 wie "tv", aber mit der Bandbreitengrenze für FM-Fernsehen).
 Der Bandplan ist eine Empfehlung, die Bandbreiten der AFuV sind verbindlich. Zwei Prüfmodi:
@@ -74,9 +74,11 @@ AFUV: tuple[Bereich, ...] = (
 )
 
 CW = frozenset({"cw"})
+SSB = frozenset({"cw", "sprache"})                  # SSB und Telegrafie (6 m)
 SCHMAL = frozenset({"cw", "digital"})               # Narrow band modes, MGM & Telegraphy
-SCHMAL_BILD = frozenset({"cw", "digital", "bild"})  # 23 cm 1296,15–1296,8: MGM, CW, SSB, Fax
-ALLE = frozenset({"cw", "digital", "bild", "tv"})
+SSB_MGM = frozenset({"cw", "digital", "sprache"})   # SSB, Telegrafie, MGM (UKW)
+SCHMAL_BILD = frozenset({"cw", "digital", "bild", "sprache"})  # 23 cm 1296,15–1296,8: MGM, CW, SSB, Fax
+ALLE = frozenset({"cw", "digital", "bild", "tv", "sprache"})
 KEINE = frozenset()                                 # Baken, FM-/DV-Kanäle, Relais, Lücken
 
 OHNE = None   # keine Bandbreitengrenze im Bandplan (dann gilt die AFuV)
@@ -153,7 +155,7 @@ SEGMENTE: tuple[Segment, ...] = (
     # 6 m
     _s(M, 50.000, 50.030, 0, KEINE, "Baken (Region 1–3)"),
     _s(M, 50.030, 50.100, 500, CW, "Telegrafie"),
-    _s(M, 50.100, 50.300, 2_700, CW, "SSB und Telegrafie"),
+    _s(M, 50.100, 50.300, 2_700, SSB, "SSB und Telegrafie"),
     _s(M, 50.300, 50.400, 2_700, SCHMAL, "Schmalband, MGM"),
     _s(M, 50.400, 50.500, 0, KEINE, "Baken"),
     _s(M, 50.500, 50.700, 12_000, ALLE, "alle Betriebsarten"),
@@ -162,12 +164,12 @@ SEGMENTE: tuple[Segment, ...] = (
     _s(M, 51.200, 51.400, 0, KEINE, "FM/DV-Relais"),
     _s(M, 51.400, 52.000, 12_000, ALLE, "alle Betriebsarten"),
     # 4 m (deutscher Ausschnitt 70,150–70,200 MHz)
-    _s(M, 70.100, 70.250, 2_700, SCHMAL, "SSB, Telegrafie, MGM"),
+    _s(M, 70.100, 70.250, 2_700, SSB_MGM, "SSB, Telegrafie, MGM"),
     # 2 m
     _s(M, 144.000, 144.025, 0, KEINE, "Satelliten-Downlink"),
     _s(M, 144.025, 144.100, 500, CW, "Telegrafie"),
     _s(M, 144.100, 144.150, 500, SCHMAL, "MGM und Telegrafie"),
-    _s(M, 144.150, 144.400, 2_700, SCHMAL, "SSB, Telegrafie, MGM"),
+    _s(M, 144.150, 144.400, 2_700, SSB_MGM, "SSB, Telegrafie, MGM"),
     _s(M, 144.400, 144.500, 0, KEINE, "Baken"),
     _s(M, 144.500, 144.794, 20_000, ALLE, "alle Betriebsarten (Bild 144,500, Daten 144,600)"),
     _s(M, 144.794, 144.9625, 12_000, SCHMAL, "MGM, digitale Kommunikation"),
@@ -176,7 +178,7 @@ SEGMENTE: tuple[Segment, ...] = (
     # 70 cm
     _s(M, 430.000, 432.000, 20_000, ALLE, "alle Betriebsarten"),
     _s(M, 432.000, 432.100, 500, SCHMAL, "MGM und Telegrafie"),
-    _s(M, 432.100, 432.400, 2_700, SCHMAL, "MGM, Telegrafie, SSB"),
+    _s(M, 432.100, 432.400, 2_700, SSB_MGM, "MGM, Telegrafie, SSB"),
     _s(M, 432.400, 432.500, 0, KEINE, "Baken"),
     _s(M, 432.500, 433.000, 12_000, ALLE, "alle Betriebsarten"),
     _s(M, 433.000, 433.600, 0, KEINE, "FM/DV, Relais"),
@@ -233,7 +235,8 @@ SEGMENTE: tuple[Segment, ...] = (
     _s(M, 10370.000, 10500.000, OHNE, ALLE, "alle Betriebsarten"),
 )
 
-ARTEN_TEXT = {"cw": "Telegrafie", "digital": "Digimodes", "bild": "Bildübertragung", "tv": "Fernsehen"}
+ARTEN_TEXT = {"cw": "Telegrafie", "digital": "Digimodes", "bild": "Bildübertragung", "tv": "Fernsehen",
+              "sprache": "Sprechfunk (auch digitale Sprache)"}
 
 
 def _abdeckung(zeilen, von: float, bis: float) -> list | None:
