@@ -22,8 +22,8 @@ class DatvAnsicht(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         lay = QVBoxLayout(self)
-        hinweis = QLabel("DVB-S (EN 300 421) über das Sendegerät. Rufzeichen und Locator stehen im Bild und als "
-                         "Dienstname. Senden nur im Rahmen der Genehmigung (13 cm) oder über Kabel mit Dämpfung.")
+        hinweis = QLabel("DVB-S, DVB-S2 und DVB-T über das Sendegerät. Rufzeichen und Locator stehen im Bild und als "
+                         "Dienstname. Senden nur im Rahmen der eigenen Genehmigung oder über Kabel mit Dämpfung.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         lay.addWidget(hinweis)

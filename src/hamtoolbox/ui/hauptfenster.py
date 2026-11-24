@@ -256,7 +256,7 @@ class Hauptfenster(QMainWindow):
 
     def ueber(self) -> None:
         QMessageBox.about(self, "Über HAM Operator Toolbox",
-                          f"<b>HAM Operator Toolbox {__version__}</b><br>Digitale Betriebsarten für 13 cm und 6 cm.<br>"
+                          f"<b>HAM Operator Toolbox {__version__}</b><br>Digitale Betriebsarten für den Amateurfunk, 160 m bis 3 cm.<br>"
                           "Copyright Stefan Junger – Weitere Informationen &amp; Impressum: "
                           "<a href='https://j-lab.io'>j-lab.io</a><br><br>Lizenz GPL-3.0-or-later. "
                           "Enthält Kartendaten von Natural Earth (gemeinfrei).")
@@ -615,9 +615,9 @@ class Hauptfenster(QMainWindow):
             antwort = QMessageBox.question(
                 self, "Experimentelles Senden",
                 f"<b>{b.anzeige}</b> ist experimentell.<br><br>"
-                "Nur senden über Kabel mit Dämpfung oder im Rahmen deiner Genehmigung (Klasse E: 13 cm/6 cm, "
-                "höchstens 5 W PEP), nachdem die Nebenaussendungen geprüft sind. Der HackRF sendet ohne "
-                "Vorverstärker; Leistung über den Sendepegel.<br><br>Senden freigeben?")
+                "Nur senden über Kabel mit Dämpfung oder im Rahmen deiner Genehmigung (Band, Leistung), "
+                "nachdem die Nebenaussendungen geprüft sind. Der HackRF sendet ohne Vorverstärker; Leistung "
+                "über den Sendepegel.<br><br>Senden freigeben?")
             if antwort != QMessageBox.StandardButton.Yes:
                 return False
             self._experimentell_bestaetigt.add(b.schluessel)

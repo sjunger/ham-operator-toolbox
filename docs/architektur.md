@@ -32,7 +32,7 @@ Geräte-Schicht  geraete/basis    RxQuelle · TxSenke · IqBlock (Sample-Index, 
                 geraete/hackrf   libhackrf (ctypes), mehrere Geräte per Seriennummer, Streams RX/TX
                 geraete/esp32c5  eigenes Protokoll zur osmosdr_serial-Firmware, Empfang/Senden
                 geraete/datei    Datei-Quelle (SigMF, npy, cs8, I/Q-WAV) und Datei-Senke (SigMF)
-                geraete/sicherheit  Sendefreigabe (13 cm, 6 cm; Spiegel und Filterbereich eingeschlossen),
+                geraete/sicherheit  Sendefreigabe (alle Amateurbänder DE wie Klasse A; Spiegel und Filterbereich im Band),
                                  Amateurbänder DE, Empfangsmitte im Band, Kabeltest-Freigabe (nur Messskripte)
 Dienste         dienste/         alltxt, adif, pskreporter (optional, aus), konfiguration (TOML), baender (Tabelle mit „experimentell“), zeit (SNTP,
                                  Zeitraster), standort/staedte (Locator, Koordinaten, Stadt), pfade

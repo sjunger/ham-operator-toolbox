@@ -1,23 +1,16 @@
-"""Sendefreigabe: Jeder Sender prüft vor dem Start, ob alle belegten Frequenzen in einem
-erlaubten Bereich liegen. Die Bereiche entsprechen der Klasse E (Deutschland) für die Bänder,
-die HAM Operator Toolbox bisher bedient; weitere Bänder werden mit den CAT-Geräten (Phase 4) ergänzt.
+"""Sendefreigabe: Jeder Sender prüft vor dem Start, ob alle belegten Frequenzen – samt Spiegel und
+Durchlassbereich des Sendegeräts – in einem Amateurfunkband liegen.
 
-Die Prüfung ist eine Schutzschicht gegen Programmier- und Bedienfehler. Verantwortlich für jede
-Aussendung bleibt der Funkamateur.
+Freigegeben sind alle Amateurfunkbänder in Deutschland (Klasse A). Die Software schränkt nicht nach
+Genehmigungsklasse ein: Welche Bänder und Leistungen erlaubt sind, verantwortet der Funkamateur.
+Die Prüfung ist eine Schutzschicht gegen Programmier- und Bedienfehler (keine Aussendung außerhalb der
+Bänder, auch nicht mit dem Filterbereich des Sendegeräts).
 """
 
 from __future__ import annotations
 
-#: (von Hz, bis Hz, Name)
-SENDEBEREICHE: tuple[tuple[int, int, str], ...] = (
-    (2_320_000_000, 2_450_000_000, "13 cm"),
-    (5_650_000_000, 5_850_000_000, "6 cm"),
-)
-
-
-#: Amateurfunkbänder in Deutschland (AFuV, alle Klassen; von Hz, bis Hz, Name). Dient der Lage der
-#: Empfangsabstimmung und der Freigabe von Kabeltests; die Sendefreigabe im Betrieb gilt nur für
-#: SENDEBEREICHE (Genehmigung).
+#: Amateurfunkbänder in Deutschland (AFuV, Klasse A; von Hz, bis Hz, Name). Lage der Empfangsabstimmung,
+#: Sendefreigabe im Betrieb und Freigabe von Kabeltests.
 AMATEURBAENDER: tuple[tuple[int, int, str], ...] = (
     (1_810_000, 2_000_000, "160 m"), (3_500_000, 3_800_000, "80 m"), (5_351_500, 5_366_500, "60 m"),
     (7_000_000, 7_200_000, "40 m"), (10_100_000, 10_150_000, "30 m"), (14_000_000, 14_350_000, "20 m"),
@@ -27,6 +20,10 @@ AMATEURBAENDER: tuple[tuple[int, int, str], ...] = (
     (2_320_000_000, 2_450_000_000, "13 cm"), (3_400_000_000, 3_410_000_000, "9 cm"),
     (5_650_000_000, 5_850_000_000, "6 cm"), (10_000_000_000, 10_500_000_000, "3 cm"),
 )
+
+
+#: Sendefreigabe im Betrieb: alle Amateurfunkbänder (keine Einschränkung nach Genehmigungsklasse)
+SENDEBEREICHE = AMATEURBAENDER
 
 
 class SendeSperre(PermissionError):

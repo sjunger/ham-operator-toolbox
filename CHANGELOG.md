@@ -6,6 +6,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Sendefreigabe: alle Amateurfunkbänder in Deutschland (wie Klasse A) statt nur 13 cm und 6 cm. Die Software
+  schränkt nicht nach Genehmigungsklasse ein; Band und Leistung verantwortet der Funkamateur. Die Prüfung,
+  dass Signal, Spiegel und Filterbereich des Sendegeräts ganz im Band liegen, bleibt.
+
 ## [0.8.0] – 2026-11-24 – PSK, RTTY, Olivia, Feld-Hell, KG-STV
 
 ### Hinzugefügt
