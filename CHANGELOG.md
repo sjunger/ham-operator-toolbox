@@ -23,7 +23,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Sollburst, Verzögerungsleitung; Helligkeit ohne Farbträger durch Abziehen der wieder aufmodulierten Farbe),
   Ton über FFT-Kanalwahl (AM-ATV 5,5 MHz, FM-ATV Unterträger 6,5 MHz), FM-Demodulation, Deemphase 50 µs,
   Wiedergabe mit 48 kHz über QtMultimedia; im Reiter Farbe/Ton schaltbar, Lautstärke. AM-ATV erzeugt das FBAS
-  jetzt mit 20 MS/s und dezimiert auf 10 MS/s (oberes Farbseitenband sonst über der Nyquistgrenze).
+  jetzt mit 20 MS/s und dezimiert auf 10 MS/s (oberes Farbseitenband sonst über der Nyquistgrenze). Live über Kabel
+  geprüft (Messprotokoll V9); Vollbilder nur aus zeitlich benachbarten Halbbildern.
 - Sendefreigabe nach Genehmigungsklasse und Bandplan (`geraete/bandplan.py`): Bänder und höchste belegte
   Bandbreite je Klasse A, E, N nach AFuV Anlage 1 (BGBl. 2024 I Nr. 175), Segmente des IARU-Region-1-Bandplans
   (KW und UKW bis 3 cm, Novi Sad 2020) mit Bandbreite und vorgesehener Art (Telegrafie, Digimodes, Bild,

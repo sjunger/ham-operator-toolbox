@@ -292,14 +292,21 @@ class Rasterung:
         return np.clip(np.stack([r, g, bl], axis=2), 0.0, 1.0), True
 
     def einspeisen(self, v: np.ndarray) -> np.ndarray | None:
-        """FBAS-Abschnitt verarbeiten; liefert das neueste Vollbild (576 × breite × 3, RGB uint8) oder None."""
+        """FBAS-Abschnitt verarbeiten; liefert das neueste Vollbild (576 × breite × 3, RGB uint8) oder None.
+
+        Zu einem Vollbild werden nur Halbbilder aus demselben Abschnitt zusammengesetzt (zeitlich benachbart);
+        sonst wird das neueste Halbbild zeilenverdoppelt – kommt der Empfang nicht jedem Bild nach, erscheinen
+        bewegte Teile so nicht doppelt."""
         neu = self.halbbilder_suchen(v)
         for h in neu:
-            self.letzte[h.nummer] = h.zeilen
             self.halbbilder += 1
             self.farbe_erkannt = h.farbe
-        if not neu or 1 not in self.letzte or 2 not in self.letzte:
+        if not neu:
             return None
         bild = np.empty((AKTIV_ZEILEN, self.breite, 3), np.float32)
-        bild[0::2], bild[1::2] = self.letzte[1], self.letzte[2]
+        paar = {h.nummer: h.zeilen for h in neu[-2:]}
+        if len(paar) == 2:
+            bild[0::2], bild[1::2] = paar[1], paar[2]
+        else:
+            bild[0::2] = bild[1::2] = neu[-1].zeilen
         return (bild * 255).astype(np.uint8)

@@ -597,3 +597,18 @@ Alle Bilder mit lesbarem Rufzeichen; AM-ATV bei −25 dBFS sichtbar verrauscht. 
 zunächst nur 462 von 500 Vollbildern (39 ms je Vollbild); nach dem Zwischenspeichern von Bild-, Ton- und
 Unterträger (ganzzahlige Schwingungen je Vollbild) 24 ms (AM 8 ms). Kontrolle FM-ATV 2340 MHz, 10 s:
 253 Vollbilder gesendet, 380 Bilder empfangen.
+
+## V9 – ATV-Empfang in Farbe und mit Ton (24.11.2026)
+
+Aufbau wie V8 (K4, Kabel mit 10-dB-Glied, TX-VGA 20). Testbild testsrc2 (Farbbalken) mit Rufzeichen, Ton 1 kHz.
+
+| Art | Träger | Dauer | Pegel RX | Bilder | Farbe | Ton (stärkste Frequenz) | verworfen |
+|---|---|---|---|---|---|---|---|
+| AM-ATV | 434,250 MHz | 15 s | −25 dBFS | 503 | ja | 1000 Hz über 14,9 s | 0 |
+| FM-ATV | 2340,000 MHz | 15 s | −5 dBFS | 264 | ja | 1000 Hz über 14,9 s | 0 |
+| FM-ATV (nach Korrektur) | 2340,000 MHz | 10 s | −5 dBFS | 173 | ja | 1000 Hz über 10,0 s | 0 |
+
+Farbbalken in Farbton und Sättigung richtig; AM-ATV bei −25 dBFS verrauscht. Im ersten FM-Lauf erschienen bewegte
+Teile doppelt: Bei 20 MS/s mit Farbe schafft der Bildfaden rund 17 Bilder/s, und es wurden Halbbilder
+verschiedener Zeitpunkte gepaart. Seitdem werden nur Halbbilder aus demselben Abschnitt gepaart, sonst wird das
+neueste Halbbild zeilenverdoppelt – danach ohne Doppelbilder.
