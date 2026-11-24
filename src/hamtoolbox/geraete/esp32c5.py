@@ -304,10 +304,10 @@ class ESP32C5(RxQuelle, TxSenke):
     # --- Senden (experimentell) ----------------------------------------------------------------
     def starte_senden(self, mitte_hz: float, rate: float, quelle: SendeQuelle,
                       beim_ende: Callable[[], None] | None = None,
-                      belegt_hz: tuple[float, float] | None = None) -> None:
+                      belegt_hz: tuple[float, float] | None = None, kabeltest: bool = False) -> None:
         von, bis = belegt_hz or (mitte_hz - rate / 2, mitte_hz + rate / 2)
         # DAC-Abbilder bei ±500 kHz (Phase 0: −17 … −25 dBc) gehören zum Durchlassbereich
-        sicherheit.pruefe(mitte_hz, von, bis, durchlass_hz=TX_DURCHLASS_HZ)
+        sicherheit.pruefe(mitte_hz, von, bis, durchlass_hz=TX_DURCHLASS_HZ, kabeltest=kabeltest)
         self.oeffnen()
         assert self.p
         self.stoppe_empfang()

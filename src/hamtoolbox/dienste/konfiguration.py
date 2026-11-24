@@ -24,6 +24,7 @@ class Station:
     rufzeichen: str = ""
     locator: str = ""
     standort_text: str = ""   # freie Eingabe (Locator, Koordinaten oder Stadt)
+    klasse: str = "A"         # Genehmigungsklasse A, E oder N (Sendefreigabe je Band, AFuV Anlage 1)
 
 
 @dataclass

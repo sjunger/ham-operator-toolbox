@@ -64,6 +64,27 @@ class Auftrag:
         return ba.bandbreite(self.modus)
 
 
+def sendebewertung(band, klasse: str) -> tuple[bool, str]:
+    """Bandeintrag (dienste.baender.Band) für die Bandliste bewerten: (anbieten, Grund für „nur Empfang“).
+    Nicht angeboten wird ein Eintrag, auf dem der Bandplan die Betriebsart nirgends im Audiobereich
+    vorsieht; „nur Empfang“, wenn die eigene Genehmigungsklasse dort nicht senden darf."""
+    from hamtoolbox.geraete import bandplan
+    tx = band.sende_dial_hz(band.dial_hz)
+    if sicherheit.amateurband(tx) is None:
+        return True, "Sendefrequenz außerhalb der Amateurfunkbänder (Konverter)"
+    try:
+        unten, oben = ba.belegt(band.modus)
+        bw, art = ba.bandbreite(band.modus), ba.art(band.modus)
+    except (KeyError, ValueError):
+        return True, ""          # unbekannte Betriebsart: Prüfung beim Senden
+    audio = (0.0, 0.0) if ba.feste_audio(band.modus) else (200.0, 3_000.0)
+    if not bandplan.freie_audio("A", tx, unten, oben, bw, art, audio):
+        return False, ""
+    if not bandplan.freie_audio(klasse, tx, unten, oben, bw, art, audio):
+        return True, f"Klasse {klasse} darf hier nicht senden"
+    return True, ""
+
+
 class Wellenform:
     """Liefert das Sendesignal bei `rate` mit Ton 0 bei `f_basis` (Hz, relativ zur Gerätemitte)."""
 
@@ -105,6 +126,7 @@ class Aussendung:
                  beim_ende: Callable[["Aussendung"], None] | None = None, kabeltest: bool = False):
         """`kabeltest=True` nur in Messskripten (Aussendung ausschließlich über Kabel mit Dämpfung),
         siehe `sicherheit.pruefe`."""
+        kabeltest = kabeltest or sicherheit.FREIGABE.labor   # Labor-Modus: Senden nur über Kabel
         self.kabeltest = kabeltest
         self.geraet = geraet
         self.art = art
@@ -116,6 +138,8 @@ class Aussendung:
         von = auftrag.signal_hz + unten - 50
         bis = auftrag.signal_hz + oben + 50
         self.belegt_hz = (von, bis)
+        if not kabeltest:
+            sicherheit.betrieb(von, bis, auftrag.bandbreite_hz, ba.art(auftrag.modus))   # Klasse, Bandplan
         durchlass = DURCHLASS_HZ.get(art, 1_750_000.0)
         self.mitte_hz = sicherheit.sendemitte(von, bis, auftrag.signal_hz - ABLAGE_HZ.get(art, -100_000.0),
                                               durchlass, kabeltest=kabeltest)

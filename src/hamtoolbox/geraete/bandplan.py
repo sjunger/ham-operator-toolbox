@@ -1,0 +1,295 @@
+"""Sendefreigabe nach Genehmigung und Bandplan (Deutschland, IARU Region 1).
+
+Zwei Tabellen:
+
+* `AFUV`: Frequenzbereiche je Genehmigungsklasse (A, E, N) mit der höchstzulässigen belegten Bandbreite
+  nach Anlage 1 der Amateurfunkverordnung (Fassung BGBl. 2024 I Nr. 175).
+* `SEGMENTE`: IARU-Region-1-Bandplan (KW: Novi Sad 2020, gültig ab 16.10.2020; UKW/UHF/SHF:
+  Novi Sad, Dezember 2020) mit höchster Bandbreite und den Arten von Aussendungen, die das Segment vorsieht.
+
+Arten einer Aussendung (`betriebsarten.art`): "cw" (Telegrafie, Abstimmträger), "digital" (Schmalband-
+Digimodes und MGM wie FT8, PSK31, RTTY), "bild" (SSTV, KG-STV, Fax) und "tv" (DATV, ATV).
+Der Bandplan ist eine Empfehlung, die Bandbreiten der AFuV sind verbindlich; HAM Operator Toolbox bietet zum
+Senden beides nur gemeinsam an. Ausgenommen ist der Labor-Modus (Senden nur über Kabel).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+KLASSEN = ("A", "E", "N")
+
+
+@dataclass(frozen=True)
+class Bereich:
+    """Zeile der AFuV-Anlage 1: Klassen und höchste belegte Bandbreite (Hz); `tv_hz` für Fernsehen."""
+    von: int
+    bis: int
+    klassen: str
+    bandbreite_hz: float
+    tv_hz: float = 0.0
+    hinweis: str = ""
+
+
+def _khz(a: float, b: float) -> tuple[int, int]:
+    return int(round(a * 1e3)), int(round(b * 1e3))
+
+
+def _mhz(a: float, b: float) -> tuple[int, int]:
+    return int(round(a * 1e6)), int(round(b * 1e6))
+
+
+#: Anlage 1 AFuV (bis 10,5 GHz; darüber arbeitet HAM Operator Toolbox nicht direkt).
+AFUV: tuple[Bereich, ...] = (
+    Bereich(*_khz(1810, 2000), "AE", 2_700),
+    Bereich(*_khz(3500, 3800), "AE", 2_700),
+    Bereich(*_khz(5351.5, 5366.5), "A", 2_700),
+    Bereich(*_khz(7000, 7200), "A", 2_700),
+    Bereich(*_khz(10100, 10150), "A", 800),
+    Bereich(*_khz(14000, 14350), "A", 2_700),
+    Bereich(*_khz(18068, 18168), "A", 2_700),
+    Bereich(*_khz(21000, 21450), "AE", 2_700),
+    Bereich(*_khz(24890, 24990), "A", 2_700),
+    Bereich(*_mhz(28, 29), "AEN", 7_000),
+    Bereich(*_mhz(29, 29.7), "AEN", 40_000),
+    Bereich(*_mhz(50, 52), "A", 12_000),
+    Bereich(*_mhz(70.15, 70.2), "A", 12_000,
+            hinweis="4 m nicht in der AFuV: nur mit gültiger Duldung der Bundesnetzagentur (Klasse A)"),
+    Bereich(*_mhz(144, 146), "AEN", 40_000),
+    Bereich(*_mhz(430, 440), "AEN", 2_000_000, 7_000_000),
+    Bereich(*_mhz(1240, 1300), "AE", 2_000_000, 7_000_000),
+    Bereich(*_mhz(2320, 2450), "AE", 10_000_000, 20_000_000),
+    Bereich(*_mhz(3400, 3475), "AE", 10_000_000, 20_000_000),
+    Bereich(*_mhz(5650, 5850), "AE", 10_000_000, 20_000_000),
+    Bereich(*_mhz(10000, 10500), "AE", 10_000_000, 20_000_000),
+)
+
+CW = frozenset({"cw"})
+SCHMAL = frozenset({"cw", "digital"})               # Narrow band modes, MGM & Telegraphy
+SCHMAL_BILD = frozenset({"cw", "digital", "bild"})  # 23 cm 1296,15–1296,8: MGM, CW, SSB, Fax
+ALLE = frozenset({"cw", "digital", "bild", "tv"})
+KEINE = frozenset()                                 # Baken, FM-/DV-Kanäle, Relais, Lücken
+
+OHNE = None   # keine Bandbreitengrenze im Bandplan (dann gilt die AFuV)
+
+
+@dataclass(frozen=True)
+class Segment:
+    von: int
+    bis: int
+    bandbreite_hz: float | None
+    arten: frozenset
+    text: str
+
+
+def _s(einheit, a: float, b: float, bw: float | None, arten: frozenset, text: str) -> Segment:
+    return Segment(*einheit(a, b), bw, arten, text)
+
+
+K, M = _khz, _mhz
+#: IARU-Region-1-Bandplan
+SEGMENTE: tuple[Segment, ...] = (
+    # 160 m
+    _s(K, 1810, 1838, 200, CW, "CW"),
+    _s(K, 1838, 1840, 500, SCHMAL, "Schmalband"),
+    _s(K, 1840, 2000, 2_700, ALLE, "alle Betriebsarten"),
+    # 80 m
+    _s(K, 3500, 3570, 200, CW, "CW"),
+    _s(K, 3570, 3580, 200, SCHMAL, "Digimodes bis 200 Hz"),
+    _s(K, 3580, 3600, 500, SCHMAL, "Digimodes bis 500 Hz"),
+    _s(K, 3600, 3800, 2_700, ALLE, "alle Betriebsarten"),
+    # 60 m
+    _s(K, 5351.5, 5354, 200, SCHMAL, "CW, Schmalband"),
+    _s(K, 5354, 5366, 2_700, ALLE, "alle Betriebsarten"),
+    _s(K, 5366, 5366.5, 20, SCHMAL, "Weak-Signal bis 20 Hz"),
+    # 40 m
+    _s(K, 7000, 7040, 200, CW, "CW"),
+    _s(K, 7040, 7050, 500, SCHMAL, "Digimodes bis 500 Hz"),
+    _s(K, 7050, 7200, 2_700, ALLE, "alle Betriebsarten"),
+    # 30 m
+    _s(K, 10100, 10130, 200, CW, "CW"),
+    _s(K, 10130, 10150, 500, SCHMAL, "Digimodes bis 500 Hz"),
+    # 20 m
+    _s(K, 14000, 14070, 200, CW, "CW"),
+    _s(K, 14070, 14099, 500, SCHMAL, "Digimodes bis 500 Hz"),
+    _s(K, 14099, 14101, 0, KEINE, "Baken (IBP)"),
+    _s(K, 14101, 14350, 2_700, ALLE, "alle Betriebsarten"),
+    # 17 m
+    _s(K, 18068, 18095, 200, CW, "CW"),
+    _s(K, 18095, 18109, 500, SCHMAL, "Digimodes bis 500 Hz"),
+    _s(K, 18109, 18111, 0, KEINE, "Baken (IBP)"),
+    _s(K, 18111, 18168, 2_700, ALLE, "alle Betriebsarten"),
+    # 15 m
+    _s(K, 21000, 21070, 200, CW, "CW"),
+    _s(K, 21070, 21110, 500, SCHMAL, "Digimodes bis 500 Hz"),
+    _s(K, 21110, 21120, 2_700, ALLE, "alle Betriebsarten (ohne SSB)"),
+    _s(K, 21120, 21149, 500, SCHMAL, "Schmalband"),
+    _s(K, 21149, 21151, 0, KEINE, "Baken (IBP)"),
+    _s(K, 21151, 21450, 2_700, ALLE, "alle Betriebsarten"),
+    # 12 m
+    _s(K, 24890, 24915, 200, CW, "CW"),
+    _s(K, 24915, 24929, 500, SCHMAL, "Digimodes bis 500 Hz"),
+    _s(K, 24929, 24931, 0, KEINE, "Baken (IBP)"),
+    _s(K, 24931, 24990, 2_700, ALLE, "alle Betriebsarten"),
+    # 10 m
+    _s(K, 28000, 28070, 200, CW, "CW"),
+    _s(K, 28070, 28190, 500, SCHMAL, "Digimodes bis 500 Hz"),
+    _s(K, 28190, 28225, 0, KEINE, "Baken (IBP)"),
+    _s(K, 28225, 29000, 2_700, ALLE, "alle Betriebsarten"),
+    _s(K, 29000, 29100, 6_000, ALLE, "alle Betriebsarten"),
+    _s(K, 29100, 29200, 0, KEINE, "FM-Simplex"),
+    _s(K, 29200, 29300, OHNE, ALLE, "alle Betriebsarten, Digimodes"),
+    _s(K, 29300, 29510, OHNE, ALLE, "Satelliten"),
+    _s(K, 29510, 29700, 0, KEINE, "Schutzkanal, FM-Relais"),
+    # 6 m
+    _s(M, 50.000, 50.030, 0, KEINE, "Baken (Region 1–3)"),
+    _s(M, 50.030, 50.100, 500, CW, "Telegrafie"),
+    _s(M, 50.100, 50.300, 2_700, CW, "SSB und Telegrafie"),
+    _s(M, 50.300, 50.400, 2_700, SCHMAL, "Schmalband, MGM"),
+    _s(M, 50.400, 50.500, 0, KEINE, "Baken"),
+    _s(M, 50.500, 50.700, 12_000, ALLE, "alle Betriebsarten"),
+    _s(M, 50.700, 50.900, 0, KEINE, "FM/DV-Relais"),
+    _s(M, 50.900, 51.200, 12_000, ALLE, "alle Betriebsarten"),
+    _s(M, 51.200, 51.400, 0, KEINE, "FM/DV-Relais"),
+    _s(M, 51.400, 52.000, 12_000, ALLE, "alle Betriebsarten"),
+    # 4 m (deutscher Ausschnitt 70,150–70,200 MHz)
+    _s(M, 70.100, 70.250, 2_700, SCHMAL, "SSB, Telegrafie, MGM"),
+    # 2 m
+    _s(M, 144.000, 144.025, 0, KEINE, "Satelliten-Downlink"),
+    _s(M, 144.025, 144.100, 500, CW, "Telegrafie"),
+    _s(M, 144.100, 144.150, 500, SCHMAL, "MGM und Telegrafie"),
+    _s(M, 144.150, 144.400, 2_700, SCHMAL, "SSB, Telegrafie, MGM"),
+    _s(M, 144.400, 144.500, 0, KEINE, "Baken"),
+    _s(M, 144.500, 144.794, 20_000, ALLE, "alle Betriebsarten (Bild 144,500, Daten 144,600)"),
+    _s(M, 144.794, 144.9625, 12_000, SCHMAL, "MGM, digitale Kommunikation"),
+    _s(M, 144.9625, 145.806, 0, KEINE, "FM/DV, Relais"),
+    _s(M, 145.806, 146.000, 12_000, ALLE, "Satelliten"),
+    # 70 cm
+    _s(M, 430.000, 432.000, 20_000, ALLE, "alle Betriebsarten"),
+    _s(M, 432.000, 432.100, 500, SCHMAL, "MGM und Telegrafie"),
+    _s(M, 432.100, 432.400, 2_700, SCHMAL, "MGM, Telegrafie, SSB"),
+    _s(M, 432.400, 432.500, 0, KEINE, "Baken"),
+    _s(M, 432.500, 433.000, 12_000, ALLE, "alle Betriebsarten"),
+    _s(M, 433.000, 433.600, 0, KEINE, "FM/DV, Relais"),
+    _s(M, 433.600, 434.000, OHNE, ALLE, "alle Betriebsarten"),
+    _s(M, 434.000, 434.981, 12_000, ALLE, "alle Betriebsarten (ATV)"),
+    _s(M, 434.981, 435.000, 0, KEINE, "Lücke"),
+    _s(M, 435.000, 436.000, OHNE, ALLE, "Satelliten"),
+    _s(M, 436.000, 438.000, OHNE, ALLE, "Satelliten, DATV und Daten"),
+    _s(M, 438.000, 440.000, OHNE, ALLE, "alle Betriebsarten"),
+    # 23 cm
+    _s(M, 1240.000, 1240.500, 2_700, ALLE, "alle Betriebsarten"),
+    _s(M, 1240.500, 1241.000, 0, KEINE, "Baken, FM/DV"),
+    _s(M, 1241.000, 1243.250, 20_000, ALLE, "alle Betriebsarten"),
+    _s(M, 1243.250, 1260.000, OHNE, ALLE, "(D)ATV"),
+    _s(M, 1260.000, 1270.000, OHNE, ALLE, "Satelliten"),
+    _s(M, 1270.000, 1272.000, 20_000, ALLE, "alle Betriebsarten"),
+    _s(M, 1272.000, 1290.994, OHNE, ALLE, "(D)ATV"),
+    _s(M, 1290.994, 1291.494, 0, KEINE, "FM/DV-Relais"),
+    _s(M, 1291.494, 1296.000, OHNE, ALLE, "alle Betriebsarten"),
+    _s(M, 1296.000, 1296.150, 500, SCHMAL, "MGM und Telegrafie (EME)"),
+    _s(M, 1296.150, 1296.750, 2_700, SCHMAL_BILD, "MGM, Telegrafie, SSB (Fax 1296,500)"),
+    _s(M, 1296.750, 1297.994, 0, KEINE, "Baken, FM/DV"),
+    _s(M, 1297.994, 1299.000, 20_000, ALLE, "alle Betriebsarten"),
+    _s(M, 1299.000, 1299.750, 150_000, ALLE, "Datenkanäle"),
+    _s(M, 1299.750, 1300.000, 20_000, ALLE, "alle Betriebsarten"),
+    # 13 cm
+    _s(M, 2320.000, 2320.750, OHNE, ALLE, "alle Betriebsarten (Schmalband)"),
+    _s(M, 2320.750, 2322.000, 0, KEINE, "Baken, FM/DV"),
+    _s(M, 2322.000, 2400.000, OHNE, ALLE, "alle Betriebsarten (ATV)"),
+    _s(M, 2400.000, 2450.000, OHNE, ALLE, "Satelliten (QO-100-Uplink)"),
+    # 9 cm
+    _s(M, 3400.000, 3400.750, 500, SCHMAL, "MGM und Telegrafie (EME)"),
+    _s(M, 3400.750, 3401.000, 0, KEINE, "Baken"),
+    _s(M, 3401.000, 3402.000, 2_700, ALLE, "alle Betriebsarten"),
+    _s(M, 3402.000, 3475.000, OHNE, ALLE, "alle Betriebsarten, Satelliten"),
+    # 6 cm
+    _s(M, 5650.000, 5668.000, 2_700, ALLE, "Satelliten-Uplink"),
+    _s(M, 5668.000, 5670.000, 2_700, ALLE, "alle Betriebsarten"),
+    _s(M, 5670.000, 5700.000, OHNE, SCHMAL, "MGM"),
+    _s(M, 5720.000, 5760.000, OHNE, ALLE, "alle Betriebsarten"),
+    _s(M, 5760.000, 5760.750, 2_700, ALLE, "alle Betriebsarten (Schmalband)"),
+    _s(M, 5760.750, 5761.000, 0, KEINE, "Baken"),
+    _s(M, 5761.000, 5762.000, 2_700, ALLE, "alle Betriebsarten"),
+    _s(M, 5762.000, 5850.000, OHNE, ALLE, "alle Betriebsarten"),
+    # 3 cm
+    _s(M, 10000.000, 10150.000, OHNE, SCHMAL, "MGM"),
+    _s(M, 10150.000, 10250.000, OHNE, ALLE, "alle Betriebsarten"),
+    _s(M, 10250.000, 10350.000, OHNE, SCHMAL, "MGM"),
+    _s(M, 10350.000, 10368.000, OHNE, ALLE, "alle Betriebsarten"),
+    _s(M, 10368.000, 10368.750, 2_700, ALLE, "alle Betriebsarten (Schmalband)"),
+    _s(M, 10368.750, 10369.000, 0, KEINE, "Baken"),
+    _s(M, 10369.000, 10370.000, 2_700, ALLE, "alle Betriebsarten"),
+    _s(M, 10370.000, 10500.000, OHNE, ALLE, "alle Betriebsarten"),
+)
+
+ARTEN_TEXT = {"cw": "Telegrafie", "digital": "Digimodes", "bild": "Bildübertragung", "tv": "Fernsehen"}
+
+
+def _abdeckung(zeilen, von: float, bis: float) -> list | None:
+    """Zeilen, die von … bis lückenlos abdecken (sonst None)."""
+    treffer = sorted((z for z in zeilen if z.von < bis and z.bis > von), key=lambda z: z.von)
+    pos = von
+    for z in treffer:
+        if z.von > pos:
+            return None
+        pos = max(pos, z.bis)
+    return treffer if treffer and pos >= bis else None
+
+
+def genehmigung(klasse: str, von: float, bis: float, bandbreite_hz: float, art: str) -> str | None:
+    """Grund, warum Klasse `klasse` von … bis nicht belegen darf, sonst None (AFuV Anlage 1)."""
+    zeilen = _abdeckung(AFUV, von, bis)
+    if zeilen is None:
+        return f"{von / 1e6:.6f} MHz liegt in keinem Amateurfunkband"
+    for z in zeilen:
+        if klasse not in z.klassen:
+            return f"Klasse {klasse} darf auf {z.von / 1e6:g}–{z.bis / 1e6:g} MHz nicht senden"
+        grenze = z.tv_hz if art == "tv" and z.tv_hz else z.bandbreite_hz
+        if bandbreite_hz > grenze:
+            return (f"Bandbreite {bandbreite_hz / 1e3:g} kHz über der Grenze der AFuV "
+                    f"({grenze / 1e3:g} kHz auf {z.von / 1e6:g}–{z.bis / 1e6:g} MHz)")
+    return None
+
+
+def bandplan(von: float, bis: float, bandbreite_hz: float, art: str) -> str | None:
+    """Grund, warum eine Aussendung der Art `art` auf von … bis nicht dem Bandplan entspricht, sonst None."""
+    zeilen = _abdeckung(SEGMENTE, von, bis)
+    if zeilen is None:
+        return f"{von / 1e6:.6f}–{bis / 1e6:.6f} MHz liegt nicht ganz im Bandplan"
+    for s in zeilen:
+        if art not in s.arten:
+            return (f"Bandplan: {s.von / 1e6:.4f}–{s.bis / 1e6:.4f} MHz ist „{s.text}“ "
+                    f"(nicht für {ARTEN_TEXT.get(art, art)})")
+        if s.bandbreite_hz is not None and bandbreite_hz > s.bandbreite_hz:
+            return (f"Bandplan: {s.von / 1e6:.4f}–{s.bis / 1e6:.4f} MHz erlaubt höchstens "
+                    f"{s.bandbreite_hz:g} Hz („{s.text}“), die Aussendung belegt {bandbreite_hz:.0f} Hz")
+    return None
+
+
+def pruefen(klasse: str, von: float, bis: float, bandbreite_hz: float, art: str) -> str | None:
+    """Genehmigung und Bandplan zusammen; None = Senden zulässig."""
+    return genehmigung(klasse, von, bis, bandbreite_hz, art) or bandplan(von, bis, bandbreite_hz, art)
+
+
+def hinweis(von: float) -> str:
+    return next((z.hinweis for z in AFUV if z.von <= von <= z.bis and z.hinweis), "")
+
+
+def freie_audio(klasse: str, dial_hz: float, unten: float, oben: float, bandbreite_hz: float, art: str,
+                audio: tuple[float, float] = (200.0, 3_000.0), schritt: float = 10.0,
+                rand: float = 50.0) -> list[tuple[float, float]]:
+    """Audio-Lagen (Hz), bei denen dial + audio + [unten, oben] (± `rand`) senden darf, als zusammenhängende
+    Bereiche. Mit audio = (a, a) wird nur diese eine Lage geprüft (SSTV, KG-STV: feste Audiofrequenz)."""
+    erste, letzte = audio[0], max(audio[0], audio[1] - max(oben, 0.0))
+    bereiche: list[tuple[float, float]] = []
+    a = erste
+    while a <= letzte + 1e-9:
+        ok = pruefen(klasse, dial_hz + a + unten - rand, dial_hz + a + oben + rand, bandbreite_hz, art) is None
+        if ok:
+            if bereiche and abs(bereiche[-1][1] - (a - schritt)) < 1e-6:
+                bereiche[-1] = (bereiche[-1][0], a)
+            else:
+                bereiche.append((a, a))
+        a += schritt
+    return bereiche

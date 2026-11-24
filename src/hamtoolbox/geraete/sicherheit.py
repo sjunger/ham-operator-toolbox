@@ -1,13 +1,20 @@
 """Sendefreigabe: Jeder Sender prüft vor dem Start, ob alle belegten Frequenzen – samt Spiegel und
 Durchlassbereich des Sendegeräts – in einem Amateurfunkband liegen.
 
-Freigegeben sind alle Amateurfunkbänder in Deutschland (Klasse A). Die Software schränkt nicht nach
-Genehmigungsklasse ein: Welche Bänder und Leistungen erlaubt sind, verantwortet der Funkamateur.
 Die Prüfung ist eine Schutzschicht gegen Programmier- und Bedienfehler (keine Aussendung außerhalb der
-Bänder, auch nicht mit dem Filterbereich des Sendegeräts).
+Bänder, auch nicht mit dem Filterbereich des Sendegeräts). Dazu prüft `betrieb` jede Aussendung gegen
+Genehmigungsklasse (AFuV) und IARU-Bandplan, siehe `bandplan`. Klasse A ist nur durch Gesetz und
+Bandplan eingeschränkt.
+
+Labor-Modus (`FREIGABE.labor`): Senden ausschließlich über Kabel mit Dämpfung. Bandplan und Klasse
+entfallen, das Signal bleibt aber in einem Amateurfunkband (Prüfung wie beim Kabeltest).
 """
 
 from __future__ import annotations
+
+from dataclasses import dataclass
+
+from hamtoolbox.geraete import bandplan
 
 #: Amateurfunkbänder in Deutschland (AFuV, Klasse A; von Hz, bis Hz, Name). Lage der Empfangsabstimmung,
 #: Sendefreigabe im Betrieb und Freigabe von Kabeltests.
@@ -15,19 +22,39 @@ AMATEURBAENDER: tuple[tuple[int, int, str], ...] = (
     (1_810_000, 2_000_000, "160 m"), (3_500_000, 3_800_000, "80 m"), (5_351_500, 5_366_500, "60 m"),
     (7_000_000, 7_200_000, "40 m"), (10_100_000, 10_150_000, "30 m"), (14_000_000, 14_350_000, "20 m"),
     (18_068_000, 18_168_000, "17 m"), (21_000_000, 21_450_000, "15 m"), (24_890_000, 24_990_000, "12 m"),
-    (28_000_000, 29_700_000, "10 m"), (50_030_000, 51_000_000, "6 m"), (70_150_000, 70_200_000, "4 m"),
+    (28_000_000, 29_700_000, "10 m"), (50_000_000, 52_000_000, "6 m"), (70_150_000, 70_200_000, "4 m"),
     (144_000_000, 146_000_000, "2 m"), (430_000_000, 440_000_000, "70 cm"), (1_240_000_000, 1_300_000_000, "23 cm"),
-    (2_320_000_000, 2_450_000_000, "13 cm"), (3_400_000_000, 3_410_000_000, "9 cm"),
+    (2_320_000_000, 2_450_000_000, "13 cm"), (3_400_000_000, 3_475_000_000, "9 cm"),
     (5_650_000_000, 5_850_000_000, "6 cm"), (10_000_000_000, 10_500_000_000, "3 cm"),
 )
 
 
-#: Sendefreigabe im Betrieb: alle Amateurfunkbänder (keine Einschränkung nach Genehmigungsklasse)
+#: Sendebereiche: alle Amateurfunkbänder; Klasse und Bandplan prüft `betrieb`
 SENDEBEREICHE = AMATEURBAENDER
 
 
 class SendeSperre(PermissionError):
     pass
+
+
+@dataclass
+class Freigabe:
+    """Laufzeitzustand der Sendefreigabe (vom Hauptfenster gesetzt)."""
+    klasse: str = "A"
+    labor: bool = False     # Labor-Modus: Senden nur über Kabel mit Dämpfung
+
+
+FREIGABE = Freigabe()
+
+
+def betrieb(von_hz: float, bis_hz: float, bandbreite_hz: float, art: str) -> None:
+    """Wirft SendeSperre, wenn die Aussendung (belegter Bereich, Bandbreite, Art) nicht zu Genehmigungsklasse
+    oder Bandplan passt. Im Labor-Modus entfällt die Prüfung (dort gilt `pruefe(..., kabeltest=True)`)."""
+    if FREIGABE.labor:
+        return
+    grund = bandplan.pruefen(FREIGABE.klasse, von_hz, bis_hz, bandbreite_hz, art)
+    if grund:
+        raise SendeSperre(grund)
 
 
 def amateurband(f_hz: float) -> tuple[int, int, str] | None:

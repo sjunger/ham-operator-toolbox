@@ -75,15 +75,18 @@ class Kopfleiste(QWidget):
         self.start.setText("Empfang stoppen" if an else "Empfang starten")
         self.empfang_umschalten.emit(an)
 
-    def setze_baender(self, baender: list[Band], aktiv: str) -> None:
+    def setze_baender(self, baender: list[Band], aktiv: str, nur_empfang: dict[str, str] | None = None) -> None:
+        """`nur_empfang`: Schlüssel → Grund für Einträge, auf denen nicht gesendet werden darf."""
+        nur_empfang = nur_empfang or {}
         self._baender = baender
         self.band.blockSignals(True)
         self.band.clear()
         for b in baender:
-            self.band.addItem(b.anzeige, b.schluessel)
-            if b.experimentell:
-                self.band.setItemData(self.band.count() - 1, "Experimentell: " + (b.hinweis or ""),
-                                      Qt.ItemDataRole.ToolTipRole)
+            grund = nur_empfang.get(b.schluessel)
+            self.band.addItem(b.anzeige + (" – nur Empfang" if grund else ""), b.schluessel)
+            tipp = "\n".join(t for t in (grund, ("Experimentell: " + (b.hinweis or "")) if b.experimentell else "") if t)
+            if tipp:
+                self.band.setItemData(self.band.count() - 1, tipp, Qt.ItemDataRole.ToolTipRole)
         i = max(0, self.band.findData(aktiv))
         self.band.setCurrentIndex(i)
         self.band.blockSignals(False)

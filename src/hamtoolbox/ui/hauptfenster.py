@@ -9,7 +9,7 @@ import time
 import numpy as np
 from PySide6.QtCore import QByteArray, Qt, QTimer, Signal
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QMainWindow, QMessageBox, QSplitter, QTabWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QMainWindow, QMessageBox, QSplitter, QTabWidget, QVBoxLayout, QWidget
 
 from hamtoolbox import __version__, geraete
 from hamtoolbox.dienste import adif, alltxt, baender, konfiguration, pskreporter, zeit
@@ -17,6 +17,7 @@ from hamtoolbox.dienste.standort import parse_location
 from hamtoolbox.empfang import Empfang
 from hamtoolbox.modi.ablauf import Dekodierer, SlotErgebnis, SlotSammler
 from hamtoolbox.geraete.basis import TxSenke
+from hamtoolbox.geraete import sicherheit
 from hamtoolbox.geraete.sicherheit import SendeSperre
 from hamtoolbox.modi import sender as sendemodul
 from hamtoolbox.modi import betriebsarten as ba
@@ -63,6 +64,8 @@ class Hauptfenster(QMainWindow):
         # (Tests, Messskripte, Prüfungen) bleibt die Datei des Nutzers unangetastet.
         self._sitzung_speichern = e is None
         self.setWindowTitle(f"HAM Operator Toolbox {__version__}")
+        sicherheit.FREIGABE.klasse = self.e.station.klasse or "A"
+        sicherheit.FREIGABE.labor = False                # Labor-Modus gilt nur, bis die App beendet wird
         self.resize(1400, 860)
         self.empfang = Empfang(fft=self.e.anzeige.spektrum_fft)
         try:
@@ -119,6 +122,10 @@ class Hauptfenster(QMainWindow):
         bake = QAction("CW-Bake …", self)
         bake.triggered.connect(self.bake)
         menue.addAction(bake)
+        self.labor_aktion = QAction("Labor-Modus (Senden nur über Kabel)", self)
+        self.labor_aktion.setCheckable(True)
+        self.labor_aktion.toggled.connect(self._labor)
+        menue.addAction(self.labor_aktion)
         ueber = QAction("Über HAM Operator Toolbox", self)
         ueber.setMenuRole(QAction.MenuRole.AboutRole)
         ueber.triggered.connect(self.ueber)
@@ -196,11 +203,15 @@ class Hauptfenster(QMainWindow):
         self.bedienung.tx_hz.setValue(int(self.e.sitzung.tx_audio_hz))
         self._station_uebernehmen()
         self._geraete_liste()
-        self.kopf.setze_baender(self.baender, self.e.sitzung.band)
+        self._baender_anbieten()
         self.reiter.setCurrentIndex(self.e.sitzung.reiter)
         if self.e.sitzung.fenster_geometrie:
             self.restoreGeometry(QByteArray.fromBase64(self.e.sitzung.fenster_geometrie.encode()))
 
+        self._labor_anzeige = QLabel("LABOR-MODUS – Senden nur über Kabel")
+        self._labor_anzeige.setStyleSheet("color:white; background:#b00020; font-weight:bold; padding:1px 6px")
+        self._labor_anzeige.setVisible(False)
+        self.statusBar().addPermanentWidget(self._labor_anzeige)
         self._uhr = QTimer(self)
         self._uhr.timeout.connect(self._takt)
         self._uhr.start(100)
@@ -253,6 +264,50 @@ class Hauptfenster(QMainWindow):
             konfiguration.speichere(self.e)
             self._station_uebernehmen()
             self._geraete_liste()
+            if sicherheit.FREIGABE.klasse != self.e.station.klasse:
+                sicherheit.FREIGABE.klasse = self.e.station.klasse
+                self._baender_anbieten()
+
+    def _baender_anbieten(self) -> None:
+        """Bandliste nach Bandplan und Genehmigungsklasse; im Labor-Modus alle Einträge."""
+        angebot, nur_empfang = [], {}
+        for b in self.baender:
+            if sicherheit.FREIGABE.labor:
+                angebot.append(b)
+                continue
+            anbieten, grund = sendemodul.sendebewertung(b, sicherheit.FREIGABE.klasse)
+            if anbieten:
+                angebot.append(b)
+                if grund:
+                    nur_empfang[b.schluessel] = grund
+        self._nur_empfang = nur_empfang
+        aktiv = self.kopf.aktuelles_band.schluessel if self.kopf.aktuelles_band else self.e.sitzung.band
+        self.kopf.setze_baender(angebot, aktiv, nur_empfang)
+
+    def _labor(self, an: bool) -> None:
+        """Labor-Modus: Senden nur über Kabel; Bandplan und Klasse entfallen, die Bänder bleiben."""
+        if an == sicherheit.FREIGABE.labor:
+            return
+        if an:
+            antwort = QMessageBox.warning(
+                self, "Labor-Modus",
+                "<b>Labor-Modus einschalten?</b><br><br>"
+                "Senden nur über Kabel mit ausreichender Dämpfung in Messempfänger oder Last – "
+                "<b>keine Antenne</b> am Sendegerät.<br><br>"
+                "Bandplan und Genehmigungsklasse werden nicht geprüft, alle Einträge der Bandtabelle "
+                "werden angeboten. Die Aussendung bleibt in einem Amateurfunkband.<br><br>"
+                "Der Labor-Modus endet mit dem Beenden von HAM Operator Toolbox.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+            if antwort != QMessageBox.StandardButton.Yes:
+                self.labor_aktion.blockSignals(True)
+                self.labor_aktion.setChecked(False)
+                self.labor_aktion.blockSignals(False)
+                return
+        self.halt_tx()
+        sicherheit.FREIGABE.labor = an
+        self._labor_anzeige.setVisible(an)
+        self.setWindowTitle(f"HAM Operator Toolbox {__version__}" + (" – LABOR-MODUS (Senden nur über Kabel)" if an else ""))
+        self._baender_anbieten()
 
     def ueber(self) -> None:
         QMessageBox.about(self, "Über HAM Operator Toolbox",
@@ -611,6 +666,10 @@ class Hauptfenster(QMainWindow):
             QMessageBox.information(self, "Senden", "Ohne Rufzeichen wird nicht gesendet (Einstellungen → Station).")
             return False
         b = self.kopf.aktuelles_band
+        grund = getattr(self, "_nur_empfang", {}).get(b.schluessel) if b else None
+        if grund and not sicherheit.FREIGABE.labor:
+            QMessageBox.information(self, "Senden", f"{b.anzeige}: nur Empfang – {grund}.")
+            return False
         if b and b.experimentell and b.schluessel not in self._experimentell_bestaetigt:
             antwort = QMessageBox.question(
                 self, "Experimentelles Senden",
@@ -634,7 +693,6 @@ class Hauptfenster(QMainWindow):
 
     def _datv_starten(self, par, datei, f_sig: float) -> None:
         """DVB-S senden: ffmpeg → Modulator → Sendegerät (Signal 500 kHz neben der Gerätemitte)."""
-        from hamtoolbox.geraete import sicherheit
         from hamtoolbox.modi.datv.sender import DatvQuelle, ffmpeg_befehl
         if self._datv or (self.aussendung and self.aussendung.laeuft):
             self.datv.zustand.setText("Es wird schon gesendet – erst Stopp")
@@ -650,15 +708,17 @@ class Hauptfenster(QMainWindow):
         ablage = 0.0 if isinstance(par, DvbtParameter) else -500_000.0
         mitte = f_sig - ablage
         von, bis = f_sig - par.bandbreite / 2, f_sig + par.bandbreite / 2
+        labor = sicherheit.FREIGABE.labor
         try:
-            sicherheit.pruefe(mitte, von, bis, durchlass_hz=tx_filter_hz(mitte, (von, bis)))
+            sicherheit.betrieb(von, bis, par.bandbreite, "tv")          # Klasse, Bandplan (nicht im Labor)
+            sicherheit.pruefe(mitte, von, bis, durchlass_hz=tx_filter_hz(mitte, (von, bis)), kabeltest=labor)
         except SendeSperre as exc:
             QMessageBox.warning(self, "DATV", str(exc))
             return
         s = self.e.station
         quelle = DatvQuelle(par, ablage, befehl=ffmpeg_befehl(par, s.rufzeichen, s.locator[:6].upper(), datei))
         try:
-            geraet[0].starte_senden(mitte, quelle.rate, quelle, belegt_hz=(von, bis))
+            geraet[0].starte_senden(mitte, quelle.rate, quelle, belegt_hz=(von, bis), kabeltest=labor)
         except Exception as exc:  # Gerät oder Freigabe
             quelle.beenden()
             QMessageBox.warning(self, "DATV", str(exc))

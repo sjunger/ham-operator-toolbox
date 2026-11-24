@@ -158,12 +158,30 @@ def bandbreite(modus: str) -> float:
     return 8 * ftx.TONABSTAND_HZ[modus] if modus == "FT8" else 4 * ftx.TONABSTAND_HZ[modus]
 
 
+def art(modus: str) -> str:
+    """Art der Aussendung für Bandplan und Genehmigung: "cw", "digital", "bild" oder "tv"."""
+    if ist_cw(modus) or ist_tune(modus):
+        return "cw"
+    if ist_sstv(modus) or ist_kgstv(modus):
+        return "bild"
+    if modus.upper().startswith(("DATV", "DVB", "ATV")):
+        return "tv"
+    return "digital"
+
+
+def feste_audio(modus: str) -> bool:
+    """Signallage unabhängig von der TX-Audiofrequenz (Auftrag mit Audio 0 Hz)."""
+    return ist_sstv(modus) or ist_kgstv(modus)
+
+
 def belegt(modus: str) -> tuple[float, float]:
     """Belegter Bereich relativ zur Audiofrequenz der Aussendung (Hz). Meist Ton 0 … Bandbreite; PSK und
     RTTY werden auf ihre Mitte abgestimmt."""
     bb = bandbreite(modus)
     if ist_kgstv(modus):
         return 800.0, 2_200.0   # absolute Audiofrequenz (Auftrag mit Audio 0 Hz)
+    if ist_sstv(modus):
+        return 1_000.0, 2_400.0  # VIS 1100 Hz … Weiß 2300 Hz (Auftrag mit Audio 0 Hz)
     if ist_klartext(modus):
         return -bb / 2, bb / 2
     return 0.0, bb

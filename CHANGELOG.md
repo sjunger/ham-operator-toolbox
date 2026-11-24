@@ -6,10 +6,23 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- Sendefreigabe nach Genehmigungsklasse und Bandplan (`geraete/bandplan.py`): Bänder und höchste belegte
+  Bandbreite je Klasse A, E, N nach AFuV Anlage 1 (BGBl. 2024 I Nr. 175), Segmente des IARU-Region-1-Bandplans
+  (KW und UKW bis 3 cm, Novi Sad 2020) mit Bandbreite und vorgesehener Art (Telegrafie, Digimodes, Bild,
+  Fernsehen). Jede Aussendung (auch DATV) wird geprüft. Einstellungen → Station: Genehmigungsklasse
+  (Vorgabe A). Die Bandliste bietet nur Einträge an, die der Bandplan für die Betriebsart vorsieht; wo die
+  eigene Klasse nicht senden darf, steht „nur Empfang“.
+- Labor-Modus (Menü HAM Operator Toolbox): Senden nur über Kabel; Bandplan und Klasse entfallen, alle Einträge der
+  Bandtabelle werden angeboten, die Aussendung bleibt in einem Amateurfunkband. Bestätigung beim Einschalten,
+  rote Anzeige in der Statusleiste, endet mit dem Beenden der App.
+
 ### Geändert
-- Sendefreigabe: alle Amateurfunkbänder in Deutschland (wie Klasse A) statt nur 13 cm und 6 cm. Die Software
-  schränkt nicht nach Genehmigungsklasse ein; Band und Leistung verantwortet der Funkamateur. Die Prüfung,
-  dass Signal, Spiegel und Filterbereich des Sendegeräts ganz im Band liegen, bleibt.
+- Sendefreigabe: alle Amateurfunkbänder in Deutschland statt nur 13 cm und 6 cm. Klasse A ist nur durch AFuV
+  und Bandplan eingeschränkt. Die Prüfung, dass Signal, Spiegel und Filterbereich des Sendegeräts ganz im Band
+  liegen, bleibt.
+- Bandgrenzen nach AFuV 2024: 6 m 50,0–52,0 MHz, 9 cm 3400–3475 MHz.
+- SSTV: belegter Bereich 1000–2400 Hz über Dial (vorher 0–2400 Hz).
 
 ## [0.8.0] – 2026-11-24 – PSK, RTTY, Olivia, Feld-Hell, KG-STV
 

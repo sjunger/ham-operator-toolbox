@@ -171,7 +171,7 @@ class DateiSenke(TxSenke):
 
     def starte_senden(self, mitte_hz: float, rate: float, quelle: SendeQuelle,
                       beim_ende: Callable[[], None] | None = None,
-                      belegt_hz: tuple[float, float] | None = None) -> None:
+                      belegt_hz: tuple[float, float] | None = None, kabeltest: bool = False) -> None:
         self.stoppe_senden()
         self._halt.clear()
         self.geschrieben = 0

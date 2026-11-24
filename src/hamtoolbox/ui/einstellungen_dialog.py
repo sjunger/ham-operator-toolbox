@@ -46,6 +46,13 @@ class EinstellungenDialog(QDialog):
         f.addRow("Standort", self.standort)
         self.standort_info = QLabel("")
         f.addRow("", self.standort_info)
+        self.klasse = QComboBox()
+        for k, text in (("A", "Klasse A"), ("E", "Klasse E"), ("N", "Klasse N")):
+            self.klasse.addItem(text, k)
+        self.klasse.setCurrentIndex(max(0, self.klasse.findData(e.station.klasse)))
+        self.klasse.setToolTip("Genehmigungsklasse: Senden nur auf den Bändern dieser Klasse (AFuV Anlage 1); "
+                               "Empfang bleibt überall möglich")
+        f.addRow("Genehmigung", self.klasse)
         self.standort.textChanged.connect(self._standort_pruefen)
         self._standort_pruefen()
         lay.addWidget(station)
@@ -143,6 +150,7 @@ class EinstellungenDialog(QDialog):
         e = self.e
         e.station.rufzeichen = self.ruf.text().strip().upper()
         e.station.standort_text = self.standort.text().strip()
+        e.station.klasse = self.klasse.currentData()
         try:
             e.station.locator = parse_location(e.station.standort_text).locator
         except ValueError:
