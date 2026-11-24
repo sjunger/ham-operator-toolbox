@@ -9,8 +9,14 @@ Zwei Tabellen:
 
 Arten einer Aussendung (`betriebsarten.art`): "cw" (Telegrafie, Abstimmträger), "digital" (Schmalband-
 Digimodes und MGM wie FT8, PSK31, RTTY), "bild" (SSTV, KG-STV, Fax) und "tv" (DATV, ATV).
-Der Bandplan ist eine Empfehlung, die Bandbreiten der AFuV sind verbindlich; HAM Operator Toolbox bietet zum
-Senden beides nur gemeinsam an. Ausgenommen ist der Labor-Modus (Senden nur über Kabel).
+Der Bandplan ist eine Empfehlung, die Bandbreiten der AFuV sind verbindlich. Zwei Prüfmodi:
+
+* Bandplan (Vorgabe): Art und Bandbreite müssen zum Segment passen.
+* Contest: Die Segmentaufteilung ist nur Empfehlung (z. B. Feld-Hell auf den Frequenzen des Feld Hell Club
+  im CW-Segment); weiter gesperrt bleiben Baken-, Relais-, FM- und Satelliten-Downlink-Segmente.
+  Verbindlich bleiben Bänder, Klasse und Bandbreite nach AFuV.
+
+Der Labor-Modus (Senden nur über Kabel) hebt beides auf.
 """
 
 from __future__ import annotations
@@ -252,12 +258,17 @@ def genehmigung(klasse: str, von: float, bis: float, bandbreite_hz: float, art: 
     return None
 
 
-def bandplan(von: float, bis: float, bandbreite_hz: float, art: str) -> str | None:
-    """Grund, warum eine Aussendung der Art `art` auf von … bis nicht dem Bandplan entspricht, sonst None."""
+def bandplan(von: float, bis: float, bandbreite_hz: float, art: str, contest: bool = False) -> str | None:
+    """Grund, warum eine Aussendung der Art `art` auf von … bis nicht dem Bandplan entspricht, sonst None.
+    `contest`: nur gesperrte Segmente (Baken, Relais, FM, Satelliten-Downlink) zählen."""
     zeilen = _abdeckung(SEGMENTE, von, bis)
     if zeilen is None:
         return f"{von / 1e6:.6f}–{bis / 1e6:.6f} MHz liegt nicht ganz im Bandplan"
     for s in zeilen:
+        if contest:
+            if not s.arten:
+                return f"Bandplan: {s.von / 1e6:.4f}–{s.bis / 1e6:.4f} MHz ist „{s.text}“ (auch im Contest gesperrt)"
+            continue
         if art not in s.arten:
             return (f"Bandplan: {s.von / 1e6:.4f}–{s.bis / 1e6:.4f} MHz ist „{s.text}“ "
                     f"(nicht für {ARTEN_TEXT.get(art, art)})")
@@ -267,9 +278,10 @@ def bandplan(von: float, bis: float, bandbreite_hz: float, art: str) -> str | No
     return None
 
 
-def pruefen(klasse: str, von: float, bis: float, bandbreite_hz: float, art: str) -> str | None:
+def pruefen(klasse: str, von: float, bis: float, bandbreite_hz: float, art: str,
+            contest: bool = False) -> str | None:
     """Genehmigung und Bandplan zusammen; None = Senden zulässig."""
-    return genehmigung(klasse, von, bis, bandbreite_hz, art) or bandplan(von, bis, bandbreite_hz, art)
+    return genehmigung(klasse, von, bis, bandbreite_hz, art) or bandplan(von, bis, bandbreite_hz, art, contest)
 
 
 def hinweis(von: float) -> str:
@@ -278,14 +290,15 @@ def hinweis(von: float) -> str:
 
 def freie_audio(klasse: str, dial_hz: float, unten: float, oben: float, bandbreite_hz: float, art: str,
                 audio: tuple[float, float] = (200.0, 3_000.0), schritt: float = 10.0,
-                rand: float = 50.0) -> list[tuple[float, float]]:
+                rand: float = 50.0, contest: bool = False) -> list[tuple[float, float]]:
     """Audio-Lagen (Hz), bei denen dial + audio + [unten, oben] (± `rand`) senden darf, als zusammenhängende
     Bereiche. Mit audio = (a, a) wird nur diese eine Lage geprüft (SSTV, KG-STV: feste Audiofrequenz)."""
     erste, letzte = audio[0], max(audio[0], audio[1] - max(oben, 0.0))
     bereiche: list[tuple[float, float]] = []
     a = erste
     while a <= letzte + 1e-9:
-        ok = pruefen(klasse, dial_hz + a + unten - rand, dial_hz + a + oben + rand, bandbreite_hz, art) is None
+        ok = pruefen(klasse, dial_hz + a + unten - rand, dial_hz + a + oben + rand, bandbreite_hz, art,
+                     contest) is None
         if ok:
             if bereiche and abs(bereiche[-1][1] - (a - schritt)) < 1e-6:
                 bereiche[-1] = (bereiche[-1][0], a)

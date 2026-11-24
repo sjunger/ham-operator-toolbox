@@ -55,6 +55,7 @@ class Sitzung:
     fenster_geometrie: str = ""  # Base64 von QMainWindow.saveGeometry()
     fenster_zustand: str = ""
     reiter: int = 0
+    contest: bool = False        # Contest-Modus: Bandplan-Segmente nur als Empfehlung (Sendeprüfung)
 
 
 @dataclass

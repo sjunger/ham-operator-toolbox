@@ -42,6 +42,7 @@ class Freigabe:
     """Laufzeitzustand der Sendefreigabe (vom Hauptfenster gesetzt)."""
     klasse: str = "A"
     labor: bool = False     # Labor-Modus: Senden nur über Kabel mit Dämpfung
+    contest: bool = False   # Contest-Modus: Bandplan-Segmente nur als Empfehlung (siehe bandplan)
 
 
 FREIGABE = Freigabe()
@@ -52,7 +53,7 @@ def betrieb(von_hz: float, bis_hz: float, bandbreite_hz: float, art: str) -> Non
     oder Bandplan passt. Im Labor-Modus entfällt die Prüfung (dort gilt `pruefe(..., kabeltest=True)`)."""
     if FREIGABE.labor:
         return
-    grund = bandplan.pruefen(FREIGABE.klasse, von_hz, bis_hz, bandbreite_hz, art)
+    grund = bandplan.pruefen(FREIGABE.klasse, von_hz, bis_hz, bandbreite_hz, art, FREIGABE.contest)
     if grund:
         raise SendeSperre(grund)
 

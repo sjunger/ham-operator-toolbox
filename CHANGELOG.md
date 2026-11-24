@@ -13,6 +13,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Fernsehen). Jede Aussendung (auch DATV) wird geprüft. Einstellungen → Station: Genehmigungsklasse
   (Vorgabe A). Die Bandliste bietet nur Einträge an, die der Bandplan für die Betriebsart vorsieht; wo die
   eigene Klasse nicht senden darf, steht „nur Empfang“.
+- Contest-Modus (Menü HAM Operator Toolbox, wird gespeichert): Die Segmentaufteilung des Bandplans gilt nur als Empfehlung,
+  z. B. für Feld-Hell auf den Frequenzen des Feld Hell Club (14,063, 21,063, 28,063, 50,286 MHz). Gesperrt
+  bleiben Baken-, Relais-, FM- und Satelliten-Downlink-Segmente; Bänder, Klasse und Bandbreite nach AFuV gelten
+  weiter. Gelbe Anzeige in der Statusleiste.
+- Bandtabelle (Version 11): Feld-Hell auch auf 160 m (1843 kHz), 12 m (24,924 MHz) und 6 m (50,286 MHz,
+  nur im Contest-Modus); 20/15/10 m auf den Frequenzen des Feld Hell Club (nur im Contest-Modus).
 - Labor-Modus (Menü HAM Operator Toolbox): Senden nur über Kabel; Bandplan und Klasse entfallen, alle Einträge der
   Bandtabelle werden angeboten, die Aussendung bleibt in einem Amateurfunkband. Bestätigung beim Einschalten,
   rote Anzeige in der Statusleiste, endet mit dem Beenden der App.

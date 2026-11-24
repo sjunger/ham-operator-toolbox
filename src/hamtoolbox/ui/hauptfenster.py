@@ -66,6 +66,7 @@ class Hauptfenster(QMainWindow):
         self.setWindowTitle(f"HAM Operator Toolbox {__version__}")
         sicherheit.FREIGABE.klasse = self.e.station.klasse or "A"
         sicherheit.FREIGABE.labor = False                # Labor-Modus gilt nur, bis die App beendet wird
+        sicherheit.FREIGABE.contest = bool(self.e.sitzung.contest)
         self.resize(1400, 860)
         self.empfang = Empfang(fft=self.e.anzeige.spektrum_fft)
         try:
@@ -125,6 +126,14 @@ class Hauptfenster(QMainWindow):
         bake = QAction("CW-Bake …", self)
         bake.triggered.connect(self.bake)
         menue.addAction(bake)
+        self.contest_aktion = QAction("Contest-Modus (Bandplan nur als Empfehlung)", self)
+        self.contest_aktion.setCheckable(True)
+        self.contest_aktion.setChecked(sicherheit.FREIGABE.contest)
+        self.contest_aktion.setToolTip("Senden auch außerhalb der Bandplan-Segmente der Betriebsart, z. B. Feld-Hell "
+                                       "auf den Contest-Frequenzen des Feld Hell Club. Bänder, Klasse und Bandbreite "
+                                       "nach AFuV sowie Baken-, Relais- und FM-Segmente gelten weiter.")
+        self.contest_aktion.toggled.connect(self._contest)
+        menue.addAction(self.contest_aktion)
         self.labor_aktion = QAction("Labor-Modus (Senden nur über Kabel)", self)
         self.labor_aktion.setCheckable(True)
         self.labor_aktion.toggled.connect(self._labor)
@@ -217,6 +226,7 @@ class Hauptfenster(QMainWindow):
         self._labor_anzeige.setStyleSheet("color:white; background:#b00020; font-weight:bold; padding:1px 6px")
         self._labor_anzeige.setVisible(False)
         self.statusBar().addPermanentWidget(self._labor_anzeige)
+        self._pruefmodus_anzeigen()
         self._uhr = QTimer(self)
         self._uhr.timeout.connect(self._takt)
         self._uhr.start(100)
@@ -280,7 +290,7 @@ class Hauptfenster(QMainWindow):
             if sicherheit.FREIGABE.labor:
                 angebot.append(b)
                 continue
-            anbieten, grund = sendemodul.sendebewertung(b, sicherheit.FREIGABE.klasse)
+            anbieten, grund = sendemodul.sendebewertung(b, sicherheit.FREIGABE.klasse, sicherheit.FREIGABE.contest)
             if anbieten:
                 angebot.append(b)
                 if grund:
@@ -288,6 +298,28 @@ class Hauptfenster(QMainWindow):
         self._nur_empfang = nur_empfang
         aktiv = self.kopf.aktuelles_band.schluessel if self.kopf.aktuelles_band else self.e.sitzung.band
         self.kopf.setze_baender(angebot, aktiv, nur_empfang)
+
+    def _contest(self, an: bool) -> None:
+        """Contest-Modus: Bandplan-Segmente nur als Empfehlung; AFuV und gesperrte Segmente gelten weiter."""
+        sicherheit.FREIGABE.contest = self.e.sitzung.contest = an
+        self._pruefmodus_anzeigen()
+        self._baender_anbieten()
+
+    def _pruefmodus_anzeigen(self) -> None:
+        f = sicherheit.FREIGABE
+        self._labor_anzeige.setVisible(f.labor or f.contest)
+        if f.labor:
+            self._labor_anzeige.setText("LABOR-MODUS – Senden nur über Kabel")
+            self._labor_anzeige.setStyleSheet("color:white; background:#b00020; font-weight:bold; padding:1px 6px")
+        else:
+            self._labor_anzeige.setText("Contest-Modus – Bandplan als Empfehlung")
+            self._labor_anzeige.setStyleSheet("color:black; background:#ffb300; font-weight:bold; padding:1px 6px")
+        titel = f"HAM Operator Toolbox {__version__}"
+        if f.labor:
+            titel += " – LABOR-MODUS (Senden nur über Kabel)"
+        elif f.contest:
+            titel += " – Contest-Modus"
+        self.setWindowTitle(titel)
 
     def _labor(self, an: bool) -> None:
         """Labor-Modus: Senden nur über Kabel; Bandplan und Klasse entfallen, die Bänder bleiben."""
@@ -310,8 +342,7 @@ class Hauptfenster(QMainWindow):
                 return
         self.halt_tx()
         sicherheit.FREIGABE.labor = an
-        self._labor_anzeige.setVisible(an)
-        self.setWindowTitle(f"HAM Operator Toolbox {__version__}" + (" – LABOR-MODUS (Senden nur über Kabel)" if an else ""))
+        self._pruefmodus_anzeigen()
         self._baender_anbieten()
 
     def ueber(self) -> None:

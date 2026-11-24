@@ -64,7 +64,7 @@ class Auftrag:
         return ba.bandbreite(self.modus)
 
 
-def sendebewertung(band, klasse: str) -> tuple[bool, str]:
+def sendebewertung(band, klasse: str, contest: bool = False) -> tuple[bool, str]:
     """Bandeintrag (dienste.baender.Band) für die Bandliste bewerten: (anbieten, Grund für „nur Empfang“).
     Nicht angeboten wird ein Eintrag, auf dem der Bandplan die Betriebsart nirgends im Audiobereich
     vorsieht; „nur Empfang“, wenn die eigene Genehmigungsklasse dort nicht senden darf."""
@@ -78,9 +78,9 @@ def sendebewertung(band, klasse: str) -> tuple[bool, str]:
     except (KeyError, ValueError):
         return True, ""          # unbekannte Betriebsart: Prüfung beim Senden
     audio = (0.0, 0.0) if ba.feste_audio(band.modus) else (200.0, 3_000.0)
-    if not bandplan.freie_audio("A", tx, unten, oben, bw, art, audio):
+    if not bandplan.freie_audio("A", tx, unten, oben, bw, art, audio, contest=contest):
         return False, ""
-    if not bandplan.freie_audio(klasse, tx, unten, oben, bw, art, audio):
+    if not bandplan.freie_audio(klasse, tx, unten, oben, bw, art, audio, contest=contest):
         return True, f"Klasse {klasse} darf hier nicht senden"
     return True, ""
 

@@ -12,7 +12,7 @@ from hamtoolbox.modi import sender
 @pytest.fixture(autouse=True)
 def _freigabe_zuruecksetzen():
     yield
-    sicherheit.FREIGABE.klasse, sicherheit.FREIGABE.labor = "A", False
+    sicherheit.FREIGABE.klasse, sicherheit.FREIGABE.labor, sicherheit.FREIGABE.contest = "A", False, False
 
 
 @pytest.mark.parametrize("klasse, f_mhz, ok", [
@@ -108,4 +108,37 @@ def test_hauptfenster_bandliste_und_labor(monkeypatch):
     assert "20 m HELL" in texte and "20 m FT8" in texte
     f.labor_aktion.setChecked(False)
     assert not sicherheit.FREIGABE.labor
+    f.close()
+
+
+def test_contest_modus():
+    """Contest: Segmente nur Empfehlung (Feld-Hell 14,063 MHz), Baken und AFuV-Grenzen gelten weiter."""
+    assert bp.pruefen("A", 14.0628e6, 14.0632e6, 350, "digital")
+    assert bp.pruefen("A", 14.0628e6, 14.0632e6, 350, "digital", contest=True) is None
+    assert bp.pruefen("A", 50.2858e6, 50.2862e6, 350, "digital", contest=True) is None
+    assert "gesperrt" in bp.pruefen("A", 14.0998e6, 14.1002e6, 350, "digital", contest=True)
+    assert bp.pruefen("A", 10.140e6, 10.1414e6, 1_400, "bild", contest=True)     # 30 m: AFuV 800 Hz
+    assert bp.pruefen("E", 14.0628e6, 14.0632e6, 350, "digital", contest=True)    # Klasse E: kein 20 m
+    vorlage = {b.schluessel: b for b in baender.lade_text(baender.vorlage_text())}
+    assert sender.sendebewertung(vorlage["20 m|HELL"], "A", contest=True) == (True, "")
+    assert sender.sendebewertung(vorlage["6 m|HELL"], "A", contest=True) == (True, "")
+    assert sender.sendebewertung(vorlage["6 m|HELL"], "A")[0] is False
+
+
+def test_hauptfenster_contest(monkeypatch):
+    from PySide6.QtWidgets import QApplication
+
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    QApplication.instance() or QApplication([])
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen = "DO6SJR"
+    f = Hauptfenster(e, ntp_pruefen=False)
+    texte = lambda: [f.kopf.band.itemText(i) for i in range(f.kopf.band.count())]
+    assert "20 m HELL" not in texte()
+    f.contest_aktion.setChecked(True)
+    assert sicherheit.FREIGABE.contest and e.sitzung.contest and "Contest" in f.windowTitle()
+    assert "20 m HELL" in texte() and "6 m HELL" in texte()
+    f.contest_aktion.setChecked(False)
+    assert "20 m HELL" not in texte() and not sicherheit.FREIGABE.contest
     f.close()
