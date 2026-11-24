@@ -547,3 +547,18 @@ Gefunden und behoben:
   `DatvQuelle` füllte dann mit Nullen auf → RS-Kodierung im C-Kern, Modulator 5×.
 - 10 dB mehr Sendepegel brachten nur 1 dB MER: die Strecke ist durch den Sender begrenzt (Gleichanteil in
   Bandmitte bei DVB-T, IQ-Fehler), nicht durch Rauschen.
+
+## V7 – DATV nach der C-Umstellung (24.11.2026)
+
+Aufbau wie V5/V6 (2350,000 MHz, Kabel mit 10-dB-Glied, Verstärker aus); Empfang mit C-Vorstufe, 16-Bit-Viterbi,
+C-LDPC und C-Zellauswertung. Je 20 s:
+
+| Norm | Einstellung | Ergebnis | Bilder | MER | Ablage |
+|---|---|---|---|---|---|
+| DVB-S | 333 kS/s, 1/2, TX-VGA 20 | 4068 Pakete, 0 fehlerhaft | 469 | 14,0–18,1 dB | −313 Hz |
+| DVB-S2 | 8PSK 2/3, normal, 1 MS/s, TX-VGA 20 | 896/896 Rahmen, 25 593 Pakete | 486 | 11,6–12,7 dB | −288 Hz |
+| DVB-T | 16QAM 2/3, SI 1/8, TX-VGA 30, LNA 8 | 49 157 Pakete, 0 fehlerhaft | 490 | 19,3 dB | −285 Hz |
+
+DVB-T erreicht jetzt 19,3 dB MER statt 11,2 dB (V6): die C-Vorstufe sperrt den Gleichanteil des Empfängers
+wirksamer. Die Ablage von ≈ −300 Hz in allen drei Läufen ist Drift der beiden HackRF gegenüber K3 (≈ 0,12 ppm);
+die C-Vorstufe misst eine vorgegebene Ablage in den Tests auf ±5 Hz.
