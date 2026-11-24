@@ -429,3 +429,23 @@ Wiederholung nach den Änderungen (24.11.2026, mittags; drei Leerblöcke vorweg,
 Blockauswahl): `klartext_live.py --tabelle --kabeltest` mit allen Olivia-Einträgen 80 m … 6 cm –
 **14 von 14 fehlerfrei**, Synchronisation 18–23 σ. Ablage auf 6 cm jetzt −31 Hz (am Vorabend +47 Hz):
 Die Restablage zwischen den beiden HackRF wandert über Stunden.
+
+## T5 – Feld-Hell live und gegen fldigi (24.11.2026, 12:15–12:40 UTC)
+
+**Live** (`klartext_live.py --tabelle --kabeltest --nur-modi HELL`, ausgewertet mit dem Prüfleser
+`hell.lesen`): erster Lauf **12 von 12** Bändern 80 m … 6 cm fehlerfrei. Nach der Anpassung des
+Zeichensatzes (s. u.) 11 von 12: 6 cm unlesbar. Messung mit `durchlass.py`: Ablage jetzt +325 Hz auf 6 cm
+und +127 Hz auf 13 cm – dieselbe Verschiebung von ≈ 0,056 ppm zwischen den beiden HackRF, dazu ±8 Hz
+Wandern der Linie während der Aussendung (vorher eine Größenordnung weniger). Feld-Hell filtert ±180 Hz,
+das Signal lag außerhalb; Olivia 16/500 rastete um ganze Töne versetzt ein (Suchbereich ±125 Hz) und
+lieferte Unsinn. Mit nachgeführter Kalibrierung (Sender +0,451 statt +0,395 ppm) 6 cm wieder fehlerfrei.
+Ursache ist der Referenztakt der Geräte, nicht die Modems.
+
+**Gegenprobe mit fldigi 4.2.13** (FELDHELL, Träger 1500 Hz, Wiedergabe bzw. Aufnahme über File → Audio):
+- fldigi → HAM Operator Toolbox: Bild des HAM-Operator-Toolbox-Empfängers lesbar: „FLDIGI FELD HELL TEST DE DO6SJR JO31JF
+  0123456789“ ✓. fldigis Zeichen belegen nur ≈ 11 der 14 Elemente je Spalte, darüber/darunter frei.
+- HAM Operator Toolbox → fldigi: zunächst lesbar, aber oberste Punktzeile abgeschnitten („T“ wie „I“), weil unsere
+  Zeichen alle 14 Elemente füllten. Zeichensatz angepasst (Punkte auf Elemente 2 … 12, wie fldigi):
+  fldigi zeigt „HAM TOOLBOX FELD HELL TEST DE DO6SJR JO31JF 0123456789“ vollständig ✓.
+
+Simulation (S/N in 2500 Hz): Prüfleser fehlerfrei bis −10 dB, Buchstaben bis ≈ −12 dB erkennbar.

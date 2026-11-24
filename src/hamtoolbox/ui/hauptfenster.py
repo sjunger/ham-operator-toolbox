@@ -28,10 +28,12 @@ from hamtoolbox.ui.einstellungen_dialog import EinstellungenDialog
 from hamtoolbox.dsp.bake import BakenNachfuehrung
 from hamtoolbox.dsp.kanal import UsbDemodulator
 from hamtoolbox.modi import jtty as jttymodul
+from hamtoolbox.modi import hell as hellmodul
 from hamtoolbox.modi import olivia as oliviamodul
 from hamtoolbox.modi import psk as pskmodul
 from hamtoolbox.modi import rtty as rttymodul
 from hamtoolbox.ui.jtty_ansicht import JttyAnsicht
+from hamtoolbox.ui.hell_ansicht import HellAnsicht
 from hamtoolbox.ui.klartext_ansicht import KlartextAnsicht
 from hamtoolbox.ui.sstv_ansicht import SstvAnsicht
 from hamtoolbox.ui.datv_ansicht import DatvAnsicht
@@ -81,7 +83,9 @@ class Hauptfenster(QMainWindow):
         self.reiter.addTab(self.jtty, "JTTY")
         self.klartext = KlartextAnsicht()
         self.reiter.addTab(self.klartext, "PSK/RTTY/Olivia")
-        self.klartext_empf = None          # PskEmpfaenger oder RttyEmpfaenger
+        self.klartext_empf = None          # PSK-, RTTY-, Olivia- oder Hell-Empfänger
+        self.hell = HellAnsicht()
+        self.reiter.addTab(self.hell, "HELL")
         self.sstv = SstvAnsicht()
         self.reiter.addTab(self.sstv, "SSTV")
         self.sstv_dek: sstv_dekoder.SstvDekoder | None = None
@@ -150,6 +154,8 @@ class Hauptfenster(QMainWindow):
         self.jtty.senden.connect(self._jtty_senden)
         self.jtty.stopp.connect(self.halt_tx)
         self.klartext.senden.connect(self._klartext_senden)
+        self.hell.senden.connect(self._klartext_senden)
+        self.hell.stopp.connect(self.halt_tx)
         self.klartext.stopp.connect(self.halt_tx)
         self.klartext.loggen.connect(self._klartext_loggen)
         self.klartext.einstellungen_geaendert.connect(self._klartext_einstellen)
@@ -203,6 +209,7 @@ class Hauptfenster(QMainWindow):
         if hasattr(self, "jtty"):
             self.jtty.eigen, self.jtty.locator = s.rufzeichen, s.locator
             self.klartext.eigen, self.klartext.locator = s.rufzeichen, s.locator
+            self.hell.eigen = s.rufzeichen
         if hasattr(self, "sstv"):
             self.sstv.eigen = s.rufzeichen
         self.bedienung.setze_station(s.rufzeichen, s.locator)
@@ -348,13 +355,13 @@ class Hauptfenster(QMainWindow):
                 self.jtty_empf.zufuehren(self._usb(y), t)
             if self.klartext_empf:
                 self.klartext_empf.zufuehren(self._usb(y))
-        if self.klartext_empf and neu:
+            if self.sstv_dek:
+                self.sstv_dek.verarbeiten(self._usb(y))
+        if self.klartext_empf and neu and hasattr(self.klartext_empf, "zustand"):
             z = self.klartext_empf.zustand
             b = self.kopf.aktuelles_band
             self.klartext.kopf.setText(f"{b.modus if b else ''}: {z.freq_hz:.0f} Hz, Güte {z.qualitaet:.2f} "
                                        f"{'● Signal' if z.offen else '○ kein Signal'}")
-            if self.sstv_dek:
-                self.sstv_dek.verarbeiten(self._usb(y))
 
     # --- Dekodierung ---------------------------------------------------------------------------
     def _bake_einrichten(self) -> None:
@@ -409,7 +416,7 @@ class Hauptfenster(QMainWindow):
                 self.jtty_empf.beenden()
                 self.jtty_empf = None
             self._klartext_einrichten(b.modus)
-            self.reiter.setCurrentWidget(self.klartext)
+            self.reiter.setCurrentWidget(self.hell if ba.ist_hell(b.modus) else self.klartext)
             return
         self.klartext_empf = None
         if b and ba.ist_jtty(b.modus):
@@ -739,7 +746,8 @@ class Hauptfenster(QMainWindow):
             self.jtty.zustand.setText(f"Gesendet: {a.text}")
             return
         if test == "klartext":
-            self.klartext.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
+            ansicht = self.hell if ba.ist_hell(a.modus) else self.klartext
+            ansicht.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
             return
         if test == "sstv":
             self.sstv.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
@@ -794,7 +802,9 @@ class Hauptfenster(QMainWindow):
     def _klartext_einrichten(self, modus: str) -> None:
         f = float(self.bedienung.rx_hz.value())
         melden = self.klartext.zeichen
-        if ba.ist_psk(modus):
+        if ba.ist_hell(modus):
+            self.klartext_empf = hellmodul.HellEmpfaenger(self.hell.spalte, hellmodul.modus_aus_name(modus), f)
+        elif ba.ist_psk(modus):
             self.klartext_empf = pskmodul.PskEmpfaenger(melden, pskmodul.modus_aus_name(modus), f)
         elif ba.ist_olivia(modus):
             self.klartext_empf = oliviamodul.OliviaEmpfaenger(melden, oliviamodul.modus_aus_name(modus), f)
@@ -810,6 +820,8 @@ class Hauptfenster(QMainWindow):
         if isinstance(e, pskmodul.PskEmpfaenger):
             e.afc = self.klartext.afc.isChecked()
             e.sperre = 0.4 if self.klartext.sperre.isChecked() else 0.0
+        elif isinstance(e, hellmodul.HellEmpfaenger):
+            return
         elif isinstance(e, oliviamodul.OliviaEmpfaenger):
             e.sperre = 11.0 if self.klartext.sperre.isChecked() else 5.0   # ohne Sperre: schwächere Synchronisation
         else:
@@ -819,16 +831,20 @@ class Hauptfenster(QMainWindow):
             e.sperre = 0.55 if self.klartext.sperre.isChecked() else 0.0
 
     def _klartext_senden(self, text: str) -> None:
-        """PSK oder RTTY sofort senden (kein Zeitraster)."""
+        """PSK, RTTY, Olivia oder Hell sofort senden (kein Zeitraster)."""
         self.klartext.eigen, self.klartext.locator = self.e.station.rufzeichen, self.e.station.locator
-        if self.aussendung and self.aussendung.laeuft:
-            self.klartext.zustand.setText("Sendet noch – bitte warten oder Stopp")
-            return
+        self.hell.eigen = self.e.station.rufzeichen
         b = self.kopf.aktuelles_band
-        if not b or not ba.ist_klartext(b.modus):
-            self.klartext.zustand.setText("Band mit PSK31/63/125, RTTY oder Olivia wählen")
+        ansicht = self.hell if b and ba.ist_hell(b.modus) else self.klartext
+        if self.aussendung and self.aussendung.laeuft:
+            ansicht.zustand.setText("Sendet noch – bitte warten oder Stopp")
             return
-        if ba.ist_psk(b.modus):
+        if not b or not ba.ist_klartext(b.modus):
+            ansicht.zustand.setText("Band mit PSK31/63/125, RTTY, Olivia oder HELL wählen")
+            return
+        if ba.ist_hell(b.modus):
+            norm = hellmodul.normalisieren(text)
+        elif ba.ist_psk(b.modus):
             norm = pskmodul.normalisieren(text)
         elif ba.ist_olivia(b.modus):
             norm = oliviamodul.normalisieren(text)
@@ -850,9 +866,10 @@ class Hauptfenster(QMainWindow):
             QMessageBox.warning(self, "Senden", str(exc))
             return
         self.aussendung.starte()
-        self.klartext.zeichen(("\n" if not self.klartext.empfang.toPlainText().endswith("\n") else "") + norm,
-                              eigene=True)
-        self.klartext.zustand.setText(f"Sendet {b.modus} ({self.aussendung.wellenform.dauer:.0f} s) …")
+        if ansicht is self.klartext:
+            self.klartext.zeichen(("\n" if not self.klartext.empfang.toPlainText().endswith("\n") else "") + norm,
+                                  eigene=True)
+        ansicht.zustand.setText(f"Sendet {b.modus}: {norm} ({self.aussendung.wellenform.dauer:.0f} s) …")
 
     def _klartext_loggen(self) -> None:
         b = self.kopf.aktuelles_band

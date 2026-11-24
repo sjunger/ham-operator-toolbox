@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from hamtoolbox.modi import cw, ftx, jt65, msk144, olivia, psk, q65, rtty
+from hamtoolbox.modi import cw, ftx, hell, jt65, msk144, olivia, psk, q65, rtty
 
 
 def ist_jtty(modus: str) -> bool:
@@ -31,9 +31,14 @@ def ist_olivia(modus: str) -> bool:
     return olivia.ist_olivia(modus)
 
 
+def ist_hell(modus: str) -> bool:
+    """Feld-Hell (Hellschreiber, Bild statt Zeichen)."""
+    return hell.ist_hell(modus)
+
+
 def ist_klartext(modus: str) -> bool:
-    """Tastatur-Betriebsarten mit fortlaufendem Zeichenstrom (Reiter „PSK/RTTY“)."""
-    return ist_psk(modus) or ist_rtty(modus) or ist_olivia(modus)
+    """Tastatur-Betriebsarten ohne Zeitraster, auf die Signalmitte abgestimmt (Reiter „PSK/RTTY/Olivia“, „HELL“)."""
+    return ist_psk(modus) or ist_rtty(modus) or ist_olivia(modus) or ist_hell(modus)
 
 
 def ist_q65(modus: str) -> bool:
@@ -133,6 +138,8 @@ def bandbreite(modus: str) -> float:
         return rtty.modus_aus_name(modus).bandbreite
     if ist_olivia(modus):
         return olivia.modus_aus_name(modus).bandbreite
+    if ist_hell(modus):
+        return hell.modus_aus_name(modus).bandbreite
     if ist_q65(modus):
         return q65.modus_aus_name(modus).bandbreite
     if ist_jt(modus):
@@ -167,6 +174,8 @@ def huellkurve12(text: str, modus: str) -> np.ndarray | None:
         return psk.huellkurve(text, psk.modus_aus_name(modus))
     if ist_olivia(modus):
         return olivia.phase_und_huelle(text, olivia.modus_aus_name(modus))[1]
+    if ist_hell(modus):
+        return hell.huellkurve(text, hell.modus_aus_name(modus))
     return None
 
 
@@ -182,6 +191,8 @@ def phase12(text: str, modus: str) -> np.ndarray:
         return rtty.phase(text, rtty.modus_aus_name(modus))
     if ist_olivia(modus):
         return olivia.phase_und_huelle(text, olivia.modus_aus_name(modus))[0]
+    if ist_hell(modus):
+        return np.zeros(len(hell.huellkurve(text, hell.modus_aus_name(modus))))
     if ist_sstv(modus):
         from hamtoolbox.modi.sstv import sender as sstv_sender
         return sstv_sender.phase12(text)

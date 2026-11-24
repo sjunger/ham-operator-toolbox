@@ -10,7 +10,8 @@
 # Felder:
 #   name          Anzeige, z. B. "13 cm"
 #   modus         FT8, FT4, Q65-60D, JT65B, JT4F, MSK144 (15 s), MSK144-30, JTTY, PSK31/63/125, RTTY,
-#                 RTTY-50, RTTY-75, OLIVIA-8-250 (Töne-Bandbreite), CW (Bake), SSTV …
+#                 RTTY-50, RTTY-75, OLIVIA-8-250 (Töne-Bandbreite), HELL (Feld-Hell),
+#                 CW (Bake), SSTV …
 #   dial_mhz      Dial-Frequenz in MHz (Signal liegt 200 … 3000 Hz darüber)
 #   experimentell true = sichtbar als experimentell gekennzeichnet (Hinweis vor dem Senden)
 #   lo_mhz        optional: Oszillator eines Konverters (LNB, Transverter); abgestimmt wird auf dial − lo
@@ -18,7 +19,7 @@
 #   bake_mhz      optional: Bake zur Nachführung der Konverterablage (QO-100: 10489,75)
 #   hinweis       optional: Freitext
 
-version = 8
+version = 9
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -91,6 +92,12 @@ modus = "OLIVIA-8-250"
 dial_mhz = 3.583
 hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
 
+[[band]]
+name = "80 m"
+modus = "HELL"
+dial_mhz = 3.576
+hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
 # --- 60 m --------------------------------------------------------------------------------------
 [[band]]
 name = "60 m"
@@ -144,6 +151,12 @@ modus = "OLIVIA-8-250"
 dial_mhz = 7.045
 hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
 
+[[band]]
+name = "40 m"
+modus = "HELL"
+dial_mhz = 7.0355
+hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
 # --- 30 m --------------------------------------------------------------------------------------
 [[band]]
 name = "30 m"
@@ -184,6 +197,12 @@ name = "30 m"
 modus = "OLIVIA-8-250"
 dial_mhz = 10.1395
 hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
+
+[[band]]
+name = "30 m"
+modus = "HELL"
+dial_mhz = 10.1355
+hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
 # --- 20 m --------------------------------------------------------------------------------------
 [[band]]
@@ -232,6 +251,12 @@ modus = "OLIVIA-32-1000"
 dial_mhz = 14.106
 hinweis = "Olivia 32/1000 (Signalmitte bei der RX-Frequenz über Dial)"
 
+[[band]]
+name = "20 m"
+modus = "HELL"
+dial_mhz = 14.0615
+hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
 # --- 17 m --------------------------------------------------------------------------------------
 [[band]]
 name = "17 m"
@@ -272,6 +297,12 @@ name = "17 m"
 modus = "OLIVIA-8-250"
 dial_mhz = 18.106
 hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
+
+[[band]]
+name = "17 m"
+modus = "HELL"
+dial_mhz = 18.1035
+hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
 # --- 15 m --------------------------------------------------------------------------------------
 [[band]]
@@ -319,6 +350,12 @@ name = "15 m"
 modus = "OLIVIA-8-250"
 dial_mhz = 21.087
 hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
+
+[[band]]
+name = "15 m"
+modus = "HELL"
+dial_mhz = 21.0615
+hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
 # --- 12 m --------------------------------------------------------------------------------------
 [[band]]
@@ -407,6 +444,12 @@ name = "10 m"
 modus = "OLIVIA-8-250"
 dial_mhz = 28.126
 hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
+
+[[band]]
+name = "10 m"
+modus = "HELL"
+dial_mhz = 28.0615
+hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
 # --- 6 m ---------------------------------------------------------------------------------------
 [[band]]
@@ -525,6 +568,12 @@ modus = "OLIVIA-16-500"
 dial_mhz = 144.142
 hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "2 m"
+modus = "HELL"
+dial_mhz = 144.1455
+hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
 # --- 70 cm -------------------------------------------------------------------------------------
 [[band]]
 name = "70 cm"
@@ -579,6 +628,12 @@ modus = "OLIVIA-16-500"
 dial_mhz = 432.142
 hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
+[[band]]
+name = "70 cm"
+modus = "HELL"
+dial_mhz = 432.1455
+hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
 # --- 23 cm -------------------------------------------------------------------------------------
 [[band]]
 name = "23 cm"
@@ -632,6 +687,12 @@ name = "23 cm"
 modus = "OLIVIA-16-500"
 dial_mhz = 1296.142
 hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "23 cm"
+modus = "HELL"
+dial_mhz = 1296.1455
+hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
 # --- 13 cm -------------------------------------------------------------------------------------
 [[band]]
@@ -724,6 +785,13 @@ modus = "OLIVIA-16-500"
 dial_mhz = 2320.142
 experimentell = true
 hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "13 cm"
+modus = "HELL"
+dial_mhz = 2320.1455
+experimentell = true
+hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
 # --- 9 cm --------------------------------------------------------------------------------------
 [[band]]
@@ -824,6 +892,13 @@ modus = "OLIVIA-16-500"
 dial_mhz = 5760.142
 experimentell = true
 hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+
+[[band]]
+name = "6 cm"
+modus = "HELL"
+dial_mhz = 5760.1455
+experimentell = true
+hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
 
 # --- 3 cm --------------------------------------------------------------------------------------
 [[band]]

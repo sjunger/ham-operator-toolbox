@@ -7,6 +7,15 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- Feld-Hell (Hellschreiber): 2,5 Zeichen/s, 7 Spalten zu 14 Elementen (245 Elemente/s), getasteter Träger
+  mit weichen Flanken; Zeichensatz 5 × 7 auf 11 Elementen wie fldigi. Reiter „HELL“ mit laufendem
+  Empfangsbild (Doppeldruck), Sendezeile und Makros. Prüfleser `hell.lesen` für Tests und Messungen
+  (fehlerfrei bis −10 dB). Bandtabelle Version 9 (80 m … 6 cm), ADIF MODE HELL. Live (Messprotokoll T5)
+  12/12, Gegenprobe mit fldigi in beiden Richtungen bestanden.
+
+### Behoben
+- SSTV: Der Decoder im Hauptfenster bekam seit dem Einbau von PSK/RTTY kein Audio mehr (Einrückungsfehler,
+  lief nur bei aktivem PSK/RTTY-Empfänger). Regressionstest ergänzt.
 - Olivia T/B (Töne 2…256, Bandbreite 125…2000 Hz; Bandtabelle 8/250, 16/500, 32/1000): Kodierung nach
   fldigi (`pj_mfsk.h`, GPL-3.0): 7-Bit-Zeichen als Walsh-Funktionen (Hadamard 64), Verwürfelung
   0xE257E6D0291574EC mit Versatz 13, Bitverteilung über 64 Symbole, Gray-Kodierung; Töne mit Fenster
