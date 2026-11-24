@@ -1,0 +1,187 @@
+"""ATV im Betrieb: Sendequelle (ffmpeg → RGB-Bilder → Modulator) und Empfang (Gerät → Demodulator → Bild).
+
+Senden: ffmpeg liefert Rohbilder (RGB, breite × 576, 25/s) mit eingeblendetem Rufzeichen; ein Rechenfaden
+hält zwei Vollbilder IQ vorrätig und nimmt das jeweils neueste Bild (fehlt eines, wird das letzte wiederholt,
+damit der Empfänger synchron bleibt). Empfang: Geräterückruf → Warteschlange → Rechenfaden verarbeitet
+jeweils das neueste gut eine Vollbilddauer (älteres wird bei Rückstand übersprungen).
+"""
+
+from __future__ import annotations
+
+import logging
+import queue
+import subprocess
+import threading
+from collections import deque
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from hamtoolbox.modi.atv import pal
+from hamtoolbox.modi.atv.modulation import AtvParameter, Demodulator, Modulator
+
+log = logging.getLogger(__name__)
+
+BILDENDUNGEN = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff")
+
+
+def ffmpeg_befehl(ffmpeg: str, breite: int, rufzeichen: str, locator: str = "",
+                  quelle: str | Path | None = None) -> list[str]:
+    """Rohbilder breite × 576 (RGB) mit 25/s; Testbild, Standbild oder Video, Kennung oben links."""
+    from hamtoolbox.modi.datv.sender import kennung_bild
+    if quelle is None:
+        eingang = ["-re", "-f", "lavfi", "-i", "testsrc2=size=720x576:rate=25"]
+    elif str(quelle).lower().endswith(BILDENDUNGEN):
+        eingang = ["-re", "-loop", "1", "-framerate", "25", "-i", str(quelle)]
+    else:
+        eingang = ["-re", "-stream_loop", "-1", "-i", str(quelle)]
+    eingang += ["-loop", "1", "-i", str(kennung_bild(rufzeichen, locator))]
+    filter_ = (f"[0:v]scale=720:576,setsar=1,fps=25[b];[b][1:v]overlay=30:30:shortest=1,"
+               f"scale={breite}:{pal.AKTIV_ZEILEN}[v]")
+    return [ffmpeg, "-hide_banner", "-loglevel", "error", *eingang, "-filter_complex", filter_, "-map", "[v]",
+            "-an", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]
+
+
+class AtvQuelle:
+    """Sendequelle für das Gerät: `quelle(n)` liefert n Samples bei `rate`, None nach `beenden()`."""
+
+    def __init__(self, par: AtvParameter, befehl: list[str] | None = None, bild: np.ndarray | None = None):
+        self.par = par
+        self.mod = Modulator(par)
+        self.rate = par.rate
+        self.breite = self.mod.breite
+        self._bild = bild
+        self._puffer: deque[np.ndarray] = deque()
+        self._n_puffer = 0
+        self._lock = threading.Lock()
+        self._ende = threading.Event()
+        self._proc: subprocess.Popen | None = None
+        self.vollbilder = 0
+        if befehl:
+            self._proc = subprocess.Popen(befehl, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            threading.Thread(target=self._lesen, daemon=True, name="atv-ffmpeg").start()
+        threading.Thread(target=self._rechnen, daemon=True, name="atv-mod").start()
+
+    def _lesen(self) -> None:
+        assert self._proc and self._proc.stdout
+        groesse = self.breite * pal.AKTIV_ZEILEN * 3
+        while not self._ende.is_set():
+            daten = self._proc.stdout.read(groesse)
+            if len(daten) < groesse:
+                break
+            self._bild = np.frombuffer(daten, np.uint8).reshape(pal.AKTIV_ZEILEN, self.breite, 3)
+        if self._bild is None:
+            fehler = self._proc.stderr.read().decode(errors="replace") if self._proc.stderr else ""
+            log.error("ATV: ffmpeg liefert kein Bild: %s", fehler.strip()[-300:])
+            self._ende.set()
+
+    def _rechnen(self) -> None:
+        vorrat = 2 * pal.ZEILEN * pal.zeilenlaenge(self.rate)
+        while not self._ende.is_set():
+            if self._n_puffer >= vorrat or self._bild is None:
+                self._ende.wait(0.005)
+                continue
+            y = self.mod.vollbild(self._bild)
+            with self._lock:
+                self._puffer.append(y)
+                self._n_puffer += len(y)
+            self.vollbilder += 1
+
+    def __call__(self, n: int) -> np.ndarray | None:
+        if self._ende.is_set():
+            return None
+        teile, noch = [], n
+        with self._lock:
+            while noch > 0 and self._puffer:
+                blk = self._puffer[0]
+                if len(blk) <= noch:
+                    teile.append(self._puffer.popleft())
+                    noch -= len(blk)
+                else:
+                    teile.append(blk[:noch])
+                    self._puffer[0] = blk[noch:]
+                    noch = 0
+            self._n_puffer -= n - noch
+        if noch:
+            teile.append(np.zeros(noch, np.complex64))     # Anlauf oder Rechner zu langsam
+        return np.concatenate(teile) if len(teile) > 1 else teile[0]
+
+    def beenden(self) -> None:
+        self._ende.set()
+        if self._proc:
+            self._proc.kill()
+
+
+@dataclass
+class AtvStand:
+    halbbilder: int = 0
+    bilder: int = 0
+    pegel_db: float = -99.0
+    verworfen: int = 0
+
+
+class AtvEmpfang:
+    """Empfang: `block(iq)` als Geräterückruf; `bild()` liefert (Nummer, neuestes Bild 576 × breite, Graustufen)."""
+
+    def __init__(self, par: AtvParameter, breite: int = 520):
+        self.par = par
+        self.rate = par.rate
+        self.dem = Demodulator(par)
+        self.raster = pal.Rasterung(self.rate, breite)
+        self.stand = AtvStand()
+        self._q: queue.Queue = queue.Queue(maxsize=256)
+        self._fenster = int(1.1 * pal.ZEILEN * pal.zeilenlaenge(self.rate))
+        self._bild: np.ndarray | None = None
+        self._nr = 0
+        self._lock = threading.Lock()
+        self._ende = threading.Event()
+        threading.Thread(target=self._lauf, daemon=True, name="atv-rx").start()
+
+    def block(self, iq) -> None:
+        x = getattr(iq, "samples", iq)
+        try:
+            self._q.put_nowait(np.asarray(x, np.complex64))
+        except queue.Full:
+            self.stand.verworfen += 1
+
+    def _lauf(self) -> None:
+        teile: deque[np.ndarray] = deque()
+        n = 0
+        while not self._ende.is_set():
+            try:
+                teile.append(self._q.get(timeout=0.2))
+            except queue.Empty:
+                continue
+            n += len(teile[-1])
+            while True:                                   # alles Wartende abholen
+                try:
+                    teile.append(self._q.get_nowait())
+                    n += len(teile[-1])
+                except queue.Empty:
+                    break
+            if n < self._fenster:
+                continue
+            x = np.concatenate(teile)[-self._fenster:]
+            teile.clear()
+            teile.append(x[len(x) // 2:])                 # halbes Fenster Überlappung
+            n = len(teile[0])
+            self.stand.pegel_db = float(10 * np.log10(np.mean(np.abs(x) ** 2) + 1e-12))
+            try:
+                v = self.dem(x)
+                b = self.raster.einspeisen(v)
+            except Exception:
+                log.exception("ATV: Verarbeitung fehlgeschlagen")
+                continue
+            self.stand.halbbilder = self.raster.halbbilder
+            if b is not None:
+                with self._lock:
+                    self._bild, self._nr = b, self._nr + 1
+                self.stand.bilder = self._nr
+
+    def bild(self) -> tuple[int, np.ndarray | None]:
+        with self._lock:
+            return self._nr, self._bild
+
+    def beenden(self) -> None:
+        self._ende.set()

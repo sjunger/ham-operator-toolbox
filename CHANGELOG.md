@@ -7,6 +7,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- ATV (analog), Reiter „ATV“: AM-ATV nach PAL B/G in Farbe (Negativmodulation, Restseitenband, FM-Ton 5,5 MHz,
+  70 cm Bildträger 434,250 MHz, belegt 6,85 MHz) und FM-ATV (PAL-FBAS, Ton-Unterträger 6,5 MHz, Hub ±2 MHz,
+  belegt 17,9 MHz; 13 cm und 23 cm). Quelle: Testbild, Standbild oder Video über ffmpeg mit eingeblendetem
+  Rufzeichen. Empfang mit Zeilen- und Bildsynchronisation als Schwarzweißbild. Bandplan: Träger im ATV-Segment,
+  Breite nach AFuV (FM-Fernsehen auf 23 cm bis 18 MHz). Livetest mit zwei HackRF steht noch aus
+  (`werkzeuge/messung/atv_live.py`).
 - Sendefreigabe nach Genehmigungsklasse und Bandplan (`geraete/bandplan.py`): Bänder und höchste belegte
   Bandbreite je Klasse A, E, N nach AFuV Anlage 1 (BGBl. 2024 I Nr. 175), Segmente des IARU-Region-1-Bandplans
   (KW und UKW bis 3 cm, Novi Sad 2020) mit Bandbreite und vorgesehener Art (Telegrafie, Digimodes, Bild,
@@ -52,6 +58,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   liegen, bleibt.
 - Bandgrenzen nach AFuV 2024: 6 m 50,0–52,0 MHz, 9 cm 3400–3475 MHz.
 - SSTV: belegter Bereich 1000–2400 Hz über Dial (vorher 0–2400 Hz).
+- DATV und ATV: Die Sendefreigabe prüft nicht mehr den Bandeintrag der Kopfleiste, sondern die eigene Frequenz
+  (vorher konnte „nur Empfang“ oder „experimentell“ des gerade gewählten Bandes DATV blockieren).
 - Bandtabelle: Feld-Hell auf 80 m bei 3,580 MHz und 40 m bei 7,040 MHz (Bereiche des DARC-Hell-Contests,
   Bandplan: Digimodes bis 500 Hz) statt im CW- bzw. 200-Hz-Segment.
 

@@ -3,7 +3,7 @@
 ```
 UI-Schicht      ui/hauptfenster  Kopfleiste (Empfänger, Band, Dial, UTC/Periode, NTP)
                                  Reiter: Band Activity · Karte · Wasserfall (breit / schmal 0–3 kHz, Bake)
-                                         · JTTY · PSK/RTTY/Olivia · HELL · SSTV · KG-STV · DATV
+                                         · JTTY · PSK/RTTY/Olivia · HELL · SSTV · KG-STV · DATV · ATV
                                  Menü: CW-Bake; Bedienfeld: Tune, Pegel an RX
                                  rechts: RX Frequency, Tx1–Tx6, Enable/Halt Tx, even/odd, Auto Seq, Hold Tx Freq
 Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren, Kodieren, GFSK
@@ -25,6 +25,8 @@ Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren,
                 modi/datv        DVB-S, DVB-S2 (CCM), DVB-T (2k) mit ffmpeg-Quelle; Prüfempfänger offline;
                                  Empfang fortlaufend (dvbs_strom, dvbs2_strom, dvbt_strom, empfaenger),
                                  C-Kern native/datv
+                modi/atv         PAL-FBAS (Farbe, Zeilensprung) und Rasterung; AM-ATV (B/G, Restseitenband,
+                                 Ton 5,5 MHz) und FM-ATV (Ton-Unterträger 6,5 MHz); Quelle/Empfang (betrieb)
                 modi/betriebsarten  Periode, Dauer, Startversatz, Tonabstand, Driftraster je Modus
 Ablauf          empfang.py       Gerät → Spektrum (breit) + Kanal (Dial → 12 kS/s)
 DSP-Schicht     dsp/spektrum     FFT, Mittelung, Wasserfallzeilen (thread-sicher)
@@ -94,3 +96,9 @@ Empfänger hört die Aussendung mit (Kontrolle). Empfänger und Sender dürfen n
   OFDM-Symbolverfolgung, weichen Werten und demselben FEC-Rückweg) und gibt die TS-Pakete an ffmpeg, das RGB-Bilder liefert; die Oberfläche holt
   das neueste Bild alle 200 ms ab. Viterbi (weich), PLL und RS(204,188) liegen als C-Kern in `native/datv`
   (`libdatvc`, ctypes, `modi/datv/nativ`); ohne ihn rechnen die Offline-Prüfempfänger in Python weiter.
+- **ATV (analog):** `AtvQuelle` liest Rohbilder (RGB, 520 bzw. 1040 × 576) aus ffmpeg, `FbasErzeuger` baut
+  daraus PAL-FBAS (Farbträgerphase über den absoluten Sample-Index, PAL-Folge nach 4 Vollbildern zwischen-
+  gespeichert), der Modulator macht AM-ATV bei 10 MS/s (Bildträger 2,175 MHz unter der Gerätemitte) bzw.
+  FM-ATV bei 20 MS/s. Empfang: Hüllkurve bzw. FM-Diskriminator → `Rasterung` (Zeilen- und Bildsync, Halbbild 1/2
+  über den Abstand zum ersten Bildsynchronimpuls) → Schwarzweißbild. Bandplan: Fernsehen braucht den Träger in
+  einem ATV-/DATV-Segment, die Breite begrenzt die AFuV (70 cm 7 MHz, 23 cm FM 18 MHz, ab 13 cm 20 MHz).

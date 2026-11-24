@@ -41,6 +41,7 @@ from hamtoolbox.ui.kgstv_ansicht import KgstvAnsicht
 from hamtoolbox.ui.klartext_ansicht import KlartextAnsicht
 from hamtoolbox.ui.sstv_ansicht import SstvAnsicht
 from hamtoolbox.ui.datv_ansicht import DatvAnsicht
+from hamtoolbox.ui.atv_ansicht import AtvAnsicht
 from hamtoolbox.modi.sstv import dekoder as sstv_dekoder
 from hamtoolbox.modi.sstv import sender as sstv_sender
 from hamtoolbox.ui.karte import Karte
@@ -107,6 +108,12 @@ class Hauptfenster(QMainWindow):
         self._datv_rx: tuple | None = None  # (Gerät, DatvEmpfang, Bildnummer) während des DATV-Empfangs
         self._datv_takt = QTimer(self)
         self._datv_takt.timeout.connect(self._datv_empfang_anzeigen)
+        self.atv = AtvAnsicht()
+        self.reiter.addTab(self.atv, "ATV")
+        self._atv: tuple | None = None      # (Gerät, AtvQuelle) während einer ATV-Sendung
+        self._atv_rx: tuple | None = None   # (Gerät, AtvEmpfang, Bildnummer) während des ATV-Empfangs
+        self._atv_takt = QTimer(self)
+        self._atv_takt.timeout.connect(self._atv_empfang_anzeigen)
         teiler.addWidget(self.reiter)
         self.bedienung = Bedienung()
         teiler.addWidget(self.bedienung)
@@ -197,6 +204,10 @@ class Hauptfenster(QMainWindow):
         self.datv.stoppen.connect(self._datv_stoppen)
         self.datv.empfangen.connect(self._datv_empfang_starten)
         self.datv.empfang_stoppen.connect(self._datv_empfang_stoppen)
+        self.atv.starten.connect(self._atv_starten)
+        self.atv.stoppen.connect(self._atv_stoppen)
+        self.atv.empfangen.connect(self._atv_empfang_starten)
+        self.atv.empfang_stoppen.connect(self._atv_empfang_stoppen)
         self.bedienung.rx_audio_geaendert.connect(
             lambda f: setattr(self.jtty_empf, "f0", float(f)) if self.jtty_empf else None)
         self.bedienung.enable_tx.toggled.connect(self._enable_tx)
@@ -410,6 +421,7 @@ class Hauptfenster(QMainWindow):
             self.statusBar().showMessage("Empfang gestoppt")
             return
         self._datv_empfang_stoppen()                  # das Empfangsgerät kann nur einer nutzen
+        self._atv_empfang_stoppen()
         kennung = self.kopf.empfaenger.currentData()
         einst = self.e.geraet(kennung) if kennung else None
         if not einst:
@@ -697,11 +709,14 @@ class Hauptfenster(QMainWindow):
             self.tx_geraet, self._tx_kennung = d, kennung
         return self.tx_geraet, kennung.split(":", 1)[0]
 
-    def _sendefreigabe(self) -> bool:
-        """Rufzeichen vorhanden; bei experimentellen Bändern einmal je Sitzung bestätigen."""
+    def _sendefreigabe(self, bandeintrag: bool = True) -> bool:
+        """Rufzeichen vorhanden; bei experimentellen Bändern einmal je Sitzung bestätigen. `bandeintrag=False`
+        (DATV, ATV mit eigener Frequenz): der Eintrag der Kopfleiste zählt nicht, geprüft wird beim Senden."""
         if not self.e.station.rufzeichen:
             QMessageBox.information(self, "Senden", "Ohne Rufzeichen wird nicht gesendet (Einstellungen → Station).")
             return False
+        if not bandeintrag:
+            return True
         b = self.kopf.aktuelles_band
         grund = getattr(self, "_nur_empfang", {}).get(b.schluessel) if b else None
         if grund and not sicherheit.FREIGABE.labor:
@@ -731,10 +746,10 @@ class Hauptfenster(QMainWindow):
     def _datv_starten(self, par, datei, f_sig: float) -> None:
         """DVB-S senden: ffmpeg → Modulator → Sendegerät (Signal 500 kHz neben der Gerätemitte)."""
         from hamtoolbox.modi.datv.sender import DatvQuelle, ffmpeg_befehl
-        if self._datv or (self.aussendung and self.aussendung.laeuft):
+        if self._datv or self._atv or (self.aussendung and self.aussendung.laeuft):
             self.datv.zustand.setText("Es wird schon gesendet – erst Stopp")
             return
-        if not self._sendefreigabe():
+        if not self._sendefreigabe(bandeintrag=False):
             return
         geraet = self._sendegeraet()
         if geraet is None:
@@ -788,6 +803,7 @@ class Hauptfenster(QMainWindow):
         from hamtoolbox.modi.datv import nativ
         from hamtoolbox.modi.datv.empfaenger import Abstimmung, DatvEmpfang, abstimmung
         self._datv_empfang_stoppen()
+        self._atv_empfang_stoppen()                   # das Empfangsgerät kann nur einer nutzen
         if not nativ.verfuegbar():
             QMessageBox.warning(self, "DATV", "Der DATV-Empfang braucht den C-Kern: native/bauen.sh ausführen.")
             return
@@ -873,9 +889,147 @@ class Hauptfenster(QMainWindow):
         emp.beenden()
         self.datv.empfang_beendet()
 
+    # --- ATV (analog) ---------------------------------------------------------------------------
+    def _atv_starten(self, par, datei, f_traeger: float) -> None:
+        """AM-/FM-ATV senden: ffmpeg → PAL-FBAS → Modulator → Sendegerät."""
+        from hamtoolbox.geraete.hackrf import tx_filter_hz
+        from hamtoolbox.modi.atv.betrieb import AtvQuelle, ffmpeg_befehl
+        from hamtoolbox.modi.atv.modulation import FM
+        from hamtoolbox.modi.datv.empfaenger import ffmpeg_pfad
+        if self._atv or self._datv or (self.aussendung and self.aussendung.laeuft):
+            self.atv.zustand.setText("Es wird schon gesendet – erst Stopp")
+            return
+        if not self._sendefreigabe(bandeintrag=False):
+            return
+        ffmpeg = ffmpeg_pfad()
+        if not ffmpeg:
+            QMessageBox.warning(self, "ATV", "ffmpeg fehlt (brew install ffmpeg).")
+            return
+        geraet = self._sendegeraet()
+        if geraet is None:
+            return
+        mitte = par.mitte(f_traeger)
+        von, bis = par.belegt(f_traeger)
+        labor = sicherheit.FREIGABE.labor
+        try:
+            sicherheit.betrieb(von, bis, par.bandbreite, "fmtv" if par.art == FM else "tv", traeger_hz=f_traeger)
+            sicherheit.pruefe(mitte, von, bis, durchlass_hz=tx_filter_hz(mitte, (von, bis)), kabeltest=labor)
+        except SendeSperre as exc:
+            QMessageBox.warning(self, "ATV", str(exc))
+            return
+        s = self.e.station
+        quelle = None
+        try:
+            from hamtoolbox.modi.atv.modulation import Modulator
+            breite = Modulator(par).breite
+            quelle = AtvQuelle(par, ffmpeg_befehl(ffmpeg, breite, s.rufzeichen, s.locator[:6].upper(), datei))
+            geraet[0].starte_senden(mitte, quelle.rate, quelle, belegt_hz=(von, bis), kabeltest=labor)
+        except Exception as exc:  # Gerät, ffmpeg oder Freigabe verständlich melden
+            log.exception("ATV: Senden lässt sich nicht starten")
+            if quelle:
+                quelle.beenden()
+            QMessageBox.warning(self, "ATV", str(exc))
+            return
+        self._atv = (geraet[0], quelle)
+        self.atv.zustand.setText(f"Sendet {par.art} {f_traeger / 1e6:.3f} MHz (belegt {von / 1e6:.3f}–{bis / 1e6:.3f} MHz, "
+                                 f"{par.rate / 1e6:g} MS/s)")
+        self.bedienung.sendezustand.setStyleSheet("color:#b00020")
+        self.bedienung.sendezustand.setText("ATV sendet")
+
+    def _atv_stoppen(self) -> None:
+        if not self._atv:
+            return
+        geraet, quelle = self._atv
+        self._atv = None
+        quelle.beenden()
+        try:
+            geraet.stoppe_senden()
+        except Exception:
+            log.exception("ATV: Stoppen fehlgeschlagen")
+        self.atv.zustand.setText("Gestoppt")
+        self.bedienung.sendezustand.setStyleSheet("")
+        self.bedienung.sendezustand.setText("ATV gestoppt")
+
+    def _atv_empfang_starten(self, par, f_traeger: float) -> None:
+        """ATV empfangen: Empfangsgerät der Kopfleiste auf dieselbe Mitte wie beim Senden."""
+        from hamtoolbox.geraete.basis import RxQuelle
+        from hamtoolbox.modi.atv.betrieb import AtvEmpfang
+        from hamtoolbox.modi.atv.modulation import Modulator
+        self._atv_empfang_stoppen()
+        self._datv_empfang_stoppen()
+        kennung = self.kopf.empfaenger.currentData()
+        einst = self.e.geraet(kennung) if kennung else None
+        if not einst:
+            QMessageBox.information(self, "ATV", "Kein Empfangsgerät eingerichtet (Einstellungen → Geräte).")
+            return
+        if self.empfang.laeuft:
+            self.kopf.start.setChecked(False)         # Gerät für den ATV-Empfang freigeben
+        mitte = par.mitte(f_traeger)
+        von, bis = par.belegt(f_traeger)
+        d = emp = None
+        try:
+            band = sicherheit.amateurband(mitte)
+            if not einst.kennung.startswith("datei:") and (not band or not band[0] <= von <= bis <= band[1]):
+                raise geraete.GeraeteFehler(f"Empfangsmitte {mitte / 1e6:.3f} MHz oder Signal liegt nicht "
+                                            "vollständig in einem Amateurfunkband")
+            d = geraete.erzeuge(einst.kennung, einst.ppm, einst.verstaerkung)
+            if not isinstance(d, RxQuelle):
+                raise geraete.GeraeteFehler(f"{einst.kennung} kann nicht empfangen")
+            d.oeffnen()
+            emp = AtvEmpfang(par, Modulator(par).breite)
+            d.starte_empfang(mitte, par.rate, emp.block)
+        except Exception as exc:  # Gerät oder Bandgrenze verständlich melden
+            log.exception("ATV-Empfang lässt sich nicht starten")
+            if emp:
+                emp.beenden()
+            if d:
+                try:
+                    d.schliessen()
+                except Exception:
+                    log.exception("ATV: Gerät ließ sich nicht schließen")
+            QMessageBox.warning(self, "ATV", str(exc))
+            return
+        self._atv_rx = (d, emp, 0)
+        self.atv.rx_start.setEnabled(False)
+        self.atv.rx_werte.setText(f"Empfang {par.art} {f_traeger / 1e6:.3f} MHz (Gerätemitte {mitte / 1e6:.3f} MHz, "
+                                  f"{par.rate / 1e6:g} MS/s) – sucht Synchronisation …")
+        self._atv_takt.start(100)
+
+    def _atv_empfang_anzeigen(self) -> None:
+        if not self._atv_rx:
+            return
+        d, emp, letzte = self._atv_rx
+        nr, bild = emp.bild()
+        if bild is not None and nr != letzte:
+            self.atv.zeige_bild(bild)
+            self._atv_rx = (d, emp, nr)
+        st = emp.stand
+        teile = ["● Bild" if st.bilder else "○ sucht Synchronisation", f"Pegel {st.pegel_db:.1f} dBFS",
+                 f"Halbbilder {st.halbbilder}, Bilder {st.bilder}"]
+        if st.verworfen:
+            teile.append(f"verworfene Blöcke {st.verworfen}")
+        self.atv.rx_werte.setText(" · ".join(teile))
+
+    def _atv_empfang_stoppen(self) -> None:
+        if not hasattr(self, "_atv_takt"):
+            return
+        self._atv_takt.stop()
+        if not self._atv_rx:
+            return
+        d, emp, _ = self._atv_rx
+        self._atv_rx = None
+        try:
+            d.stoppe_empfang()
+            d.schliessen()
+        except Exception:
+            log.exception("ATV: Empfang ließ sich nicht stoppen")
+        emp.beenden()
+        self.atv.empfang_beendet()
+
     def halt_tx(self) -> None:
         """Sofort aufhören zu senden."""
         self._datv_stoppen()
+        self._atv_stoppen()
         self._testauftraege.clear()
         self._bake = None
         self.bedienung.tune.blockSignals(True)
@@ -1308,6 +1462,7 @@ class Hauptfenster(QMainWindow):
     def closeEvent(self, ereignis) -> None:  # noqa: N802 (Qt-API)
         self.halt_tx()
         self._datv_empfang_stoppen()
+        self._atv_empfang_stoppen()
         if self.jtty_empf:
             self.jtty_empf.beenden()
             self.jtty_empf = None

@@ -8,7 +8,8 @@ Zwei Tabellen:
   Novi Sad, Dezember 2020) mit höchster Bandbreite und den Arten von Aussendungen, die das Segment vorsieht.
 
 Arten einer Aussendung (`betriebsarten.art`): "cw" (Telegrafie, Abstimmträger), "digital" (Schmalband-
-Digimodes und MGM wie FT8, PSK31, RTTY), "bild" (SSTV, KG-STV, Fax) und "tv" (DATV, ATV).
+Digimodes und MGM wie FT8, PSK31, RTTY), "bild" (SSTV, KG-STV, Fax), "tv" (DATV, AM-ATV) und "fmtv" (FM-ATV;
+wie "tv", aber mit der Bandbreitengrenze für FM-Fernsehen).
 Der Bandplan ist eine Empfehlung, die Bandbreiten der AFuV sind verbindlich. Zwei Prüfmodi:
 
 * Bandplan (Vorgabe): Art und Bandbreite müssen zum Segment passen.
@@ -28,13 +29,15 @@ KLASSEN = ("A", "E", "N")
 
 @dataclass(frozen=True)
 class Bereich:
-    """Zeile der AFuV-Anlage 1: Klassen und höchste belegte Bandbreite (Hz); `tv_hz` für Fernsehen."""
+    """Zeile der AFuV-Anlage 1: Klassen und höchste belegte Bandbreite (Hz); `tv_hz` für Fernsehen,
+    `fm_tv_hz` für FM-Fernsehen, wo die AFuV es gesondert nennt (23 cm: 18 MHz)."""
     von: int
     bis: int
     klassen: str
     bandbreite_hz: float
     tv_hz: float = 0.0
     hinweis: str = ""
+    fm_tv_hz: float = 0.0
 
 
 def _khz(a: float, b: float) -> tuple[int, int]:
@@ -63,7 +66,7 @@ AFUV: tuple[Bereich, ...] = (
             hinweis="4 m nicht in der AFuV: nur mit gültiger Duldung der Bundesnetzagentur (Klasse A)"),
     Bereich(*_mhz(144, 146), "AEN", 40_000),
     Bereich(*_mhz(430, 440), "AEN", 2_000_000, 7_000_000),
-    Bereich(*_mhz(1240, 1300), "AE", 2_000_000, 7_000_000),
+    Bereich(*_mhz(1240, 1300), "AE", 2_000_000, 7_000_000, fm_tv_hz=18_000_000),
     Bereich(*_mhz(2320, 2450), "AE", 10_000_000, 20_000_000),
     Bereich(*_mhz(3400, 3475), "AE", 10_000_000, 20_000_000),
     Bereich(*_mhz(5650, 5850), "AE", 10_000_000, 20_000_000),
@@ -178,7 +181,8 @@ SEGMENTE: tuple[Segment, ...] = (
     _s(M, 432.500, 433.000, 12_000, ALLE, "alle Betriebsarten"),
     _s(M, 433.000, 433.600, 0, KEINE, "FM/DV, Relais"),
     _s(M, 433.600, 434.000, OHNE, ALLE, "alle Betriebsarten"),
-    _s(M, 434.000, 434.981, 12_000, ALLE, "alle Betriebsarten (ATV)"),
+    _s(M, 434.000, 434.594, OHNE, ALLE, "ATV (Bildträger 434,250)"),
+    _s(M, 434.594, 434.981, 12_000, ALLE, "alle Betriebsarten"),
     _s(M, 434.981, 435.000, 0, KEINE, "Lücke"),
     _s(M, 435.000, 436.000, OHNE, ALLE, "Satelliten"),
     _s(M, 436.000, 438.000, OHNE, ALLE, "Satelliten, DATV und Daten"),
@@ -251,16 +255,32 @@ def genehmigung(klasse: str, von: float, bis: float, bandbreite_hz: float, art: 
     for z in zeilen:
         if klasse not in z.klassen:
             return f"Klasse {klasse} darf auf {z.von / 1e6:g}–{z.bis / 1e6:g} MHz nicht senden"
-        grenze = z.tv_hz if art == "tv" and z.tv_hz else z.bandbreite_hz
+        grenze = z.bandbreite_hz
+        if art in ("tv", "fmtv") and z.tv_hz:
+            grenze = (z.fm_tv_hz or z.tv_hz) if art == "fmtv" else z.tv_hz
         if bandbreite_hz > grenze:
             return (f"Bandbreite {bandbreite_hz / 1e3:g} kHz über der Grenze der AFuV "
                     f"({grenze / 1e3:g} kHz auf {z.von / 1e6:g}–{z.bis / 1e6:g} MHz)")
     return None
 
 
-def bandplan(von: float, bis: float, bandbreite_hz: float, art: str, contest: bool = False) -> str | None:
+def bandplan(von: float, bis: float, bandbreite_hz: float, art: str, contest: bool = False,
+             traeger_hz: float | None = None) -> str | None:
     """Grund, warum eine Aussendung der Art `art` auf von … bis nicht dem Bandplan entspricht, sonst None.
-    `contest`: nur gesperrte Segmente (Baken, Relais, FM, Satelliten-Downlink) zählen."""
+    `contest`: nur gesperrte Segmente (Baken, Relais, FM, Satelliten-Downlink) zählen.
+
+    Fernsehen ("tv") überdeckt zwangsläufig mehrere Segmente (AM-ATV 70 cm: 433,0–439,85 MHz): Hier muss der
+    Bildträger (`traeger_hz`, sonst die Mitte) in einem Segment für ATV/DATV bzw. „alle Betriebsarten“ ohne
+    Bandbreitengrenze liegen; die Gesamtbreite begrenzt die AFuV."""
+    if art in ("tv", "fmtv"):
+        f = traeger_hz if traeger_hz is not None else (von + bis) / 2
+        s = next((s for s in SEGMENTE if s.von <= f < s.bis), None)
+        if s is None:
+            return f"{f / 1e6:.6f} MHz liegt nicht im Bandplan"
+        if "tv" not in s.arten or s.bandbreite_hz is not None:
+            return (f"Bandplan: Träger {f / 1e6:.3f} MHz liegt in „{s.text}“ ({s.von / 1e6:.3f}–{s.bis / 1e6:.3f} MHz), "
+                    "kein Segment für Fernsehen")
+        return None
     zeilen = _abdeckung(SEGMENTE, von, bis)
     if zeilen is None:
         return f"{von / 1e6:.6f}–{bis / 1e6:.6f} MHz liegt nicht ganz im Bandplan"
@@ -279,9 +299,10 @@ def bandplan(von: float, bis: float, bandbreite_hz: float, art: str, contest: bo
 
 
 def pruefen(klasse: str, von: float, bis: float, bandbreite_hz: float, art: str,
-            contest: bool = False) -> str | None:
+            contest: bool = False, traeger_hz: float | None = None) -> str | None:
     """Genehmigung und Bandplan zusammen; None = Senden zulässig."""
-    return genehmigung(klasse, von, bis, bandbreite_hz, art) or bandplan(von, bis, bandbreite_hz, art, contest)
+    return (genehmigung(klasse, von, bis, bandbreite_hz, art)
+            or bandplan(von, bis, bandbreite_hz, art, contest, traeger_hz))
 
 
 def hinweis(von: float) -> str:

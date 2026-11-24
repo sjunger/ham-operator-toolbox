@@ -1,0 +1,139 @@
+"""AM-/FM-ATV: PAL-FBAS, Modulation, Empfang, Bandplan und Senden über die Datei-Senke."""
+
+import numpy as np
+import pytest
+
+from hamtoolbox.geraete import bandplan as bp
+from hamtoolbox.modi.atv import pal
+from hamtoolbox.modi.atv.modulation import AM, FM, AtvParameter, Demodulator, Modulator
+
+
+def _bild(breite: int) -> np.ndarray:
+    yy, xx = np.mgrid[0:576, 0:breite]
+    b = np.zeros((576, breite, 3), np.uint8)
+    b[..., 0] = xx * 255 // breite
+    b[..., 1] = yy * 255 // 575
+    b[..., 2] = ((xx // 40 + yy // 40) % 2) * 200
+    return b
+
+
+def _luma(b: np.ndarray) -> np.ndarray:
+    return 0.299 * b[..., 0] + 0.587 * b[..., 1] + 0.114 * b[..., 2]
+
+
+def test_fbas_rundlauf_und_synchronimpulse():
+    g = pal.FbasErzeuger(10e6)
+    b = _bild(g.breite)
+    x = np.concatenate([g.vollbild(b) for _ in range(3)])
+    assert x.min() == pytest.approx(pal.SYNC_V, abs=0.02)
+    r = pal.Rasterung(10e6, g.breite)
+    bild = r.einspeisen(x[123_456:])
+    assert bild is not None and r.halbbilder >= 3
+    assert np.abs(bild.astype(float) - _luma(b)).mean() < 3
+
+
+@pytest.mark.parametrize("art", [AM, FM])
+def test_modulation_rundlauf_mit_rauschen_und_ablage(art):
+    par = AtvParameter(art)
+    mod, dem = Modulator(par), Demodulator(par)
+    b = _bild(mod.breite)
+    x = np.concatenate([mod.vollbild(b) for _ in range(3)])
+    rng = np.random.default_rng(1)
+    x = x * np.exp(2j * np.pi * 20e3 * np.arange(len(x)) / par.rate)            # Frequenzablage
+    x = x + 0.02 * (rng.standard_normal(len(x)) + 1j * rng.standard_normal(len(x))) + 0.05   # Rauschen, Gleichanteil
+    bild = pal.Rasterung(par.rate, mod.breite).einspeisen(dem(x[150_000:]))
+    assert bild is not None
+    assert np.abs(bild.astype(float) - _luma(b)).mean() < 9
+    assert np.abs(x).max() < 1.2
+
+
+@pytest.mark.parametrize("art", [AM, FM])
+def test_spektrum_im_belegten_bereich(art):
+    from scipy import signal as sp
+    par = AtvParameter(art)
+    mod = Modulator(par)
+    x = np.concatenate([mod.vollbild(_bild(mod.breite)) for _ in range(2)])
+    f, p = sp.welch(x, fs=par.rate, nperseg=4096, return_onesided=False)
+    p = 10 * np.log10(p / p.max())
+    von, bis = par.belegt(par.traeger_ablage)
+    assert p[(f < von - 0.2e6) | (f > bis + 0.2e6)].max() < -40
+
+
+def test_bandplan_fernsehen():
+    am, fm = AtvParameter(AM), AtvParameter(FM)
+    von, bis = am.belegt(434.25e6)
+    assert bp.pruefen("A", von, bis, am.bandbreite, "tv", traeger_hz=434.25e6) is None
+    assert bp.pruefen("N", von, bis, am.bandbreite, "tv", traeger_hz=434.25e6) is None
+    assert bp.pruefen("A", von - 2e6, bis - 2e6, am.bandbreite, "tv", traeger_hz=432.25e6)    # SSB/MGM-Segment
+    von, bis = fm.belegt(1280e6)
+    assert bp.pruefen("E", von, bis, fm.bandbreite, "fmtv", traeger_hz=1280e6) is None         # 23 cm: 18 MHz
+    assert bp.pruefen("E", von, bis, fm.bandbreite, "tv", traeger_hz=1280e6)                   # AM/digital: 7 MHz
+    von, bis = fm.belegt(437e6)
+    assert bp.pruefen("A", von, bis, fm.bandbreite, "fmtv", traeger_hz=437e6)                  # 70 cm zu schmal
+
+
+def test_quelle_und_empfang_im_rundlauf():
+    import time
+
+    from hamtoolbox.modi.atv.betrieb import AtvEmpfang, AtvQuelle
+    par = AtvParameter(AM)
+    q = AtvQuelle(par, bild=_bild(Modulator(par).breite))
+    e = AtvEmpfang(par, 520)
+    try:
+        ende = time.time() + 20
+        while time.time() < ende and e.stand.bilder < 2:
+            e.block(q(200_000))
+            time.sleep(0.01)
+        assert e.stand.bilder >= 2
+    finally:
+        q.beenden()
+        e.beenden()
+
+
+@pytest.mark.parametrize("art, f_traeger", [(AM, 434.25e6), (FM, 2340e6)])
+def test_reiter_empfang_aus_datei_und_senden(tmp_path, art, f_traeger):
+    import time
+
+    from PySide6.QtWidgets import QApplication
+
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    par = AtvParameter(art)
+    mod = Modulator(par)
+    x = np.concatenate([mod.vollbild(_bild(mod.breite)) for _ in range(6)])
+    np.save(tmp_path / "atv.npy", x)
+    kennung = f"datei:{tmp_path / 'atv.npy'}?rate={par.rate:.0f}&f={par.mitte(f_traeger):.0f}&schleife=1"
+    senke = f"senke:{tmp_path / 'tx'}"
+    app = QApplication.instance() or QApplication([])
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen, e.station.locator = "DO6SJR", "JO31jf"
+    e.geraete += [konfiguration.Geraet(kennung, "empfang", "Datei"), konfiguration.Geraet(senke, "senden", "Senke")]
+    e.sitzung.empfaenger, e.sitzung.sender = kennung, senke
+    f = Hauptfenster(e, ntp_pruefen=False)
+    f.atv.art.setCurrentText(art)
+    f.atv.frequenz.setValue(f_traeger / 1e6)
+    f.atv.rx_start.click()
+    assert f._atv_rx is not None
+    ende = time.time() + 30
+    while time.time() < ende and f._atv_rx[1].stand.bilder < 2:
+        app.processEvents()
+        time.sleep(0.05)
+    assert f._atv_rx[1].stand.bilder >= 2
+    app.processEvents()
+    f._atv_empfang_anzeigen()
+    assert f.atv.rx_bild.pixmap() is not None and "Bild" in f.atv.rx_werte.text()
+    f._atv_empfang_stoppen()
+    assert f._atv_rx is None and f.atv.rx_start.isEnabled()
+    # Senden über die Datei-Senke (ffmpeg-Testbild)
+    from hamtoolbox.modi.datv.empfaenger import ffmpeg_pfad
+    if ffmpeg_pfad():
+        f.atv.senden.click()
+        assert f._atv is not None, f.atv.zustand.text()
+        ende = time.time() + 10
+        while time.time() < ende and f._atv[1].vollbilder < 3:
+            app.processEvents()
+            time.sleep(0.05)
+        assert f._atv[1].vollbilder >= 3
+        f._atv_stoppen()
+        assert f._atv is None and f.atv.zustand.text() == "Gestoppt"
+    f.close()

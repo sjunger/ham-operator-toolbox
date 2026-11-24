@@ -48,12 +48,12 @@ class Freigabe:
 FREIGABE = Freigabe()
 
 
-def betrieb(von_hz: float, bis_hz: float, bandbreite_hz: float, art: str) -> None:
+def betrieb(von_hz: float, bis_hz: float, bandbreite_hz: float, art: str, traeger_hz: float | None = None) -> None:
     """Wirft SendeSperre, wenn die Aussendung (belegter Bereich, Bandbreite, Art) nicht zu Genehmigungsklasse
     oder Bandplan passt. Im Labor-Modus entfällt die Prüfung (dort gilt `pruefe(..., kabeltest=True)`)."""
     if FREIGABE.labor:
         return
-    grund = bandplan.pruefen(FREIGABE.klasse, von_hz, bis_hz, bandbreite_hz, art, FREIGABE.contest)
+    grund = bandplan.pruefen(FREIGABE.klasse, von_hz, bis_hz, bandbreite_hz, art, FREIGABE.contest, traeger_hz)
     if grund:
         raise SendeSperre(grund)
 
