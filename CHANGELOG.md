@@ -7,6 +7,15 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **Neue Bedienung der Kopfleiste** (zwei Zeilen): Betriebsart und Band als getrennte Auswahlen. Die Betriebsart
+  fasst Varianten zusammen (Q65, JT65, JT4, MSK144, Olivia …), die Bandauswahl zeigt nur die Bänder dieser
+  Betriebsart (mit Variante, „nur Empfang“, „exp.“); beim Wechsel der Betriebsart bleibt das Band, wenn möglich.
+  DATV und ATV stehen in der Betriebsartauswahl (Frequenz im Reiter). Große Frequenzanzeige: Mausrad über einer
+  Ziffer verstellt diese Stelle, Klick wählt die Stelle (↑/↓/←/→), Doppelklick oder Eingabetaste für die direkte
+  Eingabe; Marken „EXPERIMENTELL“ und „NUR EMPFANG“, Hinweis des Bandeintrags daneben.
+- Reiter je Betriebsart: Sichtbar sind immer Band Activity, Band Activity + Wasserfall, Wasserfall und Karte, dazu
+  nur der Reiter der gewählten Betriebsart, der beim Wechsel geöffnet wird (FT8 & Co.: Band Activity +
+  Wasserfall, sofern nicht schon ein allgemeiner Reiter offen ist).
 - **FreeDV** (digitale Sprache) über libcodec2 (`brew install codec2`, LGPL-2.1, dynamisch geladen), Reiter
   „FreeDV“: Modi 700D, 700E und 1600 als USB um 1500 Hz. Empfang mit Wiedergabe, Synchronisation, SNR,
   Textkanal und Rauschsperre; Senden per Sprechtaste vom Mikrofon oder aus einer Audiodatei, Rufzeichen im

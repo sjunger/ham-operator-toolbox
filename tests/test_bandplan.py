@@ -98,13 +98,13 @@ def test_hauptfenster_bandliste_und_labor(monkeypatch):
     e = konfiguration.Einstellungen()
     e.station.rufzeichen, e.station.klasse = "DO6SJR", "N"
     f = Hauptfenster(e, ntp_pruefen=False)
-    texte = [f.kopf.band.itemText(i) for i in range(f.kopf.band.count())]
+    texte = f.kopf.alle_eintraege()
     assert "20 m FT8 – nur Empfang" in texte and "2 m FT8" in texte
     assert not any(t.startswith("20 m HELL") for t in texte)
     monkeypatch.setattr(QMessageBox, "warning", lambda *a, **k: QMessageBox.StandardButton.Yes)
     f.labor_aktion.setChecked(True)
     assert sicherheit.FREIGABE.labor and "LABOR" in f.windowTitle()
-    texte = [f.kopf.band.itemText(i) for i in range(f.kopf.band.count())]
+    texte = f.kopf.alle_eintraege()
     assert "20 m HELL" in texte and "20 m FT8" in texte
     f.labor_aktion.setChecked(False)
     assert not sicherheit.FREIGABE.labor
@@ -134,7 +134,7 @@ def test_hauptfenster_contest(monkeypatch):
     e = konfiguration.Einstellungen()
     e.station.rufzeichen = "DO6SJR"
     f = Hauptfenster(e, ntp_pruefen=False)
-    texte = lambda: [f.kopf.band.itemText(i) for i in range(f.kopf.band.count())]
+    texte = f.kopf.alle_eintraege
     assert "20 m HELL" not in texte()
     f.contest_aktion.setChecked(True)
     assert sicherheit.FREIGABE.contest and e.sitzung.contest and "Contest" in f.windowTitle()

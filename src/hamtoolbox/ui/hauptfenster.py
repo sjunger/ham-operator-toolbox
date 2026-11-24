@@ -174,6 +174,7 @@ class Hauptfenster(QMainWindow):
         menue.addAction(ueber)
 
         self.kopf.band_gewaehlt.connect(self._band)
+        self.kopf.sondermodus.connect(self._reiter_fuer)
         self.kopf.dial_geaendert.connect(self._dial)
         self.kopf.empfaenger_gewaehlt.connect(self._empfaenger)
         self.kopf.empfang_umschalten.connect(self._empfang)
@@ -261,7 +262,9 @@ class Hauptfenster(QMainWindow):
         self._station_uebernehmen()
         self._geraete_liste()
         self._baender_anbieten()
-        self.reiter.setCurrentIndex(self.e.sitzung.reiter)
+        # gespeicherten Reiter nur übernehmen, wenn er zur Betriebsart passt (sonst wählt die Betriebsart)
+        if 0 <= self.e.sitzung.reiter < self.reiter.count() and self.reiter.isTabVisible(self.e.sitzung.reiter):
+            self.reiter.setCurrentIndex(self.e.sitzung.reiter)
         if self.e.sitzung.fenster_geometrie:
             self.restoreGeometry(QByteArray.fromBase64(self.e.sitzung.fenster_geometrie.encode()))
 
@@ -429,7 +432,25 @@ class Hauptfenster(QMainWindow):
                           "Enthält Kartendaten von Natural Earth (gemeinfrei).")
 
     # --- Band, Frequenz, Gerät -----------------------------------------------------------------
+    def _reiter_fuer(self, betriebsart: str) -> None:
+        """Reiter zur Betriebsart einblenden und wählen; die Reiter anderer Betriebsarten ausblenden.
+        Band Activity, Band Activity + Wasserfall, Wasserfall und Karte bleiben immer sichtbar."""
+        from hamtoolbox.ui.kopfleiste import familie
+        fam = familie(betriebsart)
+        zuordnung = {"JTTY": self.jtty, "PSK31": self.klartext, "PSK63": self.klartext, "PSK125": self.klartext,
+                     "RTTY": self.klartext, "Olivia": self.klartext, "HELL": self.hell, "SSTV": self.sstv,
+                     "KG-STV": self.kgstv, "Packet": self.packet, "FreeDV": self.freedv, "DATV": self.datv,
+                     "ATV": self.atv}
+        ziel = zuordnung.get(fam, self._kombi)
+        vorher = self.reiter.currentWidget()             # vor dem Ausblenden (Qt springt sonst selbst weiter)
+        bleiben = ziel is self._kombi and vorher in (self._seite_ba, self._kombi, self._seite_wf, self.karte)
+        self.reiter.setCurrentWidget(vorher if bleiben else ziel)
+        for w in set(zuordnung.values()):
+            self.reiter.setTabVisible(self.reiter.indexOf(w), w is ziel)
+        self.reiter.setCurrentWidget(vorher if bleiben else ziel)
+
     def _band(self, b: baender.Band) -> None:
+        self._reiter_fuer(b.modus)
         self.e.sitzung.band = b.schluessel
         self._dial(b.abstimm_hz)
         if ba.ist_msk(b.modus):

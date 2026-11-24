@@ -1,16 +1,50 @@
-"""Kopfleiste: Empfänger, Sender, Band (mit Kennzeichnung „experimentell“), Dial-Frequenz,
-UTC-Uhr mit Periodenanzeige und Zustand der Zeitsynchronisation."""
+"""Kopfleiste in zwei Zeilen: Geräte, Uhr und Zeitprüfung; darunter Betriebsart, Band und eine große
+Frequenzanzeige (mit Kennzeichnung „experimentell“ bzw. „nur Empfang“).
+
+Betriebsart und Band sind getrennte Auswahlen: Die Betriebsart fasst Varianten zusammen (Q65-60D, JT65C, Olivia
+8/250 …); welche Variante gilt, legt der Bandeintrag fest. DATV und ATV haben keine Bandeinträge, sie wählen nur
+ihren Reiter (Frequenz dort).
+"""
 
 from __future__ import annotations
 
 import time
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QHBoxLayout, QLabel, QProgressBar, QPushButton,
-                               QWidget)
+from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSizePolicy,
+                               QVBoxLayout, QWidget)
 
 from hamtoolbox.dienste.baender import Band
 from hamtoolbox.dienste.zeit import Zeitpruefung, slot
+from hamtoolbox.ui.frequenz import FrequenzAnzeige
+
+#: Betriebsarten ohne Bandeintrag (Frequenz im eigenen Reiter)
+SONDERMODI = ("DATV", "ATV")
+#: Reihenfolge der Betriebsarten in der Auswahl
+REIHENFOLGE = ("FT8", "FT4", "Q65", "JT65", "JT4", "MSK144", "JTTY", "PSK31", "PSK63", "PSK125", "RTTY", "Olivia",
+               "HELL", "CW", "SSTV", "KG-STV", "Packet", "FreeDV", "DATV", "ATV")
+
+
+def familie(modus: str) -> str:
+    """Betriebsart (Auswahl) zur Betriebsart des Bandeintrags."""
+    m = modus.upper()
+    if m.startswith("Q65"):
+        return "Q65"
+    if m.startswith("JT65"):
+        return "JT65"
+    if m.startswith("JT4"):
+        return "JT4"
+    if m.startswith("MSK144"):
+        return "MSK144"
+    if m.startswith("OLIVIA"):
+        return "Olivia"
+    if m.startswith("RTTY"):
+        return "RTTY"
+    if m.startswith("FREEDV"):
+        return "FreeDV"
+    if m == "PACKET":
+        return "Packet"
+    return m
 
 
 class Kopfleiste(QWidget):
@@ -18,11 +52,15 @@ class Kopfleiste(QWidget):
     band_gewaehlt = Signal(object)        # Band
     dial_geaendert = Signal(float)        # Hz
     empfang_umschalten = Signal(bool)
+    sondermodus = Signal(str)             # "DATV" oder "ATV" gewählt
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        lay = QHBoxLayout(self)
-        lay.setContentsMargins(6, 4, 6, 4)
+        aussen = QVBoxLayout(self)
+        aussen.setContentsMargins(6, 4, 6, 4)
+        aussen.setSpacing(4)
+        lay = QHBoxLayout()
+        aussen.addLayout(lay)
         lay.addWidget(QLabel("Empfänger"))
         self.empfaenger = QComboBox()
         self.empfaenger.setMinimumWidth(220)
@@ -31,26 +69,11 @@ class Kopfleiste(QWidget):
         self.start.setCheckable(True)
         self.start.toggled.connect(self._start)
         lay.addWidget(self.start)
+        lay.addSpacing(12)
         lay.addWidget(QLabel("Sender"))
         self.sender = QComboBox()
-        self.sender.setMinimumWidth(180)
+        self.sender.setMinimumWidth(200)
         lay.addWidget(self.sender)
-        lay.addSpacing(12)
-        lay.addWidget(QLabel("Band"))
-        self.band = QComboBox()
-        self.band.setMinimumWidth(200)
-        lay.addWidget(self.band)
-        self.dial = QDoubleSpinBox()
-        self.dial.setDecimals(6)
-        self.dial.setRange(0.1, 20000.0)
-        self.dial.setSuffix(" MHz")
-        self.dial.setMinimumWidth(150)
-        self.dial.setKeyboardTracking(False)
-        lay.addWidget(self.dial)
-        self.experimentell = QLabel("EXPERIMENTELL")
-        self.experimentell.setStyleSheet("background:#a05a00; color:white; padding:2px 6px; border-radius:3px")
-        self.experimentell.hide()
-        lay.addWidget(self.experimentell)
         lay.addStretch(1)
         self.uhr = QLabel("--:--:-- UTC")
         schrift = self.uhr.font()
@@ -65,7 +88,48 @@ class Kopfleiste(QWidget):
         lay.addWidget(self.periode)
         self.zeitsync = QLabel("Zeit: ?")
         lay.addWidget(self.zeitsync)
-        self._baender: list[Band] = []
+
+        z2 = QHBoxLayout()
+        aussen.addLayout(z2)
+        gross = self.font()
+        gross.setPointSize(gross.pointSize() + 3)
+        titel = QLabel("Betriebsart")
+        z2.addWidget(titel)
+        self.modus = QComboBox()
+        self.modus.setFont(gross)
+        self.modus.setMinimumWidth(150)
+        self.modus.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        self.modus.setToolTip("Betriebsart wählen; die Bandauswahl zeigt dann die Bänder dieser Betriebsart")
+        z2.addWidget(self.modus)
+        z2.addSpacing(12)
+        z2.addWidget(QLabel("Band"))
+        self.band = QComboBox()
+        self.band.setFont(gross)
+        self.band.setMinimumWidth(170)
+        self.band.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        self.band.setToolTip("Band (Bandeintrag mit der üblichen Frequenz dieser Betriebsart)")
+        z2.addWidget(self.band)
+        z2.addSpacing(12)
+        self.dial = FrequenzAnzeige()
+        self.dial.setRange(0.1, 20_000.0)
+        z2.addWidget(self.dial)
+        self.experimentell = QLabel("EXPERIMENTELL")
+        self.experimentell.setStyleSheet("background:#a05a00; color:white; padding:2px 6px; border-radius:3px")
+        self.experimentell.hide()
+        z2.addWidget(self.experimentell)
+        self.nur_empfang_marke = QLabel("NUR EMPFANG")
+        self.nur_empfang_marke.setStyleSheet("background:#555; color:white; padding:2px 6px; border-radius:3px")
+        self.nur_empfang_marke.hide()
+        z2.addWidget(self.nur_empfang_marke)
+        self.hinweis = QLabel("")
+        self.hinweis.setStyleSheet("color: gray")
+        self.hinweis.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        z2.addWidget(self.hinweis, 1)
+
+        self._baender: list[Band] = []          # alle angebotenen Einträge
+        self._sichtbar: list[Band] = []         # Einträge der gewählten Betriebsart
+        self._nur_empfang: dict[str, str] = {}
+        self.modus.currentIndexChanged.connect(self._modus)
         self.band.currentIndexChanged.connect(self._band)
         self.empfaenger.currentIndexChanged.connect(
             lambda i: self.empfaenger_gewaehlt.emit(self.empfaenger.itemData(i) or ""))
@@ -75,38 +139,97 @@ class Kopfleiste(QWidget):
         self.start.setText("Empfang stoppen" if an else "Empfang starten")
         self.empfang_umschalten.emit(an)
 
+    # --- Betriebsart und Band ---------------------------------------------------------------------
     def setze_baender(self, baender: list[Band], aktiv: str, nur_empfang: dict[str, str] | None = None) -> None:
         """`nur_empfang`: Schlüssel → Grund für Einträge, auf denen nicht gesendet werden darf."""
-        nur_empfang = nur_empfang or {}
+        self._nur_empfang = nur_empfang or {}
         self._baender = baender
+        vorhanden = {familie(b.modus) for b in baender}
+        modi = [m for m in REIHENFOLGE if m in vorhanden or m in SONDERMODI]
+        modi += sorted(vorhanden - set(modi))
+        ziel = next((b for b in baender if b.schluessel == aktiv), baender[0] if baender else None)
+        self.modus.blockSignals(True)
+        self.modus.clear()
+        self.modus.addItems(modi)
+        if ziel is not None:
+            self.modus.setCurrentText(familie(ziel.modus))
+        self.modus.blockSignals(False)
+        self._bandliste(ziel.schluessel if ziel else "")
+
+    def _bandliste(self, aktiv: str = "") -> None:
+        fam = self.modus.currentText()
+        self._sichtbar = [b for b in self._baender if familie(b.modus) == fam]
+        namen = [b.name for b in self._sichtbar]
         self.band.blockSignals(True)
         self.band.clear()
-        for b in baender:
-            grund = nur_empfang.get(b.schluessel)
-            self.band.addItem(b.anzeige + (" – nur Empfang" if grund else ""), b.schluessel)
-            tipp = "\n".join(t for t in (grund, ("Experimentell: " + (b.hinweis or "")) if b.experimentell else "") if t)
+        for b in self._sichtbar:
+            text = b.name
+            if namen.count(b.name) > 1 or familie(b.modus) != b.modus:
+                text += f"  {b.modus}"                 # Variante zeigen (Q65-60D, JT65C …)
+            grund = self._nur_empfang.get(b.schluessel)
+            if grund:
+                text += " – nur Empfang"
+            if b.experimentell:
+                text += " (exp.)"
+            self.band.addItem(text, b.schluessel)
+            tipp = "\n".join(t for t in (grund, ("Experimentell: " + (b.hinweis or "")) if b.experimentell
+                                          else b.hinweis) if t)
             if tipp:
                 self.band.setItemData(self.band.count() - 1, tipp, Qt.ItemDataRole.ToolTipRole)
-        i = max(0, self.band.findData(aktiv))
+        self.band.setEnabled(bool(self._sichtbar))
+        self.dial.setEnabled(bool(self._sichtbar))
+        i = max(0, self.band.findData(aktiv)) if self._sichtbar else -1
         self.band.setCurrentIndex(i)
         self.band.blockSignals(False)
-        self._band(i)
+        if self._sichtbar:
+            self._band(i)
+
+    def _modus(self, _i: int) -> None:
+        fam = self.modus.currentText()
+        if fam in SONDERMODI and not any(familie(b.modus) == fam for b in self._baender):
+            self._sichtbar = []
+            self.band.blockSignals(True)
+            self.band.clear()
+            self.band.addItem("Frequenz im Reiter")
+            self.band.setEnabled(False)
+            self.band.blockSignals(False)
+            self.dial.setEnabled(False)
+            self.experimentell.hide()
+            self.nur_empfang_marke.hide()
+            self.hinweis.setText("")
+            self.sondermodus.emit(fam)
+            return
+        # gleiches Band wie bisher bevorzugen
+        alt = self.aktuelles_band
+        kandidaten = [b for b in self._baender if familie(b.modus) == fam]
+        wahl = next((b for b in kandidaten if alt and b.name == alt.name), kandidaten[0] if kandidaten else None)
+        self._bandliste(wahl.schluessel if wahl else "")
 
     def _band(self, i: int) -> None:
-        if not 0 <= i < len(self._baender):
+        if not 0 <= i < len(self._sichtbar):
             return
-        b = self._baender[i]
+        b = self._sichtbar[i]
         self.experimentell.setVisible(b.experimentell)
         self.experimentell.setToolTip(b.hinweis)
+        grund = self._nur_empfang.get(b.schluessel, "")
+        self.nur_empfang_marke.setVisible(bool(grund))
+        self.nur_empfang_marke.setToolTip(grund)
+        self.hinweis.setText(b.hinweis)
         self.dial.blockSignals(True)
         self.dial.setValue(b.dial_hz / 1e6)
         self.dial.blockSignals(False)
+        self.dial.update()
         self.band_gewaehlt.emit(b)
 
     @property
     def aktuelles_band(self) -> Band | None:
         i = self.band.currentIndex()
-        return self._baender[i] if 0 <= i < len(self._baender) else None
+        return self._sichtbar[i] if 0 <= i < len(self._sichtbar) else None
+
+    def alle_eintraege(self) -> list[str]:
+        """Alle angebotenen Einträge als Text „Band Betriebsart[ – nur Empfang]“ (für Prüfungen und Hilfe)."""
+        return [f"{b.name} {b.modus}" + (" – nur Empfang" if b.schluessel in self._nur_empfang else "")
+                for b in self._baender]
 
     def setze_geraete(self, eintraege: list[tuple[str, str]], aktiv: str) -> None:
         self.empfaenger.blockSignals(True)
