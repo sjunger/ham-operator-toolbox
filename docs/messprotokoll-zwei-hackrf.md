@@ -403,3 +403,24 @@ empfängt, Text „CQ CQ de DO6SJR DO6SJR JO31jf pse k“, Signalmitte auf Dial 
 2500 Hz, Rauschen vor und nach dem Signal): 8/250 bis −15 dB, 16/500 und 32/1000 bis −13 dB fehlerfrei;
 im reinen Rauschen (120 s) keine Ausgabe. Eine Gegenprobe mit einer fremden Umsetzung (fldigi) steht aus –
 SDRangel hat kein Olivia; Kodierung und Tonlage folgen dem Quelltext von fldigi (`pj_mfsk.h`).
+
+## T4 – Gegenprobe Olivia mit fldigi (24.11.2026)
+
+Unabhängige Umsetzung: fldigi 4.2.13 (Homebrew), eigene Konfiguration, Audio „File I/O only“ (keine
+Ausgabe, kein Funkgerät), gesteuert über XML-RPC (Modus, Träger 1500 Hz, Empfangstext) und das Menü
+File → Audio → Playback / TX generate. Dateien mit 8 kS/s, Text jeweils zweimal hintereinander.
+
+| Richtung | Modus | Ergebnis |
+|---|---|---|
+| HAM Operator Toolbox → fldigi | 32/1000 | „HAM TOOLBOX OLIVIA 32/1000 TEST de DO6SJR JO31jf 0123456789 pse k“ zweimal vollständig ✓ |
+| HAM Operator Toolbox → fldigi | 8/250 | zweite Wiederholung vollständig; Anfang fehlte, solange nur ein Leerblock vorweg ging |
+| fldigi → HAM Operator Toolbox | 8/250 | „FLDIGI OLIVIA 8/250 TEST de DO6SJR JO31jf pse k“ vollständig ✓ |
+
+Damit sind Walsh-Kodierung, Verwürfelung, Bitverteilung, Gray-Kodierung, Tonlage und Symboltakt gegen
+fldigi bestätigt. Angepasst nach der Probe:
+- Sender: drei Leerblöcke vorweg (fldigi rastet erst nach 2–3 Blöcken ein) und zwei danach (fldigi gibt
+  einen Block erst mit dem folgenden aus).
+- Empfänger: Der Block, der vor der vollständigen Lagemessung endet, wird nachträglich ausgegeben (fldigi
+  beginnt sofort mit Text); bei pendelnder Lage wird aus beste−1 … beste+1 der Block mit der höchsten Güte
+  genommen. Liegen vor einer fldigi-Aussendung mehrere Sekunden Rauschen, fehlt das erste Zeichen – wie
+  bei fldigi selbst.

@@ -21,6 +21,7 @@ Modusnamen: „OLIVIA-8-250“, „OLIVIA-16-500“, „OLIVIA-32-1000“ … (T
 
 from __future__ import annotations
 
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -33,6 +34,8 @@ VERSATZ = 13
 BLOCK = 64                 # Symbole je Block
 ZEICHEN_BITS = 7
 MITTE_HZ = 1500.0          # Vorgabe der Mittenfrequenz im Audio
+VORSPANN_BLOECKE = 3        # Leerblöcke vor dem Text (fldigi rastet erst nach 2–3 Blöcken ein)
+NACHSPANN_BLOECKE = 2       # Leerblöcke danach (fldigi gibt einen Block erst mit dem folgenden aus)
 RAND = 8                   # Suchbereich der Frequenzablage in FFT-Bins (wie fldigi SyncMargin)
 
 
@@ -170,11 +173,12 @@ def block_kodieren(zeichen: list[int], modus: OliviaModus) -> np.ndarray:
 
 
 def symbole(text: str, modus: OliviaModus) -> np.ndarray:
-    """Text → Tonindizes (Gray-kodiert): ein Block NUL vorweg (Synchronisation), Text, ein Block NUL danach."""
+    """Text → Tonindizes (Gray-kodiert): Leerblöcke (NUL) vorweg, damit auch fldigi einrastet (es braucht
+    mehrere Blöcke), Text, zwei Leerblöcke danach."""
     bps = modus.bits
     codes = [ord(c) for c in normalisieren(text).replace("\n", "\r\n")]
     codes += [0] * (-len(codes) % bps)
-    codes = [0] * bps + codes + [0] * bps
+    codes = [0] * (VORSPANN_BLOECKE * bps) + codes + [0] * (NACHSPANN_BLOECKE * bps)
     werte = np.concatenate([block_kodieren(codes[i:i + bps], modus) for i in range(0, len(codes), bps)])
     return werte ^ (werte >> 1)            # Gray-Kodierung des Symbolwerts → Ton
 
@@ -234,6 +238,8 @@ class OliviaEmpfaenger:
         self._lagen = self.LAGEN_JE_SYMBOL * BLOCK
         self._sync = np.zeros((self._lagen, 2 * RAND + 1))
         self._zaehler = 0
+        self._bereit = False
+        self._verlauf: deque = deque(maxlen=2 * BLOCK * 2 + 2)   # (Zähler, Lage, Zeichen, Güte) je FFT-Lage
         self._letzte = -10 ** 9                            # Lage der letzten Ausgabe
         self._binaer = _binaer(np.arange(modus.toene))
         self._bitmasken = np.array([(self._binaer >> b) & 1 for b in range(modus.bits)], bool)
@@ -286,16 +292,34 @@ class OliviaEmpfaenger:
         f = self.f0 + (int(beste_ablage) - RAND) * REF_RATE / self.modus.n_ref
         # erst bewerten, wenn alle Blocklagen mindestens einmal gemessen sind (sonst täuscht die erste Lage)
         bereit = self._zaehler >= noetig + self._lagen
+        self._verlauf.append((self._zaehler, lage, zeichen, guete))
+        if bereit and not self._bereit:
+            # fldigi beginnt sofort mit Text: den Block der besten Lage, der vor der Bereitschaft lag, nachholen
+            self._bereit = True
+            if snr >= self.sperre:
+                for z, lg, zch, gt in list(self._verlauf)[:-1]:
+                    if lg == beste_lage and gt[beste_ablage] >= 0.6 * self._sync[beste_lage, beste_ablage] \
+                            and z - self._letzte >= self._lagen // 2:
+                        self._letzte = z
+                        self._ausgeben(zch[beste_ablage])
         offen = bereit and snr >= self.sperre
         self.zustand = OliviaZustand(f, snr if bereit else 0.0, offen)
         # der aktuelle Block muss selbst deutlich sein (nach dem Ende der Aussendung bleibt das Mittel noch hoch)
         # Nachbarlagen (halbes Symbol daneben) dekodieren fast ebenso gut: je Block nur einmal ausgeben
-        if (lage == beste_lage and offen and guete[beste_ablage] >= 0.6 * self._sync[beste_lage, beste_ablage]
-                and self._zaehler - self._letzte >= self._lagen // 2):
-            self._letzte = self._zaehler
-            for c in zeichen[beste_ablage]:
-                if c and (c in (9, 10) or 32 <= c < 127):
-                    self.melden(chr(int(c)))
+        # Die beste Lage pendelt oft zwischen Nachbarlagen (halbes Symbol daneben). Deshalb erst eine Lage
+        # später entscheiden und aus beste−1 … beste+1 den Block mit der höchsten Güte ausgeben.
+        if offen and (lage - beste_lage) % self._lagen == 1 and self._zaehler - self._letzte >= self._lagen // 2:
+            kandidaten = [v for v in list(self._verlauf)[-3:]
+                          if (v[1] - beste_lage) % self._lagen in (0, 1, self._lagen - 1)]
+            z, _, zch, gt = max(kandidaten, key=lambda v: v[3][beste_ablage])
+            if gt[beste_ablage] >= 0.6 * self._sync[beste_lage, beste_ablage]:
+                self._letzte = z
+                self._ausgeben(zch[beste_ablage])
+
+    def _ausgeben(self, zeichen) -> None:
+        for c in zeichen:
+            if c and (c in (9, 10) or 32 <= c < 127):
+                self.melden(chr(int(c)))
 
     def _dekodieren(self, e: np.ndarray):
         """Energien (64 Symbole, Ablagen, Töne) → Zeichen je Ablage (Ablagen, Bits) und Güte je Ablage."""

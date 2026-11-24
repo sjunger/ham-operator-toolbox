@@ -15,6 +15,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   deutlicher Synchronisation. Simulation: 8/250 bis −15 dB, 16/500 und 32/1000 bis −13 dB fehlerfrei.
   Reiter heißt jetzt „PSK/RTTY/Olivia“; Bandtabelle Version 8; ADIF MODE OLIVIA, SUBMODE „OLIVIA 8/250“.
   Live (Messprotokoll T3): 14 von 14 Bändern 80 m … 6 cm fehlerfrei.
+- Gegenprobe Olivia mit fldigi 4.2.13 (Messprotokoll T4): fldigi liest unser 32/1000 und 8/250, wir lesen
+  fldigis 8/250. Danach: drei Leerblöcke vor und zwei nach dem Text, erster Block wird nachgeholt.
 - PSK31, PSK63 und PSK125 (BPSK nach G3PLX, Varicode aus SDRangel, GPL-3.0): Sendesignal mit
   Kosinus-Hüllkurve bei Phasensprüngen (PSK31 ≈ 60 Hz breit); Empfänger mit Symboltakt aus dem
   Amplitudenmaximum, AFC (Fang ±50 Hz über das Spektrum des quadrierten Signals, erkennt die Fehlrast bei
