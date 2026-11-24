@@ -27,7 +27,7 @@ import re
 import socket
 import struct
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Optional
 
 #: Sammelstelle des Dienstes.

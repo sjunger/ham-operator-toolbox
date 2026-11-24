@@ -6,6 +6,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.8.0] – 2026-11-24 – PSK, RTTY, Olivia, Feld-Hell, KG-STV
+
 ### Hinzugefügt
 - KG-STV (digitale Standbilder nach JJ0OBZ): eigene Umsetzung nach der übersetzten und nachgeprüften
   Protokollbeschreibung des Projekts multiplatform-KGSTV (G0ORX u. a.). 1200 Baud, MSK (1200/1800 Hz) oder
@@ -21,13 +23,6 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Empfangsbild (Doppeldruck), Sendezeile und Makros. Prüfleser `hell.lesen` für Tests und Messungen
   (fehlerfrei bis −10 dB). Bandtabelle Version 9 (80 m … 6 cm), ADIF MODE HELL. Live (Messprotokoll T5)
   12/12, Gegenprobe mit fldigi in beiden Richtungen bestanden.
-
-### Behoben
-- Hauptfenster: Beim Schließen werden die Einstellungen nur noch zurückgeschrieben, wenn sie aus der
-  Datei geladen wurden. Ein mit übergebenen Einstellungen geöffnetes Fenster (Prüfskript) hatte am
-  24.11.2026 die Einstellungsdatei mit Standardwerten überschrieben. Regressionstest ergänzt.
-- SSTV: Der Decoder im Hauptfenster bekam seit dem Einbau von PSK/RTTY kein Audio mehr (Einrückungsfehler,
-  lief nur bei aktivem PSK/RTTY-Empfänger). Regressionstest ergänzt.
 - Olivia T/B (Töne 2…256, Bandbreite 125…2000 Hz; Bandtabelle 8/250, 16/500, 32/1000): Kodierung nach
   fldigi (`pj_mfsk.h`, GPL-3.0): 7-Bit-Zeichen als Walsh-Funktionen (Hadamard 64), Verwürfelung
   0xE257E6D0291574EC mit Versatz 13, Bitverteilung über 64 Symbole, Gray-Kodierung; Töne mit Fenster
@@ -63,6 +58,14 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ### Geändert
 - Sendeprüfung: belegter Bereich je Betriebsart (`betriebsarten.belegt`); PSK und RTTY werden auf ihre
   Mitte abgestimmt, nicht auf Ton 0.
+- Kalibrierung neu (Messprotokoll K3): Empfänger …2f566163 +0,11 ppm, Sender …2e517453 +0,373 ppm.
+
+### Behoben
+- Hauptfenster: Beim Schließen werden die Einstellungen nur noch zurückgeschrieben, wenn sie aus der
+  Datei geladen wurden. Ein mit übergebenen Einstellungen geöffnetes Fenster (Prüfskript) hatte am
+  24.11.2026 die Einstellungsdatei mit Standardwerten überschrieben. Regressionstest ergänzt.
+- SSTV: Der Decoder im Hauptfenster bekam seit dem Einbau von PSK/RTTY kein Audio mehr (Einrückungsfehler,
+  lief nur bei aktivem PSK/RTTY-Empfänger). Regressionstest ergänzt.
 
 ## [0.7.0] – 2026-11-23 – MSK144, CW, SSTV, QO-100, DATV, Bandtabelle
 

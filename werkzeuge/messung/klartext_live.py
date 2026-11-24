@@ -86,7 +86,6 @@ def main() -> int:
             spalten: list = []
             kg_fertig: list = []
             if ba.ist_kgstv(modus):
-                from PIL import Image
                 y, x = np.mgrid[0:240, 0:320]
                 testbild = np.stack([(x * 255 // 319), (y * 255 // 239), (((x // 40) + (y // 40)) % 2 * 200)],
                                     axis=-1).astype(np.uint8)

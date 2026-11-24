@@ -1,4 +1,4 @@
-# Architektur (Stand 0.7.0)
+# Architektur (Stand 0.8.0)
 
 ```
 UI-Schicht      ui/hauptfenster  Kopfleiste (Empfänger, Band, Dial, UTC/Periode, NTP)
@@ -68,12 +68,15 @@ Stream schließen → GUI: ALL.TXT, `QsoAblauf.nach_aussendung()`, ggf. Log-Dial
 Empfänger hört die Aussendung mit (Kontrolle). Empfänger und Sender dürfen nicht dasselbe Gerät sein
 (Halbduplex an einem Gerät folgt später).
 
-## Weitere Betriebsarten (0.6–0.7)
+## Weitere Betriebsarten (0.6–0.8)
 
 - **JT65/JT4, MSK144:** Original-Fortran aus WSJT-X über eigene C-Schnittstellen (`native/jt`, `native/msk`),
   Abhängigkeiten ermittelt `werkzeuge/wsjtx_abhaengigkeiten.py`. Dekodiert wird im Dekodierer-Thread wie FT8.
-- **PSK/RTTY:** sofort senden wie JTTY; die Audiofrequenz ist die Signalmitte (`betriebsarten.belegt`).
-  Empfang im GUI-Takt aus dem USB-Audio (12 kS/s), Zeichen direkt in den Reiter.
+- **PSK/RTTY/Olivia/Hell:** sofort senden wie JTTY; die Audiofrequenz ist die Signalmitte
+  (`betriebsarten.belegt`). Empfang im GUI-Takt aus dem USB-Audio (12 kS/s), Zeichen bzw. Spalten direkt in
+  den Reiter.
+- **KG-STV:** Sitzung (Rufzeichen, 300 Kacheln, Ende) als Phasenverlauf mit Audio 0 Hz wie SSTV; Empfang
+  über `kgstv.modem.Empfaenger` → `Sitzungsempfang` → Reiter, Bilder im Aufnahmeordner `kgstv`.
 - **CW-Bake/Tune:** Wellenform mit Hüllkurve (`betriebsarten.huellkurve12`) über die normale `Aussendung`.
 - **SSTV:** Bild → Frequenzverlauf → Phase (12 kS/s) → Aussendung; Empfang aus dem 12-kS/s-Kanal.
 - **QO-100:** Bandeintrag mit LNB-Ablage, Uplink-Versatz und Bake; die Bakennachführung hört am

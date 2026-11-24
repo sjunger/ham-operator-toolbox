@@ -14,8 +14,6 @@ import sys
 import threading
 import time
 
-import numpy as np
-
 from hamtoolbox import geraete
 from hamtoolbox.dsp.kanal import Kanal, UsbDemodulator
 from hamtoolbox.empfang import ABSTIMMUNG
