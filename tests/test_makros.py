@@ -2,8 +2,6 @@
 
 import time
 
-import pytest
-
 from hamtoolbox.dienste import makros
 
 

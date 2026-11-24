@@ -162,7 +162,7 @@ class SymbolAuswertung:
     def __call__(self, nutz: np.ndarray, erwartet: int | None = None) -> tuple[np.ndarray, float, float]:
         """`erwartet`: vorhergesagte Lage im Streupilotmuster; gilt, solange ihr Maß nicht deutlich (< ½)
         hinter dem besten zurückbleibt."""
-        k, w, v, perm = self.k, self.w, self.v, self.perm
+        k, w = self.k, self.w
         spek = np.fft.fft(nutz) / np.sqrt(self.n)
         tr = spek[self.bins] / 0.3
         werte = self.lage(tr)

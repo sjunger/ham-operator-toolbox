@@ -6,85 +6,65 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.9.0] – 2026-11-24 – ATV, DATV-Empfang, Bandplan, Makros
+
 ### Hinzugefügt
-- Makros bearbeitbar (PSK/RTTY/Olivia, HELL, JTTY): Knopf „Makros …“ öffnet den Dialog für F1–F8 (Name, Text,
-  Vorgabe je Taste); gespeichert in `makros.toml` im Konfigurationsordner. HELL hat jetzt ebenfalls F1–F8 mit
-  Rapport und Locator.
-- CQ-Schleife (PSK/RTTY/Olivia, HELL): sendet F1 wiederholt mit einstellbarer Pause nach dem Ende der Aussendung,
-  höchstens n Durchgänge; hält bei Stopp/Halt Tx und – bei Textempfang – sobald jemand das eigene Rufzeichen
-  sendet.
-- ATV (analog), Reiter „ATV“: AM-ATV nach PAL B/G in Farbe (Negativmodulation, Restseitenband, FM-Ton 5,5 MHz,
-  70 cm Bildträger 434,250 MHz, belegt 6,85 MHz) und FM-ATV (PAL-FBAS, Ton-Unterträger 6,5 MHz, Hub ±2 MHz,
-  belegt 17,9 MHz; 13 cm und 23 cm). Quelle: Testbild, Standbild oder Video über ffmpeg mit eingeblendetem
-  Rufzeichen. Empfang mit Zeilen- und Bildsynchronisation als Schwarzweißbild. Bandplan: Träger im ATV-Segment,
-  Breite nach AFuV (FM-Fernsehen auf 23 cm bis 18 MHz). Live über Kabel: AM-ATV 434,25 MHz, FM-ATV 2340 und
-  1280 MHz in Echtzeit ohne verworfene Blöcke (Messprotokoll V8, `werkzeuge/messung/atv_live.py`).
-- ATV-Empfang in Farbe und mit Ton: PAL-Farbdekoder (Burstphase je Halbbild, V-Schalter, Farbregelung auf den
-  Sollburst, Verzögerungsleitung; Helligkeit ohne Farbträger durch Abziehen der wieder aufmodulierten Farbe),
-  Ton über FFT-Kanalwahl (AM-ATV 5,5 MHz, FM-ATV Unterträger 6,5 MHz), FM-Demodulation, Deemphase 50 µs,
-  Wiedergabe mit 48 kHz über QtMultimedia; im Reiter Farbe/Ton schaltbar, Lautstärke. AM-ATV erzeugt das FBAS
-  jetzt mit 20 MS/s und dezimiert auf 10 MS/s (oberes Farbseitenband sonst über der Nyquistgrenze). Live über Kabel
-  geprüft (Messprotokoll V9); Vollbilder nur aus zeitlich benachbarten Halbbildern.
-- FM-ATV mit Video-Preemphase nach CCIR 405-1 (625 Zeilen: −11 dB tief, 0 dB bei 1,51 MHz, +3 dB oben) und
-  passender Deemphase im Empfang, im Reiter abschaltbar. ATV-Ton aus der Videodatei (zweiter ffmpeg-Prozess,
-  48 kHz) mit Preemphase 50 µs; bei Testbild und Standbild weiter der 1-kHz-Ton.
-- Sendefreigabe nach Genehmigungsklasse und Bandplan (`geraete/bandplan.py`): Bänder und höchste belegte
-  Bandbreite je Klasse A, E, N nach AFuV Anlage 1 (BGBl. 2024 I Nr. 175), Segmente des IARU-Region-1-Bandplans
-  (KW und UKW bis 3 cm, Novi Sad 2020) mit Bandbreite und vorgesehener Art (Telegrafie, Digimodes, Bild,
-  Fernsehen). Jede Aussendung (auch DATV) wird geprüft. Einstellungen → Station: Genehmigungsklasse
-  (Vorgabe A). Die Bandliste bietet nur Einträge an, die der Bandplan für die Betriebsart vorsieht; wo die
-  eigene Klasse nicht senden darf, steht „nur Empfang“.
-- Contest-Modus (Menü HAM Operator Toolbox, wird gespeichert): Die Segmentaufteilung des Bandplans gilt nur als Empfehlung,
-  z. B. für Feld-Hell auf den Frequenzen des Feld Hell Club (14,063, 21,063, 28,063, 50,286 MHz). Gesperrt
-  bleiben Baken-, Relais-, FM- und Satelliten-Downlink-Segmente; Bänder, Klasse und Bandbreite nach AFuV gelten
-  weiter. Gelbe Anzeige in der Statusleiste.
-- Bandtabelle (Version 11): Feld-Hell auch auf 160 m (1843 kHz), 12 m (24,924 MHz) und 6 m (50,286 MHz,
-  nur im Contest-Modus); 20/15/10 m auf den Frequenzen des Feld Hell Club (nur im Contest-Modus).
-- Labor-Modus (Menü HAM Operator Toolbox): Senden nur über Kabel; Bandplan und Klasse entfallen, alle Einträge der
-  Bandtabelle werden angeboten, die Aussendung bleibt in einem Amateurfunkband. Bestätigung beim Einschalten,
-  rote Anzeige in der Statusleiste, endet mit dem Beenden der App.
-- DATV-Empfang (DVB-S) im Reiter DATV: fortlaufender Empfänger (`modi/datv/dvbs_strom`) mit Bild über ffmpeg,
-  Kennzahlen (Sync, MER, Ablage, Pakete, fehlerhafte Pakete, korrigierte Bytes, TS-Rate) und wahlweisem
-  Mitschnitt des Transportstroms (Aufnahmeordner `datv`). Taktnachführung ohne Symbolverlust, Neuakquise nach
-  Synchronverlust, Polarität über das Verhältnis der Sync-Bytes 0x47/0xB8; nicht korrigierbare Pakete gehen mit
-  gesetztem Fehlerbit (TEI) an den Videodekoder. Empfangsmitte neben dem Signal, nur innerhalb eines
-  Amateurfunkbands. `datv_live.py --strom` prüft live in Echtzeit: 333 kS/s 1/2, 1 MS/s 2/3 und 250 kS/s 7/8
-  über Kabel je 20 s ohne fehlerhaftes Paket, rund 24 Bilder/s (Messprotokoll V5).
-- DATV-Empfang auch für DVB-S2 (`dvbs2_strom`: Rahmenverfolgung mit Taktschlupf, Ablage-Nachführung über die
-  Kopfphase, Nutzerpakete über Rahmengrenzen) und DVB-T (`dvbt_strom`: Symbollage und Ablage aus dem
-  Schutzintervall, ganzzahlige Ablage über die Dauerpiloten, vorhergesagte Streupilotlage, FFT-Fenster im
-  Schutzintervall). Der Reiter empfängt mit denselben Einstellungen wie beim Senden; DVB-S2 zeigt die Rahmen
-  mit LDPC-Erfolg. Live über Kabel je 20 s: DVB-S2 QPSK 1/2 797/797 und 8PSK 2/3 827/827 Rahmen, DVB-T QPSK 1/2
-  und 16QAM 2/3 ohne fehlerhaftes Paket, 16QAM 1/2 bei MER 10,3 dB 0,1 % (Messprotokoll V6).
-- Weiche Entscheidungen für DVB-S und DVB-T (Viterbi mit int8-Werten, DVB-T Max-Log-LLR mit Kanalgewichtung):
-  rund 2 dB Gewinn. Gleichanteil-Sperre vor dem Mischer (der Gleichanteil des Empfängers störte die
-  DVB-T-Synchronisation).
-- C-Kern `native/datv` (`libdatvc`, über `native/bauen.sh`): Viterbi (bitgleich zur Python-Fassung, auch
-  fortlaufend), QPSK-PLL und Reed-Solomon RS(204,188): Korrektur mit bis zu 8 Bytefehlern und Kodierung.
+- **ATV (analog)**, Reiter „ATV“:
+  - AM-ATV nach PAL B/G in Farbe (Negativmodulation, Restseitenband, FM-Ton 5,5 MHz; 70 cm Bildträger
+    434,250 MHz, belegt 6,85 MHz). Das FBAS wird mit 20 MS/s erzeugt und auf 10 MS/s dezimiert.
+  - FM-ATV (PAL-FBAS, Ton-Unterträger 6,5 MHz, Hub ±2 MHz, belegt 17,9 MHz; 13 cm und 23 cm) mit
+    Video-Preemphase nach CCIR 405-1 (625 Zeilen), im Reiter abschaltbar.
+  - Quelle: Testbild, Standbild oder Video über ffmpeg mit eingeblendetem Rufzeichen; Ton aus der Videodatei,
+    bei Testbild und Standbild ein 1-kHz-Ton (Preemphase 50 µs, ±50 kHz Hub).
+  - Empfang in Echtzeit: Zeilen- und Bildsynchronisation, PAL-Farbdekoder (Burstphase, V-Schalter,
+    Farbregelung, Verzögerungsleitung), Ton über FFT-Kanalwahl mit Deemphase und Wiedergabe über QtMultimedia;
+    Farbe, Ton und Lautstärke im Reiter schaltbar. Vollbilder nur aus zeitlich benachbarten Halbbildern.
+  - Live über Kabel: AM-ATV 434,25 MHz, FM-ATV 2340 und 1280 MHz in Farbe mit Ton, ohne verworfene Blöcke
+    (Messprotokoll V8–V10, `werkzeuge/messung/atv_live.py`).
+- **DATV-Empfang** im Reiter DATV mit Bild über ffmpeg, Kennzahlen und wahlweisem Mitschnitt des Transportstroms:
+  - DVB-S (`dvbs_strom`): Taktnachführung ohne Symbolverlust, Neuakquise, Polarität über die Sync-Bytes,
+    nicht korrigierbare Pakete mit Fehlerbit (TEI).
+  - DVB-S2 (`dvbs2_strom`): Rahmenverfolgung mit Taktschlupf, Ablage über die Kopfphase; Anzeige der Rahmen
+    mit LDPC-Erfolg.
+  - DVB-T (`dvbt_strom`): Symbollage und Ablage aus dem Schutzintervall, Dauer- und Streupiloten.
+  - Weiche Entscheidungen für DVB-S und DVB-T (rund 2 dB Gewinn), Reed-Solomon-Korrektur.
+  - Live über Kabel ohne fehlerhaftes Paket: DVB-S 333 kS/s 1/2, 1 MS/s 2/3, 250 kS/s 7/8; DVB-S2 QPSK 1/2 und
+    8PSK 2/3; DVB-T QPSK 1/2 und 16QAM 2/3 (Messprotokoll V5–V7).
+- **C-Kern `native/datv`** (`libdatvc`, über `native/bauen.sh`): Viterbi, QPSK-PLL, Reed-Solomon (Korrektur und
+  Kodierung), Vorstufe, LDPC Min-Sum, DVB-T-Zellauswertung, BCH, CRC-8. `werkzeuge/messung/datv_leistung.py`
+  misst die Echtzeitfaktoren ohne Hardware; auf einem Raspberry Pi graut der Reiter DATV aus, was nicht in
+  Echtzeit geht (`HAMTOOLBOX_RECHNER=pi4|pi5|voll`, vorläufig).
+- **Sendefreigabe nach Genehmigungsklasse und Bandplan** (`geraete/bandplan.py`):
+  - Bänder und höchste Bandbreite je Klasse A, E, N nach AFuV Anlage 1 (BGBl. 2024 I Nr. 175); Klasse in
+    Einstellungen → Station (Vorgabe A).
+  - Segmente des IARU-Region-1-Bandplans (KW und UKW bis 3 cm, Novi Sad 2020) mit Bandbreite und Art
+    (Telegrafie, Digimodes, Bild, Fernsehen); Fernsehen braucht den Träger in einem ATV-/DATV-Segment, die Breite
+    begrenzt die AFuV (FM-Fernsehen auf 23 cm bis 18 MHz).
+  - Die Bandliste bietet nur Einträge an, die der Bandplan vorsieht; wo die eigene Klasse nicht senden darf,
+    steht „nur Empfang“.
+  - Contest-Modus (Menü, wird gespeichert): Segmentaufteilung nur als Empfehlung, z. B. Feld-Hell auf den
+    Frequenzen des Feld Hell Club; Baken-, Relais-, FM- und Satelliten-Downlink-Segmente bleiben gesperrt.
+  - Labor-Modus (Menü, nur bis zum Beenden): Senden nur über Kabel, Bandplan und Klasse entfallen, die
+    Aussendung bleibt in einem Amateurfunkband.
+- **Makros** bearbeitbar (PSK/RTTY/Olivia, HELL, JTTY): Dialog „Makros …“ für F1–F8, gespeichert in
+  `makros.toml`. HELL hat jetzt ebenfalls F1–F8.
+- **CQ-Schleife** (PSK/RTTY/Olivia, HELL): F1 wiederholt mit Pause und Höchstzahl; hält bei Stopp/Halt Tx und bei
+  Textempfang, sobald jemand das eigene Rufzeichen sendet.
+- Bandtabelle (Version 11): Feld-Hell auf 160, 80, 40, 30, 17, 12 m nach Bandplan (80/40 m in den Bereichen des
+  DARC-Hell-Contests), 20/15/10/6 m auf den Frequenzen des Feld Hell Club (nur im Contest-Modus).
 
 ### Geändert
-- DATV-Prüfempfänger 20- bis 50-mal schneller (C-Kern), alle schneller als Echtzeit: DVB-S 333 kS/s 4,0×
-  (vorher 0,23×), 1 MS/s 1,75× (0,08×), DVB-S2 QPSK/8PSK 7,8×/6,7×, DVB-T QPSK/16QAM 2,0×/1,4× (0,06×/0,03×).
-  DVB-S und DVB-T korrigieren jetzt mit Reed-Solomon statt nur fehlerfreie Pakete zu nehmen.
-- DATV zeitkritisch in C (Vorbereitung Raspberry Pi): Vorstufe (Gleichanteil, Oszillator, Polyphasen-Umtaster,
-  RRC), Viterbi (16 Bit, komplementäre Zweigkosten, 1 M Schritte 0,014 s), LDPC Min-Sum, DVB-T-Zellauswertung,
-  BCH und CRC-8; Pulsformung polyphas, Verschachteler vektorisiert. Empfang (Mac): DVB-S/S2 333 kS/s 16–18×,
-  1 MS/s 5,5–6×, DVB-T 3,5–5× Echtzeit; Senden DVB-S2 8PSK 1,5× → 10,7×. `werkzeuge/messung/datv_leistung.py`
-  misst die Echtzeitfaktoren ohne Hardware (für den Vergleich Pi 4 / Pi 5). Auf einem Raspberry Pi graut der
-  Reiter DATV aus, was nicht in Echtzeit geht (Pi 4: kein DVB-T, Empfang bis 333 kS/s; Pi 5: DVB-T-Empfang nur
-  QPSK, bis 1 MS/s; vorläufig, aus Mac-Messungen hochgerechnet; `HAMTOOLBOX_RECHNER=pi4|pi5|voll` gibt das
-  Profil vor).
-- DATV-Senden: RS-Kodierung im C-Kern; der DVB-T-Modulator schafft 16QAM jetzt 5× statt 0,7–1× Echtzeit
-  (vorher fiel der Sender nach einigen Sekunden aus, weil der Vorrat leerlief).
-- Sendefreigabe: alle Amateurfunkbänder in Deutschland statt nur 13 cm und 6 cm. Klasse A ist nur durch AFuV
-  und Bandplan eingeschränkt. Die Prüfung, dass Signal, Spiegel und Filterbereich des Sendegeräts ganz im Band
-  liegen, bleibt.
-- Bandgrenzen nach AFuV 2024: 6 m 50,0–52,0 MHz, 9 cm 3400–3475 MHz.
+- Sendefreigabe: alle Amateurfunkbänder in Deutschland statt nur 13 cm und 6 cm; Bandgrenzen nach AFuV 2024
+  (6 m 50,0–52,0 MHz, 9 cm 3400–3475 MHz). Die Prüfung von Signal, Spiegel und Filterbereich im Band bleibt.
+- DATV-Prüfempfänger 20- bis 50-mal schneller (C-Kern), alle schneller als Echtzeit; DATV-Senden mit
+  RS-Kodierung im C-Kern, DVB-T 16QAM jetzt 5× Echtzeit (vorher lief der Vorrat leer).
 - SSTV: belegter Bereich 1000–2400 Hz über Dial (vorher 0–2400 Hz).
-- DATV und ATV: Die Sendefreigabe prüft nicht mehr den Bandeintrag der Kopfleiste, sondern die eigene Frequenz
-  (vorher konnte „nur Empfang“ oder „experimentell“ des gerade gewählten Bandes DATV blockieren).
-- Bandtabelle: Feld-Hell auf 80 m bei 3,580 MHz und 40 m bei 7,040 MHz (Bereiche des DARC-Hell-Contests,
-  Bandplan: Digimodes bis 500 Hz) statt im CW- bzw. 200-Hz-Segment.
+- Kalibrierung K4 der beiden HackRF (Sender +0,398 ppm, Empfänger +0,245 ppm).
+
+### Behoben
+- DATV und ATV: Die Sendefreigabe prüft die eigene Frequenz statt des Bandeintrags der Kopfleiste (vorher konnte
+  „nur Empfang“ oder „experimentell“ des gewählten Bandes DATV blockieren).
+- Unbenutzte Importe und Variablen entfernt.
 
 ## [0.8.0] – 2026-11-24 – PSK, RTTY, Olivia, Feld-Hell, KG-STV
 

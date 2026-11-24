@@ -4,7 +4,8 @@
 UI-Schicht      ui/hauptfenster  Kopfleiste (Empfänger, Band, Dial, UTC/Periode, NTP)
                                  Reiter: Band Activity · Karte · Wasserfall (breit / schmal 0–3 kHz, Bake)
                                          · JTTY · PSK/RTTY/Olivia · HELL · SSTV · KG-STV · DATV · ATV
-                                 Menü: CW-Bake; Bedienfeld: Tune, Pegel an RX
+                                 Menü: CW-Bake, Contest-Modus, Labor-Modus; Bedienfeld: Tune, Pegel an RX
+                ui/makros        Makro-Dialog (F1–F8) und CQ-Schleife; ui/tonausgabe (QtMultimedia, 48 kHz)
                                  rechts: RX Frequency, Tx1–Tx6, Enable/Halt Tx, even/odd, Auto Seq, Hold Tx Freq
 Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren, Kodieren, GFSK
                 modi/ablauf      SlotSammler (zeitrichtige Slots) · Dekodierer (Hintergrund, Driftsuche)
@@ -39,7 +40,8 @@ Geräte-Schicht  geraete/basis    RxQuelle · TxSenke · IqBlock (Sample-Index, 
                 geraete/sicherheit  Sendefreigabe (Amateurbänder DE; Spiegel und Filterbereich im Band; Labor-Modus),
                                  Empfangsmitte im Band, Kabeltest-Freigabe (Messskripte, Labor-Modus)
                 geraete/bandplan Genehmigungsklasse (AFuV Anlage 1) und IARU-R1-Bandplan je Aussendung
-Dienste         dienste/         alltxt, adif, pskreporter (optional, aus), konfiguration (TOML), baender (Tabelle mit „experimentell“), zeit (SNTP,
+Dienste         dienste/         alltxt, adif, pskreporter (optional, aus), konfiguration (TOML), baender (Tabelle mit „experimentell“),
+                                 makros (makros.toml), zeit (SNTP,
                                  Zeitraster), standort/staedte (Locator, Koordinaten, Stadt), pfade
 ```
 

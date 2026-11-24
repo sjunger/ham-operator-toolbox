@@ -17,7 +17,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import signal
 
-from hamtoolbox.modi.datv.dvbs import (I_VERSCH, M_VERSCH, RS_N, TS, Verschachteler, entwuerfeln, rrc,
+from hamtoolbox.modi.datv.dvbs import (I_VERSCH, M_VERSCH, RS_N, Verschachteler, entwuerfeln, rrc,
                                     rs_dekodieren, viterbi)
 
 

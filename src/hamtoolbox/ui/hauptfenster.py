@@ -959,7 +959,6 @@ class Hauptfenster(QMainWindow):
         """ATV empfangen: Empfangsgerät der Kopfleiste auf dieselbe Mitte wie beim Senden."""
         from hamtoolbox.geraete.basis import RxQuelle
         from hamtoolbox.modi.atv.betrieb import AtvEmpfang
-        from hamtoolbox.modi.atv.modulation import Modulator
         self._atv_empfang_stoppen()
         self._datv_empfang_stoppen()
         kennung = self.kopf.empfaenger.currentData()
