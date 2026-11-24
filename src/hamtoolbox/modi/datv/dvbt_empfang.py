@@ -16,7 +16,7 @@ import numpy as np
 from scipy import signal
 
 from hamtoolbox.modi.datv import dvbt
-from hamtoolbox.modi.datv.dvbs import I_VERSCH, M_VERSCH, RS_N, TS, Verschachteler, entwuerfeln, rs_syndrom_null, viterbi
+from hamtoolbox.modi.datv.dvbs import I_VERSCH, M_VERSCH, RS_N, TS, Verschachteler, entwuerfeln, rs_dekodieren, viterbi
 from hamtoolbox.modi.datv.empfang import _sync_suchen
 
 
@@ -128,7 +128,7 @@ def empfangen(x: np.ndarray, rate: float, signal_hz_rel: float, par: dvbt.DvbtPa
             pakete = []
             for i in range(len(ent) // RS_N):
                 blk = ent[i * RS_N:(i + 1) * RS_N]
-                pakete.append(blk[:TS] if rs_syndrom_null(blk) else None)
+                pakete.append(rs_dekodieren(blk))
             start = next((i for i, p in enumerate(pakete) if p is not None and p[0] == 0xB8), None)
             if start is None:
                 continue

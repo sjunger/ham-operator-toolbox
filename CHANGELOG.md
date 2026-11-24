@@ -21,7 +21,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Mitschnitt des Transportstroms (Aufnahmeordner `datv`). Taktnachführung ohne Symbolverlust, Neuakquise nach
   Synchronverlust, Polarität über das Verhältnis der Sync-Bytes 0x47/0xB8; nicht korrigierbare Pakete gehen mit
   gesetztem Fehlerbit (TEI) an den Videodekoder. Empfangsmitte neben dem Signal, nur innerhalb eines
-  Amateurfunkbands. `datv_live.py --strom` prüft live in Echtzeit.
+  Amateurfunkbands. `datv_live.py --strom` prüft live in Echtzeit: 333 kS/s 1/2, 1 MS/s 2/3 und 250 kS/s 7/8
+  über Kabel je 20 s ohne fehlerhaftes Paket, rund 24 Bilder/s (Messprotokoll V5).
 - C-Kern `native/datv` (`libdatvc`, über `native/bauen.sh`): Viterbi (bitgleich zur Python-Fassung, auch
   fortlaufend), QPSK-PLL und Reed-Solomon-Korrektur RS(204,188) mit bis zu 8 Bytefehlern.
 

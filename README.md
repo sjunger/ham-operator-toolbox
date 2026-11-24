@@ -4,7 +4,7 @@ Software für digitale Amateurfunk-Betriebsarten mit Schwerpunkt 13 cm und 6 cm,
 Ein Fenster, angelehnt an WSJT-X; Geräte: ESP32-C5 (experimentell), HackRF One, CAT-Transceiver.
 
 **Stand: Version 0.8.0.** Betriebsarten: FT8, FT4, JT65, JT4, Q65, MSK144, JTTY, PSK31/63/125, RTTY, Olivia, Feld-Hell, CW-Bake und Tune, SSTV, KG-STV
-und DATV (DVB-S, DVB-S2, DVB-T; Senden). Bandtabelle mit allen Betriebsarten von 160 m bis 3 cm,
+und DATV (DVB-S, DVB-S2, DVB-T senden; DVB-S empfangen mit Bild). Bandtabelle mit allen Betriebsarten von 160 m bis 3 cm,
 QO-100 mit Bakennachführung. Empfang über ESP32-C5, HackRF One oder I/Q-Datei mit Driftsuche, Band
 Activity, Karte, ALL.TXT und PSK Reporter (optional, aus). Senden über HackRF (C5 experimentell) mit
 Auto Seq, ADIF-Log und Testgenerator. Alle Betriebsarten sind live mit zwei HackRF One über Kabel

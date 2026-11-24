@@ -1,11 +1,14 @@
-"""Reiter „DATV“: DVB-S senden (Testbild mit Rufzeichen oder Videodatei), Kenndaten des Kanals."""
+"""Reiter „DATV“: DVB-S/S2/T senden (Testbild mit Rufzeichen oder Videodatei), DVB-S empfangen mit Bild,
+Kenndaten des Kanals."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Signal
-from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
+import numpy as np
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QImage, QPixmap
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
                                QPushButton, QVBoxLayout, QWidget)
 
 from hamtoolbox.modi.datv.dvbs import PUNKTIERUNG, DvbsParameter
@@ -18,12 +21,17 @@ SYMBOLRATEN = (125_000, 250_000, 333_000, 500_000, 1_000_000, 1_500_000, 2_000_0
 class DatvAnsicht(QWidget):
     starten = Signal(object, object, float)     # DvbsParameter, Videodatei oder None, Signalmitte (Hz)
     stoppen = Signal()
+    empfangen = Signal(object, float, bool)     # DvbsParameter, Signalmitte (Hz), Transportstrom mitschneiden
+    empfang_stoppen = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        lay = QVBoxLayout(self)
-        hinweis = QLabel("DVB-S, DVB-S2 und DVB-T über das Sendegerät. Rufzeichen und Locator stehen im Bild und als "
-                         "Dienstname. Senden nur im Rahmen der eigenen Genehmigung oder über Kabel mit Dämpfung.")
+        aussen = QHBoxLayout(self)
+        lay = QVBoxLayout()
+        aussen.addLayout(lay, 2)
+        hinweis = QLabel("Senden: DVB-S, DVB-S2 und DVB-T über das Sendegerät; Rufzeichen und Locator stehen im Bild "
+                         "und als Dienstname. Senden nur im Rahmen der eigenen Genehmigung oder über Kabel mit "
+                         "Dämpfung. Empfangen: DVB-S über das Empfangsgerät der Kopfleiste.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         lay.addWidget(hinweis)
@@ -88,6 +96,7 @@ class DatvAnsicht(QWidget):
         self.zustand.setWordWrap(True)
         lay.addWidget(self.zustand)
         lay.addStretch(1)
+        self._empfangsteil(aussen)
         self._datei: Path | None = None
         self._fec_liste()
         for w in (self.symbolrate, self.fec, self.norm, self.rahmen, self.piloten, self.t_mod, self.t_schutz):
@@ -138,3 +147,46 @@ class DatvAnsicht(QWidget):
     def _setze_datei(self, p: Path | None) -> None:
         self._datei = p
         self.quelle.setText(p.name if p else "Testbild")
+
+    # --- Empfang --------------------------------------------------------------------------------
+    def _empfangsteil(self, aussen: QHBoxLayout) -> None:
+        rx = QVBoxLayout()
+        self.rx_bild = QLabel("kein Bild")
+        self.rx_bild.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.rx_bild.setMinimumSize(480, 270)
+        self.rx_bild.setStyleSheet("background:#111; color:gray")
+        rx.addWidget(self.rx_bild, 1)
+        self.rx_werte = QLabel("")
+        self.rx_werte.setWordWrap(True)
+        self.rx_werte.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        rx.addWidget(self.rx_werte)
+        knoepfe = QHBoxLayout()
+        self.rx_start = QPushButton("Empfangen")
+        self.rx_start.setToolTip("DVB-S mit Signalmitte, Symbolrate und Coderate von links")
+        self.rx_stopp = QPushButton("Stopp")
+        self.rx_ts = QCheckBox("Transportstrom mitschneiden")
+        self.rx_ts.setToolTip("Schreibt den empfangenen Transportstrom als .ts in den Aufnahmeordner (datv)")
+        self.rx_start.clicked.connect(self._empfang_anstossen)
+        self.rx_stopp.clicked.connect(self.empfang_stoppen.emit)
+        knoepfe.addWidget(self.rx_start)
+        knoepfe.addWidget(self.rx_stopp)
+        knoepfe.addWidget(self.rx_ts)
+        knoepfe.addStretch(1)
+        rx.addLayout(knoepfe)
+        aussen.addLayout(rx, 3)
+
+    def _empfang_anstossen(self) -> None:
+        if self.norm.currentIndex() != 0:
+            self.rx_werte.setText("Empfang derzeit nur DVB-S – Norm links auf DVB-S stellen")
+            return
+        self.empfangen.emit(self.parameter(), self.frequenz.value() * 1e6, self.rx_ts.isChecked())
+
+    def zeige_bild(self, bild: np.ndarray) -> None:
+        h, w, _ = bild.shape
+        img = QImage(bild.data, w, h, 3 * w, QImage.Format.Format_RGB888).copy()
+        self.rx_bild.setPixmap(QPixmap.fromImage(img).scaled(
+            self.rx_bild.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+
+    def empfang_beendet(self, text: str = "Empfang gestoppt") -> None:
+        self.rx_werte.setText(text)
+        self.rx_start.setEnabled(True)

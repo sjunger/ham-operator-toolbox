@@ -83,6 +83,16 @@ def rs_syndrom_null(block: bytes) -> bool:
     return True
 
 
+def rs_dekodieren(block: bytes) -> bytes | None:
+    """204-Byte-Wort korrigieren (bis 8 Bytefehler, C-Kern); ohne C-Kern nur fehlerfreie Wörter.
+    Liefert die 188 Nutzbytes oder None."""
+    from hamtoolbox.modi.datv import nativ
+    if nativ.verfuegbar():
+        w, _ = nativ.rs_dekodieren(block)
+        return w[:TS] if w is not None else None
+    return bytes(block[:TS]) if rs_syndrom_null(block) else None
+
+
 # --- Energieverwischung ---------------------------------------------------------------------------
 def _prbs_folge(n_bytes: int) -> np.ndarray:
     reg = [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0]
@@ -208,8 +218,8 @@ class Faltungskodierer:
         return s[0::2], s[1::2]
 
 
-def viterbi(i_bits: np.ndarray, q_bits: np.ndarray, rate: str = "1/2") -> np.ndarray:
-    """Harte Viterbi-Dekodierung (64 Zustände) inkl. Entpunktierung; liefert die Datenbits."""
+def _entpunktieren(i_bits: np.ndarray, q_bits: np.ndarray, rate: str) -> tuple[np.ndarray, np.ndarray]:
+    """I/Q-Bits → X/Y-Folgen des Faltungscodes, ausgelassene Stellen = −1."""
     px, py = PUNKTIERUNG[rate]
     p = len(px)
     gesendet = []
@@ -228,8 +238,11 @@ def viterbi(i_bits: np.ndarray, q_bits: np.ndarray, rate: str = "1/2") -> np.nda
     for idx, (k, xy) in enumerate(gesendet):
         werte = s[idx::je_block][:n_bloecke]
         (x if xy == 0 else y)[k::p][:n_bloecke] = werte
-    # Übergänge: Zustand = letzte 6 Bits
-    zust = np.arange(64)
+    return x, y
+
+
+def ausgabetabelle() -> np.ndarray:
+    """(Zustand, Bit) → (X, Y); Zustand = letzte 6 Bits."""
     ausg = np.zeros((64, 2, 2), np.int8)
     for st in range(64):
         for b in range(2):
@@ -238,7 +251,27 @@ def viterbi(i_bits: np.ndarray, q_bits: np.ndarray, rate: str = "1/2") -> np.nda
             for sbit in range(7):
                 rev |= ((reg >> sbit) & 1) << (6 - sbit)
             ausg[st, b] = (_paritaet(np.array([rev & G1]))[0], _paritaet(np.array([rev & G2]))[0])
+    return ausg
+
+
+def viterbi(i_bits: np.ndarray, q_bits: np.ndarray, rate: str = "1/2") -> np.ndarray:
+    """Harte Viterbi-Dekodierung (64 Zustände) inkl. Entpunktierung; liefert die Datenbits.
+    Nutzt den C-Kern (native/datv), sonst die Python-Fassung."""
+    from hamtoolbox.modi.datv import nativ
+    x, y = _entpunktieren(i_bits, q_bits, rate)
+    if nativ.verfuegbar():
+        return nativ.viterbi_block(x, y, ausgabetabelle())
+    return _viterbi_python(x, y)
+
+
+def _viterbi_python(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    n = len(x)
+    ausg = ausgabetabelle()
+    zust = np.arange(64)
     folge_zust = ((zust[:, None] << 1) | np.arange(2)[None, :]) & 0x3F
+    ziel = folge_zust.ravel()
+    alt = np.repeat(zust, 2)
+    bit = np.tile([0, 1], 64)
     metrik = np.full(64, 1e9)
     metrik[0] = 0.0
     weg = np.zeros((n, 64), np.uint8)
@@ -249,14 +282,10 @@ def viterbi(i_bits: np.ndarray, q_bits: np.ndarray, rate: str = "1/2") -> np.nda
             kosten += (ausg[:, :, 0] != x[t])
         if y[t] >= 0:
             kosten += (ausg[:, :, 1] != y[t])
-        kand = metrik[:, None] + kosten                  # [alt, bit]
+        werte = (metrik[:, None] + kosten).ravel()       # [alt, bit]
         neu = np.full(64, 1e9)
         best_alt = np.zeros(64, np.uint8)
         best_bit = np.zeros(64, np.uint8)
-        ziel = folge_zust.ravel()
-        werte = kand.ravel()
-        alt = np.repeat(zust, 2)
-        bit = np.tile([0, 1], 64)
         ordnung = np.argsort(werte, kind="stable")[::-1]  # kleinste zuletzt schreiben
         neu[ziel[ordnung]] = werte[ordnung]
         best_alt[ziel[ordnung]] = alt[ordnung]

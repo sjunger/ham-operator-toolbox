@@ -103,6 +103,9 @@ class Hauptfenster(QMainWindow):
         self.datv = DatvAnsicht()
         self.reiter.addTab(self.datv, "DATV")
         self._datv: tuple | None = None   # (Gerät, Quelle) während einer DATV-Sendung
+        self._datv_rx: tuple | None = None  # (Gerät, DatvEmpfang, Bildnummer) während des DATV-Empfangs
+        self._datv_takt = QTimer(self)
+        self._datv_takt.timeout.connect(self._datv_empfang_anzeigen)
         teiler.addWidget(self.reiter)
         self.bedienung = Bedienung()
         teiler.addWidget(self.bedienung)
@@ -183,6 +186,8 @@ class Hauptfenster(QMainWindow):
         self.sstv.stopp.connect(self.halt_tx)
         self.datv.starten.connect(self._datv_starten)
         self.datv.stoppen.connect(self._datv_stoppen)
+        self.datv.empfangen.connect(self._datv_empfang_starten)
+        self.datv.empfang_stoppen.connect(self._datv_empfang_stoppen)
         self.bedienung.rx_audio_geaendert.connect(
             lambda f: setattr(self.jtty_empf, "f0", float(f)) if self.jtty_empf else None)
         self.bedienung.enable_tx.toggled.connect(self._enable_tx)
@@ -373,6 +378,7 @@ class Hauptfenster(QMainWindow):
                 self.jtty_empf = None
             self.statusBar().showMessage("Empfang gestoppt")
             return
+        self._datv_empfang_stoppen()                  # das Empfangsgerät kann nur einer nutzen
         kennung = self.kopf.empfaenger.currentData()
         einst = self.e.geraet(kennung) if kennung else None
         if not einst:
@@ -742,6 +748,96 @@ class Hauptfenster(QMainWindow):
         self.datv.zustand.setText("Gestoppt")
         self.bedienung.sendezustand.setStyleSheet("")
         self.bedienung.sendezustand.setText("DATV gestoppt")
+
+    # --- DATV-Empfang --------------------------------------------------------------------------
+    def _datv_empfang_starten(self, par, f_sig: float, mitschnitt: bool) -> None:
+        """DVB-S empfangen: eigenes Empfangsgerät der Kopfleiste, Signal neben der Gerätemitte, Bild über ffmpeg."""
+        from hamtoolbox.dienste import pfade
+        from hamtoolbox.geraete.basis import RxQuelle
+        from hamtoolbox.modi.datv import nativ
+        from hamtoolbox.modi.datv.empfaenger import Abstimmung, DatvEmpfang, abstimmung
+        self._datv_empfang_stoppen()
+        if not nativ.verfuegbar():
+            QMessageBox.warning(self, "DATV", "Der DATV-Empfang braucht den C-Kern: native/bauen.sh ausführen.")
+            return
+        kennung = self.kopf.empfaenger.currentData()
+        einst = self.e.geraet(kennung) if kennung else None
+        if not einst:
+            QMessageBox.information(self, "DATV", "Kein Empfangsgerät eingerichtet (Einstellungen → Geräte).")
+            return
+        if self.empfang.laeuft:
+            self.kopf.start.setChecked(False)         # Gerät für den DATV-Empfang freigeben
+        d = emp = None
+        try:
+            d = geraete.erzeuge(einst.kennung, einst.ppm, einst.verstaerkung)
+            if not isinstance(d, RxQuelle):
+                raise geraete.GeraeteFehler(f"{einst.kennung} kann nicht empfangen")
+            d.oeffnen()
+            if einst.kennung.startswith("datei:"):
+                a = Abstimmung(d.mitte_hz, d.rate, f_sig - d.mitte_hz)
+            else:
+                a = abstimmung(par, f_sig)
+                band = sicherheit.amateurband(a.mitte_hz)
+                if not band or not band[0] <= f_sig - par.bandbreite / 2 <= f_sig + par.bandbreite / 2 <= band[1]:
+                    raise geraete.GeraeteFehler(f"Empfangsmitte {a.mitte_hz / 1e6:.3f} MHz oder Signal liegt nicht "
+                                                "vollständig in einem Amateurfunkband")
+            ts = None
+            if mitschnitt:
+                ordner = pfade.aufnahmen_dir() / "datv"
+                ordner.mkdir(parents=True, exist_ok=True)
+                ts = ordner / f"{time.strftime('%Y%m%d_%H%M%S', time.gmtime())}_{f_sig / 1e6:.3f}MHz.ts"
+            emp = DatvEmpfang(par, a, ts)
+            d.starte_empfang(a.mitte_hz, a.rate, emp.block)
+        except Exception as exc:  # Gerät, ffmpeg oder Bandgrenze verständlich melden
+            log.exception("DATV-Empfang lässt sich nicht starten")
+            if emp:
+                emp.beenden()
+            if d:
+                try:
+                    d.schliessen()
+                except Exception:
+                    log.exception("DATV: Gerät ließ sich nicht schließen")
+            QMessageBox.warning(self, "DATV", str(exc))
+            return
+        self._datv_rx = (d, emp, 0)
+        self.datv.rx_start.setEnabled(False)
+        self.datv.rx_werte.setText(f"Empfang {f_sig / 1e6:.3f} MHz (Gerätemitte {a.mitte_hz / 1e6:.3f} MHz, "
+                                   f"{a.rate / 1e6:g} MS/s) – sucht Signal …")
+        self._datv_takt.start(200)
+
+    def _datv_empfang_anzeigen(self) -> None:
+        if not self._datv_rx:
+            return
+        d, emp, letzte = self._datv_rx
+        nr, bild = emp.bild()
+        if bild is not None and nr != letzte:
+            self.datv.zeige_bild(bild)
+            self._datv_rx = (d, emp, nr)
+        st = emp.stand
+        teile = [("● Sync" if st.sync else "○ sucht Signal")]
+        if st.sync:
+            teile.append(f"MER {st.mer_db:.1f} dB, Ablage {st.ablage_hz - emp.abst.ablage_hz:+.0f} Hz")
+        teile.append(f"Pakete {st.pakete} (fehlerhaft {st.fehlerhaft}, korrigierte Bytes {st.korrigiert})")
+        teile.append(f"TS {emp.ts_rate / 1e3:.0f} kbit/s, Bilder {nr}")
+        if emp.verworfen or emp.luecken:
+            teile.append(f"verworfene Blöcke {emp.verworfen}, Lücken {emp.luecken}")
+        if emp.ts_datei:
+            teile.append(f"Mitschnitt: {emp.ts_datei.name}")
+        self.datv.rx_werte.setText(" · ".join(teile))
+
+    def _datv_empfang_stoppen(self) -> None:
+        self._datv_takt.stop()
+        if not self._datv_rx:
+            return
+        d, emp, _ = self._datv_rx
+        self._datv_rx = None
+        try:
+            d.stoppe_empfang()
+            d.schliessen()
+        except Exception:
+            log.exception("DATV: Empfang ließ sich nicht stoppen")
+        emp.beenden()
+        self.datv.empfang_beendet()
 
     def halt_tx(self) -> None:
         """Sofort aufhören zu senden."""
@@ -1177,6 +1273,7 @@ class Hauptfenster(QMainWindow):
     # --- Ende ----------------------------------------------------------------------------------
     def closeEvent(self, ereignis) -> None:  # noqa: N802 (Qt-API)
         self.halt_tx()
+        self._datv_empfang_stoppen()
         if self.jtty_empf:
             self.jtty_empf.beenden()
             self.jtty_empf = None

@@ -18,7 +18,7 @@ import numpy as np
 from scipy import signal
 
 from hamtoolbox.modi.datv.dvbs import (I_VERSCH, M_VERSCH, RS_N, TS, Verschachteler, entwuerfeln, rrc,
-                                    rs_syndrom_null, viterbi)
+                                    rs_dekodieren, viterbi)
 
 
 @dataclass
@@ -28,6 +28,25 @@ class DvbsErgebnis:
     drehung: int
     gespiegelt: bool
     mer_db: float
+
+
+def qpsk_pll(s: np.ndarray, zustand: list[float] | None = None) -> np.ndarray:
+    """Entscheidungsgestützte PLL 2. Ordnung (C-Kern, sonst Python); `zustand` = [Phase, Frequenz]."""
+    from hamtoolbox.modi.datv import nativ
+    zustand = [0.0, 0.0] if zustand is None else zustand
+    if nativ.verfuegbar():
+        return nativ.qpsk_pll(s, zustand)
+    phase, freq = zustand
+    aus = np.empty(len(s), np.complex128)
+    for i, v in enumerate(s):
+        w = v * np.exp(-1j * phase)
+        aus[i] = w
+        d = (np.sign(w.real) + 1j * np.sign(w.imag)) / np.sqrt(2)
+        fehler = np.angle(w * np.conj(d))
+        freq += 1e-4 * fehler
+        phase += freq + 0.02 * fehler
+    zustand[0], zustand[1] = phase, freq
+    return aus
 
 
 def _sync_suchen(daten: bytes) -> int | None:
@@ -65,15 +84,7 @@ def empfangen(x: np.ndarray, rate: float, symbolrate: float, ablage_hz: float, r
         sym.append(blk[int(np.argmax(e))::sps])
     s = np.concatenate(sym)[:max_symbole]
     # feine Trägernachführung (PLL)
-    phase, freq = 0.0, 0.0
-    aus = np.empty_like(s)
-    for i, v in enumerate(s):
-        w = v * np.exp(-1j * phase)
-        aus[i] = w
-        d = (np.sign(w.real) + 1j * np.sign(w.imag)) / np.sqrt(2)
-        fehler = np.angle(w * np.conj(d))
-        freq += 1e-4 * fehler
-        phase += freq + 0.02 * fehler
+    aus = qpsk_pll(s)
     s = aus / (np.mean(np.abs(aus)) + 1e-12)
     ideal = (np.sign(s.real) + 1j * np.sign(s.imag)) / np.sqrt(2)
     mer = float(10 * np.log10(np.mean(np.abs(ideal) ** 2) / (np.mean(np.abs(s - ideal) ** 2) + 1e-12)))
@@ -96,7 +107,7 @@ def empfangen(x: np.ndarray, rate: float, symbolrate: float, ablage_hz: float, r
                 pakete = []
                 for k in range(len(ent) // RS_N):
                     blk = ent[k * RS_N:(k + 1) * RS_N]
-                    pakete.append(blk[:TS] if rs_syndrom_null(blk) else None)
+                    pakete.append(rs_dekodieren(blk))
                 # Gruppenanfang (invertierter Sync 0xB8) suchen, dann entwürfeln
                 start = next((k for k, p in enumerate(pakete) if p is not None and p[0] == 0xB8), None)
                 if start is None:

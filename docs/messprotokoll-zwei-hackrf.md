@@ -506,3 +506,20 @@ TX-VGA 40 bis 2 m, 20 ab 70 cm):
 
 4-FSK ohne Fehlerschutz braucht ≈ 16 dB; unter 10 MHz ist der HackRF-Pegel klein und das Übersprechen
 zwischen den Geräten hoch (siehe L4), auf 6 cm wandert die Frequenz. Für schwache Signale CONV wählen.
+
+## V5 – DATV-Empfang in Echtzeit mit Bild (24.11.2026)
+
+`datv_live.py --strom`: Sender wie V2 (ffmpeg-Testbild H.264 640×480 + MP2, 2350,000 MHz, TX-VGA 20,
+Verstärker aus, Kabel mit 10-dB-Glied, Kalibrierung K3); Empfänger ist der fortlaufende Empfänger der App
+(`DvbsStrom` mit C-Kern, Bild über ffmpeg) in Echtzeit am unteren HackRF (LNA 16, VGA 20), Signal neben
+der Gerätemitte. Je 20 s:
+
+| Einstellung | Empfangsrate | Pakete | fehlerhaft | Bilder | MER | Ablage | verworfene Blöcke |
+|---|---|---|---|---|---|---|---|
+| 333 kS/s, FEC 1/2 | 2,664 MS/s | 4068 | 0 | 468 | 14,5–21,5 dB | ±8 Hz | 0 |
+| 1000 kS/s, FEC 2/3 | 4 MS/s | 16 378 | 0 | 489 | 11,0–14,4 dB | −9 … +44 Hz | 0 |
+| 250 kS/s, FEC 7/8 | 2 MS/s | 5353 | 0 | 487 | 14,5–21,9 dB | ±9 Hz | 0 |
+
+Je Lauf eine Akquise, Sync durchgehend, RS musste nichts korrigieren. Mitgeschnittener Transportstrom
+(ffprobe): H.264 640×480, MP2, Dienst „DO6SJR JO31JF“; dekodiertes Bild mit Kennung und Zeitstempel ✓.
+Gegenüber V1 (MER 7,3 dB mit der trägen Offline-PLL bei TX-VGA 0) hier dauernd ≥ 11 dB.

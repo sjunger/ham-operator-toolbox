@@ -6,6 +6,9 @@ NUR ÜBER KABEL MIT DÄMPFUNG oder im Rahmen der Genehmigung (13 cm). Sender TX-
 Verstärker aus.
 
     python datv_live.py --tx … --rx … --frequenz 2350.0 --symbolrate 333000 --fec 1/2 --ausgabe empfang.ts
+
+Mit `--strom` läuft statt der Offline-Auswertung der fortlaufende Empfänger der App (DvbsStrom, Bild über
+ffmpeg) in Echtzeit am Empfangsgerät mit; jede Sekunde eine Zeile mit Sync, MER, Paketen und Bildern.
 """
 
 from __future__ import annotations
@@ -50,6 +53,8 @@ def main() -> int:
     ap.add_argument("--nur-senden", action="store_true",
                     help="nur senden (Empfang durch ein anderes Programm, z. B. SDRangel als Gegenprobe)")
     ap.add_argument("--iq", default="", help="Aufnahme (komplex64, 2 MS/s bzw. Rate) hier als .npy speichern")
+    ap.add_argument("--strom", action="store_true", help="DVB-S: fortlaufender Empfänger der App in Echtzeit")
+    ap.add_argument("--bild", default="", help="mit --strom: letztes dekodiertes Bild hier als PNG speichern")
     a = ap.parse_args()
 
     from hamtoolbox.modi.datv.dvbs2 import Dvbs2Parameter
@@ -85,6 +90,8 @@ def main() -> int:
         print(f"gesendet: {a.sekunden:.0f} s")
         return 0
     rx = geraete.erzeuge(a.rx, a.rx_ppm, {"lna": a.lna, "vga": a.vga})
+    if a.strom:
+        return _strom(a, par, f_sig, quelle, tx, rx, tx_mitte, (von, bis))
     bl: list[np.ndarray] = []
     an = threading.Event()
     try:
@@ -153,6 +160,51 @@ def main() -> int:
                 print("  ffprobe:", aus.stderr.strip()[:200])
     print("Ergebnis: ✓" if r.pakete else "Ergebnis: ✗")
     return 0
+
+
+def _strom(a, par, f_sig, quelle, tx, rx, tx_mitte, belegt) -> int:
+    from pathlib import Path
+
+    from PIL import Image
+
+    from hamtoolbox.modi.datv.empfaenger import DatvEmpfang, abstimmung
+    if a.norm != "dvbs":
+        raise SystemExit("--strom gibt es nur für DVB-S")
+    abst = abstimmung(par, f_sig)
+    band = sicherheit.amateurband(abst.mitte_hz)
+    if not band or not band[0] <= belegt[0] <= belegt[1] <= band[1]:
+        raise SystemExit(f"Empfangsmitte {abst.mitte_hz / 1e6:.3f} MHz nicht im Amateurfunkband")
+    print(f"Empfang: Mitte {abst.mitte_hz / 1e6:.3f} MHz, {abst.rate / 1e6:g} MS/s, Signal {abst.ablage_hz / 1e3:+.0f} kHz",
+          flush=True)
+    emp = DatvEmpfang(par, abst, Path(a.ausgabe) if a.ausgabe else None)
+    try:
+        time.sleep(1.5)                       # ffmpeg anlaufen lassen
+        rx.oeffnen()
+        rx.starte_empfang(abst.mitte_hz, abst.rate, emp.block)
+        tx.starte_senden(tx_mitte, quelle.rate, quelle, belegt_hz=belegt)
+        for s in range(int(a.sekunden)):
+            time.sleep(1.0)
+            st = emp.stand
+            print(f"{s + 1:3d} s  {'Sync' if st.sync else '----'}  MER {st.mer_db:5.1f} dB  Ablage "
+                  f"{st.ablage_hz - abst.ablage_hz:+6.0f} Hz  Pakete {st.pakete:6d}  fehlerhaft {st.fehlerhaft:4d}  "
+                  f"korr. Bytes {st.korrigiert:5d}  TS {emp.ts_rate / 1e3:5.0f} kbit/s  Bilder {emp.bild()[0]:4d}  "
+                  f"verworfen {emp.verworfen}  Akquisen {st.akquisen}", flush=True)
+    finally:
+        quelle.beenden()
+        tx.stoppe_senden()
+        rx.stoppe_empfang()
+        tx.schliessen()
+        rx.schliessen()
+        emp.beenden()
+    nr, bild = emp.bild()
+    if a.bild and bild is not None:
+        Image.fromarray(bild).save(a.bild)
+        print("Bild gespeichert:", a.bild)
+    st = emp.stand
+    ok = st.sync and nr > 0 and st.fehlerhaft <= 0.01 * st.pakete
+    print(f"Ergebnis: {'✓' if ok else '✗'}  {st.pakete} Pakete, {st.fehlerhaft} fehlerhaft, {nr} Bilder, "
+          f"MER {st.mer_db:.1f} dB, verworfene Blöcke {emp.verworfen}")
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

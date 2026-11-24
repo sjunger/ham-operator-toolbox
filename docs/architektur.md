@@ -22,7 +22,8 @@ Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren,
                 modi/olivia      Olivia: Walsh-Hadamard-Code wie fldigi, MFSK, Empfänger mit Block-/Frequenzsuche
                 modi/cw          Morse-Tastung mit weichen Flanken, CW-Bake, Tune (500 Hz unter Dial)
                 modi/sstv        Decoder (KV4P Desk, AFC ±250 Hz), Encoder (PySSTV) als Phasenverlauf
-                modi/datv        DVB-S, DVB-S2 (CCM), DVB-T (2k) mit ffmpeg-Quelle; Prüfempfänger offline
+                modi/datv        DVB-S, DVB-S2 (CCM), DVB-T (2k) mit ffmpeg-Quelle; Prüfempfänger offline;
+                                 DVB-S-Empfang fortlaufend (dvbs_strom, empfaenger), C-Kern native/datv
                 modi/betriebsarten  Periode, Dauer, Startversatz, Tonabstand, Driftraster je Modus
 Ablauf          empfang.py       Gerät → Spektrum (breit) + Kanal (Dial → 12 kS/s)
 DSP-Schicht     dsp/spektrum     FFT, Mittelung, Wasserfallzeilen (thread-sicher)
@@ -83,4 +84,10 @@ Empfänger hört die Aussendung mit (Kontrolle). Empfänger und Sender dürfen n
 - **QO-100:** Bandeintrag mit LNB-Ablage, Uplink-Versatz und Bake; die Bakennachführung hört am
   Empfangsstrom mit (`empfang.beobachter`) und korrigiert den Kanal weich.
 - **DATV:** `DatvQuelle` erzeugt aus dem ffmpeg-Transportstrom fortlaufend IQ (DVB-S/S2 mit 500 kHz Ablage,
-  DVB-T mittig, doppelt umgetastet) und speist das Sendegerät direkt; Empfang in der App folgt.
+  DVB-T mittig, doppelt umgetastet) und speist das Sendegerät direkt. Empfang (DVB-S): `DatvEmpfang`
+  nimmt die IQ-Blöcke des Empfangsgeräts in eine Warteschlange; ein Rechenfaden führt `DvbsStrom`
+  (rationales Umtasten auf 4 Samples je Symbol, RRC, grobe Ablage aus der 4. Potenz, Taktnachführung über
+  absolute Abtastlage, PLL, Akquise über Phasenlage/Polarität/Punktierungsphase, Viterbi, Entschachtelung,
+  RS-Korrektur, Entwürfelung) und gibt die TS-Pakete an ffmpeg, das RGB-Bilder liefert; die Oberfläche holt
+  das neueste Bild alle 200 ms ab. Viterbi, PLL und RS(204,188) liegen als C-Kern in `native/datv`
+  (`libdatvc`, ctypes, `modi/datv/nativ`); ohne ihn rechnen die Offline-Prüfempfänger in Python weiter.
