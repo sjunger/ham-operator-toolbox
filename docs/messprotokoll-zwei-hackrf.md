@@ -612,3 +612,14 @@ Farbbalken in Farbton und Sättigung richtig; AM-ATV bei −25 dBFS verrauscht. 
 Teile doppelt: Bei 20 MS/s mit Farbe schafft der Bildfaden rund 17 Bilder/s, und es wurden Halbbilder
 verschiedener Zeitpunkte gepaart. Seitdem werden nur Halbbilder aus demselben Abschnitt gepaart, sonst wird das
 neueste Halbbild zeilenverdoppelt – danach ohne Doppelbilder.
+
+## V10 – ATV mit Videodatei (Ton) und FM-Preemphase CCIR 405 (24.11.2026)
+
+Aufbau wie V9. Quelle: Videodatei (testsrc2 720 × 576, Ton 440 Hz, AAC), Ton über einen zweiten ffmpeg-Prozess.
+
+| Art | Träger | Dauer | Pegel RX | Bilder | Farbe | Ton (stärkste Frequenz) | verworfen |
+|---|---|---|---|---|---|---|---|
+| AM-ATV | 434,250 MHz | 15 s | −25 dBFS | 498 | ja | 440 Hz über 15,0 s | 0 |
+| FM-ATV, Preemphase CCIR 405-1 | 2340,000 MHz | 15 s | −5 dBFS | 258 | ja | 440 Hz über 14,9 s | 0 |
+
+Ton der Datei statt 1-kHz-Testton erkannt; FM-Bild mit Preemphase und Deemphase ohne Fehler.

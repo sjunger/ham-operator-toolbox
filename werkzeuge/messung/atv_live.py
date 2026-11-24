@@ -89,7 +89,8 @@ def main() -> int:
     if len(audio) > 48_000:
         s = np.abs(np.fft.rfft(audio[-48_000:] * np.hanning(48_000)))
         f = np.fft.rfftfreq(48_000, 1 / 48_000)
-        print(f"Ton: {len(audio) / 48_000:.1f} s, stärkste Frequenz {f[s.argmax()]:.0f} Hz (gesendet 1000 Hz)")
+        gesendet = "Ton der Datei" if quelle.dateiton else "gesendet 1000 Hz"
+        print(f"Ton: {len(audio) / 48_000:.1f} s, stärkste Frequenz {f[s.argmax()]:.0f} Hz ({gesendet})")
     ok = nr >= a.sekunden * 2
     print(f"Ergebnis: {'✓' if ok else '✗'} {nr} Bilder in {a.sekunden:.0f} s")
     return 0 if ok else 1
