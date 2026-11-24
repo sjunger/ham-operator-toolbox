@@ -194,3 +194,52 @@ def test_reiter_empfang_aus_datei_und_senden(tmp_path, art, f_traeger):
         f._atv_stoppen()
         assert f._atv is None and f.atv.zustand.text() == "Gestoppt"
     f.close()
+
+
+@pytest.mark.parametrize("art", [AM, FM])
+def test_ton_aus_videodatei(tmp_path, art):
+    """Videodatei mit 440-Hz-Ton: der Empfänger hört 440 Hz (nicht den 1-kHz-Testton)."""
+    import subprocess
+    import time
+
+    from hamtoolbox.modi.atv.betrieb import AtvEmpfang, AtvQuelle, ffmpeg_befehl, ton_befehl
+    from hamtoolbox.modi.datv.empfaenger import ffmpeg_pfad
+    ff = ffmpeg_pfad()
+    if not ff:
+        pytest.skip("ffmpeg fehlt")
+    video = tmp_path / "v.mp4"
+    subprocess.run([ff, "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=25", "-f", "lavfi",
+                    "-i", "sine=frequency=440:sample_rate=48000", "-t", "3", "-c:v", "libx264", "-c:a", "aac",
+                    "-shortest", str(video)], check=True)
+    par = AtvParameter(art)
+    q = AtvQuelle(par, ffmpeg_befehl(ff, Modulator(par).breite, "DO6SJR", "JO31JF", video),
+                  tonbefehl=ton_befehl(ff, video))
+    e = AtvEmpfang(par, 520)
+    audio = []
+    try:
+        ende = time.time() + 30
+        while time.time() < ende and sum(len(a) for a in audio) < 48_000:
+            e.block(q(int(par.rate * 0.04)))
+            time.sleep(0.03)
+            audio.append(e.ton_holen())
+    finally:
+        q.beenden()
+        e.beenden()
+    a = np.concatenate(audio)[-24_000:]
+    s = np.abs(np.fft.rfft(a * np.hanning(len(a))))
+    f = np.fft.rfftfreq(len(a), 1 / 48_000)
+    assert q.dateiton and abs(f[s.argmax()] - 440) < 10
+    assert ton_befehl(ff, None) is None and ton_befehl(ff, tmp_path / "bild.png") is None
+
+
+def test_preemphase_ccir405():
+    from scipy import signal as sp
+
+    from hamtoolbox.modi.atv.modulation import ccir405
+    b, a = ccir405(20e6)
+    _, h = sp.freqz(b, a, worN=[1e4, 1.51e6, 5e6], fs=20e6)
+    db = 20 * np.log10(np.abs(h))
+    assert db[0] == pytest.approx(-11.0, abs=0.1) and abs(db[1]) < 0.2 and 2.0 < db[2] < 3.1
+    b2, a2 = ccir405(20e6, invers=True)
+    _, h2 = sp.freqz(b2, a2, worN=[1e4, 1.51e6, 5e6], fs=20e6)
+    assert np.allclose(np.abs(h * h2), 1.0, atol=1e-3)

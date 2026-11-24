@@ -19,7 +19,7 @@ import numpy as np
 
 from hamtoolbox import geraete
 from hamtoolbox.geraete import sicherheit
-from hamtoolbox.modi.atv.betrieb import AtvEmpfang, AtvQuelle, ffmpeg_befehl
+from hamtoolbox.modi.atv.betrieb import AtvEmpfang, AtvQuelle, ffmpeg_befehl, ton_befehl
 from hamtoolbox.modi.atv.modulation import AM, FM, AtvParameter, Modulator
 
 
@@ -35,6 +35,8 @@ def main() -> int:
     ap.add_argument("--art", default=AM, choices=(AM, FM))
     ap.add_argument("--frequenz", type=float, default=434.25, help="Bildträger (AM) bzw. Träger (FM) in MHz")
     ap.add_argument("--ohne-ton", action="store_true")
+    ap.add_argument("--ohne-preemphase", action="store_true")
+    ap.add_argument("--quelle", default="", help="Bild- oder Videodatei (Ton aus der Datei); sonst Testbild")
     ap.add_argument("--sekunden", type=float, default=20.0)
     ap.add_argument("--rufzeichen", default="DO6SJR")
     ap.add_argument("--locator", default="JO31JF")
@@ -42,14 +44,16 @@ def main() -> int:
     a = ap.parse_args()
 
     from hamtoolbox.geraete.hackrf import tx_filter_hz
-    par = AtvParameter(a.art, not a.ohne_ton)
+    par = AtvParameter(a.art, not a.ohne_ton, not a.ohne_preemphase)
     f = a.frequenz * 1e6
     mitte = par.mitte(f)
     von, bis = par.belegt(f)
     sicherheit.pruefe(mitte, von, bis, durchlass_hz=tx_filter_hz(mitte, (von, bis)), kabeltest=True)
     ffmpeg = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
     breite = Modulator(par).breite
-    quelle = AtvQuelle(par, ffmpeg_befehl(ffmpeg, breite, a.rufzeichen, a.locator))
+    datei = a.quelle or None
+    quelle = AtvQuelle(par, ffmpeg_befehl(ffmpeg, breite, a.rufzeichen, a.locator, datei),
+                       tonbefehl=ton_befehl(ffmpeg, datei) if par.ton else None)
     emp = AtvEmpfang(par)
     print(f"{a.art}: Träger {f / 1e6:.3f} MHz, belegt {von / 1e6:.3f}–{bis / 1e6:.3f} MHz, Gerätemitte "
           f"{mitte / 1e6:.3f} MHz, {par.rate / 1e6:g} MS/s, TX-VGA {a.txvga}", flush=True)

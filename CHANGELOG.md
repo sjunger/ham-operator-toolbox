@@ -25,6 +25,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Wiedergabe mit 48 kHz über QtMultimedia; im Reiter Farbe/Ton schaltbar, Lautstärke. AM-ATV erzeugt das FBAS
   jetzt mit 20 MS/s und dezimiert auf 10 MS/s (oberes Farbseitenband sonst über der Nyquistgrenze). Live über Kabel
   geprüft (Messprotokoll V9); Vollbilder nur aus zeitlich benachbarten Halbbildern.
+- FM-ATV mit Video-Preemphase nach CCIR 405-1 (625 Zeilen: −11 dB tief, 0 dB bei 1,51 MHz, +3 dB oben) und
+  passender Deemphase im Empfang, im Reiter abschaltbar. ATV-Ton aus der Videodatei (zweiter ffmpeg-Prozess,
+  48 kHz) mit Preemphase 50 µs; bei Testbild und Standbild weiter der 1-kHz-Ton.
 - Sendefreigabe nach Genehmigungsklasse und Bandplan (`geraete/bandplan.py`): Bänder und höchste belegte
   Bandbreite je Klasse A, E, N nach AFuV Anlage 1 (BGBl. 2024 I Nr. 175), Segmente des IARU-Region-1-Bandplans
   (KW und UKW bis 3 cm, Novi Sad 2020) mit Bandbreite und vorgesehener Art (Telegrafie, Digimodes, Bild,

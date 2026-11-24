@@ -43,10 +43,19 @@ def ffmpeg_befehl(ffmpeg: str, breite: int, rufzeichen: str, locator: str = "",
             "-an", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]
 
 
+def ton_befehl(ffmpeg: str, quelle: str | Path | None) -> list[str] | None:
+    """Ton einer Videodatei als float32 mono 48 kHz (None für Testbild und Standbild: dann 1-kHz-Ton)."""
+    if quelle is None or str(quelle).lower().endswith(BILDENDUNGEN):
+        return None
+    return [ffmpeg, "-hide_banner", "-loglevel", "error", "-re", "-stream_loop", "-1", "-i", str(quelle),
+            "-vn", "-ac", "1", "-ar", "48000", "-f", "f32le", "pipe:1"]
+
+
 class AtvQuelle:
     """Sendequelle für das Gerät: `quelle(n)` liefert n Samples bei `rate`, None nach `beenden()`."""
 
-    def __init__(self, par: AtvParameter, befehl: list[str] | None = None, bild: np.ndarray | None = None):
+    def __init__(self, par: AtvParameter, befehl: list[str] | None = None, bild: np.ndarray | None = None,
+                 tonbefehl: list[str] | None = None):
         self.par = par
         self.mod = Modulator(par)
         self.rate = par.rate
@@ -58,6 +67,13 @@ class AtvQuelle:
         self._ende = threading.Event()
         self._proc: subprocess.Popen | None = None
         self.vollbilder = 0
+        self._audio: deque[np.ndarray] = deque()
+        self._audio_n = 0
+        self._ton_proc: subprocess.Popen | None = None
+        self.dateiton = tonbefehl is not None
+        if tonbefehl:
+            self._ton_proc = subprocess.Popen(tonbefehl, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            threading.Thread(target=self._ton_lesen, daemon=True, name="atv-ffmpeg-ton").start()
         if befehl:
             self._proc = subprocess.Popen(befehl, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             threading.Thread(target=self._lesen, daemon=True, name="atv-ffmpeg").start()
@@ -76,13 +92,46 @@ class AtvQuelle:
             log.error("ATV: ffmpeg liefert kein Bild: %s", fehler.strip()[-300:])
             self._ende.set()
 
+    def _ton_lesen(self) -> None:
+        assert self._ton_proc and self._ton_proc.stdout
+        while not self._ende.is_set():
+            daten = self._ton_proc.stdout.read(4 * 1920)
+            if not daten:
+                break                                        # Datei ohne Ton: Stille
+            a = np.frombuffer(daten[:len(daten) // 4 * 4], "<f4").copy()
+            with self._lock:
+                self._audio.append(a)
+                self._audio_n += len(a)
+                while self._audio_n > 48_000:                # höchstens 1 s vorhalten (Gleichlauf zum Bild)
+                    self._audio_n -= len(self._audio.popleft())
+
+    def _audio_holen(self, m: int = 1920) -> np.ndarray | None:
+        """Audio für ein Vollbild: aus der Datei (fehlt es, Stille) oder None (1-kHz-Ton)."""
+        if not self.dateiton:
+            return None
+        with self._lock:
+            if self._audio_n < m:
+                return np.zeros(m, np.float32)
+            teile, n = [], 0
+            while n < m:
+                blk = self._audio[0]
+                nimm = min(len(blk), m - n)
+                teile.append(blk[:nimm])
+                if nimm == len(blk):
+                    self._audio.popleft()
+                else:
+                    self._audio[0] = blk[nimm:]
+                n += nimm
+            self._audio_n -= m
+        return np.concatenate(teile)
+
     def _rechnen(self) -> None:
         vorrat = 2 * pal.ZEILEN * pal.zeilenlaenge(self.rate)
         while not self._ende.is_set():
             if self._n_puffer >= vorrat or self._bild is None:
                 self._ende.wait(0.005)
                 continue
-            y = self.mod.vollbild(self._bild)
+            y = self.mod.vollbild(self._bild, self._audio_holen())
             with self._lock:
                 self._puffer.append(y)
                 self._n_puffer += len(y)
@@ -109,8 +158,9 @@ class AtvQuelle:
 
     def beenden(self) -> None:
         self._ende.set()
-        if self._proc:
-            self._proc.kill()
+        for p in (self._proc, self._ton_proc):
+            if p:
+                p.kill()
 
 
 @dataclass

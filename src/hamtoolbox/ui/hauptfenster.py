@@ -897,7 +897,7 @@ class Hauptfenster(QMainWindow):
     def _atv_starten(self, par, datei, f_traeger: float) -> None:
         """AM-/FM-ATV senden: ffmpeg → PAL-FBAS → Modulator → Sendegerät."""
         from hamtoolbox.geraete.hackrf import tx_filter_hz
-        from hamtoolbox.modi.atv.betrieb import AtvQuelle, ffmpeg_befehl
+        from hamtoolbox.modi.atv.betrieb import AtvQuelle, ffmpeg_befehl, ton_befehl
         from hamtoolbox.modi.atv.modulation import FM
         from hamtoolbox.modi.datv.empfaenger import ffmpeg_pfad
         if self._atv or self._datv or (self.aussendung and self.aussendung.laeuft):
@@ -926,7 +926,8 @@ class Hauptfenster(QMainWindow):
         try:
             from hamtoolbox.modi.atv.modulation import Modulator
             breite = Modulator(par).breite
-            quelle = AtvQuelle(par, ffmpeg_befehl(ffmpeg, breite, s.rufzeichen, s.locator[:6].upper(), datei))
+            quelle = AtvQuelle(par, ffmpeg_befehl(ffmpeg, breite, s.rufzeichen, s.locator[:6].upper(), datei),
+                               tonbefehl=ton_befehl(ffmpeg, datei) if par.ton else None)
             geraet[0].starte_senden(mitte, quelle.rate, quelle, belegt_hz=(von, bis), kabeltest=labor)
         except Exception as exc:  # Gerät, ffmpeg oder Freigabe verständlich melden
             log.exception("ATV: Senden lässt sich nicht starten")

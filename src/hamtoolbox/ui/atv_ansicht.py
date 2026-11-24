@@ -31,8 +31,9 @@ class AtvAnsicht(QWidget):
         aussen = QHBoxLayout(self)
         lay = QVBoxLayout()
         aussen.addLayout(lay, 2)
-        hinweis = QLabel("AM-ATV: PAL B/G in Farbe, Negativmodulation mit Restseitenband, Ton 5,5 MHz (1-kHz-Ton). "
-                         "FM-ATV: PAL-FBAS mit Ton-Unterträger 6,5 MHz, ohne Preemphase. Das Rufzeichen steht im Bild. "
+        hinweis = QLabel("AM-ATV: PAL B/G in Farbe, Negativmodulation mit Restseitenband, FM-Ton 5,5 MHz. "
+                         "FM-ATV: PAL-FBAS mit Preemphase CCIR 405 und Ton-Unterträger 6,5 MHz. Ton: aus der "
+                         "Videodatei, bei Testbild und Standbild ein 1-kHz-Ton. Das Rufzeichen steht im Bild. "
                          "Gesendet wird nur, wo Klasse, AFuV und Bandplan es zulassen, oder im Labor-Modus über Kabel.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
@@ -50,9 +51,14 @@ class AtvAnsicht(QWidget):
         self.frequenz_info = QLabel("")
         self.frequenz_info.setStyleSheet("color: gray")
         f.addRow("", self.frequenz_info)
-        self.ton = QCheckBox("Tonträger mit 1-kHz-Ton")
+        self.ton = QCheckBox("Tonträger (Ton der Videodatei, sonst 1-kHz-Ton)")
         self.ton.setChecked(True)
         f.addRow("", self.ton)
+        self.preemphase = QCheckBox("Preemphase CCIR 405 (FM-ATV)")
+        self.preemphase.setChecked(True)
+        self.preemphase.setToolTip("Video-Preemphase nach CCIR-Empfehlung 405-1 (625 Zeilen); der Empfang macht die "
+                                   "passende Deemphase. Ausschalten für Empfänger ohne Deemphase.")
+        f.addRow("", self.preemphase)
         zeile = QHBoxLayout()
         self.quelle_text = QLabel("Testbild")
         zeile.addWidget(self.quelle_text, 1)
@@ -119,7 +125,7 @@ class AtvAnsicht(QWidget):
         self.frequenz_info.setText(text)
 
     def parameter(self) -> AtvParameter:
-        return AtvParameter(self.art.currentText(), self.ton.isChecked())
+        return AtvParameter(self.art.currentText(), self.ton.isChecked(), self.preemphase.isChecked())
 
     def _waehlen(self) -> None:
         pfad, _ = QFileDialog.getOpenFileName(self, "Bild oder Video wählen", str(Path.home()),
