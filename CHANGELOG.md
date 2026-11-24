@@ -19,6 +19,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Rufzeichen. Empfang mit Zeilen- und Bildsynchronisation als Schwarzweißbild. Bandplan: Träger im ATV-Segment,
   Breite nach AFuV (FM-Fernsehen auf 23 cm bis 18 MHz). Live über Kabel: AM-ATV 434,25 MHz, FM-ATV 2340 und
   1280 MHz in Echtzeit ohne verworfene Blöcke (Messprotokoll V8, `werkzeuge/messung/atv_live.py`).
+- ATV-Empfang in Farbe und mit Ton: PAL-Farbdekoder (Burstphase je Halbbild, V-Schalter, Farbregelung auf den
+  Sollburst, Verzögerungsleitung; Helligkeit ohne Farbträger durch Abziehen der wieder aufmodulierten Farbe),
+  Ton über FFT-Kanalwahl (AM-ATV 5,5 MHz, FM-ATV Unterträger 6,5 MHz), FM-Demodulation, Deemphase 50 µs,
+  Wiedergabe mit 48 kHz über QtMultimedia; im Reiter Farbe/Ton schaltbar, Lautstärke. AM-ATV erzeugt das FBAS
+  jetzt mit 20 MS/s und dezimiert auf 10 MS/s (oberes Farbseitenband sonst über der Nyquistgrenze).
 - Sendefreigabe nach Genehmigungsklasse und Bandplan (`geraete/bandplan.py`): Bänder und höchste belegte
   Bandbreite je Klasse A, E, N nach AFuV Anlage 1 (BGBl. 2024 I Nr. 175), Segmente des IARU-Region-1-Bandplans
   (KW und UKW bis 3 cm, Novi Sad 2020) mit Bandbreite und vorgesehener Art (Telegrafie, Digimodes, Bild,

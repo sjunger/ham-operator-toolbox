@@ -980,7 +980,7 @@ class Hauptfenster(QMainWindow):
             if not isinstance(d, RxQuelle):
                 raise geraete.GeraeteFehler(f"{einst.kennung} kann nicht empfangen")
             d.oeffnen()
-            emp = AtvEmpfang(par, Modulator(par).breite)
+            emp = AtvEmpfang(par, farbe=self.atv.rx_farbe.isChecked(), ton=self.atv.rx_ton.isChecked())
             d.starte_empfang(mitte, par.rate, emp.block)
         except Exception as exc:  # Gerät oder Bandgrenze verständlich melden
             log.exception("ATV-Empfang lässt sich nicht starten")
@@ -993,6 +993,13 @@ class Hauptfenster(QMainWindow):
                     log.exception("ATV: Gerät ließ sich nicht schließen")
             QMessageBox.warning(self, "ATV", str(exc))
             return
+        self._atv_ton = None
+        if self.atv.rx_ton.isChecked():
+            from hamtoolbox.ui.tonausgabe import TonAusgabe
+            try:
+                self._atv_ton = TonAusgabe()
+            except Exception as exc:  # kein Audiogerät: Bild trotzdem
+                log.warning("ATV: Tonausgabe nicht möglich: %s", exc)
         self._atv_rx = (d, emp, 0)
         self.atv.rx_start.setEnabled(False)
         self.atv.rx_werte.setText(f"Empfang {par.art} {f_traeger / 1e6:.3f} MHz (Gerätemitte {mitte / 1e6:.3f} MHz, "
@@ -1007,9 +1014,16 @@ class Hauptfenster(QMainWindow):
         if bild is not None and nr != letzte:
             self.atv.zeige_bild(bild)
             self._atv_rx = (d, emp, nr)
+        if getattr(self, "_atv_ton", None):
+            self._atv_ton.schreiben(emp.ton_holen(), self.atv.lautstaerke.value() / 100)
         st = emp.stand
         teile = ["● Bild" if st.bilder else "○ sucht Synchronisation", f"Pegel {st.pegel_db:.1f} dBFS",
                  f"Halbbilder {st.halbbilder}, Bilder {st.bilder}"]
+        if st.bilder:
+            teile.append("Farbe" if st.farbe else "schwarzweiß")
+        if self.atv.rx_ton.isChecked():
+            teile.append(f"Ton {20 * np.log10(st.ton_pegel + 1e-6):.0f} dB" + ("" if getattr(self, "_atv_ton", None)
+                                                                             else " (kein Audioausgang)"))
         if st.verworfen:
             teile.append(f"verworfene Blöcke {st.verworfen}")
         self.atv.rx_werte.setText(" · ".join(teile))
@@ -1022,6 +1036,9 @@ class Hauptfenster(QMainWindow):
             return
         d, emp, _ = self._atv_rx
         self._atv_rx = None
+        if getattr(self, "_atv_ton", None):
+            self._atv_ton.stoppen()
+            self._atv_ton = None
         try:
             d.stoppe_empfang()
             d.schliessen()

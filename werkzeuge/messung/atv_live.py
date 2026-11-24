@@ -50,7 +50,7 @@ def main() -> int:
     ffmpeg = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
     breite = Modulator(par).breite
     quelle = AtvQuelle(par, ffmpeg_befehl(ffmpeg, breite, a.rufzeichen, a.locator))
-    emp = AtvEmpfang(par, breite)
+    emp = AtvEmpfang(par)
     print(f"{a.art}: Träger {f / 1e6:.3f} MHz, belegt {von / 1e6:.3f}–{bis / 1e6:.3f} MHz, Gerätemitte "
           f"{mitte / 1e6:.3f} MHz, {par.rate / 1e6:g} MS/s, TX-VGA {a.txvga}", flush=True)
     tx = geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": a.txvga})
@@ -61,11 +61,14 @@ def main() -> int:
         rx.starte_empfang(mitte, par.rate, emp.block)
         tx.starte_senden(mitte, par.rate, quelle, belegt_hz=(von, bis), kabeltest=True)
         t0 = time.time()
+        ton: list[np.ndarray] = []
         while time.time() - t0 < a.sekunden:
             time.sleep(1.0)
             st = emp.stand
+            ton.append(emp.ton_holen())
             print(f"{time.time() - t0:5.1f} s  Pegel {st.pegel_db:6.1f} dBFS  Halbbilder {st.halbbilder:4d}  "
-                  f"Bilder {st.bilder:4d}  verworfen {st.verworfen}  TX-Vollbilder {quelle.vollbilder}", flush=True)
+                  f"Bilder {st.bilder:4d}  {'Farbe' if st.farbe else 'sw'}  Ton {st.ton_pegel:.2f}  "
+                  f"verworfen {st.verworfen}/{st.ton_verworfen}  TX-Vollbilder {quelle.vollbilder}", flush=True)
     finally:
         quelle.beenden()
         tx.stoppe_senden()
@@ -78,6 +81,11 @@ def main() -> int:
         from PIL import Image
         Image.fromarray(bild).resize((768, 576)).save(a.bild)
         print("Bild gespeichert:", a.bild)
+    audio = np.concatenate(ton) if ton else np.zeros(0, np.float32)
+    if len(audio) > 48_000:
+        s = np.abs(np.fft.rfft(audio[-48_000:] * np.hanning(48_000)))
+        f = np.fft.rfftfreq(48_000, 1 / 48_000)
+        print(f"Ton: {len(audio) / 48_000:.1f} s, stärkste Frequenz {f[s.argmax()]:.0f} Hz (gesendet 1000 Hz)")
     ok = nr >= a.sekunden * 2
     print(f"Ergebnis: {'✓' if ok else '✗'} {nr} Bilder in {a.sekunden:.0f} s")
     return 0 if ok else 1

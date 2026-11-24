@@ -75,7 +75,12 @@ class Modulator:
     def __init__(self, par: AtvParameter, farbe: bool = True):
         self.par = par
         self.rate = par.rate
-        self.fbas = pal.FbasErzeuger(self.rate, farbe)
+        # FBAS mindestens mit 20 MS/s erzeugen: Das obere Farbseitenband (bis 5,7 MHz) läge bei 10 MS/s über
+        # der Nyquistgrenze. Für AM-ATV danach auf 5 MHz begrenzen und auf 10 MS/s dezimieren.
+        self._dezimation = max(1, int(round(20e6 / self.rate)))
+        self.fbas = pal.FbasErzeuger(self.rate * self._dezimation, farbe)
+        if self._dezimation > 1:
+            self._dezi = _Fir(sp.firwin(81, 4.9e6, fs=self.rate * self._dezimation).astype(np.float32))
         self._k = 0
         if par.art == AM:
             self._vsb = _Fir(_komplexer_bandpass(self.rate, -0.75e6, 4.6e6, 0.4e6))
@@ -107,6 +112,8 @@ class Modulator:
 
     def vollbild(self, rgb: np.ndarray) -> np.ndarray:
         v = self.fbas.vollbild(rgb)
+        if self._dezimation > 1:
+            v = self._dezi(v).real[::self._dezimation].astype(np.float32)
         fest = self._je_vollbild(len(v))
         if self.par.art == AM:
             a = np.clip(0.75 - v * np.float32(0.25 / 0.3), 0.02, 1.0)   # linear: Sync 100 %, Schwarz 75 %, Weiß ≈ 17 %

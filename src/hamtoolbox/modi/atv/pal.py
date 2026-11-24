@@ -151,23 +151,39 @@ class FbasErzeuger:
 @dataclass
 class Halbbild:
     nummer: int                       # 1 oder 2
-    zeilen: np.ndarray                # 288 × breite, 0 … 1 (Schwarz … Weiß)
+    zeilen: np.ndarray                # 288 × breite × 3 (RGB), 0 … 1
+    farbe: bool = False               # Burst erkannt, Farbe dekodiert
 
 
 class Rasterung:
-    """Sucht im FBAS (Synchronimpulse nach unten) Halbbilder und setzt sie zu Vollbildern zusammen."""
+    """Sucht im FBAS (Synchronimpulse nach unten) Halbbilder und setzt sie zu Vollbildern zusammen.
 
-    def __init__(self, rate: float, breite: int = 520, farbfilter: bool = True):
+    Farbe (PAL): Das FBAS wird auf dem Abtastraster mit dem Farbträger gemischt und tiefpassgefiltert
+    (komplex, ±1,3 MHz). Aus dem Burst jeder Zeile folgen Trägerphase (Mittel über das Halbbild),
+    V-Schalter und Farbsättigung (Regelung auf den Sollburst); U/V werden mit der vorigen Zeile desselben
+    Halbbilds gemittelt (PAL-Verzögerungsleitung). Ohne erkennbaren Burst bleibt das Bild schwarzweiß.
+    """
+
+    def __init__(self, rate: float, breite: int = 520, farbfilter: bool = True, farbe: bool = True):
         self.rate = rate
         self.n_zeile = zeilenlaenge(rate)
         self.breite = breite
+        self.farbe = farbe
         self.letzte: dict[int, np.ndarray] = {}
         self.halbbilder = 0
+        self.farbe_erkannt = False
         tief = 3.0e6 / (rate / 2)
         self._tief = sp.firwin(41, min(0.99, tief)) if farbfilter else None
+        # Farbe nach dem Mischen: −1,3 … +0,4 MHz (unsymmetrisch). Bei 10 MS/s liegt das Spiegelbild des
+        # Farbträgers nach dem Mischen bei +0,57 … +2,4 MHz und muss heraus.
+        n = int(rate / 1e6 * 20) | 1
+        mitte, halb = -0.45e6, 0.85e6
+        h = sp.firwin(n, halb + 0.08e6, fs=rate)
+        self._chroma_tief = (h * np.exp(2j * np.pi * mitte / rate * (np.arange(n) - n // 2))).astype(np.complex64)
 
     def halbbilder_suchen(self, v: np.ndarray) -> list[Halbbild]:
         """Alle vollständigen Halbbilder in `v` (FBAS, beliebige Skalierung, Sync unten)."""
+        roh = v
         if self._tief is not None:
             v = np.convolve(v, self._tief, mode="same")
         unten, oben = np.percentile(v, [0.5, 99.5])
@@ -188,6 +204,14 @@ class Rasterung:
         hsync = fallend[(dauer > 3.5) & (dauer < 6.5)]
         if len(breit) == 0 or len(hsync) == 0:
             return []
+        z = None
+        if self.farbe:
+            # Farbträger auf dem Abtastraster herunter mischen (Phase beliebig, folgt aus dem Burst)
+            n = np.arange(len(roh))
+            mischer = np.exp(-2j * np.pi * ((FSC / self.rate * n) % 1.0)).astype(np.complex64)
+            z = 2 * sp.oaconvolve(roh.astype(np.float32) * mischer, self._chroma_tief, mode="same")
+            # Helligkeit ohne Farbträger: dekodierte Farbe wieder aufmoduliert und abgezogen (volle Bandbreite)
+            self._y = roh - (z * np.conj(mischer)).real
         # Anfang jeder Folge von Bildsynchronimpulsen
         starts = breit[np.concatenate([[True], np.diff(breit) > 1])]
         ergebnis = []
@@ -208,12 +232,13 @@ class Rasterung:
             letzte_zeile = erste + 288 * self.n_zeile
             if letzte_zeile + self.n_zeile > len(v):
                 continue
-            zeilen = self._zeilen(v, hsync, schwelle, erste, 288)
-            if zeilen is not None:
-                ergebnis.append(Halbbild(nummer, zeilen))
+            h = self._zeilen(v, z, hsync, schwelle, erste, 288)
+            if h is not None:
+                ergebnis.append(Halbbild(nummer, *h))
         return ergebnis
 
-    def _zeilen(self, v: np.ndarray, hsync: np.ndarray, schwelle: float, erste: float, anzahl: int):
+    def _zeilen(self, v: np.ndarray, z: np.ndarray | None, hsync: np.ndarray, schwelle: float, erste: float,
+                anzahl: int):
         soll = erste + np.arange(anzahl) * self.n_zeile
         j = np.clip(np.searchsorted(hsync, soll - self.n_zeile // 8), 0, len(hsync) - 1)
         kante = hsync[j].astype(float)
@@ -233,17 +258,48 @@ class Rasterung:
         if hub <= 0:
             return None
         pos = kante[:, None] + AKTIV_BEGINN_US * us + (np.arange(self.breite) + 0.5) * (AKTIV_US * us / self.breite)
-        werte = np.interp(pos.ravel(), np.arange(len(v)), v).reshape(anzahl, self.breite)
-        return np.clip((werte - schwarz) / hub, 0.0, 1.0)
+        achse = np.arange(len(v))
+        hell = self._y if z is not None else v
+        werte = np.interp(pos.ravel(), achse, hell).reshape(anzahl, self.breite)
+        y = np.clip((werte - schwarz) / hub, 0.0, 1.0)
+        rgb = np.repeat(y[..., None], 3, axis=2)
+        if z is None:
+            return rgb, False
+        # Burst je Zeile
+        pos_b = (kante[:, None] + np.linspace(BURST_BEGINN_US + 0.4, BURST_BEGINN_US + BURST_US - 0.4, 12)[None, :]
+                 * us).ravel()
+        zb = (np.interp(pos_b, achse, z.real) + 1j * np.interp(pos_b, achse, z.imag)).reshape(anzahl, -1).mean(1) / hub
+        soll_burst = BURST_V / WEISS_V
+        staerke = np.abs(zb)
+        if np.median(staerke) < 0.2 * soll_burst:
+            return rgb, False                                    # kein Burst: schwarzweiß
+        phi = np.angle(zb.sum()) - np.pi / 2                     # Burst ±135° wechselnd → Summe bei 90°
+        dreh = np.exp(-1j * phi)
+        wechsel = np.where(np.arange(anzahl) % 2 == 0, 1.0, -1.0)
+        s0 = 1.0 if np.sum(wechsel * (zb * dreh).real) >= 0 else -1.0
+        schalter = s0 * wechsel
+        verstaerkung = float(np.clip(soll_burst / np.median(staerke), 0.5, 4.0))
+        zr = (np.interp(pos.ravel(), achse, z.real) + 1j * np.interp(pos.ravel(), achse, z.imag)).reshape(
+            anzahl, self.breite) * (dreh * verstaerkung / hub)
+        u = -zr.imag
+        vv = schalter[:, None] * zr.real
+        # PAL-Verzögerungsleitung: Mittel mit der vorigen Zeile desselben Halbbilds
+        u = 0.5 * (u + np.vstack([u[:1], u[:-1]]))
+        vv = 0.5 * (vv + np.vstack([vv[:1], vv[:-1]]))
+        r = y + 1.140 * vv
+        bl = y + 2.028 * u
+        g = y - 0.395 * u - 0.581 * vv
+        return np.clip(np.stack([r, g, bl], axis=2), 0.0, 1.0), True
 
     def einspeisen(self, v: np.ndarray) -> np.ndarray | None:
-        """FBAS-Abschnitt verarbeiten; liefert das neueste Vollbild (576 × breite, uint8) oder None."""
+        """FBAS-Abschnitt verarbeiten; liefert das neueste Vollbild (576 × breite × 3, RGB uint8) oder None."""
         neu = self.halbbilder_suchen(v)
         for h in neu:
             self.letzte[h.nummer] = h.zeilen
             self.halbbilder += 1
+            self.farbe_erkannt = h.farbe
         if not neu or 1 not in self.letzte or 2 not in self.letzte:
             return None
-        bild = np.empty((AKTIV_ZEILEN, self.breite), np.float32)
+        bild = np.empty((AKTIV_ZEILEN, self.breite, 3), np.float32)
         bild[0::2], bild[1::2] = self.letzte[1], self.letzte[2]
         return (bild * 255).astype(np.uint8)

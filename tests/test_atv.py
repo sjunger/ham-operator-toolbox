@@ -18,7 +18,24 @@ def _bild(breite: int) -> np.ndarray:
 
 
 def _luma(b: np.ndarray) -> np.ndarray:
+    b = b.astype(float)
     return 0.299 * b[..., 0] + 0.587 * b[..., 1] + 0.114 * b[..., 2]
+
+
+def _auf_breite(b: np.ndarray, breite: int) -> np.ndarray:
+    from PIL import Image
+    return np.asarray(Image.fromarray(b).resize((breite, 576), Image.BILINEAR))
+
+
+FARBBALKEN = np.array([[191, 191, 191], [191, 191, 0], [0, 191, 191], [0, 191, 0], [191, 0, 191], [191, 0, 0],
+                       [0, 0, 191], [0, 0, 0]], np.uint8)
+
+
+def _balken(breite: int) -> np.ndarray:
+    b = np.zeros((576, breite, 3), np.uint8)
+    for i, f in enumerate(FARBBALKEN):
+        b[:, i * breite // 8:(i + 1) * breite // 8] = f
+    return b
 
 
 def test_fbas_rundlauf_und_synchronimpulse():
@@ -28,8 +45,8 @@ def test_fbas_rundlauf_und_synchronimpulse():
     assert x.min() == pytest.approx(pal.SYNC_V, abs=0.02)
     r = pal.Rasterung(10e6, g.breite)
     bild = r.einspeisen(x[123_456:])
-    assert bild is not None and r.halbbilder >= 3
-    assert np.abs(bild.astype(float) - _luma(b)).mean() < 3
+    assert bild is not None and r.halbbilder >= 3 and bild.shape == (576, g.breite, 3)
+    assert np.abs(_luma(bild) - _luma(b)).mean() < 4
 
 
 @pytest.mark.parametrize("art", [AM, FM])
@@ -41,10 +58,45 @@ def test_modulation_rundlauf_mit_rauschen_und_ablage(art):
     rng = np.random.default_rng(1)
     x = x * np.exp(2j * np.pi * 20e3 * np.arange(len(x)) / par.rate)            # Frequenzablage
     x = x + 0.02 * (rng.standard_normal(len(x)) + 1j * rng.standard_normal(len(x))) + 0.05   # Rauschen, Gleichanteil
-    bild = pal.Rasterung(par.rate, mod.breite).einspeisen(dem(x[150_000:]))
-    assert bild is not None
-    assert np.abs(bild.astype(float) - _luma(b)).mean() < 9
+    r = pal.Rasterung(par.rate, 520)
+    bild = r.einspeisen(dem(x[150_000:]))
+    assert bild is not None and r.farbe_erkannt
+    assert np.abs(_luma(bild) - _luma(_auf_breite(b, 520))).mean() < 9
     assert np.abs(x).max() < 1.2
+
+
+@pytest.mark.parametrize("art", [AM, FM])
+def test_farbbalken(art):
+    par = AtvParameter(art)
+    mod, dem = Modulator(par), Demodulator(par)
+    x = np.concatenate([mod.vollbild(_balken(mod.breite)) for _ in range(3)])
+    x = x * np.exp(2j * np.pi * 20e3 * np.arange(len(x)) / par.rate)
+    bild = pal.Rasterung(par.rate, 520).einspeisen(dem(x[150_000:])).astype(int)
+    for i, soll in enumerate(FARBBALKEN):
+        m = int((i + 0.5) * 520 / 8)
+        ist = bild[200:400, m - 5:m + 5].reshape(-1, 3).mean(0)
+        assert np.abs(ist - soll).max() < 10, (i, soll, ist)
+    ohne = pal.Rasterung(par.rate, 520, farbe=False)
+    sw = ohne.einspeisen(dem(x[150_000:]))
+    assert not ohne.farbe_erkannt and np.ptp(sw.astype(int), axis=2).max() == 0
+
+
+@pytest.mark.parametrize("art", [AM, FM])
+def test_ton_1khz(art):
+    from hamtoolbox.modi.atv.ton import TonDemodulator
+    par = AtvParameter(art)
+    mod = Modulator(par)
+    x = np.concatenate([mod.vollbild(_bild(mod.breite)) for _ in range(15)])
+    x = x * np.exp(2j * np.pi * 20e3 * np.arange(len(x)) / par.rate) + 0.01
+    t = TonDemodulator(par)
+    a = np.concatenate([t(x[i:i + 262_144]) for i in range(0, len(x), 262_144)])
+    assert abs(len(a) - 0.6 * 48_000) < 6_000
+    a = a[9_600:]
+    s = np.abs(np.fft.rfft(a * np.hanning(len(a))))
+    f = np.fft.rfftfreq(len(a), 1 / 48_000)
+    assert abs(f[s.argmax()] - 1000) < 5
+    ton, rest = s[(f > 900) & (f < 1100)].max(), s[(f > 200) & ((f < 900) | (f > 1100)) & (f < 15_000)].max()
+    assert 20 * np.log10(ton / rest) > 40
 
 
 @pytest.mark.parametrize("art", [AM, FM])
@@ -84,7 +136,11 @@ def test_quelle_und_empfang_im_rundlauf():
         while time.time() < ende and e.stand.bilder < 2:
             e.block(q(200_000))
             time.sleep(0.01)
-        assert e.stand.bilder >= 2
+        assert e.stand.bilder >= 2 and e.bild()[1].shape == (576, 520, 3)
+        ende = time.time() + 10
+        while time.time() < ende and e.stand.ton_pegel < 0.1:
+            time.sleep(0.05)
+        assert e.stand.ton_pegel > 0.1 and len(e.ton_holen()) > 0
     finally:
         q.beenden()
         e.beenden()
@@ -112,6 +168,7 @@ def test_reiter_empfang_aus_datei_und_senden(tmp_path, art, f_traeger):
     f = Hauptfenster(e, ntp_pruefen=False)
     f.atv.art.setCurrentText(art)
     f.atv.frequenz.setValue(f_traeger / 1e6)
+    f.atv.rx_ton.setChecked(False)                    # im Test keine Tonausgabe
     f.atv.rx_start.click()
     assert f._atv_rx is not None
     ende = time.time() + 30

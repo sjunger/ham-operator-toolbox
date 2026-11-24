@@ -119,31 +119,80 @@ class AtvStand:
     bilder: int = 0
     pegel_db: float = -99.0
     verworfen: int = 0
+    farbe: bool = False
+    ton_pegel: float = 0.0          # Effektivwert relativ zum Vollhub
+    ton_verworfen: int = 0
 
 
 class AtvEmpfang:
-    """Empfang: `block(iq)` als Geräterückruf; `bild()` liefert (Nummer, neuestes Bild 576 × breite, Graustufen)."""
+    """Empfang: `block(iq)` als Geräterückruf; `bild()` liefert (Nummer, neuestes Bild 576 × breite × 3, RGB),
+    `ton_holen()` das seit dem letzten Aufruf demodulierte Audio (float32, 48 kHz).
 
-    def __init__(self, par: AtvParameter, breite: int = 520):
+    Der Bildfaden nimmt jeweils das neueste Fenster (bei Rückstand wird übersprungen), der Tonfaden verarbeitet
+    jeden Block lückenlos; ist er zu langsam, verwirft er Blöcke."""
+
+    def __init__(self, par: AtvParameter, breite: int = 520, farbe: bool = True, ton: bool = True):
         self.par = par
         self.rate = par.rate
         self.dem = Demodulator(par)
-        self.raster = pal.Rasterung(self.rate, breite)
+        self.raster = pal.Rasterung(self.rate, breite, farbe=farbe)
         self.stand = AtvStand()
         self._q: queue.Queue = queue.Queue(maxsize=256)
+        self._tq: queue.Queue | None = None
+        self._ton: deque[np.ndarray] = deque()
+        self._ton_n = 0
         self._fenster = int(1.1 * pal.ZEILEN * pal.zeilenlaenge(self.rate))
         self._bild: np.ndarray | None = None
         self._nr = 0
         self._lock = threading.Lock()
         self._ende = threading.Event()
+        if ton:
+            from hamtoolbox.modi.atv.ton import TonDemodulator
+            self._ton_dem = TonDemodulator(par)
+            self._tq = queue.Queue(maxsize=64)
+            threading.Thread(target=self._ton_lauf, daemon=True, name="atv-ton").start()
         threading.Thread(target=self._lauf, daemon=True, name="atv-rx").start()
 
     def block(self, iq) -> None:
-        x = getattr(iq, "samples", iq)
+        x = np.asarray(getattr(iq, "samples", iq), np.complex64)
         try:
-            self._q.put_nowait(np.asarray(x, np.complex64))
+            self._q.put_nowait(x)
         except queue.Full:
             self.stand.verworfen += 1
+        if self._tq is not None:
+            try:
+                self._tq.put_nowait(x)
+            except queue.Full:
+                self.stand.ton_verworfen += 1
+
+    def _ton_lauf(self) -> None:
+        assert self._tq is not None
+        while not self._ende.is_set():
+            try:
+                x = self._tq.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            try:
+                a = self._ton_dem(x)
+            except Exception:
+                log.exception("ATV: Tondemodulation fehlgeschlagen")
+                continue
+            if len(a):
+                with self._lock:
+                    self._ton.append(a)
+                    self._ton_n += len(a)
+                    while self._ton_n > 48_000:                  # höchstens 1 s vorhalten
+                        self._ton_n -= len(self._ton.popleft())
+                self.stand.ton_pegel = float(np.sqrt(np.mean(a ** 2)))
+
+    def ton_holen(self) -> np.ndarray:
+        with self._lock:
+            if not self._ton:
+                return np.zeros(0, np.float32)
+            a = np.concatenate(self._ton)
+            self._ton.clear()
+            self._ton_n = 0
+        return a
 
     def _lauf(self) -> None:
         teile: deque[np.ndarray] = deque()
@@ -174,6 +223,7 @@ class AtvEmpfang:
                 log.exception("ATV: Verarbeitung fehlgeschlagen")
                 continue
             self.stand.halbbilder = self.raster.halbbilder
+            self.stand.farbe = self.raster.farbe_erkannt
             if b is not None:
                 with self._lock:
                     self._bild, self._nr = b, self._nr + 1

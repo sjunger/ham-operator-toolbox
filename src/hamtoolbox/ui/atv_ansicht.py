@@ -1,6 +1,6 @@
 """Reiter „ATV“: analoges Fernsehen senden und empfangen – AM-ATV (PAL B/G, Restseitenband, 70 cm/23 cm) und
-FM-ATV (13 cm/23 cm). Quelle: Testbild, Standbild oder Video mit eingeblendetem Rufzeichen; Empfang als
-Schwarzweißbild über das Empfangsgerät der Kopfleiste."""
+FM-ATV (13 cm/23 cm). Quelle: Testbild, Standbild oder Video mit eingeblendetem Rufzeichen; Empfang in Farbe
+(PAL) mit Ton über das Empfangsgerät der Kopfleiste."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import numpy as np
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
+                               QSlider,
                                QPushButton, QVBoxLayout, QWidget)
 
 from hamtoolbox.modi.atv.modulation import AM, FM, AtvParameter
@@ -88,6 +89,20 @@ class AtvAnsicht(QWidget):
         rx_stopp = QPushButton("Empfang stoppen")
         rx_stopp.clicked.connect(self.empfang_stoppen.emit)
         knoepfe.addWidget(rx_stopp)
+        self.rx_farbe = QCheckBox("Farbe")
+        self.rx_farbe.setChecked(True)
+        self.rx_farbe.setToolTip("PAL-Farbdekodierung (ohne erkennbaren Burst bleibt das Bild schwarzweiß)")
+        knoepfe.addWidget(self.rx_farbe)
+        self.rx_ton = QCheckBox("Ton")
+        self.rx_ton.setChecked(True)
+        self.rx_ton.setToolTip("Tonträger (AM-ATV 5,5 MHz) bzw. Ton-Unterträger (FM-ATV 6,5 MHz) wiedergeben")
+        knoepfe.addWidget(self.rx_ton)
+        self.lautstaerke = QSlider(Qt.Orientation.Horizontal)
+        self.lautstaerke.setRange(0, 100)
+        self.lautstaerke.setValue(60)
+        self.lautstaerke.setMaximumWidth(120)
+        self.lautstaerke.setToolTip("Lautstärke")
+        knoepfe.addWidget(self.lautstaerke)
         rx.addLayout(knoepfe)
         self.rx_bild = QLabel("kein Bild")
         self.rx_bild.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -118,9 +133,13 @@ class AtvAnsicht(QWidget):
         self.quelle_text.setText(p.name if p else "Testbild")
 
     def zeige_bild(self, bild: np.ndarray) -> None:
-        """Graustufenbild 576 × Breite; Anzeige im Seitenverhältnis 4:3."""
-        h, w = bild.shape
-        q = QImage(np.ascontiguousarray(bild).data, w, h, w, QImage.Format.Format_Grayscale8).copy()
+        """Bild 576 × Breite (× 3 für RGB); Anzeige im Seitenverhältnis 4:3."""
+        bild = np.ascontiguousarray(bild)
+        h, w = bild.shape[:2]
+        if bild.ndim == 3:
+            q = QImage(bild.data, w, h, 3 * w, QImage.Format.Format_RGB888).copy()
+        else:
+            q = QImage(bild.data, w, h, w, QImage.Format.Format_Grayscale8).copy()
         ziel = self.rx_bild.size()
         breite = min(ziel.width(), int(ziel.height() * 4 / 3))
         self.rx_bild.setPixmap(QPixmap.fromImage(q).scaled(breite, int(breite * 3 / 4),
