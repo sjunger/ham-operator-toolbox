@@ -14,6 +14,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   12/12, Gegenprobe mit fldigi in beiden Richtungen bestanden.
 
 ### Behoben
+- Hauptfenster: Beim Schließen werden die Einstellungen nur noch zurückgeschrieben, wenn sie aus der
+  Datei geladen wurden. Ein mit übergebenen Einstellungen geöffnetes Fenster (Prüfskript) hatte am
+  24.11.2026 die Einstellungsdatei mit Standardwerten überschrieben. Regressionstest ergänzt.
 - SSTV: Der Decoder im Hauptfenster bekam seit dem Einbau von PSK/RTTY kein Audio mehr (Einrückungsfehler,
   lief nur bei aktivem PSK/RTTY-Empfänger). Regressionstest ergänzt.
 - Olivia T/B (Töne 2…256, Bandbreite 125…2000 Hz; Bandtabelle 8/250, 16/500, 32/1000): Kodierung nach

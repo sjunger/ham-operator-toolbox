@@ -56,6 +56,9 @@ class Hauptfenster(QMainWindow):
     def __init__(self, e: konfiguration.Einstellungen | None = None, ntp_pruefen: bool = True):
         super().__init__()
         self.e = e or konfiguration.lade()
+        # Nur Einstellungen aus der Datei beim Schließen zurückschreiben – mit übergebenen Einstellungen
+        # (Tests, Messskripte, Prüfungen) bleibt die Datei des Nutzers unangetastet.
+        self._sitzung_speichern = e is None
         self.setWindowTitle(f"HAM Operator Toolbox {__version__}")
         self.resize(1400, 860)
         self.empfang = Empfang(fft=self.e.anzeige.spektrum_fft)
@@ -1064,8 +1067,9 @@ class Hauptfenster(QMainWindow):
         s.tx_audio_hz = float(self.bedienung.tx_hz.value())
         s.reiter = self.reiter.currentIndex()
         s.fenster_geometrie = bytes(self.saveGeometry().toBase64()).decode()
-        try:
-            konfiguration.speichere(self.e)
-        except OSError:
-            log.exception("Einstellungen konnten nicht gespeichert werden")
+        if self._sitzung_speichern:
+            try:
+                konfiguration.speichere(self.e)
+            except OSError:
+                log.exception("Einstellungen konnten nicht gespeichert werden")
         super().closeEvent(ereignis)

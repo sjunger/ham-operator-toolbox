@@ -241,3 +241,17 @@ def test_tune_traeger_unter_dial(app, tmp_path):
     f_ist = np.angle(np.sum(z[1:] * np.conj(z[:-1]))) * rate / (2 * np.pi)
     assert abs(mitte + f_ist - 2_320_064_500) < 2
     f.close()
+
+
+def test_schliessen_mit_uebergebenen_einstellungen_schreibt_keine_datei(app):
+    """Regression (24.11.2026): Ein Fenster mit übergebenen Einstellungen darf beim Schließen nicht die
+    Einstellungsdatei des Nutzers überschreiben; beim normalen Start (aus der Datei geladen) schon."""
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    datei = konfiguration.datei()
+    assert not datei.exists()
+    f = Hauptfenster(konfiguration.Einstellungen(), ntp_pruefen=False)
+    f.close()
+    assert not datei.exists()
+    f = Hauptfenster(ntp_pruefen=False)
+    f.close()
+    assert datei.exists()
