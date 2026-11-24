@@ -424,3 +424,8 @@ fldigi bestätigt. Angepasst nach der Probe:
   beginnt sofort mit Text); bei pendelnder Lage wird aus beste−1 … beste+1 der Block mit der höchsten Güte
   genommen. Liegen vor einer fldigi-Aussendung mehrere Sekunden Rauschen, fehlt das erste Zeichen – wie
   bei fldigi selbst.
+
+Wiederholung nach den Änderungen (24.11.2026, mittags; drei Leerblöcke vorweg, zwei danach, neue
+Blockauswahl): `klartext_live.py --tabelle --kabeltest` mit allen Olivia-Einträgen 80 m … 6 cm –
+**14 von 14 fehlerfrei**, Synchronisation 18–23 σ. Ablage auf 6 cm jetzt −31 Hz (am Vorabend +47 Hz):
+Die Restablage zwischen den beiden HackRF wandert über Stunden.
