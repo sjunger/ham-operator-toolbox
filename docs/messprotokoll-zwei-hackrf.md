@@ -449,3 +449,27 @@ Ursache ist der Referenztakt der Geräte, nicht die Modems.
   fldigi zeigt „HAM TOOLBOX FELD HELL TEST DE DO6SJR JO31JF 0123456789“ vollständig ✓.
 
 Simulation (S/N in 2500 Hz): Prüfleser fehlerfrei bis −10 dB, Buchstaben bis ≈ −12 dB erkennbar.
+
+## K3 – Neue Kalibrierung nach Drift (24.11.2026, 13:35–13:50 UTC)
+
+Anlass: T5 – die beiden HackRF lagen 0,056 ppm weiter auseinander als am Vortag (6 cm +325 Hz).
+
+Empfänger …2f566163 mit Antenne gegen LTE (`lte_kalibrierung.py`, LNA 24/VGA 16, Verstärker aus):
+
+| Träger | Ergebnis |
+|---|---|
+| 796 MHz | +0,108 ppm |
+| 806 MHz | +0,094, +0,092 ppm |
+| 816 MHz | +0,135 ppm |
+| 2650 MHz | +0,116 ppm |
+
+Mittel **+0,11 ppm** (Vortag +0,20). Danach Kabel zurück; Sender …2e517453 über Kabel gegen den Empfänger
+(`durchlass.py`, TX-VGA 20) auf 432,3 / 1296,3 / 2320,3 / 5760,3 MHz: mit +0,395 ppm −18 / −49 / −49 /
+−125 Hz → Ausgleichsgerade −0,022 ppm → **+0,373 ppm**. Kontrolle mit +0,373/+0,11: +12 / −18 / −3 Hz
+(Abstimmauflösung). 6 cm Hell und Olivia 16/500 danach fehlerfrei.
+
+Folgerung: Die Referenzen beider Geräte wandern über einen Tag um ≈ 0,1 ppm; auf 6 cm sind das ≈ 600 Hz.
+Für Mikrowelle vor Messreihen kurz mit `durchlass.py` prüfen.
+
+Hinweis: Die Einstellungsdatei der App war am 24.11. um 00:11 durch eine Prüfung mit dem Hauptfenster
+überschrieben worden (behoben, siehe Changelog); sie wurde mit den neuen Werten wiederhergestellt.
