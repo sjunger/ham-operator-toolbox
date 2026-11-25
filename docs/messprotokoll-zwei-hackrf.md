@@ -637,3 +637,32 @@ APRS-Position und APRS-Nachricht von DO6SJR-7 über WIDE1-1.
 
 Offline-Gegenprobe vorher: HAM Operator Toolbox → Direwolf 5/5, Direwolf → HAM Operator Toolbox 2/2; Rauschtest von Direwolf
 (`gen_packets -n 100`): Direwolf 38, HAM Operator Toolbox 37 Rahmen.
+
+## V12 – EME-Doppler-Nachführung, Q65-60A auf 2 m (25.11.2026)
+
+Aufbau wie zuvor: HackRF …2e517453 sendet, HackRF …2f566163 empfängt, Kabel mit Dämpfung, TX-VGA 0, Verstärker aus.
+Skript `werkzeuge/messung/eme_doppler_live.py`, Dial 144,116 MHz, Ton 1000 Hz, Locator JO31jf, Gegenstation FN20.
+Ein Kabel hat keinen Doppler: der Sender bildet ihn für einen Simulationszeitpunkt mit großem Doppler nach
+(01.12.2026 10:52 UTC, Mond 264°/+11°, Echo −326 Hz, Weg zur Gegenstation −181 Hz) – auch als Rampe über die
+Aussendung, wie er am Mond weiterläuft. Der Empfänger läuft wie in der App (Kanal → SlotSammler → Q65) und wird
+mit `eme.versatz` jede Sekunde weich nachgeführt.
+
+
+| Fall | Ablauf | TX-Versatz Hz | RX-Nachführung Hz | Erwartung Hz | gemessen Hz | Fehler Hz | S/N dB |
+|---|---|---|---|---|---|---|---|
+| 0 | Bezug ohne Doppler | +0.0 | +0.0 | +0.0 | +0.0 | +0.0 | +1 |
+| 1 | Echo, ohne Nachführung | -326.6 | +0.0 | -326.6 | -326.7 | -0.0 | +2 |
+| 2 | Echo, RX nachgeführt | -326.9 | -326.9 | +0.0 | +0.0 | +0.0 | +2 |
+| 3 | Gegenstation → ich, RX nachgeführt | -184.6 | -184.6 | +0.0 | +0.0 | +0.0 | +2 |
+| 4 | ich → Gegenstation, TX vorab korrigiert | +0.0 | +0.0 | +0.0 | +0.0 | +0.0 | +2 |
+
+Ergebnis: 5 von 5 dekodiert, Abweichung gegen den Bezug höchstens 0,1 Hz.
+
+Gefundene Fehler (behoben, vor der hier gezeigten Messung):
+1. **Kanal nicht phasenstetig.** Der Mischer rechnete die Phase aus Frequenz × Abtastzahl seit Beginn; jede weiche
+   Nachführung ließ sie springen (bei 200 s Laufzeit fast eine Umdrehung je 0,004 Hz). Q65 verlor das Signal.
+   Betraf auch die Bakennachführung bei QO-100. Jetzt läuft die Phase mit der jeweils gültigen Frequenz weiter
+   (`tests/test_kanal_nachfuehrung.py`).
+2. **Senden ohne Doppler-Rampe.** Q65-60A verträgt schon 0,8 Hz Drift je Durchgang nicht (Mitschnitt offline:
+   ohne Driftkorrektur keine Dekodierung, mit 0,0138 Hz/s einwandfrei). Die Vorkorrektur beim Senden gilt jetzt
+   zur Mitte der Aussendung und läuft als Rampe mit (`_eme_tx_fuer`).

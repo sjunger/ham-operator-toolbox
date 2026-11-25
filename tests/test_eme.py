@@ -100,6 +100,12 @@ def test_reiter_und_doppler_nachfuehrung():
     f.eme.g_loc.setText("FN20")
     f.eme.doppler.setCurrentIndex(f.eme.doppler.findData("dx"))
     assert f._eme_tx == pytest.approx(-f._eme_rx) and f._tx_dial_hz() == pytest.approx(dial + f._eme_tx)
+    # Senden: Vorkorrektur zur Mitte der Aussendung plus Rampe (Änderung des Dopplers)
+    t = time.time() + 40
+    tx, rampe = f._eme_tx_fuer(t)
+    assert tx == pytest.approx(f.eme.doppler_versatz(dial, t)[1])
+    assert rampe == pytest.approx((f.eme.doppler_versatz(dial, t + 30)[1] - f.eme.doppler_versatz(dial, t)[1]) / 30,
+                                  abs=0.002)
     f.kopf.modus.setCurrentText("FT8")
     f._eme_doppler()
     assert not sichtbar() and f._eme_rx == 0 and f._eme_tx == 0

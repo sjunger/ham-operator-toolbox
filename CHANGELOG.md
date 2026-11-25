@@ -98,6 +98,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   RX-Frequenz, Anruf in der Gegenperiode).
 
 ### Behoben
+- **Empfangskanal phasenstetig bei weicher Nachführung** (EME-Doppler, QO-100-Bakennachführung): die Phase
+  sprang bei jeder Frequenzänderung, Q65 verlor das Signal. Gefunden im Live-Test V12.
+- **EME-Senden mit Doppler-Rampe**: die Vorkorrektur gilt zur Mitte der Aussendung und läuft als Rampe mit; sonst
+  käme bei der Gegenstation bis 0,8 Hz Drift je Durchgang an, die Q65-60A nicht verträgt.
 - Packet: Bedienzeilen nutzen die Breite (Felder wachsen, Knöpfe in natürlicher Breite), Tabellenspalten nicht
   mehr zusammengequetscht; die Karte passt ihren Ausschnitt bei jeder Größenänderung neu ein (Doppelklick: zurück)
   und liegt nicht mehr bündig an der Fensterkante.

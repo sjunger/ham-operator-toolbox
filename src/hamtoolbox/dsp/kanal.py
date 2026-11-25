@@ -63,6 +63,8 @@ class Kanal:
         self._rate = 0.0
         self._mitte = 0.0
         self._index0 = 0
+        self._phase = 0.0          # Mischerphase in Umdrehungen am Eingangsindex _naechster
+        self._naechster = 0
         self._neu: list[tuple[float | None, np.ndarray]] = []
         self.t_utc: float | None = None  # UTC von Eingangsindex _index0 (Beginn des laufenden Abschnitts)
 
@@ -81,12 +83,19 @@ class Kanal:
             if self._umtaster is None or b.rate != self._rate or b.mitte_hz != self._mitte or b.luecke:
                 self._umtaster = Umtaster(b.rate)
                 self._rate, self._mitte, self._index0 = b.rate, b.mitte_hz, b.index
+                self._phase, self._naechster = 0.0, b.index
                 self.t_utc = b.t_utc
             versatz = self.dial_hz - b.mitte_hz
             if abs(versatz) > b.rate / 2 - 6_000:
                 return  # Dial liegt nicht im empfangenen Ausschnitt
-            k = np.arange(b.index - self._index0, b.index - self._index0 + len(b.samples), dtype=np.float64)
-            dreh = np.exp(-2j * np.pi * ((versatz / b.rate * k) % 1.0)).astype(np.complex64)
+            # phasenstetig: die Phase läuft mit der jeweils gültigen Frequenz weiter. Aus Frequenz × Abtastzahl seit
+            # Beginn gerechnet sprang sie bei jeder weichen Nachführung (EME-Doppler, Bake) – Q65 verlor das Signal.
+            schritt = versatz / b.rate
+            start = self._phase + schritt * (b.index - self._naechster)
+            k = np.arange(len(b.samples), dtype=np.float64)
+            dreh = np.exp(-2j * np.pi * ((start + schritt * k) % 1.0)).astype(np.complex64)
+            self._phase = (start + schritt * len(b.samples)) % 1.0
+            self._naechster = b.index + len(b.samples)
             if self.t_utc is None and b.t_utc is not None:
                 self.t_utc = b.t_utc - (b.index - self._index0) / b.rate
             u = self._umtaster

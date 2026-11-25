@@ -777,6 +777,15 @@ class Hauptfenster(QMainWindow):
             # weich: ohne den Umtaster neu anzulegen, damit die Dekodierung nicht gestört wird
             self.empfang.kanal.setze_dial_weich(self.kopf.dial.value() * 1e6 + self.wasserfall.korrektur.value() + rx)
 
+    def _eme_tx_fuer(self, t_mitte: float) -> tuple[float, float]:
+        """EME-TX-Versatz zur Zeit t_mitte und seine Änderung (Hz/s) für die Rampe; (0, 0) ohne Nachführung."""
+        if not (self.reiter.isTabVisible(self.reiter.indexOf(self.eme)) and self.e.eme.doppler != "aus"):
+            return 0.0, 0.0
+        f = self.kopf.dial.value() * 1e6
+        tx0 = self.eme.doppler_versatz(f, t_mitte - 15)[1]
+        tx1 = self.eme.doppler_versatz(f, t_mitte + 15)[1]
+        return self.eme.doppler_versatz(f, t_mitte)[1], (tx1 - tx0) / 30
+
     def _eme_reiter(self, an: bool) -> None:
         self.e.sitzung.eme_reiter = an
         b = self.kopf.aktuelles_band
@@ -1600,7 +1609,11 @@ class Hauptfenster(QMainWindow):
         else:
             self.qso.tx = self.bedienung.tx_index
             text = self.bedienung.tx_text[self.qso.tx].text().strip().upper()
-            auftrag = sendemodul.Auftrag(text, modus, dial, float(self.bedienung.tx_hz.value()), slot)
+            # EME-Vorkorrektur: Doppler zur Mitte der Aussendung und als Rampe über die Aussendung, sonst kommt
+            # bei der Gegenstation eine Drift an (Q65-60A verträgt schon < 1 Hz je Durchgang nicht)
+            tx_mitte, tx_drift = self._eme_tx_fuer(slot + ba.startversatz(modus) + ba.dauer(modus) / 2)
+            auftrag = sendemodul.Auftrag(text, modus, dial - getattr(self, "_eme_tx", 0.0) + tx_mitte,
+                                         float(self.bedienung.tx_hz.value()), slot, drift_hz_s=tx_drift)
         einst = self.e.geraet(self._tx_kennung)
         verzug = float((einst.verstaerkung if einst else {}).get("tx_verzug_ms", 0)) / 1000.0
         try:

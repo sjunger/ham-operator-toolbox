@@ -67,6 +67,7 @@ def main() -> int:
     ap.add_argument("--text", default="DO6SJR K1ABC FN20")
     ap.add_argument("--faelle", default="0,1,2,3,4")
     ap.add_argument("--protokoll", default="")
+    ap.add_argument("--mitschnitt", default="", help="Slotdaten (Basisband 12 kS/s) hier als .npy ablegen")
     a = ap.parse_args()
 
     lat, lon = aprs.locator_mitte(a.locator)
@@ -108,6 +109,14 @@ def main() -> int:
     neu = threading.Event()
     dek = ablauf.Dekodierer(lambda e: (ergebnisse.append(e), neu.set()), eigen="DO6SJR")
     dek.f_rx = audio
+    if a.mitschnitt:
+        import numpy as _np
+        _fertig = dek.slot_fertig
+
+        def _mitschneiden(slot):
+            _np.save(f"{a.mitschnitt}/slot_{int(slot.beginn)}_{slot.gefuellt}.npy", slot.daten)
+            _fertig(slot)
+        dek.slot_fertig = _mitschneiden
     sammler: list[ablauf.SlotSammler | None] = [None]
     nachfuehrung = [lambda t: 0.0]
     stop = threading.Event()
@@ -121,8 +130,15 @@ def main() -> int:
             time.sleep(0.1)
 
     def nachfuehren():
+        n = 0
         while not stop.is_set():
-            kanal.setze_dial_weich(dial + nachfuehrung[0](sim(time.time())))
+            try:
+                kanal.setze_dial_weich(dial + nachfuehrung[0](sim(time.time())))
+            except Exception as exc:  # sonst stirbt der Faden still
+                print("  Nachführung:", exc, flush=True)
+            n += 1
+            if n % 20 == 0:
+                print(f"  Kanal-Dial {kanal.dial_hz - dial:+.1f} Hz", flush=True)
             time.sleep(1.0)
 
     rx.oeffnen()
@@ -141,14 +157,16 @@ def main() -> int:
                 slot += periode
             mitte = sim(slot + ba.startversatz(modus) + ba.dauer(modus) / 2)
             tx_versatz = tx_fn(mitte)
+            # wie am Mond: der Doppler läuft während der Aussendung weiter (Rampe um die Mitte)
+            tx_drift = (tx_fn(mitte + 15) - tx_fn(mitte - 15)) / 30
             erwartet = erwartet_fn(mitte)
             nachfuehrung[0] = rx_fn
             sammler[0] = ablauf.SlotSammler(modus, dek.slot_fertig)
-            auf = Auftrag(a.text, modus, dial + tx_versatz, audio, slot, 0.9)
+            auf = Auftrag(a.text, modus, dial + tx_versatz, audio, slot, 0.9, drift_hz_s=tx_drift)
             fertig = threading.Event()
             s = Aussendung(tx, "hackrf", auf, beim_ende=lambda _s: fertig.set(), kabeltest=True)
             print(f"Fall {nr} {name}: TX {time.strftime('%H:%M:%S', time.gmtime(slot))} UTC, TX-Versatz "
-                  f"{tx_versatz:+.1f} Hz, RX-Nachführung {rx_fn(mitte):+.1f} Hz, Erwartung {erwartet:+.1f} Hz",
+                  f"{tx_versatz:+.1f} Hz ({tx_drift * 60:+.2f} Hz/min), RX-Nachführung {rx_fn(mitte):+.1f} Hz, Erwartung {erwartet:+.1f} Hz",
                   flush=True)
             s.starte()
             fertig.wait(periode + 10)
@@ -161,6 +179,10 @@ def main() -> int:
                 neu.clear()
                 treffer = [e for e in ergebnisse if e.modus == modus and abs(e.beginn - slot) < 1]
                 if treffer:
+                    for d in treffer[0].dekodierungen:
+                        print(f"  dekodiert {d.snr_db:+d} dB {d.freq_hz:.1f} Hz: {d.text}", flush=True)
+                    if not treffer[0].dekodierungen:
+                        print("  Slot ausgewertet, keine Dekodierung", flush=True)
                     gut = [d for d in treffer[0].dekodierungen if d.text == a.text]
                     gefunden = gut[0] if gut else False
             if gefunden:
