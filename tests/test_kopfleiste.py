@@ -106,3 +106,16 @@ def test_frequenzanzeige():
     w._eingabe.setText("2320,065")
     w._eingabe_fertig()
     assert abs(w.value() - 2320.065) < 1e-9
+
+
+def test_mindestbreite_nur_vom_sichtbaren_arbeitsplatz():
+    """Unsichtbare Arbeitsplätze und Reiter (z. B. das breite HELL-Bild) dürfen das Fenster nicht verbreitern."""
+    app, f = _fenster()
+    f.resize(1200, 800)
+    f.show()
+    app.processEvents()
+    for m in ("HELL", "FreeDV", "PSK31", "SSTV", "Packet", "FT8"):
+        f.kopf.modus.setCurrentText(m)
+        app.processEvents()
+        assert f.minimumSizeHint().width() < 1400, m
+    f.close()

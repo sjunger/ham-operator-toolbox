@@ -65,6 +65,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   RX-Frequenz, Anruf in der Gegenperiode).
 
 ### Behoben
+- Fenster wurde beim Wechsel der Betriebsart breiter als der Bildschirm: die Mindestbreite richtet sich jetzt nur
+  nach dem sichtbaren Arbeitsplatz bzw. Reiter (vorher nach dem breitesten, z. B. dem HELL-Bild mit 1800 Pixeln);
+  das HELL-Bild liegt in einem Rollbereich, lange Statusmeldungen und Hinweise verbreitern nicht mehr.
 - Aufteilungen der Arbeitsplätze werden als Anteile gemerkt und bei jedem Wechsel der Betriebsart auf die aktuelle
   Größe umgerechnet; Ansichten mit festem Inhalt (FreeDV) bekommen ihre natürliche Höhe, der Wasserfall den Rest.
 - FreeDV: Absturz beim Loslassen der Sprechtaste (Kanal wurde geschlossen, während der Sendefaden noch zugriff);

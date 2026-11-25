@@ -9,8 +9,8 @@ import time
 import numpy as np
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QSplitter, QStackedWidget,
-                               QTabWidget, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QSizePolicy, QSplitter,
+                               QStackedWidget, QTabWidget, QVBoxLayout, QWidget)
 
 from hamtoolbox import __version__, geraete
 from hamtoolbox.dienste import alltxt, baender, konfiguration, pskreporter, zeit
@@ -376,6 +376,7 @@ class Hauptfenster(QMainWindow):
         for w in self._ap.values():
             self.stapel.addWidget(w)
         self._ap_name = "slot"
+        self._stapel_groesse(self._ap["slot"])
 
     def _sendeleiste_bauen(self) -> QWidget:
         """Leiste unten für alle Betriebsarten: Halt Tx, Tune, Sendepegel, Sendezustand, RX-/TX-Audio, Pegel an
@@ -420,6 +421,7 @@ class Hauptfenster(QMainWindow):
         self.wasserfall.show()
         self.karte.show()
         self.stapel.setCurrentWidget(ap)
+        self._stapel_groesse(ap)
         if isinstance(ap, QSplitter):
             QTimer.singleShot(0, lambda: self._aufteilung_anwenden(name))
         self._ap_name = name
@@ -427,6 +429,17 @@ class Hauptfenster(QMainWindow):
         mit_audio = name in ("slot", "jtty", "klartext", "hell")
         for w in self._audio_teile:
             w.setVisible(mit_audio)
+
+    def _stapel_groesse(self, aktiv: QWidget, stapel: QStackedWidget | QTabWidget | None = None) -> None:
+        """Nur die sichtbare Seite bestimmt die Mindestgröße. QStackedWidget und QTabWidget nehmen sonst die
+        größte aller Seiten, und das Fenster wird breiter als der Bildschirm."""
+        stapel = stapel or self.stapel
+        I, P = QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
+        for i in range(stapel.count()):
+            w = stapel.widget(i)
+            w.setSizePolicy(P, P) if w is aktiv else w.setSizePolicy(I, I)
+            w.updateGeometry()
+        stapel.updateGeometry()
 
     #: Anfangsaufteilung je Arbeitsplatz (Anteile); „inhalt“: die Ansicht bekommt ihre natürliche Höhe, der
     #: Wasserfall den Rest
@@ -476,6 +489,8 @@ class Hauptfenster(QMainWindow):
 
     def _reiter_gewechselt(self, i: int) -> None:
         seite = self.reiter.widget(i)
+        if seite is not None:
+            self._stapel_groesse(seite, self.reiter)
         if seite is self._kombi:
             self._kombi.insertWidget(0, self.wasserfall)
             self._kombi.insertWidget(1, self.activity)

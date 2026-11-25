@@ -10,7 +10,8 @@ import numpy as np
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QVBoxLayout,
+                               QWidget)
 
 from hamtoolbox.dienste import makros as makrodienst
 from hamtoolbox.modi.hell import ELEMENTE_JE_SPALTE
@@ -34,7 +35,11 @@ class HellAnsicht(QWidget):
         self.bild = QLabel()
         self.bild.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         self.bild.setStyleSheet("background: white")
-        lay.addWidget(self.bild, 1)
+        # Das Bild ist breiter als der Bildschirm: in einem Rollbereich, sonst bestimmt es die Fensterbreite
+        self.bild_rollen = QScrollArea()
+        self.bild_rollen.setWidget(self.bild)
+        self.bild_rollen.setWidgetResizable(True)
+        lay.addWidget(self.bild_rollen, 1)
         hoehe = 2 * ELEMENTE_JE_SPALTE * SKALA
         self._puffer = np.full((ZEILEN * (hoehe + 6), BREITE), 255, np.uint8)
         self._x = 0
@@ -146,3 +151,4 @@ class HellAnsicht(QWidget):
         h, w = self._puffer.shape
         bild = QImage(self._puffer.data, w, h, w, QImage.Format.Format_Grayscale8).copy()
         self.bild.setPixmap(QPixmap.fromImage(bild).scaled(2 * w, h))
+        self.bild_rollen.ensureVisible(2 * self._x, self._zeile * (2 * ELEMENTE_JE_SPALTE * SKALA + 6), 40, 40)

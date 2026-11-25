@@ -9,7 +9,7 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
                                QGridLayout, QGroupBox, QHBoxLayout, QPlainTextEdit,
                                QHeaderView, QLabel, QProgressBar, QLineEdit, QPushButton, QRadioButton, QSpinBox, QTableWidget,
-                               QTableWidgetItem, QVBoxLayout, QWidget)
+                               QSizePolicy, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from hamtoolbox.modi.nachrichten import standard
 
@@ -116,6 +116,7 @@ class BandActivity(QWidget):
         self.hinweis = QLabel("Doppelklick übernimmt Station und Frequenz. Gold: Wish-List · Blau: neues DXCC · "
                               "Grau: schon gearbeitet")
         self.hinweis.setStyleSheet("color: gray")
+        self.hinweis.setWordWrap(True)
         lay.addWidget(self.hinweis)
         self.setze_regeln(self.regeln)
         for w in (self.tag, self.band):
@@ -275,6 +276,8 @@ class Bedienung(QWidget):
         self.txvga.setRange(0, 47)
         self.txvga.setToolTip("Verstärkung des Sendegeräts (HackRF 0–47 dB). Vorverstärker bleibt immer aus.")
         self.sendezustand = QLabel("")
+        # lange Meldungen dürfen das Fenster nicht verbreitern
+        self.sendezustand.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         # Pegel an der RX-Frequenz (±25 Hz), z. B. zum Ausrichten von Antennen auf eine CW-Bake
         self.pegel_balken = QProgressBar()
         self.pegel_balken.setRange(0, 60)
