@@ -95,11 +95,23 @@ class EinstellungenDialog(QDialog):
                             "Nur echte Empfänger, keine I/Q-Dateien. Standardmäßig aus.")
         df.addRow("", self.psk)
         lay.addWidget(dienste)
+        zeile = QHBoxLayout()
+        baender_knopf = QPushButton("Bänder und Betriebsarten …")
+        baender_knopf.setToolTip("Einträge der Bandauswahl hinzufügen, ändern oder entfernen")
+        baender_knopf.clicked.connect(self._baender)
+        zeile.addWidget(baender_knopf)
+        zeile.addStretch(1)
+        lay.addLayout(zeile)
 
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         bb.accepted.connect(self._ok)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
+
+    def _baender(self) -> None:
+        fenster = self.parent()
+        if fenster is not None and hasattr(fenster, "baender_bearbeiten"):
+            fenster.baender_bearbeiten()
 
     def _standort_pruefen(self) -> None:
         try:

@@ -1,0 +1,79 @@
+"""Bandtabelle in den Einstellungen bearbeiten: Prüfen, Speichern, gelöschte Vorlage-Einträge bleiben weg."""
+
+from dataclasses import replace
+
+import pytest
+
+from hamtoolbox.dienste import baender as bd
+from hamtoolbox.dienste.baender import Band
+
+
+@pytest.fixture
+def heim(tmp_path, monkeypatch):
+    monkeypatch.setenv("HAMTOOLBOX_HOME", str(tmp_path))
+    return tmp_path
+
+
+def test_pruefen():
+    assert bd.pruefen(Band("20 m", "FT8", 14_074_000)) == ("ok", "")
+    assert bd.pruefen(Band("20 m", "JS8", 14_078_000), "A")[0] == "ok"
+    stufe, grund = bd.pruefen(Band("20 m", "FT8", 14_349_000))       # Audio bis 14,352 MHz: über der Bandkante
+    assert stufe == "fehler" and "Amateurfunkband" in grund
+    assert bd.pruefen(Band("20 m", "XYZ", 14_074_000))[0] == "fehler"
+    assert bd.pruefen(Band("20 m", "OLIVIA-9-999", 14_074_000))[0] == "fehler"
+    assert bd.pruefen(Band("20 m", "FT8", 14_000_500))[0] == "aus"     # CW-Segment
+    assert bd.pruefen(Band("20 m", "FT8", 14_074_000), "N")[0] == "empfang"
+    # Konverter: Dial außerhalb, Gerät auf Dial − LO
+    assert bd.pruefen(Band("3 cm", "FT8", 10_489_500_000, lo_hz=10_489_600_000))[0] == "fehler"
+
+
+def test_speichern_und_laden(heim):
+    alle = bd.lade()
+    weg = alle[0]
+    neu = [b for b in alle if b is not weg] + [Band("20 m", "OLIVIA-16-500", 14_106_000, hinweis='mit "Anführung"')]
+    bd.speichern(neu)
+    wieder = bd.lade()
+    assert weg.schluessel not in {b.schluessel for b in wieder}
+    assert wieder[-1].hinweis == 'mit "Anführung"' and len(wieder) == len(alle)
+    text = bd.benutzer_datei().read_text("utf-8")
+    assert weg.schluessel in bd.entfernte(text)
+    # eine neuere Vorlage ergänzt den gelöschten Eintrag nicht wieder, andere neue schon
+    vorlage = bd.vorlage_text().replace(f"version = {bd._version(bd.vorlage_text())}", "version = 999") + \
+        '\n[[band]]\nname = "20 m Test"\nmodus = "FT4"\ndial_mhz = 14.2\n'
+    ergaenzt = bd.lade_text(bd.ergaenzen(text, vorlage))
+    schl = {b.schluessel for b in ergaenzt}
+    assert weg.schluessel not in schl and "20 m Test|FT4" in schl
+    assert (bd.benutzer_datei().parent / "baender.toml.bak").exists()
+
+
+def test_rundlauf_vorlage():
+    alle = bd.lade_text(bd.vorlage_text())
+    assert bd.lade_text(bd.als_text(alle, 1)) == alle
+
+
+def test_dialoge(heim, monkeypatch):
+    from PySide6.QtWidgets import QApplication, QDialogButtonBox
+
+    from hamtoolbox.ui.baender_dialog import BaenderDialog, EintragDialog
+    QApplication.instance() or QApplication([])
+    alle = bd.lade()
+    d = EintragDialog(alle[0], ["20 m"], ["FT8"], {alle[0].schluessel}, "A", False)
+    ok = d.knoepfe.button(QDialogButtonBox.StandardButton.Ok)
+    assert not ok.isEnabled() and "gibt es schon" in d.bewertung.text()
+    d.dial.setValue(d.dial.value() + 0.0005)
+    d.modus.setCurrentText("JS8")
+    assert ok.isEnabled() or "Fehler" in d.bewertung.text()
+    dlg = BaenderDialog(alle, "A")
+    assert dlg.tabelle.rowCount() == len(alle)
+    dlg.filter.setCurrentText("JS8")
+    assert dlg.tabelle.rowCount() == sum(b.modus == "JS8" for b in alle)
+    dlg.tabelle.selectRow(0)
+    erst = dlg.baender[dlg.tabelle.item(0, 0).data(256)]
+    dlg._entfernen()
+    assert erst not in dlg.baender and dlg.geaendert
+    neu = replace(erst, dial_hz=erst.dial_hz + 2000, name=erst.name)
+    monkeypatch.setattr(dlg, "_dialog", lambda b, ausser="": neu)
+    dlg._hinzufuegen()
+    dlg._speichern()
+    gespeichert = bd.lade()
+    assert any(b.dial_hz == neu.dial_hz and b.modus == "JS8" for b in gespeichert)

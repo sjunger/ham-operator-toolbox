@@ -105,13 +105,21 @@ def _bloecke(text: str) -> list[str]:
             for b in teile]
 
 
+def entfernte(text: str) -> list[str]:
+    """Schlüssel („Band|MODUS“) von Vorlage-Einträgen, die der Nutzer gelöscht hat (`entfernt = [...]`)."""
+    try:
+        return [str(x) for x in tomllib.loads(text).get("entfernt", [])]
+    except tomllib.TOMLDecodeError:
+        return []
+
+
 def ergaenzen(benutzer: str, vorlage: str) -> str:
     """Neue Einträge einer neueren Vorlage an die Benutzertabelle anhängen; vorhandene (auch geänderte)
-    Einträge bleiben, die Version wird angehoben. Gelöschte Einträge kommen nur mit einer neuen Version zurück."""
+    Einträge bleiben, die Version wird angehoben. In der Liste `entfernt` gemerkte Einträge kommen nicht zurück."""
     v_alt, v_neu = _version(benutzer), _version(vorlage)
     if v_alt >= v_neu:
         return benutzer
-    vorhanden = {b.schluessel for b in lade_text(benutzer)}
+    vorhanden = {b.schluessel for b in lade_text(benutzer)} | set(entfernte(benutzer))
     neu = []
     for block in _bloecke(vorlage):
         b = lade_text(block)[0]
@@ -142,3 +150,84 @@ def lade() -> list[Band]:
     if neu != text:
         ziel.write_text(neu, encoding="utf-8")
     return lade_text(neu)
+
+
+# --- Bearbeiten (Einstellungen → Bänder und Betriebsarten) --------------------------------------------------
+def _toml_text(t: str) -> str:
+    return '"' + t.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _mhz(hz: int) -> str:
+    return f"{hz / 1e6:.6f}".rstrip("0").rstrip(".")
+
+
+def als_text(baender: list[Band], version: int, entfernt: list[str] | None = None) -> str:
+    """Bandtabelle als TOML (Reihenfolge wie übergeben)."""
+    z = ["# Bandtabelle von HAM Operator Toolbox – bearbeitet in Einstellungen → Bänder und Betriebsarten.",
+         "# Felder siehe Vorlage (hamtoolbox/data/baender.toml). Frequenzen in MHz (Dial, USB).", "",
+         f"version = {version}"]
+    if entfernt:
+        z.append("entfernt = [" + ", ".join(_toml_text(x) for x in sorted(set(entfernt))) + "]")
+    for b in baender:
+        z += ["", "[[band]]", f"name = {_toml_text(b.name)}", f"modus = {_toml_text(b.modus)}",
+              f"dial_mhz = {_mhz(b.dial_hz)}"]
+        if b.experimentell:
+            z.append("experimentell = true")
+        if b.lo_hz:
+            z.append(f"lo_mhz = {_mhz(b.lo_hz)}")
+        if b.sende_versatz_hz:
+            z.append(f"sende_versatz_mhz = {_mhz(b.sende_versatz_hz)}")
+        if b.bake_hz:
+            z.append(f"bake_mhz = {_mhz(b.bake_hz)}")
+        if b.hinweis:
+            z.append(f"hinweis = {_toml_text(b.hinweis)}")
+        if b.bandplan_ausnahme:
+            z.append(f"bandplan_ausnahme = {_toml_text(b.bandplan_ausnahme)}")
+    return "\n".join(z) + "\n"
+
+
+def speichern(baender: list[Band], entfernt: list[str] | None = None, ziel: Path | None = None) -> Path:
+    """Benutzertabelle schreiben (vorher Sicherung `baender.toml.bak`). Gelöschte Vorlage-Einträge werden in
+    `entfernt` gemerkt, damit eine neuere Vorlage sie nicht wieder ergänzt."""
+    ziel = ziel or benutzer_datei()
+    vorlage = lade_text(vorlage_text())
+    schluessel = {b.schluessel for b in baender}
+    weg = sorted({k for k in (entfernt or []) if k not in schluessel} |
+                 {b.schluessel for b in vorlage if b.schluessel not in schluessel})
+    text = als_text(baender, _version(vorlage_text()), weg)
+    lade_text(text)                                   # Prüfung: lesbar, keine Doppelten
+    if ziel.exists():
+        shutil.copyfile(ziel, ziel.with_name(ziel.name + ".bak"))
+    ziel.write_text(text, encoding="utf-8")
+    return ziel
+
+
+def pruefen(b: Band, klasse: str = "A", contest: bool = False) -> tuple[str, str]:
+    """Bewertung eines Eintrags: ("fehler", Grund) – nicht speicherbar; ("aus", Grund) – wird nicht angeboten
+    (Bandplan); ("empfang", Grund) – nur Empfang; ("ok", "")."""
+    from hamtoolbox.geraete import sicherheit
+    from hamtoolbox.modi import betriebsarten as ba
+    from hamtoolbox.modi import sender
+    if not ba.gueltig(b.modus):
+        return "fehler", f"Betriebsart {b.modus} unbekannt"
+    if b.lo_hz and b.lo_hz >= b.dial_hz:
+        return "fehler", "Konverter-Oszillator muss unter der Dial-Frequenz liegen"
+    if not b.lo_hz:
+        # keine Abstimmung außerhalb der Amateurbänder: Dial und belegter Audiobereich im selben Band
+        try:
+            unten, oben = ba.belegt(b.modus)
+        except (KeyError, ValueError):
+            unten, oben = 0.0, 3_000.0
+        if ba.feste_audio(b.modus):
+            von, bis = b.dial_hz + unten, b.dial_hz + oben
+        else:
+            von, bis = b.dial_hz + 200.0 + min(0.0, unten), b.dial_hz + 3_000.0 + max(0.0, oben)
+        band = sicherheit.amateurband(b.dial_hz)
+        if band is None or sicherheit.amateurband(von) != band or sicherheit.amateurband(bis) != band:
+            return "fehler", "liegt nicht ganz in einem Amateurfunkband (Dial bis Ende des Audiobereichs)"
+    anbieten, grund = sender.sendebewertung(b, klasse, contest)
+    if not anbieten:
+        return "aus", "Bandplan sieht die Betriebsart hier nicht vor – wird nur im Labor-Modus angeboten"
+    if grund:
+        return "empfang", grund
+    return "ok", ""

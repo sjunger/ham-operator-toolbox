@@ -172,6 +172,9 @@ class Hauptfenster(QMainWindow):
         einst.setMenuRole(QAction.MenuRole.PreferencesRole)
         einst.triggered.connect(self.einstellungen)
         menue.addAction(einst)
+        baender_aktion = QAction("Bänder und Betriebsarten …", self)
+        baender_aktion.triggered.connect(self.baender_bearbeiten)
+        menue.addAction(baender_aktion)
         test = QAction("Testgenerator …", self)
         test.triggered.connect(self.testgenerator)
         menue.addAction(test)
@@ -719,6 +722,15 @@ class Hauptfenster(QMainWindow):
             if sicherheit.FREIGABE.klasse != self.e.station.klasse:
                 sicherheit.FREIGABE.klasse = self.e.station.klasse
                 self._baender_anbieten()
+
+    def baender_bearbeiten(self) -> None:
+        """Bandtabelle bearbeiten (Hinzufügen, Ändern, Entfernen mit Prüfung gegen Bandplan und Klasse)."""
+        from hamtoolbox.ui.baender_dialog import BaenderDialog
+        d = BaenderDialog(self.baender, sicherheit.FREIGABE.klasse, sicherheit.FREIGABE.contest, self)
+        if d.exec() and d.geaendert:
+            self.baender = list(d.baender)
+            self._baender_anbieten()
+            self.statusBar().showMessage(f"Bandtabelle gespeichert ({len(self.baender)} Einträge)")
 
     def _baender_anbieten(self) -> None:
         """Bandliste nach Bandplan und Genehmigungsklasse; im Labor-Modus alle Einträge."""

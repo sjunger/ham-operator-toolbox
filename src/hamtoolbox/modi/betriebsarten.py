@@ -129,6 +129,20 @@ def bekannt(modus: str) -> bool:
     return False
 
 
+def gueltig(modus: str) -> bool:
+    """Betriebsart, die HAM Operator Toolbox kennt (für Einträge der Bandtabelle)."""
+    if bekannt(modus) or ist_jtty(modus) or ist_sstv(modus) or ist_kgstv(modus) or ist_packet(modus) \
+            or ist_freedv(modus) or ist_freedata(modus) or ist_cw(modus) or ist_tune(modus):
+        return True
+    if ist_klartext(modus):
+        try:
+            bandbreite(modus)
+            return True
+        except (KeyError, ValueError, IndexError):
+            return False
+    return False
+
+
 def periode(modus: str) -> float:
     if ist_js8(modus):
         return float(_js8(modus).periode_s)

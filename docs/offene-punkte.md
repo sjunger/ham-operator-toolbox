@@ -21,7 +21,8 @@ gelöscht, bis es im Changelog steht.
       als libjs8c, Nachrichtenschicht (varicode) nach Python; Submodi Normal, Fast, Turbo, Slow; Umfang vollständig
       (HB/CQ, Gerichtete, @ALLCALL, Abfragen mit Auto-Antwort, Relais, MSG-Postfach, Gruppen); alle JS8-Standard-
       frequenzen 160 m–10 m, 6 m 50,318, 2 m 144,178
-- [ ] **Liste der Band-/Betriebsart-Kombinationen in den Einstellungen erweiterbar** (Hinzufügen, Ändern, Entfernen
+- [x] **Liste der Band-/Betriebsart-Kombinationen in den Einstellungen erweiterbar** (Menü HAM Operator Toolbox → Bänder und
+      Betriebsarten …, auch aus den Einstellungen) (Hinzufügen, Ändern, Entfernen
       mit Prüfung gegen Bandplan und Klasse; heute nur über `baender.toml`)
 
 ## Später

@@ -7,6 +7,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **Bänder und Betriebsarten bearbeiten** (Menü HAM Operator Toolbox bzw. Einstellungen): Einträge der Bandauswahl
+  hinzufügen, ändern, kopieren, entfernen; Filter nach Betriebsart. Jeder Eintrag wird geprüft: Betriebsart bekannt,
+  Dial und Audiobereich ganz in einem Amateurfunkband (sonst nicht speicherbar), Bandplan und Genehmigungsklasse
+  („nicht angeboten“, „nur Empfang“). Gespeichert in die eigene `baender.toml` (Sicherung `.bak`); gelöschte
+  Vorlage-Einträge werden gemerkt (`entfernt`) und kommen mit neuen Vorlagen nicht zurück; Vorlage wiederherstellen.
 - **JS8 (JS8Call)**: eigener Arbeitsplatz mit Bandaktivität je Frequenz, Anrufliste, Verlauf und Eingabe mit
   Vorschau der Rahmen; Geschwindigkeiten Normal (15 s), Fast (10 s), Turbo (6 s) und Slow (30 s). Decoder und Encoder
   sind das Original `JS8.cpp` aus JS8Call (GPL-3.0) als `libjs8c`. Die Nachrichtenschicht (Varicode,
