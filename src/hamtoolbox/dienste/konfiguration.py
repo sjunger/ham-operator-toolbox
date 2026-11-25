@@ -63,6 +63,7 @@ class Sitzung:
     es_reiter: bool = True       # Reiter Sporadic-E bei FT8/FT4/Q65 auf 10/6/4/2 m
     eme_reiter: bool = True      # Reiter EME bei Q65/JT65/JT4 ab 6 m
     as_reiter: bool = True       # Reiter Airplane Scatter auf 2 m bis 13 cm
+    msk_periode: int = 30        # MSK144: 15 oder 30 s, gilt auf jedem Band
     aufteilung: dict = field(default_factory=dict)   # Arbeitsplatz → Größen der Trennlinien
 
 

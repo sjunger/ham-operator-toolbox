@@ -18,10 +18,12 @@
 #   sende_versatz_mhz optional: Senden auf dial − Versatz (Satellit: Uplink, z. B. QO-100 8089,5)
 #   bake_mhz      optional: Bake zur Nachführung der Konverterablage (QO-100: 10489,75)
 #   hinweis       optional: Freitext
+#   bandplan_ausnahme optional: etablierte Nutzung, die der Bandplan nicht ganz abdeckt – angeboten als „nur Empfang“
+#                 (Senden, soweit der Contest-Modus es erlaubt, sonst nur im Labor-Modus); Text = Begründung
 # Feld-Hell: Signalmitte bei der TX-Audiofrequenz über Dial; Dial so, dass bei 1500 Hz die Frequenz des
 # Feld Hell Club bzw. des DARC-Hell-Contests (80 m 3,580–3,600, 40 m 7,040–7,050 MHz) getroffen wird.
 
-version = 15
+version = 16
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -1278,3 +1280,19 @@ name = "23 cm"
 modus = "MSK144"
 dial_mhz = 1296.37
 hinweis = "Airplane Scatter – Vorschlag, Frequenz mit der Gegenstation absprechen"
+
+# --- APRS / Packet weitere Bänder ----------------------------------------------------------------
+# 1200 Bd AFSK über FM. Kurzwellen-APRS (300 Bd, SSB) ist nicht enthalten – andere Modulation.
+
+[[band]]
+name = "70 cm"
+modus = "PACKET"
+dial_mhz = 432.5
+hinweis = "APRS 70 cm (Deutschland): AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte"
+bandplan_ausnahme = "FM-Signal reicht 5 kHz ins Bakensegment unter 432,500 MHz"
+
+[[band]]
+name = "2 m ISS"
+modus = "PACKET"
+dial_mhz = 145.825
+hinweis = "APRS-Digipeater der ISS (Uplink und Downlink 145,825 MHz FM); Doppler bis ±3,5 kHz – Dial beim Überflug nachstellen"

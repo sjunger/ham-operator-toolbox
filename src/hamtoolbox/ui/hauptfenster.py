@@ -214,6 +214,8 @@ class Hauptfenster(QMainWindow):
         ueber.triggered.connect(self.ueber)
         menue.addAction(ueber)
 
+        self.kopf.setze_msk_periode(self.e.sitzung.msk_periode)
+        self.kopf.msk_periode_geaendert.connect(lambda p: setattr(self.e.sitzung, "msk_periode", p))
         self.kopf.band_gewaehlt.connect(self._band)
         self.kopf.sondermodus.connect(self._reiter_fuer)
         self.kopf.dial_geaendert.connect(self._dial)

@@ -79,6 +79,11 @@ def sendebewertung(band, klasse: str, contest: bool = False) -> tuple[bool, str]
         return True, ""          # unbekannte Betriebsart: Prüfung beim Senden
     audio = (0.0, 0.0) if ba.feste_audio(band.modus) else (200.0, 3_000.0)
     if not bandplan.freie_audio("A", tx, unten, oben, bw, art, audio, contest=contest):
+        ausnahme = getattr(band, "bandplan_ausnahme", "")
+        if ausnahme:
+            im_contest = not contest and bandplan.freie_audio("A", tx, unten, oben, bw, art, audio, contest=True)
+            return True, f"Bandplan: {ausnahme} – " + ("Senden nur im Contest-Modus" if im_contest else
+                                                         "nur Empfang (Senden über Kabel im Labor-Modus)")
         return False, ""
     if not bandplan.freie_audio(klasse, tx, unten, oben, bw, art, audio, contest=contest):
         return True, f"Klasse {klasse} darf hier nicht senden"

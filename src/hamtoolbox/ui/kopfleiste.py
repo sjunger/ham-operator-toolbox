@@ -9,6 +9,7 @@ ihren Reiter (Frequenz dort).
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSizePolicy,
@@ -55,6 +56,7 @@ class Kopfleiste(QWidget):
     dial_geaendert = Signal(float)        # Hz
     empfang_umschalten = Signal(bool)
     sondermodus = Signal(str)             # "DATV" oder "ATV" gewählt
+    msk_periode_geaendert = Signal(int)   # MSK144: 15 oder 30 s
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -111,6 +113,15 @@ class Kopfleiste(QWidget):
         self.band.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.band.setToolTip("Band (Bandeintrag mit der üblichen Frequenz dieser Betriebsart)")
         z2.addWidget(self.band)
+        self.tr = QComboBox()
+        self.tr.setFont(gross)
+        self.tr.addItems(["T/R 15 s", "T/R 30 s"])
+        self.tr.setCurrentIndex(1)
+        self.tr.setToolTip("MSK144: Sende-/Empfangsperiode, gilt auf jedem Band (30 s ist üblich)")
+        self.tr.hide()
+        self.tr.currentIndexChanged.connect(self._tr)
+        z2.addWidget(self.tr)
+        self.msk_periode = 30
         z2.addSpacing(12)
         self.dial = FrequenzAnzeige()
         self.dial.setRange(0.1, 20_000.0)
@@ -158,29 +169,78 @@ class Kopfleiste(QWidget):
         self.modus.blockSignals(False)
         self._bandliste(ziel.schluessel if ziel else "")
 
+    def setze_msk_periode(self, sekunden: int) -> None:
+        self.tr.blockSignals(True)
+        self.tr.setCurrentIndex(0 if sekunden == 15 else 1)
+        self.tr.blockSignals(False)
+        self.msk_periode = 15 if sekunden == 15 else 30
+
+    def _tr(self, i: int) -> None:
+        self.msk_periode = 15 if i == 0 else 30
+        self.msk_periode_geaendert.emit(self.msk_periode)
+        if self.modus.currentText() == "MSK144":
+            alt = self.aktuelles_band
+            self._bandliste(alt.schluessel if alt else "")
+
+    @staticmethod
+    def variante(b: Band) -> str:
+        """Teil der Betriebsart, der über die Familie hinausgeht (Q65-60A → 60A, JT65B → B, PACKET → "")."""
+        fam = familie(b.modus).upper()
+        m = b.modus.upper()
+        return b.modus[len(fam):].lstrip("-") if m.startswith(fam) else b.modus
+
     def _bandliste(self, aktiv: str = "") -> None:
         fam = self.modus.currentText()
-        self._sichtbar = [b for b in self._baender if familie(b.modus) == fam]
+        sichtbar = [b for b in self._baender if familie(b.modus) == fam]
+        self.tr.setVisible(fam == "MSK144")
+        if fam == "MSK144":
+            # eine Zeile je Band, Periode aus der T/R-Wahl; Sperre „nur Empfang“ des Eintrags gilt weiter
+            modus = "MSK144-30" if self.msk_periode == 30 else "MSK144"
+            je_band = {}
+            for b in sichtbar:
+                if b.name not in je_band or b.modus == modus:
+                    je_band[b.name] = b
+            neu = []
+            for b in je_band.values():
+                n = replace(b, modus=modus)
+                grund = self._nur_empfang.get(b.schluessel)
+                if grund:
+                    self._nur_empfang[n.schluessel] = grund      # dasselbe Wörterbuch wie im Hauptfenster
+                neu.append(n)
+            sichtbar = neu
+        # Einträge eines Bands zusammen, in der Reihenfolge der Bandtabelle („2 m ISS“ hinter „2 m“)
+        def grundband(name: str) -> str:
+            t = name.split()
+            return " ".join(t[:2]) if len(t) > 1 and t[1] in ("m", "cm", "mm") else name
+        rang: dict[str, int] = {}
+        for k, x in enumerate(self._baender):
+            rang.setdefault(grundband(x.name), k)
+        sichtbar = sorted(sichtbar, key=lambda x: (rang.get(grundband(x.name), 10 ** 6), x.name != grundband(x.name)))
+        self._sichtbar = sichtbar
         namen = [b.name for b in self._sichtbar]
         self.band.blockSignals(True)
         self.band.clear()
         for b in self._sichtbar:
             text = b.name
-            if namen.count(b.name) > 1 or familie(b.modus) != b.modus:
-                text += f"  {b.modus}"                 # Variante zeigen (Q65-60D, JT65C …)
+            var = self.variante(b)
+            if namen.count(b.name) > 1 and var:
+                text += f"  {var}"                     # nur wenn es auf dem Band mehrere Varianten gibt
             grund = self._nur_empfang.get(b.schluessel)
             if grund:
                 text += " – nur Empfang"
             if b.experimentell:
                 text += " (exp.)"
             self.band.addItem(text, b.schluessel)
-            tipp = "\n".join(t for t in (grund, ("Experimentell: " + (b.hinweis or "")) if b.experimentell
-                                          else b.hinweis) if t)
-            if tipp:
-                self.band.setItemData(self.band.count() - 1, tipp, Qt.ItemDataRole.ToolTipRole)
+            tipp = "\n".join(t for t in (f"{b.name} {b.modus}", grund, ("Experimentell: " + (b.hinweis or ""))
+                                          if b.experimentell else b.hinweis) if t)
+            self.band.setItemData(self.band.count() - 1, tipp, Qt.ItemDataRole.ToolTipRole)
         self.band.setEnabled(bool(self._sichtbar))
         self.dial.setEnabled(bool(self._sichtbar))
-        i = max(0, self.band.findData(aktiv)) if self._sichtbar else -1
+        i = self.band.findData(aktiv) if self._sichtbar else -1
+        if i < 0 and self._sichtbar and aktiv:
+            name = aktiv.split("|")[0]
+            i = next((k for k, b in enumerate(self._sichtbar) if b.name == name), 0)
+        i = max(0, i) if self._sichtbar else -1
         self.band.setCurrentIndex(i)
         self.band.blockSignals(False)
         if self._sichtbar:

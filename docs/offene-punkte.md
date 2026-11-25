@@ -1,0 +1,36 @@
+# Offene Punkte HAM Operator Toolbox
+
+Verbindliche Liste der Wünsche und offenen Arbeiten (Stand 25.11.2026). Erledigtes wird hier abgehakt, nicht
+gelöscht, bis es im Changelog steht.
+
+## Gerade in Arbeit (25.11.2026)
+- [x] Bandnamen ohne doppelte Betriebsart („2 m PACKET“ → „2 m“; Variante nur bei mehreren Einträgen, z. B. „60A“)
+- [x] MSK144: Periode 15 s oder 30 s frei wählbar (T/R-Auswahl in der Kopfleiste, 30 s Standard, gilt auf jedem Band)
+- [x] APRS weitere Bänder: 70 cm 432,500 MHz (nur Empfang – FM-Signal reicht ins Bakensegment), 2 m ISS 145,825 MHz
+      (Kurzwellen-APRS 300 Bd SSB fehlt: andere Modulation)
+- [x] Tests und Commit dieser drei Punkte
+- [ ] **Blacklist und „heute gearbeitet“ sichtbar machen** (Nutzer: „gut versteckt ist doof“): Rechtsklick auf Station
+      (Band Activity, RX-Frequenz, Wasserfall) → Blacklist/Wish-List; Menüeintrag; heute gearbeitet deutlich markieren
+
+## Als Nächstes (vom Nutzer genannt)
+- [ ] **Cabrillo-Export** für Contest-Logs (Logbuch → Export als Cabrillo 3.0, Contest-Angaben, Austausch)
+- [ ] **JS8** (JS8Call) als neue Betriebsart
+- [ ] **Liste der Band-/Betriebsart-Kombinationen in den Einstellungen erweiterbar** (Hinzufügen, Ändern, Entfernen
+      mit Prüfung gegen Bandplan und Klasse; heute nur über `baender.toml`)
+
+## Später
+- [ ] **CAT-Transceiver** – ausdrücklich zuletzt
+- [ ] **Rain Scatter 3 cm** mit Wetterkarte/Regenradar – nur experimentell vorbereiten (keine 3-cm-Hardware)
+- [ ] Packet Radio: 9600 Bd, verbindungsorientierter Betrieb, automatische APRS-Bestätigungen
+- [ ] QSO-Bereich mit Logbuch in den Klartext-Arbeitsplätzen (PSK, RTTY, Olivia, HELL)
+- [ ] Veröffentlichung auf GitHub → erst dann Version 1.0.0 (bis dahin 0.x, zuletzt 0.10.0)
+
+## Tests, die noch ausstehen
+- [ ] FreeDV live über die HackRF-Kabelstrecke
+- [ ] Neue Oberfläche in der laufenden App durchprobieren (Arbeitsplätze, Filter, DXpeditionen, Airplane Scatter,
+      EME-Echo, FreeDATA)
+- [ ] Logserver-Uploads gegen die echten Dienste (QRZ.com, Club Log, eQSL, LoTW/TQSL)
+- [ ] Mit Funkaufbau zwischen zwei Stationen (Nutzer meldet, wenn vorhanden): FreeDATA-Dialog über Funk, Gegenprobe
+      mit Original-FreeDATA, echtes Mondecho, Airplane Scatter über Flugzeuge
+- [ ] Raspberry Pi 4/5 ganz am Ende; danach DATV-Grenzen in `leistung.py` anpassen; auf dem Pi
+      `tools/codec2_bauen.sh` ausführen (FreeDATA)

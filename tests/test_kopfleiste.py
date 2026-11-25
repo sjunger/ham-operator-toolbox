@@ -36,7 +36,8 @@ def test_betriebsart_filtert_baender_und_arbeitsplatz():
     assert k._sichtbar and all(b.modus == "PSK31" for b in k._sichtbar)
     # Varianten erscheinen in der Bandauswahl (Q65)
     k.modus.setCurrentText("Q65")
-    assert any("Q65-" in k.band.itemText(i) for i in range(k.band.count())) and f._ap_name == "slot"
+    texte = [k.band.itemText(i) for i in range(k.band.count())]
+    assert "13 cm  60D (exp.)" in texte and not any("Q65" in t for t in texte) and f._ap_name == "slot"
     # MSK144: Meteor-Scatter-Reiter links
     k.modus.setCurrentText("MSK144")
     assert f.reiter.isTabVisible(f.reiter.indexOf(f.meteor))
@@ -167,4 +168,24 @@ def test_cw_eigener_arbeitsplatz():
     f.cwa.zeige_pegel(-40.0, 12.5)
     f.cwa.zeige_pegel(-45.0, 7.0)
     assert f.cwa.snr.text() == "+7.0 dB" and "Maximum +12.5" in f.cwa.werte.text()
+    f.close()
+
+
+def test_bandnamen_msk144_periode_und_aprs():
+    app, f = _fenster()
+    k = f.kopf
+    k.modus.setCurrentText("Packet")
+    texte = [k.band.itemText(i) for i in range(k.band.count())]
+    assert texte[:2] == ["2 m", "2 m ISS"] and any(t.startswith("70 cm") and "nur Empfang" in t for t in texte)
+    assert not any("PACKET" in t for t in texte)
+    k.modus.setCurrentText("MSK144")
+    assert k.tr.isVisibleTo(f) and k.aktuelles_band.modus == "MSK144-30"          # 30 s Standard
+    namen = [k.band.itemText(i) for i in range(k.band.count())]
+    assert len(namen) == len(set(namen)) and "6 m" in namen                      # eine Zeile je Band
+    k.band.setCurrentIndex(namen.index("6 m"))
+    assert k.aktuelles_band.modus == "MSK144-30"                                 # auch auf 6 m wählbar
+    k.tr.setCurrentIndex(0)
+    assert k.aktuelles_band.schluessel == "6 m|MSK144" and f.e.sitzung.msk_periode == 15
+    k.modus.setCurrentText("FT8")
+    assert not k.tr.isVisibleTo(f)
     f.close()

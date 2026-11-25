@@ -23,6 +23,9 @@ class Band:
     hinweis: str = ""
     sende_versatz_hz: int = 0     # Senden auf dial − Versatz (QO-100: Uplink = Downlink − 8089,5 MHz)
     bake_hz: int = 0              # Bake zur Nachführung der Konverterablage (QO-100: 10489,750 MHz)
+    #: etablierte Nutzung, die der Bandplan nicht ganz abdeckt (APRS 432,500 an der Segmentgrenze):
+    #: trotzdem anbieten („nur Empfang“; Senden, soweit der Contest-Modus es zulässt)
+    bandplan_ausnahme: str = ""
 
     @property
     def schluessel(self) -> str:
@@ -65,7 +68,7 @@ def _band_aus(eintrag: dict, nr: int) -> Band:
     bake = float(eintrag.get("bake_mhz", 0.0))
     return Band(name, modus, int(round(dial * 1e6)), bool(eintrag.get("experimentell", False)),
                 int(round(lo * 1e6)), str(eintrag.get("hinweis", "")), int(round(versatz * 1e6)),
-                int(round(bake * 1e6)))
+                int(round(bake * 1e6)), str(eintrag.get("bandplan_ausnahme", "")))
 
 
 def lade_text(text: str) -> list[Band]:
