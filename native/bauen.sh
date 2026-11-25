@@ -5,6 +5,7 @@
 #  - libjtc:   JT65 und JT4 (WSJT-X, Fortran/C)
 #  - libmskc:  MSK144 (WSJT-X, Fortran/C)
 #  - libdatvc: DATV-Empfang (Viterbi, QPSK-PLL; C)
+#  - libjs8c:  JS8 (JS8Call, C++; braucht FFTW, Boost und Eigen: brew install fftw boost; tools/js8_quellen.sh)
 set -euo pipefail
 HIER="$(cd "$(dirname "$0")" && pwd)"
 ZIEL="$HIER/../src/hamtoolbox/_native"
@@ -16,6 +17,11 @@ rm -f "$ZIEL"/libftxc.*; cp "$HIER"/build/libftxc.* "$ZIEL"/   # erst löschen: 
 case "$(uname)" in Darwin) DATV=libdatvc.dylib ;; *) DATV=libdatvc.so ;; esac
 rm -f "$ZIEL/$DATV"
 cc -O3 -shared -fPIC -o "$ZIEL/$DATV" "$HIER/datv/datv.c" -lm
+# JS8: Eigen-Kopfdateien bei Bedarf holen (vendor/Eigen, nicht im Repository)
+"$HIER/../tools/js8_quellen.sh" >/dev/null
+cmake -S "$HIER/js8" -B "$HIER/js8/build" -DCMAKE_BUILD_TYPE=Release -G Ninja >/dev/null
+cmake --build "$HIER/js8/build"
+rm -f "$ZIEL"/libjs8c.*; cp "$HIER"/js8/build/libjs8c.* "$ZIEL"/
 if command -v gfortran >/dev/null; then
   cmake -S "$HIER/jtty" -B "$HIER/jtty/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_Fortran_COMPILER=gfortran \
         -G Ninja >/dev/null

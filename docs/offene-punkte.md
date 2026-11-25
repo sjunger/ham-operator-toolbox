@@ -17,7 +17,10 @@ gelöscht, bis es im Changelog steht.
 ## Als Nächstes (vom Nutzer genannt)
 - [x] **Cabrillo-Export** für Contest-Logs (Logbuch → Cabrillo …, Cabrillo 3.0, Austauschformate, Vorschau)
 - [ ] Contest-Austausch beim QSO erfassen (laufende Nummern STX/SRX, DOK) – heute nur über ADIF-Import oder frei
-- [ ] **JS8** (JS8Call) als neue Betriebsart
+- [ ] **JS8** (JS8Call) als neue Betriebsart – Entscheidungen 25.11.: Original-Decoder JS8.cpp (JS8Call, GPL-3) nativ
+      als libjs8c, Nachrichtenschicht (varicode) nach Python; Submodi Normal, Fast, Turbo, Slow; Umfang vollständig
+      (HB/CQ, Gerichtete, @ALLCALL, Abfragen mit Auto-Antwort, Relais, MSG-Postfach, Gruppen); alle JS8-Standard-
+      frequenzen 160 m–10 m, 6 m 50,318, 2 m 144,178
 - [ ] **Liste der Band-/Betriebsart-Kombinationen in den Einstellungen erweiterbar** (Hinzufügen, Ändern, Entfernen
       mit Prüfung gegen Bandplan und Klasse; heute nur über `baender.toml`)
 

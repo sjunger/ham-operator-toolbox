@@ -1,0 +1,2 @@
+#pragma once
+class QThread { public: enum Priority { InheritPriority }; };

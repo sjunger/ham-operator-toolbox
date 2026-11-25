@@ -1,0 +1,9 @@
+// Minimaler Ersatz für Qt-Kopfdateien: JS8.hpp deklariert die Qt-Klasse JS8::Decoder, die HAM Operator Toolbox nicht nutzt
+// (der Qt-Worker wird beim Bauen aus JS8.cpp herausgeschnitten). Nur so viel, dass die Deklaration übersetzt.
+#pragma once
+#define Q_NAMESPACE
+#define Q_OBJECT
+#define signals public
+#define slots
+#define emit
+class QObject { public: explicit QObject(QObject * = nullptr) {} virtual ~QObject() = default; };
