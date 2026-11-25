@@ -17,7 +17,7 @@ gelöscht, bis es im Changelog steht.
 ## Als Nächstes (vom Nutzer genannt)
 - [x] **Cabrillo-Export** für Contest-Logs (Logbuch → Cabrillo …, Cabrillo 3.0, Austauschformate, Vorschau)
 - [ ] Contest-Austausch beim QSO erfassen (laufende Nummern STX/SRX, DOK) – heute nur über ADIF-Import oder frei
-- [ ] **JS8** (JS8Call) als neue Betriebsart – Entscheidungen 25.11.: Original-Decoder JS8.cpp (JS8Call, GPL-3) nativ
+- [x] **JS8** (JS8Call) als neue Betriebsart (live geprüft, V17: 16/16) – Entscheidungen 25.11.: Original-Decoder JS8.cpp (JS8Call, GPL-3) nativ
       als libjs8c, Nachrichtenschicht (varicode) nach Python; Submodi Normal, Fast, Turbo, Slow; Umfang vollständig
       (HB/CQ, Gerichtete, @ALLCALL, Abfragen mit Auto-Antwort, Relais, MSG-Postfach, Gruppen); alle JS8-Standard-
       frequenzen 160 m–10 m, 6 m 50,318, 2 m 144,178
@@ -25,6 +25,7 @@ gelöscht, bis es im Changelog steht.
       mit Prüfung gegen Bandplan und Klasse; heute nur über `baender.toml`)
 
 ## Später
+- [ ] JS8: Mehrfachdekodierung aller Geschwindigkeiten gleichzeitig (wie JS8Call), Spots an APRS-IS/JS8NET
 - [ ] **CAT-Transceiver** – ausdrücklich zuletzt
 - [ ] **Rain Scatter 3 cm** mit Wetterkarte/Regenradar – nur experimentell vorbereiten (keine 3-cm-Hardware)
 - [ ] Packet Radio: 9600 Bd, verbindungsorientierter Betrieb, automatische APRS-Bestätigungen
@@ -34,9 +35,9 @@ gelöscht, bis es im Changelog steht.
 ## Tests, die noch ausstehen
 - [ ] FreeDV live über die HackRF-Kabelstrecke
 - [ ] Neue Oberfläche in der laufenden App durchprobieren (Arbeitsplätze, Filter, DXpeditionen, Airplane Scatter,
-      EME-Echo, FreeDATA)
+      EME-Echo, FreeDATA, JS8)
 - [ ] Logserver-Uploads gegen die echten Dienste (QRZ.com, Club Log, eQSL, LoTW/TQSL)
 - [ ] Mit Funkaufbau zwischen zwei Stationen (Nutzer meldet, wenn vorhanden): FreeDATA-Dialog über Funk, Gegenprobe
-      mit Original-FreeDATA, echtes Mondecho, Airplane Scatter über Flugzeuge
+      mit Original-FreeDATA, Gegenprobe JS8 mit Original-JS8Call, echtes Mondecho, Airplane Scatter über Flugzeuge
 - [ ] Raspberry Pi 4/5 ganz am Ende; danach DATV-Grenzen in `leistung.py` anpassen; auf dem Pi
       `tools/codec2_bauen.sh` ausführen (FreeDATA)

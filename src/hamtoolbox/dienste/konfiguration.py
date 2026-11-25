@@ -17,6 +17,7 @@ from hamtoolbox.dienste.filter import Filterregeln
 from hamtoolbox.dienste.cabrillo import CabrilloVorgabe
 from hamtoolbox.himmel.eme import EmeStation
 from hamtoolbox.himmel.flugscatter import FlugscatterEinstellung
+from hamtoolbox.modi.js8.protokoll import Js8Einstellung
 from hamtoolbox.dienste.logserver import Zugaenge
 from hamtoolbox.dienste import pfade
 
@@ -87,6 +88,7 @@ class Einstellungen:
     eme: EmeStation = field(default_factory=EmeStation)
     flugscatter: FlugscatterEinstellung = field(default_factory=FlugscatterEinstellung)
     cabrillo: CabrilloVorgabe = field(default_factory=CabrilloVorgabe)
+    js8: Js8Einstellung = field(default_factory=Js8Einstellung)
 
     def geraet(self, kennung: str) -> Geraet | None:
         return next((g for g in self.geraete if g.kennung == kennung), None)
@@ -116,6 +118,8 @@ def aus_dict(daten: dict) -> Einstellungen:
         e.eme = _fuellen(EmeStation, daten["eme"])
     if isinstance(daten.get("cabrillo"), dict):
         e.cabrillo = _fuellen(CabrilloVorgabe, daten["cabrillo"])
+    if isinstance(daten.get("js8"), dict):
+        e.js8 = _fuellen(Js8Einstellung, daten["js8"])
     if isinstance(daten.get("flugscatter"), dict):
         e.flugscatter = _fuellen(FlugscatterEinstellung, daten["flugscatter"])
     e.geraete = [_fuellen(Geraet, g) for g in daten.get("geraete", []) if isinstance(g, dict) and "kennung" in g]

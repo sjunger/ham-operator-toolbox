@@ -216,3 +216,65 @@ def test_sendefolge_markiert_ersten_und_letzten():
 def test_basisrufzeichen_und_seit():
     assert p.basisrufzeichen("PA/DL1ABC") == "DL1ABC" and p.basisrufzeichen("DL1ABC/P") == "DL1ABC"
     assert (p.seit(0, 5), p.seit(0, 47), p.seit(0, 125), p.seit(0, 7300)) == ("now", "45s", "2m", "2h")
+
+
+# ------------------------------------------------------------------------------------------------- Oberfläche
+def test_arbeitsplatz_js8(tmp_path, monkeypatch):
+    monkeypatch.setenv("HAMTOOLBOX_HOME", str(tmp_path))
+    from PySide6.QtWidgets import QApplication
+
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    app = QApplication.instance() or QApplication([])
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen, e.station.locator = "DO6SJR", "JO31jf"
+    e.sitzung.band = "20 m|FT8"
+    f = Hauptfenster(e, ntp_pruefen=False)
+    f.kopf.modus.setCurrentText("JS8")
+    app.processEvents()
+    b = f.kopf.aktuelles_band
+    assert b.modus == "JS8" and b.name == "20 m" and abs(b.dial_hz - 14.078e6) < 1
+    assert f._ap_name == "js8" and f.wasserfall.parent() is f._wf_platz["js8"]
+    assert f._js8 is not None and f.js8.protokoll is f._js8[0]
+    # Vorschau der Rahmen und Empfang eines gerichteten Rahmens an mich
+    f.js8.waehle("K1ABC")
+    f.js8.eingabe.setPlainText("HELLO")
+    assert "Rahmen" in f.js8.vorschau.text()
+    f.js8.eingabe.clear()                 # mit Text im Eingabefeld antwortet JS8Call nicht automatisch
+    r = v.rahmen_bauen("K1ABC", "FN31", "", "DO6SJR SNR?").rahmen[0]
+    from hamtoolbox.modi.js8.modem import Empfangen
+    f._js8_ergebnis(("Normal", [Empfangen(-10, 0.1, 1234.0, r.art, 0.9, r.text, "Normal")], 14.078e6, 0.0))
+    assert "K1ABC" in [f.js8.rufe.item(i, 0).text() for i in range(f.js8.rufe.rowCount())]
+    assert "DO6SJR SNR?" in f.js8.verlauf.toPlainText()
+    # ohne Freigabe wird nichts gesendet, Antwort nur gemeldet
+    assert f._js8[1].leer() and "nicht freigegeben" in f.js8.zustand.text()
+    # Loggen: Dialog mit Rufzeichen und Rapport aus der Anrufliste
+    from hamtoolbox.ui import hauptfenster as hf
+    gesehen = {}
+    monkeypatch.setattr(hf.LogDialog, "exec", lambda self: gesehen.setdefault("q", self) and 0)
+    f._js8_loggen("K1ABC")
+    assert "q" in gesehen
+    # Geschwindigkeit wechseln: Periode der Sendeplanung folgt
+    f.js8.submodus.setCurrentIndex(f.js8.submodus.findData("Turbo"))
+    assert e.js8.submodus == "Turbo"
+    f.close()
+
+
+@braucht_lib
+@pytest.mark.parametrize("sm", ["Normal", "Turbo"])
+def test_sendeweg_bis_decoder(sm):
+    """Wellenform des Senders (Auftrag „RAHMEN:BITS“) → komplexes Basisband → USB → libjs8c."""
+    from hamtoolbox.modi import sender
+    from hamtoolbox.modi.ablauf import entzerren
+    from hamtoolbox.modi import betriebsarten as ba
+    modus = f"JS8-{sm}"
+    r = v.rahmen_bauen("DL1ABC", "JO62", "", "K1ABC GRID?", submodus=sm).rahmen[0]
+    a = sender.Auftrag(f"{r.text}:{r.art}", modus, 0.0, 1500.0, 0.0, snr_db=-5)
+    w = sender.Wellenform(a, 12_000, 1500.0)
+    slot = np.zeros(int(ba.periode(modus) * 12_000), np.complex64)
+    k0 = int(ba.startversatz(modus) * 12_000)
+    n = min(w.n, len(slot) - k0)
+    slot[k0:k0 + n] = w.abschnitt(0, n)
+    e = modem.dekodiere(entzerren(slot, 0.0, 0.0), sm)
+    assert [(d.rahmen, d.typ) for d in e] == [(r.text, r.art)]
+    assert abs(e[0].freq_hz - 1500) < 2 and abs(e[0].dt) < 0.05

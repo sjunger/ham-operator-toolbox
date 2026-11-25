@@ -5,7 +5,8 @@ Ein Fenster, angelehnt an WSJT-X; Geräte: ESP32-C5 (experimentell), HackRF One,
 
 **Stand: Version 0.10.0.** Betriebsarten: FT8, FT4, JT65, JT4, Q65, MSK144, JTTY, PSK31/63/125, RTTY, Olivia, Feld-Hell,
 CW (Bake mit Pegelverlauf zum Antennenausrichten) und Tune, SSTV, KG-STV, Packet Radio (AX.25/APRS, 1200 Bd), FreeDV
-(700D/700E/1600), FreeDATA (Chat mit Zustell- und Lesehaken, Dateien, Bilder; kompatibel mit FreeDATA 0.18),
+(700D/700E/1600), FreeDATA (Chat mit Zustell- und Lesehaken, Dateien, Bilder; kompatibel mit FreeDATA 0.18), JS8 (wie JS8Call:
+Chat, gerichtete Nachrichten, Relais, Postfach),
 DATV (DVB-S, DVB-S2, DVB-T senden und empfangen mit Bild) und ATV (AM-ATV und FM-ATV in Farbe mit Ton). Ein
 Arbeitsplatz je Betriebsart; Halbduplex an einem Gerät (ein HackRF sendet und empfängt abwechselnd). Sendefreigabe
 nach Genehmigungsklasse (A/E/N, AFuV) und IARU-Bandplan, mit Contest- und Labor-Modus (Senden über Kabel);
@@ -17,8 +18,8 @@ Meteor-Scatter-, Sporadic-E- und EME-Planung (mit Doppler-Nachführung und Rotor
 experimentell) mit Auto Seq und Testgenerator. Alle Betriebsarten sind live mit zwei HackRF One über Kabel
 geprüft ([Messprotokoll](docs/messprotokoll-zwei-hackrf.md)). CAT-Transceiver folgen (Phase 4).
 
-Codecs aus WSJT-X (GPL-3.0) für Q65, JT65/JT4, MSK144 und JTTY. Zum Bauen werden gfortran und FFTW
-gebraucht (`brew install gcc fftw`). SSTV braucht Pillow und PySSTV (über `pip` installiert), DATV
+Codecs aus WSJT-X (GPL-3.0) für Q65, JT65/JT4, MSK144 und JTTY, JS8-Decoder aus JS8Call (GPL-3.0). Zum Bauen werden
+gfortran, FFTW und Boost gebraucht (`brew install gcc fftw boost`); Eigen holt `native/bauen.sh` selbst. SSTV braucht Pillow und PySSTV (über `pip` installiert), DATV
 und ATV brauchen ffmpeg (`brew install ffmpeg`). FreeDV braucht libcodec2 (`brew install codec2`),
 FreeDATA eine neuere libcodec2 mit DATAC14 und eigenen OFDM-Modi: `tools/codec2_bauen.sh` baut sie aus dem
 Quelltext nach `vendor/codec2` (cmake). Auf einem Raspberry Pi graut der Reiter DATV aus, was der Rechner

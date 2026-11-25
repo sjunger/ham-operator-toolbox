@@ -67,6 +67,7 @@ class Hauptfenster(QMainWindow):
     _upload_fertig = Signal(str, object, object)       # Dienst, Logbuch-Indizes, Ergebnisse
     _laender_geladen = Signal(object)
     _dxped_geladen = Signal(object)
+    _js8_dekodiert = Signal(object)                    # (Submodus, [Empfangen], Dial)
 
     def __init__(self, e: konfiguration.Einstellungen | None = None, ntp_pruefen: bool = True):
         super().__init__()
@@ -140,6 +141,11 @@ class Hauptfenster(QMainWindow):
         self._fd_tx = None                  # Sendegerät, solange „Senden freigeben“ gilt
         from hamtoolbox.ui.cw_ansicht import CwAnsicht
         self.cwa = CwAnsicht()
+        from hamtoolbox.ui.js8_ansicht import Js8Ansicht
+        self.js8 = Js8Ansicht(self.e.js8)
+        self._js8 = None                    # (Protokoll, Sendefolge) solange ein JS8-Band gewählt ist
+        self._js8_tx = None                 # Sendegerät, solange „Senden freigeben“ gilt
+        self._js8_hb_zuletzt = 0.0
         self._freedv_tx: tuple | None = None          # (Gerät, FreedvQuelle, Mikrofon oder None, Zeitgeber)
         self._freedv_ton = None                       # Tonausgabe während des Empfangs
         self.sstv_dek: sstv_dekoder.SstvDekoder | None = None
@@ -282,6 +288,16 @@ class Hauptfenster(QMainWindow):
         self.packet.senden.connect(self._packet_senden)
         self.freedv.ptt.connect(self._freedv_ptt)
         self.freedata.freigabe_geaendert.connect(self._fd_freigabe)
+        self.js8.freigabe_geaendert.connect(self._js8_freigabe)
+        self.js8.senden.connect(self._js8_text_senden)
+        self.js8.abbrechen.connect(self._js8_abbrechen)
+        self.js8.heartbeat.connect(lambda: self._js8_heartbeat(von_hand=True))
+        self.js8.cq.connect(self._js8_cq)
+        self.js8.submodus_geaendert.connect(lambda _: self._js8_submodus())
+        self.js8.einstellung_geaendert.connect(self._einstellungen_merken_js8)
+        self.js8.offset_gewaehlt.connect(lambda f: (self.bedienung.rx_hz.setValue(f), self.bedienung.tx_hz.setValue(f)))
+        self._js8_dekodiert.connect(self._js8_ergebnis)
+        self.js8.loggen.connect(self._js8_loggen)
         self.cwa.starten.connect(self._bake_starten)
         self.cwa.stopp.connect(self.halt_tx)
         self.meteor.periode_gewaehlt.connect(lambda erste: (self.bedienung.gerade if erste
@@ -334,6 +350,7 @@ class Hauptfenster(QMainWindow):
         self.kopf.sender.currentIndexChanged.connect(lambda _: self._sender_gewaehlt())
         self._sende_takt = QTimer(self)
         self._sende_takt.timeout.connect(self._senden_planen)
+        self._sende_takt.timeout.connect(self._js8_takt)
         self._sende_takt.start(200)
         self._psk_takt = QTimer(self)
         self._psk_takt.timeout.connect(self._psk_senden)
@@ -483,6 +500,7 @@ class Hauptfenster(QMainWindow):
         self._ap["freedv"] = mit_wf("freedv", self.freedv, 1, 0)    # Zuwachs an den Wasserfall
         self._ap["cw"] = mit_wf("cw", self.cwa, 1, 1)
         self._ap["freedata"] = mit_wf("freedata", self.freedata, 3, 7)
+        self._ap["js8"] = mit_wf("js8", self.js8, 1, 3)
         self._karte_platz["packet"] = self._platz()
         self._karte_platz["packet"].layout().setContentsMargins(0, 6, 8, 6)   # nicht bündig an der Fensterkante
         self._ap["packet"] = self._teiler(H, self.packet, self._karte_platz["packet"], staerken=(3, 2))
@@ -541,7 +559,7 @@ class Hauptfenster(QMainWindow):
             QTimer.singleShot(0, lambda: self._aufteilung_anwenden(name))
         self._ap_name = name
         # RX-/TX-Audio nur, wo die Betriebsart eine Audiofrequenz kennt
-        mit_audio = name in ("slot", "jtty", "klartext", "hell", "cw")
+        mit_audio = name in ("slot", "jtty", "klartext", "hell", "cw", "js8")
         for w in self._audio_teile:
             w.setVisible(mit_audio)
 
@@ -560,7 +578,7 @@ class Hauptfenster(QMainWindow):
     #: Wasserfall den Rest
     GRUNDAUFTEILUNG = {"slot": (60, 40), "jtty": (35, 65), "klartext": (35, 65), "hell": (35, 65), "sstv": (20, 80),
                        "kgstv": (20, 80), "freedv": "inhalt", "packet": (60, 40),
-                       "cw": (45, 55), "freedata": (30, 70)}
+                       "cw": (45, 55), "freedata": (30, 70), "js8": (25, 75)}
 
     def _laenge(self, ap: QSplitter) -> int:
         return ap.width() if ap.orientation() == Qt.Orientation.Horizontal else ap.height()
@@ -785,7 +803,7 @@ class Hauptfenster(QMainWindow):
         zuordnung = {"JTTY": "jtty", "PSK31": "klartext", "PSK63": "klartext", "PSK125": "klartext",
                      "RTTY": "klartext", "Olivia": "klartext", "HELL": "hell", "SSTV": "sstv", "KG-STV": "kgstv",
                      "Packet": "packet", "FreeDV": "freedv", "DATV": "datv", "ATV": "atv", "CW": "cw",
-                     "FreeDATA": "freedata"}
+                     "FreeDATA": "freedata", "JS8": "js8"}
         name = zuordnung.get(fam, "slot")
         # Meteor-Scatter-Planung nur bei MSK144 (Reiter links im Arbeitsplatz FT8 & Co.)
         ms = fam == "MSK144"
@@ -955,6 +973,10 @@ class Hauptfenster(QMainWindow):
             self._fd_einrichten(b)          # Station auch ohne laufenden Empfang (Verlauf, Freigabe)
         else:
             self._fd_beenden()
+        if ba.ist_js8(b.modus):
+            self._js8_einrichten(b)
+        else:
+            self._js8_beenden()
         self.e.sitzung.band = b.schluessel
         self._dial(b.abstimm_hz)
         if ba.ist_msk(b.modus):
@@ -1166,6 +1188,19 @@ class Hauptfenster(QMainWindow):
                 self.jtty_empf.beenden()
                 self.jtty_empf = None
             self._fd_einrichten(b)
+            return
+        if b and ba.ist_js8(b.modus):
+            if self.jtty_empf:
+                self.jtty_empf.beenden()
+                self.jtty_empf = None
+            self.klartext_empf = None
+            self._js8_einrichten(b)
+            from hamtoolbox.modi.js8 import modem as js8modem
+            if not js8modem.verfuegbar():
+                self.js8.kopf.setText("libjs8c fehlt – tools/js8_quellen.sh und native/bauen.sh ausführen")
+                self.sammler = None
+                return
+            self.sammler = SlotSammler(f"JS8-{self.e.js8.submodus}", self._js8_slot)
             return
         if b and packetmodul.ist_packet(b.modus):
             self.sammler = None
@@ -1735,6 +1770,8 @@ class Hauptfenster(QMainWindow):
     def halt_tx(self) -> None:
         """Sofort aufhören zu senden."""
         self._echo_stoppen()
+        if getattr(self, "_js8", None) is not None:
+            self._js8[1].abbrechen()
         if getattr(self, "_freedv_tx", None):
             self._freedv_stoppen()
         if hasattr(self, "klartext"):
@@ -2202,6 +2239,226 @@ class Hauptfenster(QMainWindow):
                 geraet.stoppe_senden()
             finally:
                 emp.sendet.clear()
+
+    # --- JS8 ------------------------------------------------------------------------------------
+    def _js8_einrichten(self, b) -> None:
+        """Station (Protokoll, Sendefolge, Postfach) zum eigenen Rufzeichen anlegen; bleibt über Bandwechsel."""
+        from hamtoolbox.dienste import pfade
+        from hamtoolbox.modi.js8 import protokoll as js8p
+        s = self.e.station
+        ruf, grid = (s.rufzeichen or "").upper(), (s.locator or "")
+        if self._js8 is None or self._js8[0].rufzeichen != ruf or self._js8[0].grid != grid:
+            pf = js8p.Postfach(pfade.config_dir() / "js8_postfach.json")
+            pr = js8p.Protokoll(ruf, grid, self.e.js8, pf)
+            pr.eingabe_belegt = lambda: bool(self.js8.eingabe.toPlainText().strip())
+            sf = js8p.Sendefolge(ruf, grid, self.e.js8)
+            self._js8 = (pr, sf)
+            self.js8.protokoll = pr
+            self.js8.vorschau_fn = lambda text, gewaehlt: sf.vorschau(text, gewaehlt)
+            self.js8.aktualisieren()
+        sm = self.e.js8.submodus
+        self.js8.kopf.setText(f"JS8 {sm} – USB, Dial {b.dial_hz / 1e6:.3f} MHz, Station {ruf or '(Rufzeichen fehlt)'}"
+                              f" {grid[:4]}" + ("" if self.empfang.laeuft else " – Empfang starten"))
+
+    def _js8_beenden(self) -> None:
+        if self._js8 is not None:
+            self.js8.freigabe.setChecked(False)
+            self._js8[1].abbrechen()
+            self._js8 = None
+            self.js8.protokoll = None
+
+    def _js8_freigabe(self, an: bool) -> None:
+        if not an:
+            self._js8_tx = None
+            return
+        b = self.kopf.aktuelles_band
+        ok = bool(b and ba.ist_js8(b.modus)) and self._sendefreigabe()
+        geraet = self._sendegeraet() if ok else None
+        if geraet is None:
+            self.js8.freigabe.blockSignals(True)
+            self.js8.freigabe.setChecked(False)
+            self.js8.freigabe.blockSignals(False)
+            return
+        self._js8_tx = geraet
+
+    def _js8_submodus(self) -> None:
+        b = self.kopf.aktuelles_band
+        if b and ba.ist_js8(b.modus):
+            self._js8_einrichten(b)
+            if self.empfang.laeuft:
+                self._dekodierung_einrichten()
+
+    def _einstellungen_merken_js8(self) -> None:
+        try:
+            konfiguration.speichere(self.e)
+        except OSError:
+            log.exception("Einstellungen nicht speicherbar")
+
+    def _js8_slot(self, slot) -> None:
+        """Periode vollständig (GUI-Faden): im Hintergrund dekodieren."""
+        sm = ba.js8_submodus(slot.modus)
+        dial = self.kopf.dial.value() * 1e6
+        f_qso = int(self.bedienung.rx_hz.value())
+
+        def lauf():
+            from hamtoolbox.modi.ablauf import entzerren
+            from hamtoolbox.modi.js8 import modem as js8modem
+            try:
+                erg = js8modem.dekodiere(entzerren(slot.daten, 0.0, 0.0), sm, 200, 3000, f_qso)
+            except Exception:  # Faden: Fehler protokollieren statt still zu enden
+                log.exception("JS8-Dekodierung")
+                return
+            self._js8_dekodiert.emit((sm, erg, dial, slot.beginn))
+
+        threading.Thread(target=lauf, daemon=True, name="js8-dekodieren").start()
+
+    def _js8_ergebnis(self, daten) -> None:
+        sm, liste, dial, beginn = daten
+        if self._js8 is None:
+            return
+        pr, _ = self._js8
+        zeilen = []
+        for e in liste:
+            ev = pr.empfangen(e.rahmen, e.typ, e.snr_db, e.freq_hz, e.dt, sm, dial, e.guete)
+            if ev is not None:
+                zeilen.append(alltxt.zeile(beginn, dial, "Rx", f"JS8{sm[0]}", e.snr_db, e.dt, e.freq_hz, ev.text))
+        if zeilen:
+            try:
+                alltxt.anhaengen(zeilen)
+            except OSError:
+                log.exception("ALL.TXT nicht schreibbar")
+        self._js8_ereignisse(pr.verarbeiten())
+        self.js8.aktualisieren()
+
+    def _js8_ereignisse(self, ereignisse) -> None:
+        from hamtoolbox.modi.js8 import protokoll as js8p
+        for e in ereignisse:
+            off = e.befehl.offset if e.befehl else None
+            if e.art == "gerichtet":
+                if e.an_mich:
+                    self.js8.verlauf_zeile(e.text, hervor=True, offset=off)
+            elif e.art == "antwort":
+                if self._js8_tx is None:
+                    self.js8.zustand.setText(f"Antwort nicht gesendet (Senden nicht freigegeben): {e.text}")
+                    continue
+                if not e.sofort:
+                    self.js8.vorschlagen(e.text)
+                    continue
+                if self.e.js8.antwort_bestaetigen and QMessageBox.question(
+                        self, "JS8 – automatische Antwort", f"Automatisch antworten?\n\n{e.text}") \
+                        != QMessageBox.StandardButton.Yes:
+                    continue
+                self._js8[1].einreihen(js8p.Aussendung(e.text, offset=e.offset, prioritaet=e.prioritaet,
+                                                       nach_senden=e.nach_senden))
+            elif e.art == "postfach":
+                self.js8.verlauf_zeile(e.text, hervor=True, offset=off)
+                self.js8.postfach_zaehlen()
+                self.statusBar().showMessage(f"JS8: {e.text}")
+            elif e.art in ("hinweis", "quittung"):
+                self.js8.verlauf_zeile(e.text, offset=off)
+
+    def _js8_text_senden(self, text: str, gewaehlt: str) -> None:
+        from hamtoolbox.modi.js8 import protokoll as js8p
+        if self._js8 is None:
+            self.js8.zustand.setText("Band mit Betriebsart JS8 wählen")
+            return
+        if self._js8_tx is None:
+            self.js8.zustand.setText("Erst „Senden freigeben“ – Nachricht nicht gesendet")
+            self.js8.eingabe.setPlainText(text)
+            return
+        self._js8[1].einreihen(js8p.Aussendung(text, gewaehlt=gewaehlt, prioritaet=js8p.HOCH))
+        self.js8.zustand.setText(f"Eingereiht: {text}")
+
+    def _js8_heartbeat(self, von_hand: bool = False) -> None:
+        from hamtoolbox.modi.js8 import protokoll as js8p
+        if self._js8 is None or self._js8_tx is None:
+            if von_hand:
+                self.js8.zustand.setText("Erst „Senden freigeben“")
+            return
+        pr, sf = self._js8
+        tx = int(self.bedienung.tx_hz.value())
+        f = tx if tx <= 1000 else js8p.hb_frequenz(pr)
+        sf.einreihen(js8p.Aussendung(f"{pr.rufzeichen}: HEARTBEAT {pr.grid[:4]}".strip(), offset=f,
+                                     prioritaet=js8p.NIEDRIG + 1))
+        self._js8_hb_zuletzt = time.time()
+        self.js8.zustand.setText(f"Heartbeat eingereiht ({f} Hz)")
+
+    def _js8_cq(self) -> None:
+        from hamtoolbox.modi.js8 import protokoll as js8p
+        if self._js8 is None or self._js8_tx is None:
+            self.js8.zustand.setText("Erst „Senden freigeben“")
+            return
+        self.js8.abwaehlen()
+        self._js8[1].einreihen(js8p.Aussendung(f"CQ CQ CQ {self._js8[0].grid[:4]}".strip(), prioritaet=js8p.HOCH))
+
+    def _js8_loggen(self, ruf: str) -> None:
+        """QSO mit der gewählten Station: Rapport aus der Anrufliste, Locator falls bekannt."""
+        c = self._js8[0].rufe.get(ruf) if self._js8 else None
+        q = QsoDaten(dx=ruf, dx_locator=c.grid if c else "", beginn=c.zeit if c else time.time(),
+                     rst_gesendet=f"{c.snr:+03d}" if c and c.snr > -60 else "",
+                     freq_hz=self.kopf.dial.value() * 1e6 + (c.offset if c else self.bedienung.tx_hz.value()))
+        d = LogDialog(q, "JS8", self.e.station.rufzeichen, self.e.station.locator, self)
+        if d.exec():
+            self._qso_eintragen(d.qso())
+
+    def _js8_abbrechen(self) -> None:
+        if self._js8 is not None:
+            self._js8[1].abbrechen()
+        if self.aussendung and self.aussendung.laeuft and ba.ist_js8(self.aussendung.auftrag.modus):
+            self.aussendung.abbrechen()
+        self.js8.zustand.setText("Abgebrochen")
+
+    def _js8_takt(self) -> None:
+        """200-ms-Takt: Puffer schließen, automatischer Heartbeat, nächsten Rahmen rechtzeitig vor der Periode
+        aussenden (JS8 sendet in jeder Periode, ohne gerade/ungerade)."""
+        if self._js8 is None:
+            return
+        pr, sf = self._js8
+        jetzt = time.time()
+        sendet = bool(self.aussendung and self.aussendung.laeuft)
+        pr.sendet = sendet
+        if jetzt - getattr(self, "_js8_verarbeitet", 0.0) >= 1.0:
+            self._js8_verarbeitet = jetzt
+            self._js8_ereignisse(pr.verarbeiten())
+        e = self.e.js8
+        if e.hb_betrieb and e.hb_intervall_min and self._js8_tx is not None and \
+                jetzt - self._js8_hb_zuletzt >= e.hb_intervall_min * 60 and sf.leer():
+            self._js8_heartbeat()
+        if self._js8_tx is None or sf.leer() or sendet:
+            return
+        modus = f"JS8-{e.submodus}"
+        periode, start = ba.periode(modus), ba.startversatz(modus)
+        slot = (int(jetzt // periode) + 1) * periode
+        if slot + start - jetzt < sendemodul.VORLAUF_S + 0.2:
+            slot += periode
+        if slot + start - jetzt > sendemodul.VORLAUF_S + 0.8:
+            return                       # noch zu früh
+        x = sf.naechster()
+        if x is None:
+            return
+        rahmen, klartext, auftrag_js8 = x
+        audio = float(auftrag_js8.offset if auftrag_js8 and auftrag_js8.offset else self.bedienung.tx_hz.value())
+        geraet, art = self._js8_tx
+        auftrag = sendemodul.Auftrag(f"{rahmen.text}:{rahmen.art}", modus, self._tx_dial_hz(), audio, slot)
+        einst = self.e.geraet(self._tx_kennung)
+        verzug = float((einst.verstaerkung if einst else {}).get("tx_verzug_ms", 0)) / 1000.0
+        try:
+            self.aussendung = sendemodul.Aussendung(geraet, art, auftrag, verzug,
+                                                    beim_ende=lambda a: self._tx_ende.emit((a, "js8")))
+        except (SendeSperre, ValueError) as exc:
+            sf.abbrechen()
+            self.js8.zustand.setText(f"Senden gesperrt: {exc}")
+            return
+        self.aussendung.starte()
+        letzter = bool(rahmen.art & 2)
+        from hamtoolbox.modi.js8.protokoll import EOT
+        self.js8.verlauf_zeile(klartext + (f" {EOT}" if letzter else ""), eigene=True, offset=int(audio))
+        self.js8.zustand.setText(f"Sendet {time.strftime('%H:%M:%S', time.gmtime(slot))} ({int(audio)} Hz): "
+                                 f"{klartext}")
+        if letzter:
+            pr.letzte_aussendung = sf.text_gesendet
+            if auftrag_js8 and auftrag_js8.nach_senden:
+                auftrag_js8.nach_senden()
 
     def _freedv_ton_stoppen(self) -> None:
         if getattr(self, "_freedv_ton", None) is not None:

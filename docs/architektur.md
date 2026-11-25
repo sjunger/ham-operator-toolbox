@@ -34,6 +34,9 @@ Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren,
                 modi/freedata    FreeDATA 0.18: Modem (codec2-Datenmodi, OFDM-Konfigurationen wie das Original),
                                  Rahmen (byte-gleich), Station (ARQ ISS/IRS, Ping, CQ/QRV, Bake, Nachrichten,
                                  Lesebestätigung), funk (USB-Empfang 12 → 8 kS/s, BurstQuelle zum Senden)
+                modi/js8         JS8 wie JS8Call: modem (libjs8c = Original JS8.cpp, native/js8), varicode
+                                 (Rahmen packen/entpacken, Huffman, JSC-Wörterbuch; gegen das Original geprüft),
+                                 protokoll (Puffer, Befehle, AUTO, Relais, Postfach, Sendefolge)
                 modi/betriebsarten  Periode, Dauer, Startversatz, Tonabstand, Driftraster je Modus
 Planung         himmel/          astro, meteor (wie meteor-scatter.j-lab.io), es (Sporadic-E: Sprung, foEs, Öffnung),
                                  eme (wie eme-explorer.j-lab.io: Mond, Doppler, Libration, Bilanz, Fenster), daten

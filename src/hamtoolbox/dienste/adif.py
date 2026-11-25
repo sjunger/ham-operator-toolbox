@@ -70,6 +70,8 @@ def _adif_modus(m: str) -> tuple[str, str]:
         return "RTTY", ""
     if m.startswith("FREEDV"):
         return "DIGITALVOICE", "FREEDV"
+    if m == "JS8" or m.startswith("JS8-"):
+        return "MFSK", "JS8"                 # ADIF 3.1.4: JS8 ist Untermodus von MFSK
     if m == "PACKET":
         return "PKT", ""
     if m == "KG-STV":

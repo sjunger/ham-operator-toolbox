@@ -7,6 +7,16 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **JS8 (JS8Call)**: eigener Arbeitsplatz mit Bandaktivität je Frequenz, Anrufliste, Verlauf und Eingabe mit
+  Vorschau der Rahmen; Geschwindigkeiten Normal (15 s), Fast (10 s), Turbo (6 s) und Slow (30 s). Decoder und Encoder
+  sind das Original `JS8.cpp` aus JS8Call (GPL-3.0) als `libjs8c`. Die Nachrichtenschicht (Varicode,
+  Huffman/JSC-Kompression, Heartbeat, Compound-Rufzeichen, gerichtete Rahmen) ist nach Python übertragen und gegen
+  das Original geprüft (alle 408 Bau- und 868 Entpackfälle gleich). Protokoll wie JS8Call: mehrteilige
+  Nachrichten mit Prüfsumme, HB/CQ, @ALLCALL und Gruppen, Abfragen SNR?, GRID?, INFO?, STATUS?, HEARING?, AGN?, QUERY
+  CALL mit AUTO-Antwort (ohne AUTO als Vorschlag im Eingabefeld), Heartbeat-Quittungen im Unterkanal 500 … 1000 Hz,
+  Relais (>, *DE*), Postfach (MSG, MSG TO:, QUERY MSGS, QUERY MSG), Sperr- und Nur-Liste für die Automatik. Gesendet
+  wird erst nach „Senden freigeben“. Alle JS8-Standardfrequenzen von 160 m bis 2 m (Bandtabelle Version 17).
+  Bauen: `native/bauen.sh` (holt Eigen über `tools/js8_quellen.sh`; braucht FFTW und Boost).
 - **Cabrillo-Export** (Logbuch → Cabrillo …): Cabrillo 3.0 für Contest-Logs aus Zeitraum (UTC) oder markierten
   QSOs. Austausch wählbar: Locator (z. B. WW-DIGI), RST + laufende Nummer, RST + Nummer + Locator (UKW-Contests),
   RST + Locator, frei (ADIF STX_STRING/SRX_STRING). Frequenz in kHz bzw. Bandkennung ab 6 m (144, 432, 1.2G …),

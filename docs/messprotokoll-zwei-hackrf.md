@@ -760,3 +760,31 @@ Kalibrierung); beim echten Echo senden und empfangen dieselben Oszillatoren, die
 Lauf 1 bei Q65 vermutlich Wandern der frisch eingesteckten Oszillatoren (auf 1,3 GHz schon wenige Hz während der
 Aussendung; MSK144 ist dagegen unempfindlich). Die Vorhersage (ADS-B, Geometrie, Durchgänge) ist mit echten
 Netzdaten im Reiter geprüft; ein Funktest über Flugzeuge braucht Antennen.
+
+## V17 – JS8 (JS8Call): Abfrage und mehrteilige Nachricht, alle Geschwindigkeiten (25.11.2026)
+
+`werkzeuge/messung/js8_live.py --kabeltest --baender "20 m,2 m"`, TX-VGA 0, ppm wie K4 (TX +0,398, RX +0,245). Sender
+DO6SJR über Sendefolge und `Aussendung` (ein Rahmen je Periode), Empfänger DL0TST über Kanal → SlotSammler →
+libjs8c → Protokoll mit AUTO. Geprüft: alle Rahmen dekodiert, Antwort des Empfängers, Nachricht (Prüfsumme) im
+Postfach. S/N in der Skala von JS8Call (rund 7 dB unter dem S/N in 2500 Hz).
+
+| Band | Submodus | Gesendet | Rahmen | S/N dB (min) | Antwort beim Empfänger | ✓ |
+|---|---|---|---|---|---|---|
+| 20 m | Normal | DL0TST SNR? | 1/1 | 33 | DO6SJR SNR +33 | ✓ |
+| 20 m | Normal | DL0TST MSG HELLO FROM HAM TOOLBOX 73 | 3/3 | 33 | DO6SJR ACK | ✓ |
+| 20 m | Fast | DL0TST SNR? | 1/1 | 29 | DO6SJR SNR +29 | ✓ |
+| 20 m | Fast | DL0TST MSG HELLO FROM HAM TOOLBOX 73 | 3/3 | 28 | DO6SJR ACK | ✓ |
+| 20 m | Turbo | DL0TST SNR? | 1/1 | 20 | DO6SJR SNR +20 | ✓ |
+| 20 m | Turbo | DL0TST MSG HELLO FROM HAM TOOLBOX 73 | 3/3 | 19 | DO6SJR ACK | ✓ |
+| 20 m | Slow | DL0TST SNR? | 1/1 | 36 | DO6SJR SNR +36 | ✓ |
+| 20 m | Slow | DL0TST MSG HELLO FROM HAM TOOLBOX 73 | 3/3 | 36 | DO6SJR ACK | ✓ |
+| 2 m | Normal | DL0TST SNR? | 1/1 | 34 | DO6SJR SNR +34 | ✓ |
+| 2 m | Normal | DL0TST MSG HELLO FROM HAM TOOLBOX 73 | 3/3 | 33 | DO6SJR ACK | ✓ |
+| 2 m | Fast | DL0TST SNR? | 1/1 | 28 | DO6SJR SNR +28 | ✓ |
+| 2 m | Fast | DL0TST MSG HELLO FROM HAM TOOLBOX 73 | 3/3 | 28 | DO6SJR ACK | ✓ |
+| 2 m | Turbo | DL0TST SNR? | 1/1 | 20 | DO6SJR SNR +20 | ✓ |
+| 2 m | Turbo | DL0TST MSG HELLO FROM HAM TOOLBOX 73 | 3/3 | 18 | DO6SJR ACK | ✓ |
+| 2 m | Slow | DL0TST SNR? | 1/1 | 36 | DO6SJR SNR +36 | ✓ |
+| 2 m | Slow | DL0TST MSG HELLO FROM HAM TOOLBOX 73 | 3/3 | 36 | DO6SJR ACK | ✓ |
+
+16 von 16 vollständig.

@@ -90,13 +90,29 @@ def ist_cw(modus: str) -> bool:
     return cw.ist_cw(modus)
 
 
+def ist_js8(modus: str) -> bool:
+    """JS8 (JS8Call); Bandeintrag „JS8“, beim Senden/Empfang „JS8-Normal“, „JS8-Fast“, „JS8-Turbo“, „JS8-Slow“."""
+    return modus.upper() == "JS8" or modus.upper().startswith("JS8-")
+
+
+def js8_submodus(modus: str) -> str:
+    from hamtoolbox.modi.js8.modem import SUBMODI
+    teil = modus.split("-", 1)[1] if "-" in modus else "Normal"
+    return next((k for k in SUBMODI if k.upper() == teil.upper()), "Normal")
+
+
+def _js8(modus: str):
+    from hamtoolbox.modi.js8.modem import SUBMODI
+    return SUBMODI[js8_submodus(modus)]
+
+
 def ist_msk(modus: str) -> bool:
     """MSK144 (15 s) und MSK144-30."""
     return msk144.ist_msk(modus)
 
 
 def bekannt(modus: str) -> bool:
-    if modus in ftx.PERIODE_S or ist_msk(modus):
+    if modus in ftx.PERIODE_S or ist_msk(modus) or ist_js8(modus):
         return True
     if ist_jt(modus):
         try:
@@ -114,6 +130,8 @@ def bekannt(modus: str) -> bool:
 
 
 def periode(modus: str) -> float:
+    if ist_js8(modus):
+        return float(_js8(modus).periode_s)
     if ist_msk(modus):
         return msk144.periode(modus)
     if ist_jt(modus):
@@ -122,6 +140,8 @@ def periode(modus: str) -> float:
 
 
 def dauer(modus: str) -> float:
+    if ist_js8(modus):
+        return _js8(modus).dauer_s
     if ist_msk(modus):
         return msk144.dauer(modus)
     if ist_jt(modus):
@@ -135,12 +155,16 @@ def startversatz(modus: str) -> float:
         return 0.0
     if ist_jt(modus):
         return jt65.STARTVERSATZ_S
+    if ist_js8(modus):
+        return _js8(modus).start_ms / 1000.0
     if ist_msk(modus):
         return msk144.STARTVERSATZ_S
     return q65.modus_aus_name(modus).startversatz if ist_q65(modus) else 0.5
 
 
 def tonabstand(modus: str) -> float:
+    if ist_js8(modus):
+        return _js8(modus).tonabstand_hz
     if ist_msk(modus):
         return msk144.TONABSTAND
     if ist_jt(modus):
@@ -183,6 +207,8 @@ def bandbreite(modus: str) -> float:
         return jt65.modus_aus_name(modus).bandbreite
     if ist_msk(modus):
         return msk144.BANDBREITE
+    if ist_js8(modus):
+        return _js8(modus).bandbreite_hz
     return 8 * ftx.TONABSTAND_HZ[modus] if modus == "FT8" else 4 * ftx.TONABSTAND_HZ[modus]
 
 
@@ -273,6 +299,14 @@ def phase12(text: str, modus: str) -> np.ndarray:
         return jtty.phase12(text)
     if ist_msk(modus):
         return msk144.phase(msk144.toene(text), msk144.dauer(modus), 0.0, ftx.RATE)
+    if ist_js8(modus):
+        # Text „RAHMEN:BITS“ (12 Zeichen JS8-Alphabet, Übertragungsart 0–7); phasenstetige 8-FSK
+        from hamtoolbox.modi.js8 import modem as js8modem
+        rahmen, _, bits = text.rpartition(":")
+        sm = js8_submodus(modus)
+        t = js8modem.toene(rahmen, int(bits), sm)
+        f = np.repeat(t.astype(float), js8modem.SUBMODI[sm].sps) * js8modem.SUBMODI[sm].tonabstand_hz
+        return np.cumsum(2 * np.pi * f / ftx.RATE)
     if ist_jt(modus):
         m = jt65.modus_aus_name(modus)
         return jt65.phase(jt65.toene(text, m), m, 0.0, ftx.RATE)
