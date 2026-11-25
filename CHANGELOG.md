@@ -6,7 +6,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.10.0] – 2026-11-25 – FreeDATA, FreeDV, Packet, Halbduplex, EME, Arbeitsplätze, Logbuch
+
 ### Hinzugefügt
+
+#### Betriebsarten
 - **Halbduplex an einem Gerät**: Sender und Empfänger dürfen dasselbe Gerät sein. Vor dem Senden pausiert der
   Empfang, danach läuft er auf derselben Frequenz weiter – für alle Sendewege. Der HackRF wird dabei sauber
   umgeschaltet (Ströme beenden, warten, schließen, frisch öffnen); der direkte Wechsel ließ im Test einen HackRF
@@ -19,6 +23,25 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Anhänge, Bilder auf 640 Pixel als WebP verkleinert und als Vorschau. Senden nur mit „Senden freigeben“.
   Bandvorschläge 80/40/20/17/15/12/10 m in den 2,7-kHz-Segmenten. libcodec2 nach 1.2.0 nötig:
   `tools/codec2_bauen.sh` baut sie nach vendor/codec2. Live geprüft (V13: 9/9 Rahmen über Kabel).
+- **Packet Radio** (AX.25, 1200 Bd AFSK nach Bell 202 über FM ±3 kHz), Reiter „Packet“: Monitor der Rahmen mit
+  APRS-Auswertung (Position unkomprimiert/komprimiert, Nachricht, Bestätigung, Status), Positionen auf der Karte;
+  Senden von UI-Rahmen (Text, APRS-Position aus dem Locator, Status, Nachricht) mit SSID, Ziel und Pfad;
+  Positionsbake alle 10–120 min. Empfänger mit drei Entscheidern verschiedener Mark/Space-Gewichtung und
+  Takt-PLL. Gegenprobe mit Direwolf in beide Richtungen; im Rauschtest von Direwolf (100 Rahmen) dekodiert
+  HAM Operator Toolbox 37, Direwolf selbst 38. Bandtabelle (Version 12): 2 m APRS 144,800 MHz; ADIF-Modus PKT.
+  Live über Kabel 10 von 10 Rahmen, Direwolf auf dem live demodulierten Audio ebenfalls 10 von 10 (V11).
+- **FreeDV** (digitale Sprache) über libcodec2 (`brew install codec2`, LGPL-2.1, dynamisch geladen), Reiter
+  „FreeDV“: Modi 700D, 700E und 1600 als USB um 1500 Hz. Empfang mit Wiedergabe, Synchronisation, SNR,
+  Textkanal und Rauschsperre; Senden per Sprechtaste vom Mikrofon oder aus einer Audiodatei, Rufzeichen im
+  Textkanal, Testrahmen zur Bitfehlermessung, höchstens 10 Minuten am Stück. Bandtabelle (Version 13): FreeDV
+  auf 80/40/20/17/15/12/10 m (IARU-Aktivitätszentren für digitale Sprache, 40/20 m auf 7,177/14,236 MHz).
+  Bandplan: neue Art „Sprechfunk“ (alle Betriebsarten und SSB-Segmente, nicht Digimode-Segmente). ADIF
+  DIGITALVOICE/FREEDV. Der Starter fragt das Mikrofon mit Begründung an.
+- **Arbeitsplatz CW (Bake)**: Wasserfall oben, darunter Bake senden (Kennung, Tempo, Träger, Durchgänge,
+  Start/Stopp) und der Pegel an der RX-Frequenz groß mit Maximum und Verlauf über 5 Minuten – zum Ausrichten von
+  Antennen. Vorher landete CW in der FT8-Bedienung mit Standardnachrichten.
+
+#### Planung und Ausbreitung
 - **EME-Reiter** bei Q65, JT65 und JT4 ab 6 m (abschaltbar im Menü HAM Operator Toolbox), Modell aus dem EME Explorer
   (eme-explorer.j-lab.io), Funktion für Funktion übertragen und gegen dessen JavaScript geprüft:
   - Betrieb: Mondstand, Entfernung, Phase, Laufzeit, Doppler (eigenes Echo und zur Gegenstation), Libration und
@@ -34,10 +57,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   - Antenne/Sked: Azimut/Elevation, Rotor über rotctld mit Mondnachführung im einstellbaren Takt, Gegenstation
     per Locator mit Entfernung, Mondhöhe dort, gemeinsamem Fenster und Doppler; Periodenwahl.
   Stationsdaten werden gespeichert. Echotest folgt später.
-- **Trennleisten** mit drei gut sichtbaren Griffpunkten statt des einzelnen Punkts.
-- **Arbeitsplatz CW (Bake)**: Wasserfall oben, darunter Bake senden (Kennung, Tempo, Träger, Durchgänge,
-  Start/Stopp) und der Pegel an der RX-Frequenz groß mit Maximum und Verlauf über 5 Minuten – zum Ausrichten von
-  Antennen. Vorher landete CW in der FT8-Bedienung mit Standardnachrichten.
+- **Meteor-Scatter** (Reiter bei MSK144): Modell, Daten und Darstellung wie meteor-scatter.j-lab.io – Betrieb mit
+  Ping-Zeitleiste, Himmel (Radianten, Spurenring, Apex, Mond, Sternbilder, Keule), Ströme mit 24-h-Vorschau,
+  Antenne (Dichterose, Empfehlung quer zum Radianten, Yagi, Sektor 500–2200 km bzw. Sporadic-E 900–2300 km mit
+  erreichbaren DXCC-Gebieten, Rotor über Hamlib rotctld), Sked (Entfernung, Richtungen, Mittelpunkt, Periode).
+  Ströme, Länder und Sternbilder werden von der Microsite geladen und 30 Tage zwischengespeichert.
 - **Sporadic-E-Reiter** bei FT8, FT4 und Q65 auf 10, 6, 4 und 2 m (abschaltbar im Menü HAM Operator Toolbox): Entfernung der
   gehörten Stationen über der Zeit (kurz, 1 Sprung bis ≈ 2350 km, 2 Sprünge), Richtung der Öffnung, Untergrenze für
   foEs je Empfang (Sekantengesetz, E-Schicht 110 km), daraus die höchste Frequenz für einen Sprung und welche Bänder
@@ -52,11 +76,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   violett hervorgehoben und mit Ton gemeldet (je Rufzeichen höchstens alle 10 Minuten), solange sie auf Band und
   Betriebsart nicht im Log stehen; abschaltbar in der Filterleiste. Wasserfall-Beschriftungen zeigen jetzt auch die
   Farben für Wish-List, neues DXCC und gearbeitet.
-- **Filter in Band Activity:** am UTC-Tag gearbeitet und auf Band/Betriebsart gearbeitet je markieren (grau),
-  ausblenden oder zeigen; nur CQ; Mindest-SNR; neues DXCC hervorheben (blau). Blacklist (ausblenden, Anrufe an
-  mich nie) und Wish-List (gold, Signalton, Statusmeldung) mit Rufzeichen/Mustern (VK0*, */P), dxcc:3D2 bzw.
-  dxcc:Fiji und loc:JO. Gilt auch für die Beschriftungen im Wasserfall. DXCC-Zuordnung über die Länderdatei
-  cty.dat (country-files.com), 30 Tage zwischengespeichert. Einstellungen werden gespeichert.
+
+#### Logbuch und Filter
 - **Logbuch** (Menü HAM Operator Toolbox → Logbuch …, ⌘L, in jeder Betriebsart): alle QSOs mit Upload-Status, Suche, ADIF-Export
   (Auswahl oder alle sichtbaren) und -Import (ohne Doppel), Löschen. Upload-Status in den ADIF-Standardfeldern
   (QRZCOM_QSO_UPLOAD_STATUS, CLUBLOG_QSO_UPLOAD_STATUS, EQSL_QSL_SENT, LOTW_QSL_SENT, DCL_QSL_SENT samt Datum).
@@ -66,6 +87,19 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   „jedes neue QSO sofort hochladen“; Hochladen von Auswahl oder allen noch offenen QSOs im Logbuch.
 - **Lokale Logprogramme:** WSJT-X-UDP-Protokoll (Heartbeat, QSO Logged, Logged ADIF; Log4OM, N1MM, GridTracker,
   JTAlert → Ham Radio Deluxe, DXKeeper) und ADIF über UDP (z. B. QSO-Weiterleitung des HRD Logbook).
+- **Filter in Band Activity:** am UTC-Tag gearbeitet und auf Band/Betriebsart gearbeitet je markieren (grau),
+  ausblenden oder zeigen; nur CQ; Mindest-SNR; neues DXCC hervorheben (blau). Blacklist (ausblenden, Anrufe an
+  mich nie) und Wish-List (gold, Signalton, Statusmeldung) mit Rufzeichen/Mustern (VK0*, */P), dxcc:3D2 bzw.
+  dxcc:Fiji und loc:JO. Gilt auch für die Beschriftungen im Wasserfall. DXCC-Zuordnung über die Länderdatei
+  cty.dat (country-files.com), 30 Tage zwischengespeichert. Einstellungen werden gespeichert.
+
+#### Oberfläche
+- **Neue Bedienung der Kopfleiste** (zwei Zeilen): Betriebsart und Band als getrennte Auswahlen. Die Betriebsart
+  fasst Varianten zusammen (Q65, JT65, JT4, MSK144, Olivia …), die Bandauswahl zeigt nur die Bänder dieser
+  Betriebsart (mit Variante, „nur Empfang“, „exp.“); beim Wechsel der Betriebsart bleibt das Band, wenn möglich.
+  DATV und ATV stehen in der Betriebsartauswahl (Frequenz im Reiter). Große Frequenzanzeige: Mausrad über einer
+  Ziffer verstellt diese Stelle, Klick wählt die Stelle (↑/↓/←/→), Doppelklick oder Eingabetaste für die direkte
+  Eingabe; Marken „EXPERIMENTELL“ und „NUR EMPFANG“, Hinweis des Bandeintrags daneben.
 - **Arbeitsplatz je Betriebsart** statt eines wechselnden letzten Reiters: FT8/FT4/Q65/JT65/JT4/MSK144 mit
   Reitern links (Band Activity, Band Activity + Wasserfall, Wasserfall, Karte; bei MSK144 zusätzlich
   Meteor-Scatter) und dem QSO-Feld rechts; PSK/RTTY/Olivia, HELL, JTTY, FreeDV, SSTV und KG-STV mit Wasserfall
@@ -73,34 +107,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Arbeitsplatz gemerkt (Einstellungen), sinnvolle Anfangsaufteilung.
 - **Sendeleiste** unten für alle Betriebsarten: Halt Tx, Tune, Sendepegel, RX-/TX-Audio (nur wo sinnvoll), Pegel an
   RX, Sendezustand.
-- **Meteor-Scatter** (Reiter bei MSK144): Modell, Daten und Darstellung wie meteor-scatter.j-lab.io – Betrieb mit
-  Ping-Zeitleiste, Himmel (Radianten, Spurenring, Apex, Mond, Sternbilder, Keule), Ströme mit 24-h-Vorschau,
-  Antenne (Dichterose, Empfehlung quer zum Radianten, Yagi, Sektor 500–2200 km bzw. Sporadic-E 900–2300 km mit
-  erreichbaren DXCC-Gebieten, Rotor über Hamlib rotctld), Sked (Entfernung, Richtungen, Mittelpunkt, Periode).
-  Ströme, Länder und Sternbilder werden von der Microsite geladen und 30 Tage zwischengespeichert.
-- **Neue Bedienung der Kopfleiste** (zwei Zeilen): Betriebsart und Band als getrennte Auswahlen. Die Betriebsart
-  fasst Varianten zusammen (Q65, JT65, JT4, MSK144, Olivia …), die Bandauswahl zeigt nur die Bänder dieser
-  Betriebsart (mit Variante, „nur Empfang“, „exp.“); beim Wechsel der Betriebsart bleibt das Band, wenn möglich.
-  DATV und ATV stehen in der Betriebsartauswahl (Frequenz im Reiter). Große Frequenzanzeige: Mausrad über einer
-  Ziffer verstellt diese Stelle, Klick wählt die Stelle (↑/↓/←/→), Doppelklick oder Eingabetaste für die direkte
-  Eingabe; Marken „EXPERIMENTELL“ und „NUR EMPFANG“, Hinweis des Bandeintrags daneben.
 - Reiter je Betriebsart: Sichtbar sind immer Band Activity, Band Activity + Wasserfall, Wasserfall und Karte, dazu
   nur der Reiter der gewählten Betriebsart, der beim Wechsel geöffnet wird (FT8 & Co.: Band Activity +
   Wasserfall, sofern nicht schon ein allgemeiner Reiter offen ist).
-- **FreeDV** (digitale Sprache) über libcodec2 (`brew install codec2`, LGPL-2.1, dynamisch geladen), Reiter
-  „FreeDV“: Modi 700D, 700E und 1600 als USB um 1500 Hz. Empfang mit Wiedergabe, Synchronisation, SNR,
-  Textkanal und Rauschsperre; Senden per Sprechtaste vom Mikrofon oder aus einer Audiodatei, Rufzeichen im
-  Textkanal, Testrahmen zur Bitfehlermessung, höchstens 10 Minuten am Stück. Bandtabelle (Version 13): FreeDV
-  auf 80/40/20/17/15/12/10 m (IARU-Aktivitätszentren für digitale Sprache, 40/20 m auf 7,177/14,236 MHz).
-  Bandplan: neue Art „Sprechfunk“ (alle Betriebsarten und SSB-Segmente, nicht Digimode-Segmente). ADIF
-  DIGITALVOICE/FREEDV. Der Starter fragt das Mikrofon mit Begründung an.
-- **Packet Radio** (AX.25, 1200 Bd AFSK nach Bell 202 über FM ±3 kHz), Reiter „Packet“: Monitor der Rahmen mit
-  APRS-Auswertung (Position unkomprimiert/komprimiert, Nachricht, Bestätigung, Status), Positionen auf der Karte;
-  Senden von UI-Rahmen (Text, APRS-Position aus dem Locator, Status, Nachricht) mit SSID, Ziel und Pfad;
-  Positionsbake alle 10–120 min. Empfänger mit drei Entscheidern verschiedener Mark/Space-Gewichtung und
-  Takt-PLL. Gegenprobe mit Direwolf in beide Richtungen; im Rauschtest von Direwolf (100 Rahmen) dekodiert
-  HAM Operator Toolbox 37, Direwolf selbst 38. Bandtabelle (Version 12): 2 m APRS 144,800 MHz; ADIF-Modus PKT.
-  Live über Kabel 10 von 10 Rahmen, Direwolf auf dem live demodulierten Audio ebenfalls 10 von 10 (V11).
 - Reiter „Band Activity + Wasserfall“ an zweiter Stelle (Reihenfolge: Band Activity, Band Activity + Wasserfall,
   Wasserfall, Karte): Wasserfall oben, Liste unten, Trennlinie verschiebbar, keine Ansicht klappt auf null
   zusammen. Beide Ansichten gibt es nur einmal; sie wandern in den gewählten Reiter.
@@ -108,6 +117,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   rot) und wandern mit dem Wasserfall nach unten (Schmal- und Breitbandansicht).
 - Doppelklick auf eine beschriftete Station im Wasserfall übernimmt sie wie in Band Activity (Gegenstation,
   RX-Frequenz, Anruf in der Gegenperiode).
+- **Trennleisten** mit drei gut sichtbaren Griffpunkten statt des einzelnen Punkts.
 
 ### Behoben
 - **Empfangskanal phasenstetig bei weicher Nachführung** (EME-Doppler, QO-100-Bakennachführung): die Phase

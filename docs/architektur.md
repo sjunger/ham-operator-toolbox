@@ -29,13 +29,22 @@ Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren,
                                  C-Kern native/datv
                 modi/atv         PAL-FBAS (Farbe, Zeilensprung) und Rasterung; AM-ATV (B/G, Restseitenband,
                                  Ton 5,5 MHz) und FM-ATV (Ton-Unterträger 6,5 MHz); Quelle/Empfang (betrieb)
+                modi/packet      AX.25/HDLC, AFSK 1200 über FM, APRS
+                modi/freedv      FreeDV 700D/700E/1600 über libcodec2 (Sprache, Textkanal)
+                modi/freedata    FreeDATA 0.18: Modem (codec2-Datenmodi, OFDM-Konfigurationen wie das Original),
+                                 Rahmen (byte-gleich), Station (ARQ ISS/IRS, Ping, CQ/QRV, Bake, Nachrichten,
+                                 Lesebestätigung), funk (USB-Empfang 12 → 8 kS/s, BurstQuelle zum Senden)
                 modi/betriebsarten  Periode, Dauer, Startversatz, Tonabstand, Driftraster je Modus
+Planung         himmel/          astro, meteor (wie meteor-scatter.j-lab.io), es (Sporadic-E: Sprung, foEs, Öffnung),
+                                 eme (wie eme-explorer.j-lab.io: Mond, Doppler, Libration, Bilanz, Fenster), daten
 Ablauf          empfang.py       Gerät → Spektrum (breit) + Kanal (Dial → 12 kS/s)
 DSP-Schicht     dsp/spektrum     FFT, Mittelung, Wasserfallzeilen (thread-sicher)
                 dsp/kanal        Mischer + stetiger Polyphasen-Umtaster (blockunabhängig), weiches Nachführen
                 dsp/bake         QO-100-Bakennachführung (BPSK quadriert, ±25 kHz)
 Geräte-Schicht  geraete/basis    RxQuelle · TxSenke · IqBlock (Sample-Index, Zeitbezug) · Fähigkeiten
-                geraete/hackrf   libhackrf (ctypes), mehrere Geräte per Seriennummer, Streams RX/TX
+                geraete/hackrf   libhackrf (ctypes), mehrere Geräte per Seriennummer, Streams RX/TX, sauberes Umschalten
+                geraete/halbduplex  Senden über das Empfangsgerät: Empfang pausieren, senden, fortsetzen
+                geraete/rotor    Hamlib rotctld (Azimut, Elevation)
                 geraete/esp32c5  eigenes Protokoll zur osmosdr_serial-Firmware, Empfang/Senden
                 geraete/datei    Datei-Quelle (SigMF, npy, cs8, I/Q-WAV) und Datei-Senke (SigMF)
                 geraete/sicherheit  Sendefreigabe (Amateurbänder DE; Spiegel und Filterbereich im Band; Labor-Modus),

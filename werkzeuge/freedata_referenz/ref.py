@@ -1,4 +1,5 @@
-import json, random, sys
+import json
+import sys
 sys.path[:0] = ["stubs", "."]
 from freedata_server import helpers, data_frame_factory
 from freedata_server.codec2 import FREEDV_MODE

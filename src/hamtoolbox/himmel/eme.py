@@ -15,7 +15,7 @@ Konstanten; die Ergebnisse sind gegen das JavaScript der Seite geprüft (tests/d
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 R2D, D2R = 180 / math.pi, math.pi / 180
 CLIGHT, KB, RMOON, T0 = 299792458.0, 1.380649e-23, 1738.1, 290.0

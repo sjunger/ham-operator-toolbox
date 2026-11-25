@@ -28,7 +28,7 @@ import numpy as np
 from hamtoolbox.geraete import sicherheit
 from hamtoolbox.geraete.basis import TxSenke
 from hamtoolbox.modi import betriebsarten as ba
-from hamtoolbox.modi.ftx import DAUER_S, RATE
+from hamtoolbox.modi.ftx import RATE
 
 log = logging.getLogger(__name__)
 

@@ -1,5 +1,8 @@
 """Prüfstand: zwei FreeDATA-Stationen über einen nachgebildeten Audiokanal (8 kHz, Rauschen)."""
-import queue, threading, time, sys
+import queue
+import threading
+import time
+
 import numpy as np
 from hamtoolbox.modi.freedata import modem, station
 from hamtoolbox.modi.freedata.c2modi import FREEDV_MODE as M

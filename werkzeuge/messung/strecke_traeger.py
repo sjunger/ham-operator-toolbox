@@ -2,9 +2,12 @@
 """Kabelstrecke zwischen zwei HackRF prüfen: Träger in beide Richtungen, Abstand zum Rauschen im FFT-Bin
 (65536 Punkte bei 2 MS/s, ≈ 30 Hz). Zum Vergleich vor Live-Tests; NUR ÜBER KABEL MIT DÄMPFUNG, TX-VGA 0.
 Frequenz und Seriennummern im Skript anpassen."""
-import time, threading, numpy as np
+import time
+
+import numpy as np
+
 from hamtoolbox import geraete
-from hamtoolbox.geraete import sicherheit
+
 A="hackrf:0000000000000000d63861dc2e517453"; B="hackrf:0000000000000000436c63dc2f566163"
 f=3_604_000.0
 def messen(txk, rxk):
