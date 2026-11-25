@@ -1,0 +1,73 @@
+{
+ "ping": "d2e1d8fd88e5380147c68da88700",
+ "ping_ack": "d3e1d8fd88e5381601f125350000",
+ "cq": "c80147c68da8871601f125000000",
+ "qrv": "c90147c68da8871601f125b80000",
+ "beacon": "fa0147c68da8871601f125010000",
+ "arq_open": "0ce1d8fd0147c68da8872a098601",
+ "arq_open_ack": "0d2a0147c68da887e1d8fd010a00",
+ "arq_info": "0e2a00003039502814750a001400",
+ "arq_info_ack": "0f2a000002000a02010000000000",
+ "arq_burst": "142a000000006454657374646174656e2066756572204672656544415441000000000000000000000000000000000000000000000000",
+ "arq_burst_ack": "2a0105",
+ "arq_stop": "0a2a000000000000000000000000",
+ "crc24": "e1d8fd",
+ "crc32": "50281475",
+ "call": "0147c68da887",
+ "call_rueck": "DO6SJR-7",
+ "grid": "1601f125",
+ "grid_rueck": "JO31JF",
+ "myfullcall": "DO6SJR-7",
+ "mygrid": "JO31jf",
+ "zerlegt_arq_open": {
+  "frame_type": "ARQ_SESSION_OPEN",
+  "frame_type_int": 12,
+  "destination_crc": "e1d8fd",
+  "origin": "DO6SJR-7",
+  "session_id": 42,
+  "maximum_bandwidth": 2438,
+  "protocol_version": 1
+ },
+ "zerlegt_arq_info_ack": {
+  "frame_type": "ARQ_SESSION_INFO_ACK",
+  "frame_type_int": 15,
+  "session_id": 42,
+  "offset": 512,
+  "snr": 1.0,
+  "speed_level": 2,
+  "frames_per_burst": 1,
+  "flag": {
+   "FINAL": false,
+   "ABORT": false,
+   "CHECKSUM": false
+  }
+ },
+ "zerlegt_beacon": {
+  "frame_type": "BEACON",
+  "frame_type_int": 250,
+  "origin": "DO6SJR-7",
+  "gridsquare": "JO31JF",
+  "flag": {
+   "AWAY_FROM_KEY": true
+  }
+ },
+ "zerlegt_ping_ack": {
+  "frame_type": "PING_ACK",
+  "frame_type_int": 211,
+  "destination_crc": "e1d8fd",
+  "origin_crc": "88e538",
+  "gridsquare": "JO31JF",
+  "snr": 5.3
+ },
+ "zerlegt_burst_ack": {
+  "frame_type": "ARQ_BURST_ACK",
+  "frame_type_int": 21,
+  "session_id": 42,
+  "speed_level": 1,
+  "flag": {
+   "FINAL": true,
+   "ABORT": false,
+   "CHECKSUM": true
+  }
+ }
+}
