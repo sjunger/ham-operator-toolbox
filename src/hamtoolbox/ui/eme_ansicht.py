@@ -472,16 +472,7 @@ class EmeAnsicht(QWidget):
     def doppler_versatz(self, f_hz: float, t: float | None = None) -> tuple[float, float]:
         """(RX-Versatz, TX-Versatz) in Hz für die gewählte Nachführung."""
         t = time.time() if t is None else t
-        art = self.st.doppler
-        if art == "echo":
-            return eme.doppler_hz(t, self.lat, self.lon, f_hz), 0.0
-        if art == "dx":
-            dx = self.gegenstation()
-            if dx is None:
-                return 0.0, 0.0
-            d = eme.doppler_hz(t, self.lat, self.lon, f_hz, dx)
-            return d, -d
-        return 0.0, 0.0
+        return eme.versatz(self.st.doppler, t, self.lat, self.lon, f_hz, self.gegenstation())
 
     # --- Anzeige ---------------------------------------------------------------------------------
     def erneuern(self, fenster: bool = False) -> None:

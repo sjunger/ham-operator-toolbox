@@ -712,6 +712,22 @@ def doppler_hz(t_unix: float, lat: float, lon: float, f_hz: float, dx: tuple[flo
     return -(r_hier + r_dort) / CLIGHT * f_hz
 
 
+def versatz(art: str, t_unix: float, lat: float, lon: float, f_hz: float,
+            dx: tuple[float, float] | None = None) -> tuple[float, float]:
+    """(RX-Versatz, TX-Versatz) in Hz für die Doppler-Nachführung.
+
+    „echo“: RX um den Echo-Doppler verschoben, TX nominal. „dx“: der Weg zur Gegenstation verschiebt um D; TX wird
+    um −D vorab korrigiert (kommt dort nominal an), RX um +D nachgeführt (ihr nominales Signal erscheint hier
+    nominal). „aus“ oder „dx“ ohne Gegenstation: (0, 0).
+    """
+    if art == "echo":
+        return doppler_hz(t_unix, lat, lon, f_hz), 0.0
+    if art == "dx" and dx is not None:
+        d = doppler_hz(t_unix, lat, lon, f_hz, dx)
+        return d, -d
+    return 0.0, 0.0
+
+
 # --- Mondfenster -------------------------------------------------------------------------------------
 @dataclass
 class Probe:
