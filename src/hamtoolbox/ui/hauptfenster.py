@@ -113,6 +113,8 @@ class Hauptfenster(QMainWindow):
         from hamtoolbox.ui.meteor_ansicht import MeteorAnsicht
         self.meteor = MeteorAnsicht()
         self.reiter.addTab(self.meteor, "Meteor-Scatter")
+        self.es = MeteorAnsicht(es=True)
+        self.reiter.addTab(self.es, "Sporadic-E")
         self.reiter.currentChanged.connect(self._reiter_gewechselt)
         self.jtty = JttyAnsicht()
         self.klartext = KlartextAnsicht()
@@ -177,6 +179,11 @@ class Hauptfenster(QMainWindow):
         self.labor_aktion.setCheckable(True)
         self.labor_aktion.toggled.connect(self._labor)
         menue.addAction(self.labor_aktion)
+        self.es_aktion = QAction("Sporadic-E-Reiter (FT8/FT4/Q65 auf 10/6/4/2 m)", self)
+        self.es_aktion.setCheckable(True)
+        self.es_aktion.setChecked(self.e.sitzung.es_reiter)
+        self.es_aktion.toggled.connect(self._es_reiter)
+        menue.addAction(self.es_aktion)
         ueber = QAction("Über HAM Operator Toolbox", self)
         ueber.setMenuRole(QAction.MenuRole.AboutRole)
         ueber.triggered.connect(self.ueber)
@@ -242,6 +249,9 @@ class Hauptfenster(QMainWindow):
         self.meteor.periode_gewaehlt.connect(lambda erste: (self.bedienung.gerade if erste
                                                              else self.bedienung.ungerade).setChecked(True))
         self._himmel_geladen.connect(self.meteor.setze_daten)
+        self._himmel_geladen.connect(self.es.setze_daten)
+        self.es.periode_gewaehlt.connect(lambda erste: (self.bedienung.gerade if erste
+                                                         else self.bedienung.ungerade).setChecked(True))
         self.activity.setze_regeln(self.e.filter)
         self._laender = None
         self._gearbeitet = None
@@ -595,6 +605,7 @@ class Hauptfenster(QMainWindow):
             try:
                 ort = parse_location(s.standort_text or s.locator)
                 self.meteor.setze_standort(ort.latitude, ort.longitude, s.locator)
+                self.es.setze_standort(ort.latitude, ort.longitude, s.locator)
             except ValueError:
                 pass
         if hasattr(self, "packet"):
@@ -705,7 +716,10 @@ class Hauptfenster(QMainWindow):
                           "Enthält Kartendaten von Natural Earth (gemeinfrei).")
 
     # --- Band, Frequenz, Gerät -----------------------------------------------------------------
-    def _reiter_fuer(self, betriebsart: str) -> None:
+    #: Bänder mit Sporadic-E-Reiter (bei FT8, FT4, Q65)
+    ES_BAENDER = ("10 m", "6 m", "4 m", "2 m")
+
+    def _reiter_fuer(self, betriebsart: str, band: str = "") -> None:
         """Reiter zur Betriebsart einblenden und wählen; die Reiter anderer Betriebsarten ausblenden.
         Band Activity, Band Activity + Wasserfall, Wasserfall und Karte bleiben immer sichtbar."""
         from hamtoolbox.ui.kopfleiste import familie
@@ -716,16 +730,25 @@ class Hauptfenster(QMainWindow):
         name = zuordnung.get(fam, "slot")
         # Meteor-Scatter-Planung nur bei MSK144 (Reiter links im Arbeitsplatz FT8 & Co.)
         ms = fam == "MSK144"
-        idx = self.reiter.indexOf(self.meteor)
-        if not ms and self.reiter.currentWidget() is self.meteor:
-            self.reiter.setCurrentWidget(self._kombi)
-        self.reiter.setTabVisible(idx, ms)
+        # Sporadic-E (abschaltbar im Menü) bei FT8/FT4/Q65 auf den Es-Bändern
+        es = self.e.sitzung.es_reiter and fam in ("FT8", "FT4", "Q65") and band in self.ES_BAENDER
+        for seite, an in ((self.meteor, ms), (self.es, es)):
+            if not an and self.reiter.currentWidget() is seite:
+                self.reiter.setCurrentWidget(self._kombi)
+            self.reiter.setTabVisible(self.reiter.indexOf(seite), an)
         if ms and self.reiter.currentWidget() not in (self._kombi, self.meteor):
             self.reiter.setCurrentWidget(self._kombi)
         self._arbeitsplatz(name)
 
+    def _es_reiter(self, an: bool) -> None:
+        self.e.sitzung.es_reiter = an
+        b = self.kopf.aktuelles_band
+        if b is not None:
+            self._reiter_fuer(b.modus, b.name)
+
     def _band(self, b: baender.Band) -> None:
-        self._reiter_fuer(b.modus)
+        self._reiter_fuer(b.modus, b.name)
+        self.es.setze_frequenz(b.dial_hz / 1e6)
         self.e.sitzung.band = b.schluessel
         self._dial(b.abstimm_hz)
         if ba.ist_msk(b.modus):
@@ -1025,6 +1048,8 @@ class Hauptfenster(QMainWindow):
                 self.wasserfall.station(d.freq_hz, kurz, art, d)
             if ba.ist_msk(erg.modus):
                 self.meteor.ping(erg.beginn + d.dt, d.snr_db, d.sender, d.text)
+            if self.reiter.isTabVisible(self.reiter.indexOf(self.es)) and d.sender and d.locator:
+                self.es.bericht(erg.beginn + d.dt, d.snr_db, d.sender, d.locator, dial / 1e6)
             if an_mich or abs(d.freq_hz - rx) <= 60:
                 self.bedienung.rx_liste.zeile(*werte, hervorheben=art, daten=d, hinweis=hinweis.strip())
             zeilen.append(alltxt.zeile(erg.beginn, dial, "Rx", erg.modus, d.snr_db, d.dt, d.freq_hz, d.text))

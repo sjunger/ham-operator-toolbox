@@ -1,4 +1,5 @@
-"""Reiter „Meteor-Scatter“ (MSK144; wahlweise auch FT8/FT4/Q65 auf 10/6/2 m mit Sporadic-E-Reichweite):
+"""Reiter „Meteor-Scatter“ (MSK144; wahlweise mit Sporadic-E-Reichweite) und Reiter „Sporadic-E“ (FT8/FT4/Q65 auf
+10/6/4/2 m; dieselbe Klasse mit `es=True`: Es-Betrieb statt Himmel und Ströme):
 
 - Betrieb: Ping-Zeitleiste der Dekodierungen (Zeit, Stärke), Zähler je Viertelstunde.
 - Himmel: Rundblick mit Radianten, Ring der Meteorspuren, Apex, Mond, Sonne, Sternbilder, Antennenkeule; Zeit live
@@ -7,6 +8,10 @@
 - Antenne: Kompass mit Dichterose und Empfehlung (quer zum Radianten), Yagi-Elemente, Sektor 500–2200 km
   (Meteor) bzw. 900–2300 km (Sporadic-E) mit erreichbaren Ländern, optional Rotor über rotctld.
 - Sked: Gegenstation per Locator – Entfernung, Richtungen, Mittelpunkt, Reichweite; Periode und T/R-Zeit.
+
+Sporadic-E-Betrieb: Entfernung der gehörten Stationen über der Zeit (kurz, 1 Sprung, 2 Sprünge), Richtung der
+Öffnung, Untergrenze für foEs je Empfang, daraus die höchste Frequenz für einen Sprung und die Bänder, die gehen
+sollten; grobe Aussicht nach Saison und Tageszeit (`hamtoolbox.himmel.es`).
 
 Modell und Daten wie meteor-scatter.j-lab.io (`hamtoolbox.himmel`).
 """
@@ -23,18 +28,23 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleS
                                QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from hamtoolbox.himmel import astro, meteor
+from hamtoolbox.himmel import es as esmodell
 from hamtoolbox.himmel.daten import Himmelsdaten
 from hamtoolbox.ui.himmel_ansicht import Himmelsansicht, Kompass
 
-ES_MIN_KM, ES_MAX_KM = 900.0, 2300.0
+ES_MIN_KM, ES_MAX_KM = esmodell.EIN_SPRUNG_MIN_KM, round(esmodell.EIN_SPRUNG_MAX_KM, -1)
+SPRUNG_FARBE = {"kurz": "#ffc94a", "1 Sprung": "#5fd38d", "2 Sprünge": "#6ee7ff", "mehrfach": "#d58cff"}
 
 
 class MeteorAnsicht(QWidget):
     periode_gewaehlt = Signal(bool)          # True = erste (gerade) Periode
     meldung = Signal(str)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, es: bool = False):
         super().__init__(parent)
+        self.es = es
+        self._berichte: list[esmodell.Bericht] = []
+        self.oeffnung: esmodell.Oeffnung | None = None
         self.daten: Himmelsdaten | None = None
         self.lat, self.lon, self.locator = 51.0, 7.0, ""
         self.versatz_s = 0.0                 # Zeitverschiebung gegenüber jetzt
@@ -52,9 +62,14 @@ class MeteorAnsicht(QWidget):
             b.clicked.connect(lambda _=False, s=s: self._verschieben(s))
             kopf.addWidget(b)
         kopf.addSpacing(16)
-        kopf.addWidget(QLabel("Ausbreitung"))
+        art_text = QLabel("Ausbreitung")
+        kopf.addWidget(art_text)
         self.art = QComboBox()
         self.art.addItems(["Meteor-Scatter", "Sporadic-E"])
+        if es:
+            self.art.setCurrentIndex(1)
+            self.art.hide()
+            art_text.hide()
         self.art.setToolTip("Meteor-Scatter: Sektor 500–2200 km; Sporadic-E: einfacher Sprung 900–2300 km")
         self.art.currentIndexChanged.connect(self._erneuern)
         kopf.addWidget(self.art)
@@ -65,9 +80,13 @@ class MeteorAnsicht(QWidget):
         lay.addLayout(kopf)
         self.unter = QTabWidget()
         lay.addWidget(self.unter, 1)
-        self._betrieb()
-        self._himmel()
-        self._stroeme()
+        if es:
+            self._es_betrieb()
+            self.himmel = Himmelsansicht()      # nicht gezeigt; hält Antennenrichtung und Keule wie beim Meteor
+        else:
+            self._betrieb()
+            self._himmel()
+            self._stroeme()
         self._antenne()
         self._sked()
         self._takt = QTimer(self)
@@ -159,7 +178,7 @@ class MeteorAnsicht(QWidget):
         self.richtung.valueChanged.connect(self.setze_antenne)
         f.addRow("Richtung", self.richtung)
         empf = QPushButton("Empfehlung übernehmen")
-        empf.clicked.connect(lambda: self.lage and self.setze_antenne(self._empfehlung()))
+        empf.clicked.connect(lambda: (self.es or self.lage) and self.setze_antenne(self._empfehlung()))
         f.addRow("", empf)
         rechts.addLayout(f)
         self.reichweite = QLabel("")
@@ -212,12 +231,126 @@ class MeteorAnsicht(QWidget):
         knoepfe.addWidget(zweite)
         knoepfe.addStretch(1)
         f.addRow("", knoepfe)
-        hinweis = QLabel("Üblich: Die westlichere Station sendet in der 1. Periode (Vereinbarung im Sked). "
+        hinweis = QLabel("Sporadic-E: ein Sprung reicht etwa 900–2350 km; die Gegenstation sendet in der anderen "
+                         "Periode als ich." if self.es else
+                         "Üblich: Die westlichere Station sendet in der 1. Periode (Vereinbarung im Sked). "
                          "MSK144 15 s (MSK144) oder 30 s (MSK144-30) T/R über die Betriebsart im Band.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         f.addRow("", hinweis)
         self.unter.addTab(w, "Sked")
+
+    def _es_betrieb(self) -> None:
+        w = QWidget()
+        v = QVBoxLayout(w)
+        self.es_info = QLabel("")
+        self.es_info.setWordWrap(True)
+        v.addWidget(self.es_info)
+        oben = QHBoxLayout()
+        self.es_plot = pg.PlotWidget(background="#101418")
+        self.es_plot.setLabel("bottom", "Minuten vor jetzt")
+        self.es_plot.setLabel("left", "Entfernung [km]")
+        self.es_plot.showGrid(x=True, y=True, alpha=0.2)
+        self.es_plot.setXRange(-60, 0)
+        self.es_plot.setYRange(0, 5000)
+        for km, text in ((ES_MIN_KM, "900 km"), (ES_MAX_KM, "1 Sprung"), (2 * ES_MAX_KM, "2 Sprünge")):
+            linie = pg.InfiniteLine(km, angle=0, pen=pg.mkPen("#4a5a6a", style=Qt.PenStyle.DashLine),
+                                    label=text, labelOpts={"position": 0.05, "color": "#8aa0b4"})
+            self.es_plot.addItem(linie)
+        self.es_punkte = pg.ScatterPlotItem(size=9, pen=None)
+        self.es_plot.addItem(self.es_punkte)
+        oben.addWidget(self.es_plot, 3)
+        self.es_baender = QTableWidget(len(esmodell.BAENDER), 3)
+        self.es_baender.setHorizontalHeaderLabels(["Band", "foEs nötig", "jetzt"])
+        self.es_baender.verticalHeader().hide()
+        self.es_baender.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.es_baender.setToolTip("foEs, ab der das Band über einen ganzen Sprung (≈ 2350 km) geht; kürzere "
+                                   "Entfernungen brauchen mehr")
+        for i, (name, f) in enumerate(esmodell.BAENDER.items()):
+            self.es_baender.setItem(i, 0, QTableWidgetItem(name))
+            self.es_baender.setItem(i, 1, QTableWidgetItem(f"{esmodell.foes_fuer(f):.1f} MHz"))
+            self.es_baender.setItem(i, 2, QTableWidgetItem("–"))
+        self.es_baender.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        oben.addWidget(self.es_baender, 1)
+        v.addLayout(oben, 2)
+        self.es_liste = QTableWidget(0, 8)
+        self.es_liste.setHorizontalHeaderLabels(["UTC", "dB", "Station", "Locator", "km", "Richtung", "Sprung",
+                                                 "foEs ≥ / Mitte"])
+        self.es_liste.verticalHeader().hide()
+        self.es_liste.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.es_liste.horizontalHeader().setSectionResizeMode(7, QHeaderView.ResizeMode.Stretch)
+        v.addWidget(self.es_liste, 1)
+        hinweis = QLabel("Ausgewertet werden Dekodierungen mit Locator. Die foEs-Untergrenze folgt aus Frequenz und "
+                         "Entfernung (Sekantengesetz, E-Schicht 110 km); die Aussicht ist eine grobe Klimatologie, "
+                         "keine Vorhersage.")
+        hinweis.setWordWrap(True)
+        hinweis.setStyleSheet("color: gray")
+        v.addWidget(hinweis)
+        self.unter.addTab(w, "Betrieb")
+
+    def setze_frequenz(self, f_mhz: float) -> None:
+        """Dial-Frequenz des Bandes (für die foEs-Abschätzung)."""
+        self.f_mhz = f_mhz
+
+    def bericht(self, t: float, snr: int, station: str, locator: str, f_mhz: float | None = None) -> None:
+        """Dekodierung mit Locator: Entfernung, Richtung und Mittelpunkt des Wegs, foEs-Untergrenze."""
+        if not station or len(locator) < 4:
+            return
+        from hamtoolbox.modi.packet import aprs
+        try:
+            lat2, lon2 = aprs.locator_mitte(locator)
+        except (ValueError, IndexError):
+            return
+        km, richtung = astro.entfernung_richtung(self.lat, self.lon, lat2, lon2)
+        if km < 50:
+            return
+        mlat, mlon = astro.mittelpunkt(self.lat, self.lon, lat2, lon2)
+        b = esmodell.Bericht(t, station, locator, snr, f_mhz or getattr(self, "f_mhz", 50.3), km, richtung,
+                             mlat, mlon)
+        self._berichte = [x for x in self._berichte if time.time() - x.t < 3600 and x.station != station] + [b]
+        z = self.es_liste.rowCount()
+        self.es_liste.insertRow(z)
+        mitte = aprs.locator_aus(mlat, mlon)[:4]
+        werte = (time.strftime("%H:%M:%S", time.gmtime(t)), f"{snr:+d}", station, locator, f"{km:.0f}",
+                 f"{richtung:.0f}°", esmodell.sprungart(km),
+                 (f"{b.foes:.1f} MHz · " if b.foes else "") + f"Mitte {mitte}")
+        for j, wert in enumerate(werte):
+            self.es_liste.setItem(z, j, QTableWidgetItem(wert))
+        while self.es_liste.rowCount() > 500:
+            self.es_liste.removeRow(0)
+        self.es_liste.scrollToBottom()
+        self._es_erneuern()
+
+    def _es_erneuern(self) -> None:
+        t = self.jetzt()
+        self.zeit.setText(time.strftime("%d.%m.%Y %H:%M UTC", time.gmtime(t))
+                          + ("  (live)" if self.versatz_s == 0 else f"  (verschoben {self.versatz_s / 3600:+.0f} h)"))
+        jetzt = time.time()
+        self._berichte = [b for b in self._berichte if jetzt - b.t < 3600]
+        self.oeffnung = o = esmodell.auswerten(self._berichte, jetzt)
+        x = np.array([(b.t - jetzt) / 60 for b in self._berichte])
+        y = np.array([b.km for b in self._berichte], float)
+        self.es_punkte.setData(x, y, brush=[pg.mkBrush(SPRUNG_FARBE[esmodell.sprungart(b.km)])
+                                            for b in self._berichte])
+        aussicht = esmodell.aussicht(t, self.lat, self.lon)
+        if o.anzahl:
+            text = (f"<b>Öffnung</b>: {o.anzahl} Stationen in 15 min, {o.bereich[0]:.0f}–{o.bereich[1]:.0f} km, "
+                    f"Richtung {o.richtung:.0f}° · foEs ≥ {o.foes:.1f} MHz → höchste Frequenz für einen Sprung "
+                    f"≈ {o.muf:.0f} MHz · sollte gehen: {', '.join(o.offen) or '–'}")
+        else:
+            text = "Keine Sporadic-E-Öffnung erkannt (keine Station mit Locator über 900 km in 15 min)."
+        self.es_info.setText(text + f"<br>Aussicht: {aussicht}")
+        for i, (name, f) in enumerate(esmodell.BAENDER.items()):
+            offen = name in o.offen
+            item = QTableWidgetItem("offen" if offen else "–")
+            if offen:
+                item.setBackground(pg.mkColor("#1f5f2a"))
+            self.es_baender.setItem(i, 2, item)
+        self.kompass.punkte = [(b.richtung, min(1.0, b.km / (2 * ES_MAX_KM))) for b in self._berichte
+                               if jetzt - b.t < 900]
+        self.kompass.oeffnung = o.richtung
+        self.kompass.update()
+        self._reichweite()
 
     # --- Daten und Zeit ------------------------------------------------------------------------
     def setze_daten(self, daten: Himmelsdaten) -> None:
@@ -242,6 +375,9 @@ class MeteorAnsicht(QWidget):
         return time.time() + self.versatz_s
 
     def _erneuern(self) -> None:
+        if self.es:
+            self._es_erneuern()
+            return
         if not self.daten:
             return
         t = self.jetzt()
@@ -284,7 +420,11 @@ class MeteorAnsicht(QWidget):
 
     # --- Antenne -------------------------------------------------------------------------------
     def _empfehlung(self) -> float:
-        """Die Richtung der besten Achse, die näher an der aktuellen Antennenrichtung liegt."""
+        """Die Richtung der besten Achse, die näher an der aktuellen Antennenrichtung liegt; bei Sporadic-E die
+        mittlere Richtung der Öffnung."""
+        if self.es:
+            o = self.oeffnung
+            return o.richtung if o and o.richtung is not None else self.kompass.antenne
         b = self.lage.beste_az
         return b if abs(astro.wrap180(b - self.kompass.antenne)) <= 90 else astro.wrap360(b + 180)
 

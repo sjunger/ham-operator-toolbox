@@ -7,6 +7,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **Sporadic-E-Reiter** bei FT8, FT4 und Q65 auf 10, 6, 4 und 2 m (abschaltbar im Menü HAM Operator Toolbox): Entfernung der
+  gehörten Stationen über der Zeit (kurz, 1 Sprung bis ≈ 2350 km, 2 Sprünge), Richtung der Öffnung, Untergrenze für
+  foEs je Empfang (Sekantengesetz, E-Schicht 110 km), daraus die höchste Frequenz für einen Sprung und welche Bänder
+  gehen sollten; Tabelle „foEs nötig“ je Band; grobe Aussicht nach Saison und Tageszeit. Antenne mit Kompass
+  (Stationen als Punkte, Öffnungsrichtung, Empfehlung), erreichbare DXCC-Gebiete im Sektor, optional Rotor über
+  rotctld; Sked mit Entfernung und Bewertung für einen Sprung.
 - **DXpeditionskalender** (Menü HAM Operator Toolbox → DXpeditionen …, ⌘D): angekündigte und laufende DXpeditionen aus
   NG3K ADXO (ng3k.com) und den Meldungen von DX-World (dx-world.net), nach Rufzeichen zusammengeführt und einen Tag
   zwischengespeichert. Zustand QRV/kommend/angekündigt, Suche, „nur QRV“, Häkchen bei schon geloggten Rufzeichen.

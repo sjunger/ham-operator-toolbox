@@ -224,6 +224,8 @@ class Kompass(QWidget):
         self.antenne = 180.0
         self.hpbw = 52.0
         self.ziel: float | None = None         # Richtung zur Gegenstation (Sked)
+        self.punkte: list[tuple[float, float]] = []   # Sporadic-E: gehörte Stationen (Richtung, Anteil 0 … 1)
+        self.oeffnung: float | None = None     # Sporadic-E: mittlere Richtung der Öffnung
 
     def _richtung(self, pos) -> float:
         c = QPointF(self.width() / 2, self.height() / 2)
@@ -272,6 +274,13 @@ class Kompass(QWidget):
             p.setPen(QPen(QColor("#5fd38d"), 2, Qt.PenStyle.DashLine))
             for az in (lg.beste_az, lg.beste_az + 180):
                 p.drawLine(c, punkt(az, r))
+        if self.oeffnung is not None:
+            p.setPen(QPen(QColor("#5fd38d"), 2, Qt.PenStyle.DashLine))
+            p.drawLine(c, punkt(self.oeffnung, r))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor("#d58cff"))
+        for az, anteil in self.punkte:
+            p.drawEllipse(punkt(az, 8 + (r - 12) * min(1.0, anteil)), 3.5, 3.5)
         # Keule
         keule = QPainterPath()
         for i in range(0, 361, 3):
@@ -287,5 +296,6 @@ class Kompass(QWidget):
         p.setPen(QColor("#e8f1f8"))
         p.drawText(QRectF(0, h - 18, w, 16), Qt.AlignmentFlag.AlignCenter,
                    f"Antenne {self.antenne:.0f}°" + (f" · Empfehlung {lg.beste_az:.0f}° / "
-                                                     f"{astro.wrap360(lg.beste_az + 180):.0f}°" if lg else ""))
+                                                     f"{astro.wrap360(lg.beste_az + 180):.0f}°" if lg else "")
+                   + (f" · Öffnung {self.oeffnung:.0f}°" if self.oeffnung is not None else ""))
         p.end()
