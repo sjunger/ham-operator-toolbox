@@ -7,6 +7,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **Halbduplex an einem Gerät**: Sender und Empfänger dürfen dasselbe Gerät sein. Vor dem Senden pausiert der
+  Empfang, danach läuft er auf derselben Frequenz weiter – für alle Sendewege. Der HackRF wird dabei sauber
+  umgeschaltet (Ströme beenden, warten, schließen, frisch öffnen); der direkte Wechsel ließ im Test einen HackRF
+  bis zum Neustecken hängen. Live geprüft (V14): FreeDATA-Dialog mit zwei Halbduplex-Stationen über Kabel, Ping,
+  Nachricht mit 10-kB-Bild, Lesebestätigung, Antwort.
 - **FreeDATA** (Protokoll 0.18, funkt mit Original-FreeDATA-Stationen): eigenes Modem über libcodec2 mit den
   Modi von FreeDATA (Signalisierung DATAC13, Bestätigung DATAC14, Daten DATAC4, OFDM-500, DATAC1, OFDM-2438),
   Rahmen byte-gleich mit dem Original, ARQ mit Geschwindigkeitsstufen, Ping, CQ/QRV, Bake, Stationsliste. Arbeitsplatz

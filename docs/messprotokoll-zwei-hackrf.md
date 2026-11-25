@@ -691,3 +691,37 @@ funk.Empfaenger), gedeutet mit `rahmen.zerlegen`. libcodec2 aus dem Quelltext (c
 Rahmen byte-gleich mit FreeDATA 0.18.2 (Referenz aus dem Original-Code, `tests/daten/freedata_referenz.json`); der
 ARQ-Ablauf (Öffnen, Info, Bursts, Bestätigungen, Stufen) ist im Audiokanal-Prüfstand geprüft. Ein ARQ-Dialog über Funk
 braucht Halbduplex an einem Gerät (folgt).
+
+## V14 – Halbduplex an einem Gerät, FreeDATA-Dialog über Kabel (25.11.2026)
+
+Beide HackRF sind je eine vollständige Station (Empfang → Kanal → USB → funk.Empfaenger → Station; Senden über
+`Halbduplex`: Empfang pausiert, BurstQuelle, Empfang fortgesetzt), Kabel mit 40 dB Dämpfung, TX-VGA 0, 3,6025 MHz.
+Skript `werkzeuge/messung/freedata_arq_live.py` (A = …2e517453 DO6SJR, B = …2f566163 DL1ABC).
+
+Erster Versuch (direkter Wechsel stop_tx → start_rx am offenen Gerät): nach ≈ 40 Umschaltungen brach die Strecke um
+≈ 40 dB ein, in beiden Richtungen und auf allen Bändern, auch für Skripte ohne Halbduplex; erst Abziehen und Einstecken
+beider HackRF half (Träger danach wieder 50–53 dB über dem Rauschen im 30-Hz-Bin, `strecke_traeger.py`).
+Behoben: `HackRF.umschalten()` beendet alle Ströme, wartet bis `hackrf_is_streaming` endet, schließt das Gerät und
+öffnet es für die andere Richtung frisch.
+
+Danach (zwei Läufe, zusammen 60 Umschaltungen, Strecke vorher und nachher 46–49 dB):
+
+| Ablauf | Ergebnis | Dauer s |
+|---|---|---|
+| Ping A→B mit Antwort | ✓ | 5 |
+| Nachricht A→B mit Bild (1500 B) | ✓ | 24 |
+| Lesebestätigung B→A | ✓ | 17 |
+| Antwort B→A | ✓ | 17 |
+
+Umschaltungen RX/TX: A 11, B 11.
+
+| Ablauf | Ergebnis | Dauer s |
+|---|---|---|
+| Ping A→B mit Antwort | ✓ | 5 |
+| Nachricht A→B mit Bild (10612 B) | ✓ | 80 |
+| Lesebestätigung B→A | ✓ | 17 |
+| Antwort B→A | ✓ | 17 |
+
+Umschaltungen RX/TX: A 19, B 19.
+
+Damit ist der vollständige FreeDATA-ARQ-Dialog (Öffnen, Info, Bursts in Stufe 3, Schlussbestätigung, Lesebestätigung) live geprüft.

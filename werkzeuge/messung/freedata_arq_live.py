@@ -104,6 +104,7 @@ def main() -> int:
     ap.add_argument("--b", required=True)
     ap.add_argument("--dial", type=float, default=3_602_500.0)
     ap.add_argument("--protokoll", default="")
+    ap.add_argument("--gross", action="store_true", help="Bild mit ≈ 10 kB (viele Bursts und Umschaltungen)")
     a = ap.parse_args()
     logging.basicConfig(level=logging.WARNING, format="  LOG %(name)s: %(message)s")
     e = konfiguration.lade()
@@ -125,8 +126,9 @@ def main() -> int:
         ergebnisse.append(("Ping A→B mit Antwort", ok, time.time() - t))
         from PIL import Image
         b = io.BytesIO()
-        Image.fromarray((np.random.default_rng(3).random((40, 60, 3)) * 255).astype(np.uint8)).save(b, "WEBP",
-                                                                                                      quality=40)
+        groesse = (120, 160, 3) if a.gross else (40, 60, 3)
+        Image.fromarray((np.random.default_rng(3).random(groesse) * 255).astype(np.uint8)).save(
+            b, "WEBP", quality=50 if a.gross else 40)
         bild = b.getvalue()
         t = time.time()
         n = A.st.nachricht_senden("DL1ABC", "Hallo aus HAM Operator Toolbox, Halbduplex über Kabel", [

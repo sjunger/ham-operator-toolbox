@@ -121,6 +121,10 @@ def _pruefen(rc: int, was: str) -> None:
         raise GeraeteFehler(f"HackRF: {was} fehlgeschlagen (Fehler {rc})")
 
 
+#: Pause nach dem Schließen, bevor das Gerät für die andere Richtung neu geöffnet wird
+UMSCHALT_PAUSE_S = 0.05
+
+
 class HackRF(RxQuelle, TxSenke):
     """Ein HackRF One. Halbduplex: Empfang und Senden schließen sich am selben Gerät aus."""
 
@@ -164,6 +168,21 @@ class HackRF(RxQuelle, TxSenke):
         if self._dev:
             bibliothek().hackrf_close(self._dev)
             self._dev = ctypes.c_void_p()
+
+    def umschalten(self, warten_s: float = 1.0) -> None:
+        """Halbduplex: vor dem Wechsel zwischen Senden und Empfangen alle Datenströme beenden, warten, bis das
+        Gerät nicht mehr streamt, und es schließen; der nächste Start öffnet es frisch. Der direkte Wechsel
+        stop_tx → start_rx am offenen Gerät ließ einen HackRF im Test hängen (Pegel −40 dB bis zum Neustecken)."""
+        self.stoppe_empfang()
+        self.stoppe_senden()
+        if self._dev:
+            lib = bibliothek()
+            ende = time.monotonic() + warten_s
+            while time.monotonic() < ende and lib.hackrf_is_streaming(self._dev) == 1:
+                time.sleep(0.01)
+            lib.hackrf_close(self._dev)
+            self._dev = ctypes.c_void_p()
+        time.sleep(UMSCHALT_PAUSE_S)
 
     def _einstellen(self, mitte_hz: float, rate: float) -> None:
         lib = bibliothek()

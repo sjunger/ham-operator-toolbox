@@ -117,3 +117,13 @@ def test_hauptfenster_nimmt_dasselbe_geraet_halbduplex():
     assert g.rx and not emp.pausiert
     f.empfang = Empfang()
     f.close()
+
+
+def test_strenge_umschaltung_schliesst_das_geraet():
+    e, g = _empfang()
+    g.umschalten = lambda: g.log.append("umschalten")
+    h = Halbduplex(e)
+    h.starte_senden(14_100_000.0, 2e6, lambda n: None)
+    h.stoppe_senden()
+    reihenfolge = [x if isinstance(x, str) else x[0] for x in g.log]
+    assert reihenfolge == ["rx-stopp", "umschalten", "tx", "tx-stopp", "umschalten", "rx"]

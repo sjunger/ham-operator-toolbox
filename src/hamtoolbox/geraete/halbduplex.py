@@ -35,6 +35,7 @@ class Halbduplex:
                       kabeltest: bool = False) -> None:
         with self._lock:
             self.empfang.pausieren()
+            self._umschalten()
             try:
                 self.geraet.starte_senden(mitte_hz, rate, quelle, beim_ende=beim_ende, belegt_hz=belegt_hz,
                                           kabeltest=kabeltest)
@@ -52,12 +53,19 @@ class Halbduplex:
             self._aktiv = False
             try:
                 self.geraet.stoppe_senden()
+                self._umschalten()
             finally:
                 time.sleep(NACHLAUF_S)
                 try:
                     self.empfang.fortsetzen()
                 except Exception:  # Empfang lässt sich nicht fortsetzen: melden, Senden war trotzdem beendet
                     log.exception("Empfang nach dem Senden nicht fortgesetzt")
+
+    def _umschalten(self) -> None:
+        """Gerät sauber zwischen den Richtungen wechseln (HackRF: Ströme beenden, warten, schließen)."""
+        umschalten = getattr(self.geraet, "umschalten", None)
+        if umschalten:
+            umschalten()
 
     @property
     def sendet(self) -> bool:
