@@ -60,6 +60,8 @@ class EintragDialog(QDialog):
         self.bake = _mhz_feld(b.bake_hz)
         self.bake.setSpecialValueText("keine")
         self.hinweis = QLineEdit(b.hinweis)
+        self.laender = QLineEdit(" ".join(b.laender))
+        self.laender.setPlaceholderText("leer = international; sonst z. B. DL LX oder EU (Präfix laut Rufzeichen, Kontinent)")
         self.ausnahme = QLineEdit(b.bandplan_ausnahme)
         self.ausnahme.setPlaceholderText("nur bei etablierter Nutzung außerhalb des Bandplans (Begründung)")
         f.addRow("Band", self.name)
@@ -70,6 +72,7 @@ class EintragDialog(QDialog):
         f.addRow("Sendeversatz (Satellit)", self.versatz)
         f.addRow("Bake zur Nachführung", self.bake)
         f.addRow("Hinweis", self.hinweis)
+        f.addRow("Nur in Ländern", self.laender)
         f.addRow("Bandplan-Ausnahme", self.ausnahme)
         self.bewertung = QLabel("")
         self.bewertung.setWordWrap(True)
@@ -92,7 +95,8 @@ class EintragDialog(QDialog):
         return Band(self.name.currentText().strip(), modus, int(round(self.dial.value() * 1e6)),
                     self.experimentell.isChecked(), int(round(self.lo.value() * 1e6)), self.hinweis.text().strip(),
                     int(round(self.versatz.value() * 1e6)), int(round(self.bake.value() * 1e6)),
-                    self.ausnahme.text().strip())
+                    self.ausnahme.text().strip(),
+                    tuple(x.strip().upper() for x in self.laender.text().replace(",", " ").split() if x.strip()))
 
     def _pruefen(self) -> None:
         b = self.band()
@@ -126,10 +130,10 @@ class BaenderDialog(QDialog):
         self.zahl = QLabel("")
         oben.addWidget(self.zahl)
         lay.addLayout(oben)
-        self.tabelle = QTableWidget(0, 5)
-        self.tabelle.setHorizontalHeaderLabels(["Band", "Betriebsart", "Dial MHz", f"Prüfung (Klasse {klasse})",
-                                                "Hinweis"])
-        self.tabelle.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
+        self.tabelle = QTableWidget(0, 6)
+        self.tabelle.setHorizontalHeaderLabels(["Band", "Betriebsart", "Dial MHz", "Länder",
+                                                f"Prüfung (Klasse {klasse})", "Hinweis"])
+        self.tabelle.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
         self.tabelle.verticalHeader().hide()
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.tabelle.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -172,18 +176,18 @@ class BaenderDialog(QDialog):
         from hamtoolbox.ui.kopfleiste import familie
         fam = self.filter.currentText()
         self.tabelle.setRowCount(0)
-        for i, b in enumerate(self.baender):
+        for i, b in sorted(enumerate(self.baender), key=lambda x: (x[1].dial_hz, x[1].name)):
             if fam not in ("", "alle") and familie(b.modus) != fam:
                 continue
             stufe, grund = bd.pruefen(b, self.klasse, self.contest)
             r = self.tabelle.rowCount()
             self.tabelle.insertRow(r)
-            werte = (b.name, b.modus, f"{b.dial_hz / 1e6:.6f}", TEXT[stufe] + (f" – {grund}" if grund else ""),
-                     b.hinweis)
+            werte = (b.name, b.modus, f"{b.dial_hz / 1e6:.6f}", " ".join(b.laender) or "international",
+                     TEXT[stufe] + (f" – {grund}" if grund else ""), b.hinweis)
             for k, w in enumerate(werte):
                 z = QTableWidgetItem(w)
                 z.setData(Qt.ItemDataRole.UserRole, i)
-                if k == 3 and FARBE[stufe]:
+                if k == 4 and FARBE[stufe]:
                     z.setForeground(QColor(FARBE[stufe]))
                 if k == 2:
                     z.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)

@@ -22,8 +22,8 @@ from hamtoolbox.ui.frequenz import FrequenzAnzeige
 #: Betriebsarten ohne Bandeintrag (Frequenz im eigenen Reiter)
 SONDERMODI = ("DATV", "ATV")
 #: Reihenfolge der Betriebsarten in der Auswahl
-REIHENFOLGE = ("FT8", "FT4", "Q65", "JT65", "JT4", "MSK144", "JTTY", "PSK31", "PSK63", "PSK125", "RTTY", "Olivia",
-               "HELL", "CW", "SSTV", "KG-STV", "Packet", "FreeDV", "FreeDATA", "JS8", "DATV", "ATV")
+REIHENFOLGE = ("FT8", "FT4", "JS8", "Q65", "JT65", "JT4", "MSK144", "JTTY", "PSK31", "PSK63", "PSK125", "RTTY", "Olivia",
+               "HELL", "CW", "SSTV", "KG-STV", "Packet", "FreeDV", "FreeDATA", "DATV", "ATV")
 
 
 def familie(modus: str) -> str:
@@ -45,7 +45,7 @@ def familie(modus: str) -> str:
         return "FreeDV"
     if m == "FREEDATA":
         return "FreeDATA"
-    if m == "PACKET":
+    if m.startswith("PACKET"):
         return "Packet"
     return m
 
@@ -208,14 +208,8 @@ class Kopfleiste(QWidget):
                     self._nur_empfang[n.schluessel] = grund      # dasselbe Wörterbuch wie im Hauptfenster
                 neu.append(n)
             sichtbar = neu
-        # Einträge eines Bands zusammen, in der Reihenfolge der Bandtabelle („2 m ISS“ hinter „2 m“)
-        def grundband(name: str) -> str:
-            t = name.split()
-            return " ".join(t[:2]) if len(t) > 1 and t[1] in ("m", "cm", "mm") else name
-        rang: dict[str, int] = {}
-        for k, x in enumerate(self._baender):
-            rang.setdefault(grundband(x.name), k)
-        sichtbar = sorted(sichtbar, key=lambda x: (rang.get(grundband(x.name), 10 ** 6), x.name != grundband(x.name)))
+        # aufsteigend nach Frequenz (Dial), unabhängig von der Reihenfolge der Bandtabelle
+        sichtbar = sorted(sichtbar, key=lambda x: (x.dial_hz, x.name, x.modus))
         self._sichtbar = sichtbar
         namen = [b.name for b in self._sichtbar]
         self.band.blockSignals(True)

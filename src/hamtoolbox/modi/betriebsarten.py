@@ -195,7 +195,7 @@ def bandbreite(modus: str) -> float:
         return 1_400.0         # 1200 … 1800 Hz samt Modulationsseitenbändern
     if ist_packet(modus):
         from hamtoolbox.modi import packet
-        return packet.BANDBREITE_HZ
+        return packet.BELEGT_KW[1] - packet.BELEGT_KW[0] if packet.ist_kw(modus) else packet.BANDBREITE_HZ
     if ist_freedv(modus):
         from hamtoolbox.modi import freedv
         von, bis = freedv.BELEGT[modus.upper()]
@@ -253,6 +253,9 @@ def belegt(modus: str) -> tuple[float, float]:
     if ist_sstv(modus):
         return 1_000.0, 2_400.0  # VIS 1100 Hz … Weiß 2300 Hz (Auftrag mit Audio 0 Hz)
     if ist_packet(modus):
+        from hamtoolbox.modi import packet
+        if packet.ist_kw(modus):
+            return packet.BELEGT_KW   # 300 Bd SSB: Töne über Dial (Auftrag mit Audio 0 Hz)
         return -bb / 2, bb / 2   # FM um die Kanalmitte (Dial; Auftrag mit Audio 0 Hz)
     if ist_freedv(modus):
         from hamtoolbox.modi import freedv

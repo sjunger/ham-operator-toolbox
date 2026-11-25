@@ -130,3 +130,24 @@ def test_senden_ueber_datei_senke_und_empfang(tmp_path):
     p = aprs.auswerten(gef[0].info)
     assert p.art == "Position" and aprs.locator_aus(p.lat, p.lon)[:4] == "JO31"
     f.close()
+
+
+def test_kurzwelle_300_bd_ssb_rundlauf():
+    """APRS Kurzwelle: Aussendung (Tonphase, Auftrag Audio 0) → komplexes Basisband → USB → 300-Bd-Empfänger."""
+    from hamtoolbox.dsp.kanal import UsbDemodulator
+    from hamtoolbox.modi import packet
+    rng = np.random.default_rng(2)
+    rahmen = [ax25.ui_rahmen("DO6SJR-7", "APZHOT", "WIDE2-1", f"HF {i}") for i in range(2)]
+    teile = []
+    for r in rahmen:
+        ph = packet.phase12(packet.vorbereiten([r], "PACKET-300"))
+        teile += [np.zeros(4000, complex), np.exp(1j * ph)]
+    z = np.concatenate(teile + [np.zeros(4000, complex)])
+    z = z + 0.15 * (rng.standard_normal(len(z)) + 1j * rng.standard_normal(len(z)))
+    usb, gef = UsbDemodulator(), []
+    e = afsk.AfskEmpfaenger(gef.append, fm=False, p=afsk.P300)
+    for i in range(0, len(z), 1000):
+        e.zufuehren(usb(z[i:i + 1000].astype(np.complex64)))
+    assert [g.info for g in gef] == [b"HF 0", b"HF 1"]
+    assert ba.ist_packet("PACKET-300") and ba.belegt("PACKET-300") == (1450.0, 1950.0)
+    assert packet.dauer_s(rahmen[:1], "PACKET-300") > 2 * packet.dauer_s(rahmen[:1])

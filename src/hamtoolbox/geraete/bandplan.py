@@ -267,6 +267,13 @@ def genehmigung(klasse: str, von: float, bis: float, bandbreite_hz: float, art: 
     return None
 
 
+#: Einzelne Kanäle, die der Bandplan des DARC über Segmentgrenzen hinweg vorsieht: (Mitte Hz, halbe Breite Hz,
+#: Arten, Text). APRS 432,500 MHz: FM-Kanal (±6 kHz), unterer Rand ragt ins Bakensegment 432,400–432,500.
+KANAELE = (
+    (432_500_000, 6_000, frozenset({"digital"}), "APRS-Kanal 432,500 MHz (Deutschland)"),
+)
+
+
 def bandplan(von: float, bis: float, bandbreite_hz: float, art: str, contest: bool = False,
              traeger_hz: float | None = None) -> str | None:
     """Grund, warum eine Aussendung der Art `art` auf von … bis nicht dem Bandplan entspricht, sonst None.
@@ -284,6 +291,9 @@ def bandplan(von: float, bis: float, bandbreite_hz: float, art: str, contest: bo
             return (f"Bandplan: Träger {f / 1e6:.3f} MHz liegt in „{s.text}“ ({s.von / 1e6:.3f}–{s.bis / 1e6:.3f} MHz), "
                     "kein Segment für Fernsehen")
         return None
+    for mitte, halb, arten, _text in KANAELE:
+        if art in arten and mitte - halb <= von and bis <= mitte + halb:
+            return None
     zeilen = _abdeckung(SEGMENTE, von, bis)
     if zeilen is None:
         return f"{von / 1e6:.6f}–{bis / 1e6:.6f} MHz liegt nicht ganz im Bandplan"

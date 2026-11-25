@@ -15,6 +15,19 @@ gelöscht, bis es im Changelog steht.
 - [ ] Filterleiste (gearbeitet, Blacklist, Wish-List) auch in den Klartext-Arbeitsplätzen (PSK, RTTY, …)? – prüfen
 
 ## Als Nächstes (vom Nutzer genannt)
+- [x] **APRS-Frequenzen vollständig** (Wikipedia): 10 m 29,250 FM; Kurzwelle 300 Bd SSB 40/30/20 m; 70 cm 432,500
+      sendefähig (Kanal im DARC-Bandplan) – in Arbeit 26.11.; LoRa-APRS 433,775 MHz (eigene Modulation) später
+- [x] **Bandauswahl aufsteigend nach Frequenz** sortieren – in Arbeit 26.11.
+- [x] **Betriebsarten-Auswahl nach Ähnlichkeit** (JS8 hinter FT8/FT4 statt am Ende) – in Arbeit 26.11.
+- [x] **Länderspezifische Frequenzen nur im eigenen Land** (laut Rufzeichen), internationale immer – in Arbeit 26.11.
+- [x] **PSK Reporter in den Einstellungen leichter auffindbar** – in Arbeit 26.11.
+- [ ] **IARU-Region (1, 2, 3) in den Einstellungen wählbar**; wirkt auf erlaubte Frequenzen (Bandplan je Region,
+      Bandgrenzen); heute nur Region 1 und deutsche AFuV hinterlegt
+- [ ] **MSK144: Auswahl 15 s / 30 s fehlt in der App** (Nutzer hat zweimal nachgehakt) – in der laufenden App prüfen
+- [ ] **Rufzeichen mit Präfix (ON/, PD/ …)**: Land und erlaubte Frequenzen nach dem Gastland; Suffix (/P, /M) freiwillig
+- [ ] **Betriebsart „Packet“ umbenennen in „APRS/Packet“**
+- [ ] **Bestätigungsabfrage beim Schließen der App**
+- [ ] SSTV- und DATV-Dateisenken-Test wackeln (auch ohne Änderungen, ca. 1 von 4) – Ursache suchen
 - [x] **Cabrillo-Export** für Contest-Logs (Logbuch → Cabrillo …, Cabrillo 3.0, Austauschformate, Vorschau)
 - [ ] Contest-Austausch beim QSO erfassen (laufende Nummern STX/SRX, DOK) – heute nur über ADIF-Import oder frei
 - [x] **JS8** (JS8Call) als neue Betriebsart (live geprüft, V17: 16/16) – Entscheidungen 25.11.: Original-Decoder JS8.cpp (JS8Call, GPL-3) nativ

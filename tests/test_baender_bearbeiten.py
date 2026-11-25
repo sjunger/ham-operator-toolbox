@@ -77,3 +77,20 @@ def test_dialoge(heim, monkeypatch):
     dlg._speichern()
     gespeichert = bd.lade()
     assert any(b.dial_hz == neu.dial_hz and b.modus == "JS8" for b in gespeichert)
+
+
+def test_laenderspezifische_eintraege():
+    alle = bd.lade_text(bd.vorlage_text())
+    def aprs(land, kont):
+        return {(b.name, b.dial_hz) for b in bd.fuer_land(alle, land, kont) if b.modus.startswith("PACKET")}
+    dl, ja, k = aprs("DL", "EU"), aprs("JA", "AS"), aprs("K", "NA")
+    assert ("70 cm", 432_500_000) in dl and ("2 m", 144_800_000) in dl
+    assert not any(f in (144_390_000, 144_640_000) for _, f in dl)
+    assert ("2 m JA", 144_640_000) in ja and ("70 cm", 432_500_000) not in ja and ("2 m", 144_800_000) not in ja
+    assert ("2 m K", 144_390_000) in k
+    for m in (dl, ja, k):                               # international: ISS, Kurzwelle, 10 m
+        assert {("2 m ISS", 145_825_000), ("20 m", 14_099_600), ("10 m", 29_250_000)} <= m
+    assert all(not b.laender for b in bd.fuer_land(alle, None, None))   # Land unbekannt: nur international
+    assert bd.land_ersatz("DO6SJR") == ("DL", "EU") and bd.land_ersatz("JA1ABC")[0] == "JA"
+    b = [x for x in alle if x.laender][0]
+    assert bd.lade_text(bd.als_text([b], 1))[0].laender == b.laender

@@ -324,7 +324,8 @@ class Hauptfenster(QMainWindow):
         self._laender = None
         self._gearbeitet = None
         self._gearbeitet_stand: tuple = ()
-        self._laender_geladen.connect(lambda l: (setattr(self, "_laender", l), setattr(self, "_gearbeitet_stand", ())))
+        self._laender_geladen.connect(lambda l: (setattr(self, "_laender", l), setattr(self, "_gearbeitet_stand", ()),
+                                                 self._baender_anbieten()))
         from hamtoolbox.dienste.dxpeditionen import Kalender
         self._dxped = Kalender()
         self._dxped_fenster = None
@@ -719,9 +720,8 @@ class Hauptfenster(QMainWindow):
             konfiguration.speichere(self.e)
             self._station_uebernehmen()
             self._geraete_liste()
-            if sicherheit.FREIGABE.klasse != self.e.station.klasse:
-                sicherheit.FREIGABE.klasse = self.e.station.klasse
-                self._baender_anbieten()
+            sicherheit.FREIGABE.klasse = self.e.station.klasse
+            self._baender_anbieten()             # Klasse oder Rufzeichen (Land) können sich geändert haben
 
     def baender_bearbeiten(self) -> None:
         """Bandtabelle bearbeiten (Hinzufügen, Ändern, Entfernen mit Prüfung gegen Bandplan und Klasse)."""
@@ -732,10 +732,34 @@ class Hauptfenster(QMainWindow):
             self._baender_anbieten()
             self.statusBar().showMessage(f"Bandtabelle gespeichert ({len(self.baender)} Einträge)")
 
+    def _eigenes_land(self) -> tuple[str | None, str | None]:
+        """DXCC-Hauptpräfix und Kontinent des eigenen Rufzeichens (cty.dat; ohne Daten: unbekannt)."""
+        ruf = self.e.station.rufzeichen
+        if not ruf:
+            return None, None
+        l = getattr(self, "_laender", None)
+        if l is None:
+            if not hasattr(self, "_laender_lokal"):
+                from hamtoolbox.dienste import laender as laendermodul
+                try:
+                    self._laender_lokal = laendermodul.laden(netz=False)
+                except Exception:  # Datei fehlt oder ist kaputt: Land unbekannt
+                    self._laender_lokal = None
+            l = self._laender_lokal
+        g = l.gebiet(ruf) if l is not None else None
+        return (g.praefix.lstrip("*"), g.kontinent) if g else baender.land_ersatz(ruf)
+
     def _baender_anbieten(self) -> None:
-        """Bandliste nach Bandplan und Genehmigungsklasse; im Labor-Modus alle Einträge."""
+        """Bandliste nach Land (Rufzeichen), Bandplan und Genehmigungsklasse; im Labor-Modus alle Einträge
+        des eigenen Lands."""
         angebot, nur_empfang = [], {}
-        for b in self.baender:
+        praefix, kontinent = self._eigenes_land()
+        for b in baender.fuer_land(self.baender, praefix, kontinent):
+            if b.laender and praefix and praefix != "DL" and not sicherheit.FREIGABE.labor:
+                # länderspezifischer Eintrag außerhalb Deutschlands: dortiger Bandplan und Genehmigung nicht hinterlegt
+                angebot.append(b)
+                nur_empfang[b.schluessel] = "Bandplan und Genehmigung dieses Lands sind nicht hinterlegt"
+                continue
             if sicherheit.FREIGABE.labor:
                 angebot.append(b)
                 continue
@@ -744,6 +768,10 @@ class Hauptfenster(QMainWindow):
                 angebot.append(b)
                 if grund:
                     nur_empfang[b.schluessel] = grund
+        stand = ([b for b in angebot], dict(nur_empfang))
+        if stand == getattr(self, "_angebot_stand", None):
+            return                       # unverändert: Bandwahl nicht neu auslösen (laufende Aussendung)
+        self._angebot_stand = stand
         self._nur_empfang = nur_empfang
         aktiv = self.kopf.aktuelles_band.schluessel if self.kopf.aktuelles_band else self.e.sitzung.band
         self.kopf.setze_baender(angebot, aktiv, nur_empfang)
@@ -1220,9 +1248,14 @@ class Hauptfenster(QMainWindow):
                 self.jtty_empf.beenden()
                 self.jtty_empf = None
             from hamtoolbox.modi.packet.afsk import AfskEmpfaenger
-            self.klartext_empf = AfskEmpfaenger(self._packet_empfangen)
-            self._usb = lambda y: y                     # FM: komplexes Basisband um die Kanalmitte
-            self.packet.kopf.setText(f"Packet 1200 Bd AFSK, FM – Kanal {b.dial_hz / 1e6:.4f} MHz")
+            if packetmodul.ist_kw(b.modus):
+                self.klartext_empf = AfskEmpfaenger(self._packet_empfangen, fm=False, p=packetmodul.parameter(b.modus))
+                self._usb = UsbDemodulator()
+                self.packet.kopf.setText(f"Packet 300 Bd AFSK, SSB (Töne 1600/1800 Hz) – Dial USB {b.dial_hz / 1e6:.4f} MHz")
+            else:
+                self.klartext_empf = AfskEmpfaenger(self._packet_empfangen)
+                self._usb = lambda y: y                     # FM: komplexes Basisband um die Kanalmitte
+                self.packet.kopf.setText(f"Packet 1200 Bd AFSK, FM – Kanal {b.dial_hz / 1e6:.4f} MHz")
             return
         if b and kgstvmodul.ist_kgstv(b.modus):
             self.sammler = None
@@ -2600,7 +2633,9 @@ class Hauptfenster(QMainWindow):
         if self._letzte_packet and r.kodieren() in self._letzte_packet:
             self.packet.zustand.setText("Kontrolle ✓ eigene Aussendung empfangen")
         try:
-            alltxt.anhaengen([alltxt.zeile(time.time(), self.kopf.dial.value() * 1e6, "Rx", "PACKET", 0, 0.0, 0.0,
+            alltxt.anhaengen([alltxt.zeile(time.time(), self.kopf.dial.value() * 1e6, "Rx",
+                                           (self.kopf.aktuelles_band.modus if self.kopf.aktuelles_band else "PACKET"),
+                                           0, 0.0, 0.0,
                                            r.text())])
         except OSError:
             log.exception("ALL.TXT nicht schreibbar")
@@ -2620,7 +2655,7 @@ class Hauptfenster(QMainWindow):
         geraet = self._sendegeraet()
         if geraet is None:
             return
-        auftrag = sendemodul.Auftrag(packetmodul.vorbereiten(rahmen), packetmodul.MODUS, self._tx_dial_hz(), 0.0,
+        auftrag = sendemodul.Auftrag(packetmodul.vorbereiten(rahmen, b.modus), b.modus, self._tx_dial_hz(), 0.0,
                                      time.time() + sendemodul.VORLAUF_S + 0.2)
         try:
             self.aussendung = sendemodul.Aussendung(geraet[0], geraet[1], auftrag, 0.0,
@@ -2633,7 +2668,7 @@ class Hauptfenster(QMainWindow):
         for r in rahmen:
             self.packet.rahmen(r, eigene=True)
         self.bedienung.sendezustand.setStyleSheet("color:#b00020")
-        self.packet.zustand.setText(f"Sendet ({packetmodul.dauer_s(rahmen):.1f} s) …")
+        self.packet.zustand.setText(f"Sendet ({packetmodul.dauer_s(rahmen, b.modus):.1f} s) …")
 
     def _kgstv_senden(self, rahmen) -> None:
         """KG-STV sofort senden (ohne Zeitraster)."""

@@ -11,19 +11,21 @@
 #   name          Anzeige, z. B. "13 cm"
 #   modus         FT8, FT4, Q65-60D, JT65B, JT4F, MSK144 (15 s), MSK144-30, JTTY, PSK31/63/125, RTTY,
 #                 RTTY-50, RTTY-75, OLIVIA-8-250 (Töne-Bandbreite), HELL (Feld-Hell),
-#                 JS8 (JS8Call; Geschwindigkeit Normal/Fast/Turbo/Slow im Reiter), KG-STV, FREEDV (Modus im Reiter: 700D, 700E, 1600), FREEDATA (codec2-Daten, ARQ, bis 2,5 kHz um 1500 Hz), PACKET (AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte), CW (Bake), SSTV …
+#                 JS8 (JS8Call; Geschwindigkeit Normal/Fast/Turbo/Slow im Reiter), KG-STV, FREEDV (Modus im Reiter: 700D, 700E, 1600), FREEDATA (codec2-Daten, ARQ, bis 2,5 kHz um 1500 Hz), PACKET (AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte), PACKET-300 (APRS Kurzwelle, 300 Bd über SSB), CW (Bake), SSTV …
 #   dial_mhz      Dial-Frequenz in MHz (Signal liegt 200 … 3000 Hz darüber)
 #   experimentell true = sichtbar als experimentell gekennzeichnet (Hinweis vor dem Senden)
 #   lo_mhz        optional: Oszillator eines Konverters (LNB, Transverter); abgestimmt wird auf dial − lo
 #   sende_versatz_mhz optional: Senden auf dial − Versatz (Satellit: Uplink, z. B. QO-100 8089,5)
 #   bake_mhz      optional: Bake zur Nachführung der Konverterablage (QO-100: 10489,75)
 #   hinweis       optional: Freitext
+#   laender      optional: nur in diesen Ländern anbieten (DXCC-Hauptpräfix des eigenen Rufzeichens, z. B. ["DL", "LX"],
+#                 oder Kontinent "EU", "NA" …); ohne Angabe international
 #   bandplan_ausnahme optional: etablierte Nutzung, die der Bandplan nicht ganz abdeckt – angeboten als „nur Empfang“
 #                 (Senden, soweit der Contest-Modus es erlaubt, sonst nur im Labor-Modus); Text = Begründung
 # Feld-Hell: Signalmitte bei der TX-Audiofrequenz über Dial; Dial so, dass bei 1500 Hz die Frequenz des
 # Feld Hell Club bzw. des DARC-Hell-Contests (80 m 3,580–3,600, 40 m 7,040–7,050 MHz) getroffen wird.
 
-version = 17
+version = 19
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -684,7 +686,8 @@ hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über
 name = "2 m"
 modus = "PACKET"
 dial_mhz = 144.8
-hinweis = "APRS: AX.25 1200 Bd AFSK über FM (±3 kHz), Dial = Kanalmitte"
+hinweis = "APRS Europa: AX.25 1200 Bd AFSK über FM (±3 kHz), Dial = Kanalmitte"
+laender = ["EU"]
 
 # --- 70 cm -------------------------------------------------------------------------------------
 [[band]]
@@ -1288,14 +1291,87 @@ hinweis = "Airplane Scatter – Vorschlag, Frequenz mit der Gegenstation absprec
 name = "70 cm"
 modus = "PACKET"
 dial_mhz = 432.5
-hinweis = "APRS 70 cm (Deutschland): AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte"
-bandplan_ausnahme = "FM-Signal reicht 5 kHz ins Bakensegment unter 432,500 MHz"
+hinweis = "APRS 70 cm (Deutschland, Luxemburg): AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte (APRS-Kanal im DARC-Bandplan)"
+laender = ["DL", "LX"]
 
 [[band]]
 name = "2 m ISS"
 modus = "PACKET"
 dial_mhz = 145.825
 hinweis = "APRS-Digipeater der ISS (Uplink und Downlink 145,825 MHz FM); Doppler bis ±3,5 kHz – Dial beim Überflug nachstellen"
+
+# APRS außerhalb Europas bzw. Testbetrieb: nur im jeweiligen Land angeboten (laender)
+
+[[band]]
+name = "2 m K"
+modus = "PACKET"
+dial_mhz = 144.39
+hinweis = "APRS USA: AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte"
+laender = ["K"]
+
+[[band]]
+name = "2 m JA"
+modus = "PACKET"
+dial_mhz = 144.64
+hinweis = "APRS Japan: AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte"
+laender = ["JA"]
+
+[[band]]
+name = "2 m VK"
+modus = "PACKET"
+dial_mhz = 145.175
+hinweis = "APRS Australien: AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte"
+laender = ["VK"]
+
+[[band]]
+name = "2 m HS"
+modus = "PACKET"
+dial_mhz = 145.525
+hinweis = "APRS Thailand: AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte"
+laender = ["HS"]
+
+[[band]]
+name = "70 cm OE"
+modus = "PACKET"
+dial_mhz = 433.8
+hinweis = "APRS-Testbetrieb Österreich (Innviertel, seit 2012): AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte"
+laender = ["OE"]
+
+[[band]]
+name = "70 cm PA"
+modus = "PACKET"
+dial_mhz = 430.5125
+hinweis = "APRS-Testbetrieb Niederlande: AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte"
+laender = ["PA"]
+
+# APRS auf Kurzwelle: AX.25 300 Bd AFSK über SSB (Töne 1600/1800 Hz). Angaben aus der Literatur als LSB-Dial
+# (40 m 7,035, 20 m 14,103 LSB) bzw. USB-Dial (30 m 10,1476) sind hier auf USB-Dial umgerechnet: Signalmitte bei
+# 1700 Hz Audio, wegen NRZI ist die Seitenbandlage gleichgültig.
+
+[[band]]
+name = "40 m"
+modus = "PACKET-300"
+dial_mhz = 7.0316
+hinweis = "APRS Kurzwelle 300 Bd SSB (Literatur: 7,035 MHz LSB), Signal 7,0333 MHz"
+bandplan_ausnahme = "APRS-Frequenz liegt im CW-Segment (IARU-Bandplan 40 m)"
+
+[[band]]
+name = "30 m"
+modus = "PACKET-300"
+dial_mhz = 10.1476
+hinweis = "APRS Kurzwelle 300 Bd SSB (10,1476 MHz USB), Signal 10,1493 MHz"
+
+[[band]]
+name = "20 m"
+modus = "PACKET-300"
+dial_mhz = 14.0996
+hinweis = "APRS Kurzwelle 300 Bd SSB (Literatur: 14,103 MHz LSB), Signal 14,1013 MHz"
+
+[[band]]
+name = "10 m"
+modus = "PACKET"
+dial_mhz = 29.25
+hinweis = "APRS 10 m: AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte"
 
 # --- JS8 (JS8Call) ----------------------------------------------------------------------------------
 # Standardfrequenzen von JS8Call (Dial USB). Signale 500 … 2500 Hz über Dial, Heartbeats 500 … 1000 Hz.

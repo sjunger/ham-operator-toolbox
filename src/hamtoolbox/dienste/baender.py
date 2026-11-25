@@ -26,6 +26,9 @@ class Band:
     #: etablierte Nutzung, die der Bandplan nicht ganz abdeckt (APRS 432,500 an der Segmentgrenze):
     #: trotzdem anbieten („nur Empfang“; Senden, soweit der Contest-Modus es zulässt)
     bandplan_ausnahme: str = ""
+    #: nur in diesen Ländern anbieten (DXCC-Hauptpräfix laut Rufzeichen, z. B. „DL“, „JA“, „K“, oder Kontinent
+    #: „EU“, „NA“ …); leer = international
+    laender: tuple[str, ...] = ()
 
     @property
     def schluessel(self) -> str:
@@ -66,9 +69,13 @@ def _band_aus(eintrag: dict, nr: int) -> Band:
         raise BandFehler(f"Eintrag {nr}: lo_mhz muss kleiner als dial_mhz sein")
     versatz = float(eintrag.get("sende_versatz_mhz", 0.0))
     bake = float(eintrag.get("bake_mhz", 0.0))
+    laender = eintrag.get("laender", [])
+    if isinstance(laender, str):
+        laender = laender.replace(",", " ").split()
     return Band(name, modus, int(round(dial * 1e6)), bool(eintrag.get("experimentell", False)),
                 int(round(lo * 1e6)), str(eintrag.get("hinweis", "")), int(round(versatz * 1e6)),
-                int(round(bake * 1e6)), str(eintrag.get("bandplan_ausnahme", "")))
+                int(round(bake * 1e6)), str(eintrag.get("bandplan_ausnahme", "")),
+                tuple(str(x).strip().upper() for x in laender if str(x).strip()))
 
 
 def lade_text(text: str) -> list[Band]:
@@ -152,6 +159,35 @@ def lade() -> list[Band]:
     return lade_text(neu)
 
 
+#: Ersatz ohne cty.dat (nur die Länder der Vorlage): Rufzeichenanfang → (DXCC-Präfix, Kontinent)
+_LAND_ERSATZ = [(r"^D[A-R]", "DL", "EU"), (r"^LX", "LX", "EU"), (r"^OE", "OE", "EU"), (r"^P[A-I]", "PA", "EU"),
+                (r"^(J[A-S]|7[J-N]|8[J-N])", "JA", "AS"), (r"^(A[A-L]|[KNW])", "K", "NA"), (r"^VK", "VK", "OC"),
+                (r"^(HS|E2)", "HS", "AS")]
+
+
+def land_ersatz(ruf: str) -> tuple[str | None, str | None]:
+    import re
+    r = (ruf or "").upper().split("/")[0]
+    for muster, praefix, kontinent in _LAND_ERSATZ:
+        if re.match(muster, r):
+            return praefix, kontinent
+    return None, None
+
+
+def im_land(b: Band, praefix: str | None, kontinent: str | None) -> bool:
+    """Eintrag für das eigene Land anbieten? Internationale Einträge immer, länderspezifische nur im Land
+    (Land unbekannt: nur internationale)."""
+    if not b.laender:
+        return True
+    if not praefix:
+        return False
+    return praefix.upper().lstrip("*") in b.laender or (kontinent or "").upper() in b.laender
+
+
+def fuer_land(baender: list[Band], praefix: str | None, kontinent: str | None) -> list[Band]:
+    return [b for b in baender if im_land(b, praefix, kontinent)]
+
+
 # --- Bearbeiten (Einstellungen → Bänder und Betriebsarten) --------------------------------------------------
 def _toml_text(t: str) -> str:
     return '"' + t.replace("\\", "\\\\").replace('"', '\\"') + '"'
@@ -183,6 +219,8 @@ def als_text(baender: list[Band], version: int, entfernt: list[str] | None = Non
             z.append(f"hinweis = {_toml_text(b.hinweis)}")
         if b.bandplan_ausnahme:
             z.append(f"bandplan_ausnahme = {_toml_text(b.bandplan_ausnahme)}")
+        if b.laender:
+            z.append("laender = [" + ", ".join(_toml_text(x) for x in b.laender) + "]")
     return "\n".join(z) + "\n"
 
 

@@ -93,7 +93,7 @@ class EinstellungenDialog(QDialog):
         self.psk.setChecked(e.dienste.pskreporter)
         self.psk.setToolTip("Veröffentlicht Rufzeichen, Locator und gehörte Stationen auf pskreporter.info. "
                             "Nur echte Empfänger, keine I/Q-Dateien. Standardmäßig aus.")
-        df.addRow("", self.psk)
+        df.addRow("PSK Reporter", self.psk)
         lay.addWidget(dienste)
         zeile = QHBoxLayout()
         baender_knopf = QPushButton("Bänder und Betriebsarten …")
@@ -103,6 +103,8 @@ class EinstellungenDialog(QDialog):
         zeile.addStretch(1)
         lay.addLayout(zeile)
 
+        from hamtoolbox.ui import formulare_ausrichten
+        formulare_ausrichten(self)               # macOS: Formulare links statt zentriert
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         bb.accepted.connect(self._ok)
         bb.rejected.connect(self.reject)
