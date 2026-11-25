@@ -138,6 +138,8 @@ class Hauptfenster(QMainWindow):
         self._atv_takt.timeout.connect(self._atv_empfang_anzeigen)
         self.bedienung = Bedienung()
         self._arbeitsplaetze_bauen()
+        from hamtoolbox.ui import formulare_ausrichten
+        formulare_ausrichten(self.stapel)
         lay.addWidget(self.stapel, 1)
         lay.addWidget(self._sendeleiste_bauen())
         self.setCentralWidget(zentral)
@@ -463,7 +465,7 @@ class Hauptfenster(QMainWindow):
         ap = self._ap[name]
         if name == "slot":
             self._seite_karte.layout().addWidget(self.karte)
-            self._reiter_gewechselt(self.reiter.currentIndex())
+            self._reiter_gewechselt(self.reiter.currentIndex(), erzwingen=True)
         else:
             if name in self._wf_platz:
                 self._wf_platz[name].layout().addWidget(self.wasserfall)
@@ -503,15 +505,24 @@ class Hauptfenster(QMainWindow):
     def _aufteilung_merken(self, name: str) -> None:
         """Trennlinien als Anteile (0 … 1) merken – unabhängig von der Fenstergröße."""
         ap = self._ap.get(name)
-        if isinstance(ap, QSplitter) and ap.isVisible():
+        if self.GRUNDAUFTEILUNG.get(name) == "inhalt":
+            return                 # Ansicht mit festem Inhalt: immer natürliche Höhe, Rest für den Wasserfall
+        if isinstance(ap, QSplitter) and ap.isVisible() and self._laenge(ap) >= 200:
             groessen = ap.sizes()
             gesamt = sum(groessen)
             if gesamt > 100 and min(groessen) > 20:
                 self.e.sitzung.aufteilung[name] = [round(g / gesamt, 4) for g in groessen]
 
-    def _aufteilung_anwenden(self, name: str) -> None:
+    def _aufteilung_anwenden(self, name: str, versuch: int = 0) -> None:
         ap = self._ap.get(name)
         if not isinstance(ap, QSplitter) or self._ap_name != name:
+            return
+        if self._laenge(ap) < 200 and versuch < 20:
+            # noch nicht ausgelegt (beim Start): später, sonst entsteht ein falsches Verhältnis
+            QTimer.singleShot(50, lambda: self._aufteilung_anwenden(name, versuch + 1))
+            return
+        if self.GRUNDAUFTEILUNG.get(name) == "inhalt":
+            self._grundaufteilung(name)
             return
         gesamt = max(self._laenge(ap), 300)
         anteile = self.e.sitzung.aufteilung.get(name)
@@ -538,10 +549,12 @@ class Hauptfenster(QMainWindow):
             return
         ap.setSizes([int(gesamt * a / sum(vorgabe)) for a in vorgabe])
 
-    def _reiter_gewechselt(self, i: int) -> None:
+    def _reiter_gewechselt(self, i: int, erzwingen: bool = False) -> None:
         seite = self.reiter.widget(i)
         if seite is not None:
             self._stapel_groesse(seite, self.reiter)
+        if self._ap_name != "slot" and not erzwingen:
+            return              # Wasserfall gehört gerade einem anderen Arbeitsplatz (z. B. Reiter beim Start)
         if seite is self._kombi:
             self._kombi.insertWidget(0, self.wasserfall)
             self._kombi.insertWidget(1, self.activity)

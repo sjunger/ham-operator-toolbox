@@ -6,8 +6,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
-                               QPlainTextEdit, QPushButton, QSlider, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QLabel,
+                               QLineEdit, QPlainTextEdit, QPushButton, QSlider, QVBoxLayout, QWidget)
 
 MODI = ("700D", "700E", "1600")
 
@@ -21,35 +21,43 @@ class FreedvAnsicht(QWidget):
         lay = QVBoxLayout(self)
         self.kopf = QLabel("Band mit Betriebsart FREEDV wählen (z. B. 20 m 14,236 MHz USB)")
         lay.addWidget(self.kopf)
+        spalten = QHBoxLayout()
+        lay.addLayout(spalten)
+
+        # Empfang links
+        empfang = QGroupBox("Empfang")
+        ev = QVBoxLayout(empfang)
         f = QFormLayout()
         self.modus = QComboBox()
         self.modus.addItems(MODI)
         self.modus.setToolTip("700D: robust auf KW (OFDM, LDPC); 700E: schneller Schwund; 1600: ältester Modus, "
                               "bessere Sprache bei gutem Signal")
         self.modus.currentIndexChanged.connect(self.modus_geaendert)
-        f.addRow("Modus", self.modus)
         self.sperre = QCheckBox("Rauschsperre")
         self.sperre.setChecked(True)
         self.sperre.toggled.connect(self.modus_geaendert)
-        zeile = QHBoxLayout()
-        zeile.addWidget(self.sperre)
-        zeile.addWidget(QLabel("Lautstärke"))
         self.lautstaerke = QSlider(Qt.Orientation.Horizontal)
         self.lautstaerke.setRange(0, 100)
         self.lautstaerke.setValue(70)
-        self.lautstaerke.setMaximumWidth(160)
-        zeile.addWidget(self.lautstaerke)
-        zeile.addStretch(1)
-        f.addRow("Empfang", zeile)
+        zeile = QHBoxLayout()
+        zeile.addWidget(self.modus)
+        zeile.addWidget(self.sperre)
+        zeile.addWidget(QLabel("Lautstärke"))
+        zeile.addWidget(self.lautstaerke, 1)
+        f.addRow("Modus", zeile)
         self.stand = QLabel("○ keine Synchronisation")
-        f.addRow("", self.stand)
-        lay.addLayout(f)
+        f.addRow("Zustand", self.stand)
+        ev.addLayout(f)
         self.text_rx = QPlainTextEdit()
         self.text_rx.setReadOnly(True)
-        self.text_rx.setMaximumHeight(80)
+        self.text_rx.setMaximumHeight(70)
         self.text_rx.setPlaceholderText("Textkanal der Gegenstation (Rufzeichen)")
-        lay.addWidget(self.text_rx)
+        ev.addWidget(self.text_rx)
+        spalten.addWidget(empfang, 1)
 
+        # Senden rechts
+        senden = QGroupBox("Senden")
+        sv = QVBoxLayout(senden)
         g = QFormLayout()
         self.text_tx = QLineEdit()
         self.text_tx.setToolTip("Wird während der Aussendung im Textkanal wiederholt")
@@ -66,19 +74,20 @@ class FreedvAnsicht(QWidget):
         g.addRow("Quelle", quelle)
         self.testrahmen = QCheckBox("Testrahmen statt Sprache (Bitfehlermessung)")
         g.addRow("", self.testrahmen)
-        lay.addLayout(g)
+        sv.addLayout(g)
         knoepfe = QHBoxLayout()
         self.senden = QPushButton("Senden (Sprechtaste)")
         self.senden.setCheckable(True)
+        self.senden.setMinimumHeight(36)
         self.senden.setToolTip("Einmal drücken: senden; nochmals: Empfang. Höchstens 10 Minuten am Stück.")
         self.senden.toggled.connect(self.ptt)
         knoepfe.addWidget(self.senden)
-        knoepfe.addStretch(1)
-        lay.addLayout(knoepfe)
         self.zustand = QLabel("")
         self.zustand.setWordWrap(True)
-        lay.addWidget(self.zustand)
-        lay.addStretch(1)
+        knoepfe.addWidget(self.zustand, 1)
+        sv.addLayout(knoepfe)
+        sv.addStretch(1)
+        spalten.addWidget(senden, 1)
         self.datei: Path | None = None
 
     def modus_name(self) -> str:

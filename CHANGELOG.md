@@ -73,6 +73,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   RX-Frequenz, Anruf in der Gegenperiode).
 
 ### Behoben
+- Ansichten passten sich beim Öffnen nicht an: Der gespeicherte Reiter des FT8-Arbeitsplatzes holte sich beim
+  Start den Wasserfall aus dem Arbeitsplatz der gespeicherten Betriebsart (z. B. FreeDV ohne Wasserfall); die Aufteilung
+  wurde vor dem Auslegen des Fensters berechnet und das falsche Verhältnis gespeichert. Formulare stehen jetzt links
+  und wachsen mit (macOS setzte sie zentriert und schmal); FreeDV zweispaltig (Empfang | Senden), der Wasserfall
+  bekommt die übrige Höhe.
 - Fenster wurde beim Wechsel der Betriebsart breiter als der Bildschirm: die Mindestbreite richtet sich jetzt nur
   nach dem sichtbaren Arbeitsplatz bzw. Reiter (vorher nach dem breitesten, z. B. dem HELL-Bild mit 1800 Pixeln);
   das HELL-Bild liegt in einem Rollbereich, lange Statusmeldungen und Hinweise verbreitern nicht mehr.

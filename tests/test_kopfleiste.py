@@ -119,3 +119,29 @@ def test_mindestbreite_nur_vom_sichtbaren_arbeitsplatz():
         app.processEvents()
         assert f.minimumSizeHint().width() < 1400, m
     f.close()
+
+
+@pytest.mark.parametrize("band,ap", [("80 m|FREEDV", "freedv"), ("20 m|PSK31", "klartext"), ("80 m|HELL", "hell"),
+                                     ("20 m|SSTV", "sstv"), ("2 m|PACKET", "packet")])
+def test_start_mit_gespeichertem_reiter(band, ap):
+    """Beim Start darf der gespeicherte Reiter des FT8-Arbeitsplatzes (z. B. Kombiansicht) den Wasserfall nicht
+    aus dem Arbeitsplatz der gespeicherten Betriebsart holen."""
+    from PySide6.QtWidgets import QApplication
+
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    app = QApplication.instance() or QApplication([])
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen = "DO6SJR"
+    e.sitzung.band = band
+    e.sitzung.reiter = 1                      # Band Activity + Wasserfall
+    f = Hauptfenster(e, ntp_pruefen=False)
+    f._sitzung_speichern = False
+    f.resize(1400, 900)
+    f.show()
+    for _ in range(5):
+        app.processEvents()
+    assert f._ap_name == ap
+    if ap in f._wf_platz:
+        assert f.wasserfall.parent() is f._wf_platz[ap] and f.wasserfall.isVisible()
+    f.close()
