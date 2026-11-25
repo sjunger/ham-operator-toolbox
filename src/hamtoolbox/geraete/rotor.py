@@ -1,0 +1,43 @@
+"""Rotorsteuerung über Hamlib `rotctld` (TCP, Standard-Port 4533): Richtung setzen („P az el“) und lesen („p“).
+
+Start z. B.: rotctld -m 202 -r /dev/cu.usbserial-… (Modellnummer laut `rotctl -l`).
+"""
+
+from __future__ import annotations
+
+import socket
+
+
+class RotorFehler(OSError):
+    pass
+
+
+class Rotor:
+    def __init__(self, host: str = "127.0.0.1", port: int = 4533, zeitlimit_s: float = 3.0):
+        self.host, self.port, self.zeitlimit_s = host, port, zeitlimit_s
+
+    def _befehl(self, text: str) -> str:
+        try:
+            with socket.create_connection((self.host, self.port), timeout=self.zeitlimit_s) as s:
+                s.sendall((text + "\n").encode("ascii"))
+                antwort = b""
+                while not antwort.endswith(b"\n") or (text.startswith("p") and antwort.count(b"\n") < 2):
+                    teil = s.recv(256)
+                    if not teil:
+                        break
+                    antwort += teil
+        except OSError as exc:
+            raise RotorFehler(f"rotctld {self.host}:{self.port} nicht erreichbar ({exc})") from exc
+        return antwort.decode("ascii", "replace")
+
+    def setze(self, az: float, el: float = 0.0) -> None:
+        a = self._befehl(f"P {az % 360:.1f} {el:.1f}")
+        if "RPRT" in a and "RPRT 0" not in a:
+            raise RotorFehler(f"rotctld meldet Fehler: {a.strip()}")
+
+    def lese(self) -> tuple[float, float]:
+        zeilen = [z for z in self._befehl("p").splitlines() if z.strip()]
+        try:
+            return float(zeilen[0]), float(zeilen[1])
+        except (IndexError, ValueError) as exc:
+            raise RotorFehler(f"unerwartete Antwort: {zeilen}") from exc
