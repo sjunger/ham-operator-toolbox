@@ -5,6 +5,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import sys
+sys.path.insert(0, str(Path(__file__).parent))
 
 from hamtoolbox.modi.freedata import modem, rahmen
 from hamtoolbox.modi.freedata.c2modi import FREEDV_MODE as M
@@ -67,3 +69,52 @@ def test_modem_rundlauf(mode):
     for i in range(0, len(x), 1600):
         got += dem.zufuehren(np.clip(x[i:i + 1600], -32768, 32767).astype(np.int16))
     assert any(g.daten[:bpf - 2] == r and g.mode == mode for g in got)
+
+
+def test_zwei_stationen_ping_nachricht_bild_lesebestaetigung():
+    import time
+
+    from freedata_kanal import Kanal
+    from hamtoolbox.modi.freedata import station
+    k = Kanal()
+    log = []
+    a = station.Station("DO6SJR", "JO31jf", k.sender("a"), lambda art, d: log.append(("A", art, d)), k.modi("a"))
+    b = station.Station("DL1ABC", "JN58td", k.sender("b"), lambda art, d: log.append(("B", art, d)), k.modi("b"))
+    k.anschliessen("a", a)
+    k.anschliessen("b", b)
+
+    def warten(bedingung, s=120):
+        ende = time.time() + s
+        while time.time() < ende and not bedingung():
+            time.sleep(0.1)
+        return bedingung()
+    a.ping("DL1ABC")
+    assert warten(lambda: any(x[1] == "ping_ack" for x in log))
+    ack = next(x[2] for x in log if x[1] == "ping_ack")
+    assert ack["ruf"] == "DL1ABC-0" and ack["locator"] == "JN58TD"
+    bild = bytes(np.random.default_rng(5).integers(0, 256, 1500, dtype=np.uint8))
+    n = a.nachricht_senden("DL1ABC", "Hallo – mit Bild", [{"name": "bild.webp", "type": "image/webp", "data": bild}])
+    assert warten(lambda: n.status in ("transmitted", "failed")) and n.status == "transmitted"
+    ein = [m for m in b.nachrichten if m.eingehend]
+    assert len(ein) == 1 and ein[0].body == "Hallo – mit Bild" and ein[0].attachments[0]["data"] == bild
+    assert ein[0].hamtoolbox and not n.gelesen
+    b.gelesen(ein[0])
+    assert warten(lambda: n.gelesen)
+    assert not [m for m in a.nachrichten if m.eingehend]          # Lesebestätigung erscheint nicht als Nachricht
+
+
+def test_nachricht_von_original_freedata_ohne_hamtoolbox_feld():
+    """Original-FreeDATA schickt kein „hamtoolbox“-Feld: lesen, aber keine Lesebestätigung zurückschicken."""
+    import json
+
+    from hamtoolbox.modi.freedata import station
+    roh = json.dumps({"id": "DL1ABC-0_DO6SJR-0_2026", "origin": "DL1ABC-0", "destination": "DO6SJR-0",
+                      "body": "Hi", "attachments": [{"name": "a.txt", "type": "text/plain",
+                                                     "data": "SGFsbG8="}]}).encode()
+    gesendet = []
+    st = station.Station("DO6SJR", "JO31jf", lambda m, r: gesendet.append(m))
+    st.daten_erhalten("DL1ABC-0", station.verpacken(roh, station.TYP_P2PMSG), station.TYP_P2PMSG)
+    n = st.nachrichten[0]
+    assert n.body == "Hi" and n.attachments[0]["data"] == b"Hallo" and not n.hamtoolbox
+    st.gelesen(n)
+    assert n.gelesen and not st.iss and not gesendet
