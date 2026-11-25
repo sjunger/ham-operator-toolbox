@@ -20,3 +20,4 @@ native/build/
 src/hamtoolbox/_native/
 native/jtty/build/
 .claude/settings.local.json
+vendor/
