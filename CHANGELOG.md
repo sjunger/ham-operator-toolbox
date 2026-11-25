@@ -6,6 +6,13 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- **EME-Echotest** (Reiter EME → Echo, wie WSJT-X „Echo“): Ton senden, auf Empfang schalten und das eigene
+  Echo nach der Laufzeit aus dem EME-Modell aufnehmen, Spektren über die Zyklen mitteln. Anzeige je Zyklus und
+  gemittelt: S/N in 2500 Hz, Ablage gegen Ton + Echo-Doppler, −3-dB-Breite gegen die erwartete Libration,
+  Spektrum. Bei Halbduplex an einem Gerät wird die Sendedauer um die Umschaltzeit gekürzt; Prüfbetrieb über Kabel
+  (Laufzeit 0, getrennte Geräte). Halt Tx beendet ihn. Live geprüft (V15: 5/5 Zyklen, +35 dB).
+
 ## [0.10.0] – 2026-11-25 – FreeDATA, FreeDV, Packet, Halbduplex, EME, Arbeitsplätze, Logbuch
 
 ### Hinzugefügt

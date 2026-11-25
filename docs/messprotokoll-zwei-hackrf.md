@@ -725,3 +725,25 @@ Umschaltungen RX/TX: A 11, B 11.
 Umschaltungen RX/TX: A 19, B 19.
 
 Damit ist der vollständige FreeDATA-ARQ-Dialog (Öffnen, Info, Bursts in Stufe 3, Schlussbestätigung, Lesebestätigung) live geprüft.
+
+## V15 – EME-Echotest im Prüfbetrieb über Kabel (25.11.2026)
+
+HackRF …2e517453 sendet den Ton (1500 Hz, 2,304 s) über den Sendepfad der App, HackRF …2f566163 empfängt über
+`Empfang` → Kanal; Zyklen, Fenster und Auswertung mit `hamtoolbox.modi.echo.Ablauf` wie im Reiter EME → Echo. Prüfbetrieb:
+Laufzeit 0, Empfangsfenster während der Aussendung. Dial 144,116 MHz, TX-VGA 0, Kabel mit 40 dB Dämpfung. Strecke
+vorher 47–50 dB (`strecke_traeger.py`). Skript `werkzeuge/messung/echo_live.py`.
+
+| Zyklus | S/N dB (2500 Hz) | gemittelt | Ablage Hz | Breite Hz | erkannt |
+|---|---|---|---|---|---|
+| 1 | +34.6 | +34.6 | -17.58 | 0.73 | ✓ |
+| 2 | +34.9 | +34.7 | -17.58 | 0.73 | ✓ |
+| 3 | +35.1 | +34.9 | -17.58 | 0.73 | ✓ |
+| 4 | +34.9 | +34.9 | -17.94 | 0.73 | ✓ |
+| 5 | +34.7 | +34.8 | -17.94 | 0.73 | ✓ |
+
+5 von 5 erkannt.
+
+Die Ablage (−17,6 … −17,9 Hz) ist der Frequenzunterschied der beiden HackRF auf 144 MHz (≈ −0,12 ppm Restfehler der
+Kalibrierung); beim echten Echo senden und empfangen dieselben Oszillatoren, dieser Anteil fällt weg. Breite 0,73 Hz
+(zwei Bins) wie bei einem Kabel ohne Libration. Laufzeit, Doppler und Libration sind mit nachgebildetem Mond in
+`tests/test_echo.py` geprüft; ein echtes Echo braucht Antenne und Endstufe.

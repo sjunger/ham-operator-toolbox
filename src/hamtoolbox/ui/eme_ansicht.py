@@ -8,6 +8,7 @@
 - Fenster: Mondhöhe ±12 h mit Marge als Farbe, Gegenstation, bestes Fenster, DXCC-Gebiete mit Mond über dem
   Horizont.
 - Antenne/Sked: Azimut und Elevation, Rotor über rotctld mit Mondnachführung, Gegenstation per Locator, Periode.
+- Echo: eigenes Echo messen (Ton senden, nach der Laufzeit empfangen, Spektren mitteln) – Pegel, Ablage, Breite.
 """
 
 from __future__ import annotations
@@ -47,6 +48,9 @@ class EmeAnsicht(QWidget):
     periode_gewaehlt = Signal(bool)
     doppler_geaendert = Signal()
     station_geaendert = Signal()
+    echo_start = Signal(float, bool)          # Tonhöhe, Prüfbetrieb über Kabel
+    echo_stopp = Signal()
+    echo_sig = Signal(str, object)            # aus dem Echo-Faden
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -74,6 +78,8 @@ class EmeAnsicht(QWidget):
         self._bilanz()
         self._fenster()
         self._antenne()
+        self._echo()
+        self.echo_sig.connect(self._echo_ereignis)
         self._takt = QTimer(self)
         self._takt.timeout.connect(lambda: self.isVisible() and self.erneuern())   # nur sichtbar rechnen
         self._takt.start(2000)
@@ -351,6 +357,80 @@ class EmeAnsicht(QWidget):
         for sp in (self.r_port, self.r_takt):
             sp.valueChanged.connect(self._aus_formular)
         self.unter.addTab(w, "Antenne/Sked")
+
+    # --- Echo ----------------------------------------------------------------------------------
+    def _echo(self) -> None:
+        w = QWidget()
+        v = QVBoxLayout(w)
+        zeile = QHBoxLayout()
+        self.e_start = QPushButton("Echotest starten")
+        self.e_start.setCheckable(True)
+        self.e_start.toggled.connect(lambda an: self.echo_start.emit(float(self.e_ton.value()),
+                                                                     self.e_kabel.isChecked()) if an
+                                     else self.echo_stopp.emit())
+        zeile.addWidget(self.e_start)
+        zeile.addWidget(QLabel("Ton"))
+        self.e_ton = QSpinBox()
+        self.e_ton.setRange(500, 2500)
+        self.e_ton.setValue(1500)
+        self.e_ton.setSuffix(" Hz")
+        zeile.addWidget(self.e_ton)
+        self.e_kabel = QCheckBox("Prüfbetrieb über Kabel (Laufzeit 0, getrennte Sende- und Empfangsgeräte)")
+        zeile.addWidget(self.e_kabel)
+        zeile.addStretch(1)
+        v.addLayout(zeile)
+        self.e_zustand = QLabel("Sendet einen Ton, schaltet auf Empfang und nimmt das Echo nach der Laufzeit auf; "
+                                "die Spektren werden gemittelt. Sendefreigabe und Empfang nötig.")
+        self.e_zustand.setWordWrap(True)
+        v.addWidget(self.e_zustand)
+        g, self.w_echo = _wert_tabelle(["Zyklen", "Echo S/N (2500 Hz) einzeln / gemittelt", "Ablage (gegen Ton + Doppler)",
+                                        "Breite gemessen / erwartet", "Spitze über Rauschen (gemittelt)",
+                                        "Erkannt"])
+        v.addLayout(g)
+        self.e_plot = pg.PlotWidget(background="#101418")
+        self.e_plot.setLabel("bottom", "Ablage gegen Ton + Echo-Doppler [Hz]")
+        self.e_plot.setLabel("left", "Leistung [dB]")
+        self.e_plot.showGrid(x=True, y=True, alpha=0.2)
+        self.e_plot.setXRange(-100, 100)
+        self.e_kurve = self.e_plot.plot(pen=pg.mkPen("#5fd38d", width=1.5))
+        self.e_einzel = self.e_plot.plot(pen=pg.mkPen((110, 231, 255, 90), width=1))
+        self.e_soll = pg.LinearRegionItem((-1, 1), movable=False, brush=pg.mkBrush(255, 201, 74, 40),
+                                          pen=pg.mkPen(None))
+        self.e_plot.addItem(self.e_soll)
+        v.addWidget(self.e_plot, 1)
+        hinweis = QLabel("Grün: gemitteltes Spektrum, blau: letzter Zyklus, gelb: erwartete Breite (Libration). Bei "
+                         "Halbduplex an einem Gerät ist die Sendedauer um die Umschaltzeit kürzer als die Laufzeit.")
+        hinweis.setWordWrap(True)
+        hinweis.setStyleSheet("color: gray")
+        v.addWidget(hinweis)
+        self.unter.addTab(w, "Echo")
+
+    def echo_melden(self, art: str, daten) -> None:
+        """Aus dem Echo-Faden des Hauptfensters (beliebiger Faden)."""
+        self.echo_sig.emit(art, daten)
+
+    def _echo_ereignis(self, art: str, d) -> None:
+        if art == "zustand":
+            self.e_zustand.setText(d)
+        elif art == "ende":
+            self.e_zustand.setText(d)
+            self.e_start.blockSignals(True)
+            self.e_start.setChecked(False)
+            self.e_start.blockSignals(False)
+        elif art == "ergebnis":
+            e, m = d["einzel"], d["mittel"]
+            w = self.w_echo
+            w["Zyklen"].setText(str(m.zyklus))
+            w["Echo S/N (2500 Hz) einzeln / gemittelt"].setText(f"{e.snr_2500_db:+.1f} dB / {m.snr_2500_db:+.1f} dB")
+            w["Ablage (gegen Ton + Doppler)"].setText(f"{m.df_hz:+.1f} Hz (letzter Zyklus {e.df_hz:+.1f} Hz)")
+            w["Breite gemessen / erwartet"].setText(f"{m.breite_hz:.1f} Hz / {d['erwartet_breite']:.1f} Hz")
+            w["Spitze über Rauschen (gemittelt)"].setText(f"{m.snr_db:.1f} dB im 0,37-Hz-Bin")
+            w["Erkannt"].setText(("ja" if m.erkannt else "nein") + f" (letzter Zyklus {'ja' if e.erkannt else 'nein'})")
+            f = d["f"]
+            self.e_kurve.setData(f, 10 * np.log10(d["mittel_spektrum"] + 1e-30))
+            self.e_einzel.setData(f, 10 * np.log10(d["einzel_spektrum"] + 1e-30))
+            b = max(0.5, d["erwartet_breite"] / 2)
+            self.e_soll.setRegion((-b, b))
 
     # --- Station -------------------------------------------------------------------------------
     def setze_station(self, st: eme.EmeStation) -> None:

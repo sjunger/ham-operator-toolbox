@@ -273,6 +273,10 @@ class Hauptfenster(QMainWindow):
         self.eme.periode_gewaehlt.connect(lambda erste: (self.bedienung.gerade if erste
                                                           else self.bedienung.ungerade).setChecked(True))
         self.eme.doppler_geaendert.connect(self._eme_doppler)
+        self.eme.echo_start.connect(self._echo_starten)
+        self.eme.echo_stopp.connect(self._echo_stoppen)
+        self._echo_lauf: threading.Event | None = None
+        self._echo_sammler = None
         self._eme_takt = QTimer(self)
         self._eme_takt.timeout.connect(self._eme_doppler)
         self._eme_takt.start(1000)
@@ -793,6 +797,79 @@ class Hauptfenster(QMainWindow):
         tx1 = self.eme.doppler_versatz(f, t_mitte + 15)[1]
         return self.eme.doppler_versatz(f, t_mitte)[1], (tx1 - tx0) / 30
 
+    # --- EME-Echotest -----------------------------------------------------------------------------
+    def _echo_starten(self, ton_hz: float, kabel: bool) -> None:
+        """Echotest starten (GUI-Faden): Empfang, Sendefreigabe und Gerät prüfen, dann Zyklen im Hintergrund."""
+        from hamtoolbox.geraete.halbduplex import Halbduplex
+        def nein(text):
+            self.eme.echo_melden("ende", text)
+        b = self.kopf.aktuelles_band
+        if not self.empfang.laeuft:
+            return nein("Erst den Empfang starten.")
+        if not (b and self.reiter.isTabVisible(self.reiter.indexOf(self.eme))):
+            return nein("EME-Band mit Q65/JT65/JT4 wählen.")
+        if self._echo_lauf is not None or (self.aussendung and self.aussendung.laeuft):
+            return nein("Es wird schon gesendet.")
+        if not self._sendefreigabe():
+            return nein("Keine Sendefreigabe.")
+        geraet = self._sendegeraet()
+        if geraet is None:
+            return nein("Kein Sendegerät.")
+        halb = isinstance(geraet[0], Halbduplex)
+        if kabel and halb:
+            return nein("Prüfbetrieb über Kabel braucht getrennte Sende- und Empfangsgeräte.")
+        self._echo_lauf = threading.Event()
+        threading.Thread(target=self._echo_lauf_faden, args=(geraet, ton_hz, kabel, halb, self._echo_lauf),
+                         daemon=True, name="eme-echo").start()
+
+    def _echo_stoppen(self) -> None:
+        if self._echo_lauf is not None:
+            self._echo_lauf.set()
+
+    def _echo_lauf_faden(self, geraet, ton_hz: float, kabel: bool, halb: bool, stopp: threading.Event) -> None:
+        from hamtoolbox.himmel import eme
+        from hamtoolbox.modi import echo
+        from hamtoolbox.modi.freedata import funk
+        dev, art = geraet
+        meld = self.eme.echo_melden
+
+        def senden(audio8k, dauer_s):
+            # Ton auf nominaler Frequenz (keine EME-Vorkorrektur), Prüfungen wie bei jeder Aussendung
+            tx_dial = self._tx_dial_hz() - getattr(self, "_eme_tx", 0.0)
+            von, bis = tx_dial + ton_hz - 50, tx_dial + ton_hz + 50
+            labor = sicherheit.FREIGABE.labor
+            if not labor:
+                sicherheit.betrieb(von, bis, 100, "cw")
+            rate = sendemodul.RATE_SENDEN.get(art, 2_000_000.0)
+            durchlass = sendemodul.DURCHLASS_HZ.get(art, 1_750_000.0)
+            mitte = sicherheit.sendemitte(von, bis, tx_dial + ton_hz - sendemodul.ABLAGE_HZ.get(art, -100_000.0),
+                                          durchlass, kabeltest=labor)
+            sicherheit.pruefe(mitte, von, bis, durchlass, kabeltest=labor)
+            q = funk.BurstQuelle(audio8k, rate, tx_dial - mitte)
+            try:
+                dev.starte_senden(mitte, rate, q, beim_ende=q.fertig.set, belegt_hz=(von, bis), kabeltest=labor)
+                q.fertig.wait(dauer_s + 3)
+            finally:
+                dev.stoppe_senden()
+
+        def mond(t):
+            z = eme.zustand(t, self.eme.lat, self.eme.lon, self.e.eme)
+            f = self.kopf.dial.value() * 1e6 + ton_hz
+            return z.delay, eme.doppler_hz(t, self.eme.lat, self.eme.lon, f), z.spread
+
+        ablauf = echo.Ablauf(senden, lambda s: setattr(self, "_echo_sammler", s), mond, meld, ton_hz,
+                             umschalten_s=0.6 if halb else 0.05, kabel=kabel,
+                             rx_versatz=lambda: getattr(self, "_eme_rx", 0.0))
+        try:
+            ablauf.lauf(stopp)
+        except (SendeSperre, ValueError, geraete.GeraeteFehler) as exc:
+            meld("ende", f"Echotest abgebrochen: {exc}")
+        except Exception as exc:  # Faden: Fehler melden statt still zu enden
+            log.exception("Echotest")
+            meld("ende", f"Echotest abgebrochen: {exc}")
+        finally:
+            self._echo_lauf = None
+
     def _eme_reiter(self, an: bool) -> None:
         self.e.sitzung.eme_reiter = an
         b = self.kopf.aktuelles_band
@@ -922,6 +999,8 @@ class Hauptfenster(QMainWindow):
                 if self._ap_name == "cw":
                     self.cwa.zeige_pegel(*werte)
         for t, y in neu:
+            if self._echo_sammler is not None:
+                self._echo_sammler.fuettern(t, y)
             self.wasserfall.schmal_daten(y)
             if self.sammler:
                 self.sammler.fuettern(t, y)
@@ -1591,6 +1670,7 @@ class Hauptfenster(QMainWindow):
 
     def halt_tx(self) -> None:
         """Sofort aufhören zu senden."""
+        self._echo_stoppen()
         if getattr(self, "_freedv_tx", None):
             self._freedv_stoppen()
         if hasattr(self, "klartext"):
