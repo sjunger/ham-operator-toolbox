@@ -120,6 +120,10 @@ class Hauptfenster(QMainWindow):
         self.eme = EmeAnsicht()
         self.eme.setze_station(self.e.eme)
         self.reiter.addTab(self.eme, "EME")
+        from hamtoolbox.ui.flugscatter_ansicht import FlugscatterAnsicht
+        self.flug = FlugscatterAnsicht()
+        self.flug.setze_einstellung(self.e.flugscatter)
+        self.reiter.addTab(self.flug, "Airplane Scatter")
         self.reiter.currentChanged.connect(self._reiter_gewechselt)
         self.jtty = JttyAnsicht()
         self.klartext = KlartextAnsicht()
@@ -200,6 +204,11 @@ class Hauptfenster(QMainWindow):
         self.eme_aktion.setChecked(self.e.sitzung.eme_reiter)
         self.eme_aktion.toggled.connect(self._eme_reiter)
         menue.addAction(self.eme_aktion)
+        self.as_aktion = QAction("Airplane-Scatter-Reiter (2 m bis 13 cm)", self)
+        self.as_aktion.setCheckable(True)
+        self.as_aktion.setChecked(self.e.sitzung.as_reiter)
+        self.as_aktion.toggled.connect(self._as_reiter)
+        menue.addAction(self.as_aktion)
         ueber = QAction("Über HAM Operator Toolbox", self)
         ueber.setMenuRole(QAction.MenuRole.AboutRole)
         ueber.triggered.connect(self.ueber)
@@ -642,6 +651,7 @@ class Hauptfenster(QMainWindow):
                 self.meteor.setze_standort(ort.latitude, ort.longitude, s.locator)
                 self.es.setze_standort(ort.latitude, ort.longitude, s.locator)
                 self.eme.setze_standort(ort.latitude, ort.longitude, s.locator)
+                self.flug.setze_standort(ort.latitude, ort.longitude)
             except ValueError:
                 pass
         if hasattr(self, "packet"):
@@ -752,6 +762,8 @@ class Hauptfenster(QMainWindow):
                           "Enthält Kartendaten von Natural Earth (gemeinfrei).")
 
     # --- Band, Frequenz, Gerät -----------------------------------------------------------------
+    #: Bänder mit Reiter Airplane Scatter
+    AS_BAENDER = ("2 m", "70 cm", "23 cm", "13 cm")
     #: Bänder mit Sporadic-E-Reiter (bei FT8, FT4, Q65)
     ES_BAENDER = ("10 m", "6 m", "4 m", "2 m")
 
@@ -771,7 +783,9 @@ class Hauptfenster(QMainWindow):
         es = self.e.sitzung.es_reiter and fam in ("FT8", "FT4", "Q65") and band in self.ES_BAENDER
         from hamtoolbox.himmel import eme as ememodell
         em = self.e.sitzung.eme_reiter and fam in ("Q65", "JT65", "JT4") and band in ememodell.BAND_INDEX
-        for seite, an in ((self.meteor, ms), (self.es, es), (self.eme, em)):
+        fl = self.e.sitzung.as_reiter and fam in ("FT8", "FT4", "Q65", "MSK144", "JT65", "JT4") and \
+            band in self.AS_BAENDER
+        for seite, an in ((self.meteor, ms), (self.es, es), (self.eme, em), (self.flug, fl)):
             if not an and self.reiter.currentWidget() is seite:
                 self.reiter.setCurrentWidget(self._kombi)
             self.reiter.setTabVisible(self.reiter.indexOf(seite), an)
@@ -870,6 +884,12 @@ class Hauptfenster(QMainWindow):
         finally:
             self._echo_lauf = None
 
+    def _as_reiter(self, an: bool) -> None:
+        self.e.sitzung.as_reiter = an
+        b = self.kopf.aktuelles_band
+        if b is not None:
+            self._reiter_fuer(b.modus, b.name)
+
     def _eme_reiter(self, an: bool) -> None:
         self.e.sitzung.eme_reiter = an
         b = self.kopf.aktuelles_band
@@ -887,6 +907,7 @@ class Hauptfenster(QMainWindow):
         self._reiter_fuer(b.modus, b.name)
         self.es.setze_frequenz(b.dial_hz / 1e6)
         self.eme.setze_band(b.name, b.modus)
+        self.flug.setze_frequenz(b.dial_hz + 1_500.0)
         if ba.ist_freedata(b.modus):
             self._fd_einrichten(b)          # Station auch ohne laufenden Empfang (Verlauf, Freigabe)
         else:

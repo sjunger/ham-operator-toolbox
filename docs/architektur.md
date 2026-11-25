@@ -37,6 +37,7 @@ Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren,
                 modi/betriebsarten  Periode, Dauer, Startversatz, Tonabstand, Driftraster je Modus
 Planung         himmel/          astro, meteor (wie meteor-scatter.j-lab.io), es (Sporadic-E: Sprung, foEs, Öffnung),
                                  eme (wie eme-explorer.j-lab.io: Mond, Doppler, Libration, Bilanz, Fenster), daten
+                                 flugscatter (Airplane Scatter: ADS-B, Sichtbarkeit, Pfadabstand, Doppler, Durchgänge)
 Ablauf          empfang.py       Gerät → Spektrum (breit) + Kanal (Dial → 12 kS/s)
 DSP-Schicht     dsp/spektrum     FFT, Mittelung, Wasserfallzeilen (thread-sicher)
                 dsp/kanal        Mischer + stetiger Polyphasen-Umtaster (blockunabhängig), weiches Nachführen

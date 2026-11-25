@@ -15,6 +15,7 @@ import tomli_w
 
 from hamtoolbox.dienste.filter import Filterregeln
 from hamtoolbox.himmel.eme import EmeStation
+from hamtoolbox.himmel.flugscatter import FlugscatterEinstellung
 from hamtoolbox.dienste.logserver import Zugaenge
 from hamtoolbox.dienste import pfade
 
@@ -61,6 +62,7 @@ class Sitzung:
     contest: bool = False        # Contest-Modus: Bandplan-Segmente nur als Empfehlung (Sendeprüfung)
     es_reiter: bool = True       # Reiter Sporadic-E bei FT8/FT4/Q65 auf 10/6/4/2 m
     eme_reiter: bool = True      # Reiter EME bei Q65/JT65/JT4 ab 6 m
+    as_reiter: bool = True       # Reiter Airplane Scatter auf 2 m bis 13 cm
     aufteilung: dict = field(default_factory=dict)   # Arbeitsplatz → Größen der Trennlinien
 
 
@@ -81,6 +83,7 @@ class Einstellungen:
     logserver: Zugaenge = field(default_factory=Zugaenge)   # Zugangsdaten: Datei nur für den Besitzer lesbar
     filter: Filterregeln = field(default_factory=Filterregeln)
     eme: EmeStation = field(default_factory=EmeStation)
+    flugscatter: FlugscatterEinstellung = field(default_factory=FlugscatterEinstellung)
 
     def geraet(self, kennung: str) -> Geraet | None:
         return next((g for g in self.geraete if g.kennung == kennung), None)
@@ -108,6 +111,8 @@ def aus_dict(daten: dict) -> Einstellungen:
         e.filter = _fuellen(Filterregeln, daten["filter"])
     if isinstance(daten.get("eme"), dict):
         e.eme = _fuellen(EmeStation, daten["eme"])
+    if isinstance(daten.get("flugscatter"), dict):
+        e.flugscatter = _fuellen(FlugscatterEinstellung, daten["flugscatter"])
     e.geraete = [_fuellen(Geraet, g) for g in daten.get("geraete", []) if isinstance(g, dict) and "kennung" in g]
     return e
 

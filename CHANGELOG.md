@@ -7,6 +7,15 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **Airplane Scatter** (Reiter auf 2 m, 70 cm, 23 cm und 13 cm bei FT8, FT4, Q65, MSK144, JT65, JT4;
+  abschaltbar im Menü HAM Operator Toolbox), nach der Idee von AirScout: Flugzeuge aus ADS-B (freie Netzquelle adsb.lol, Umkreis
+  um den Mittelpunkt der Strecke, und/oder eigener Empfänger über dump1090/readsb, SBS-Port 30003), Sichtbarkeit
+  von beiden Stationen (4/3-Erdradius), Abstand zum Pfad, bistatischer Doppler, Vorhersage der Durchgänge für
+  30 min mit Güte (Pfadabstand, Lage zur Mitte, Größe, Höhe). Karte mit Strecke, Korridor und Flugzeugen, Liste
+  der nächsten Durchgänge, Hinweiston 30 s vorher, Richtung zur Mitte und zum gewählten Flugzeug, Rotor folgt der
+  Mitte oder dem Flugzeug (rotctld, Az/El). Einstellungen werden gespeichert.
+- **23 cm: Q65-15A, Q65-30A und MSK144** für kurze Reflexionen (Bandtabelle Version 15; Frequenzen als Vorschlag).
+  Live geprüft (V16).
 - **EME-Echotest** (Reiter EME → Echo, wie WSJT-X „Echo“): Ton senden, auf Empfang schalten und das eigene
   Echo nach der Laufzeit aus dem EME-Modell aufnehmen, Spektren über die Zyklen mitteln. Anzeige je Zyklus und
   gemittelt: S/N in 2500 Hz, Ablage gegen Ton + Echo-Doppler, −3-dB-Breite gegen die erwartete Libration,

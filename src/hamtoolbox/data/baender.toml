@@ -21,7 +21,7 @@
 # Feld-Hell: Signalmitte bei der TX-Audiofrequenz über Dial; Dial so, dass bei 1500 Hz die Frequenz des
 # Feld Hell Club bzw. des DARC-Hell-Contests (80 m 3,580–3,600, 40 m 7,040–7,050 MHz) getroffen wird.
 
-version = 14
+version = 15
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -1256,3 +1256,25 @@ name = "10 m"
 modus = "FREEDATA"
 dial_mhz = 28.2255
 hinweis = "FreeDATA (Daten, ARQ) – Vorschlag am unteren Rand des 2,7-kHz-Segments, Frequenz mit der Gegenstation absprechen"
+
+# --- Airplane Scatter 23 cm ----------------------------------------------------------------------
+# Kurze Perioden für kurze Reflexionen an Flugzeugen (Reiter Airplane Scatter). Vorschläge zwischen den übrigen
+# Digitaleinträgen; feste Frequenzen sind nicht bekannt – mit der Gegenstation absprechen.
+
+[[band]]
+name = "23 cm"
+modus = "Q65-15A"
+dial_mhz = 1296.16
+hinweis = "Airplane Scatter – Vorschlag, Frequenz mit der Gegenstation absprechen"
+
+[[band]]
+name = "23 cm"
+modus = "Q65-30A"
+dial_mhz = 1296.165
+hinweis = "Airplane Scatter – Vorschlag, Frequenz mit der Gegenstation absprechen"
+
+[[band]]
+name = "23 cm"
+modus = "MSK144"
+dial_mhz = 1296.37
+hinweis = "Airplane Scatter – Vorschlag, Frequenz mit der Gegenstation absprechen"

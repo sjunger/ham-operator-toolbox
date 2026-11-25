@@ -747,3 +747,16 @@ Die Ablage (−17,6 … −17,9 Hz) ist der Frequenzunterschied der beiden HackR
 Kalibrierung); beim echten Echo senden und empfangen dieselben Oszillatoren, dieser Anteil fällt weg. Breite 0,73 Hz
 (zwei Bins) wie bei einem Kabel ohne Libration. Laufzeit, Doppler und Libration sind mit nachgebildetem Mond in
 `tests/test_echo.py` geprüft; ein echtes Echo braucht Antenne und Endstufe.
+
+## V16 – Airplane Scatter: neue 23-cm-Einträge Q65-15A, Q65-30A, MSK144 (25.11.2026)
+
+`werkzeuge/messung/slot_live.py --tabelle --kabeltest --baender "23 cm"`, TX-VGA 0, ppm wie K4 (TX +0,398, RX +0,245).
+
+| Lauf | Q65-15A (1296,1600) | Q65-30A (1296,1650) | MSK144 (1296,3700) |
+|---|---|---|---|
+| 1 (≈ 25 min nach dem Neustecken beider HackRF) | ✗ | ✗ | ✓ +12 dB |
+| 2 (≈ 2 min später) | ✓ +9 dB, −13 Hz | ✓ +11 dB, −10 Hz | – |
+
+Lauf 1 bei Q65 vermutlich Wandern der frisch eingesteckten Oszillatoren (auf 1,3 GHz schon wenige Hz während der
+Aussendung; MSK144 ist dagegen unempfindlich). Die Vorhersage (ADS-B, Geometrie, Durchgänge) ist mit echten
+Netzdaten im Reiter geprüft; ein Funktest über Flugzeuge braucht Antennen.
