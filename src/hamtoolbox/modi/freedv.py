@@ -91,6 +91,7 @@ class FreeDV:
     def __init__(self, modus: str, text: str = "", testrahmen: bool = False):
         self.lib = _laden()
         self.modus = modus.upper()
+        self._sperre = threading.Lock()      # Senden/Empfangen und Schließen nie gleichzeitig (Absturzgefahr)
         self.f = self.lib.freedv_open(MODI[self.modus])
         if not self.f:
             raise OSError(f"FreeDV {modus} lässt sich nicht öffnen")
@@ -125,30 +126,42 @@ class FreeDV:
         """n_sprache Samples (int16) → n_modem Samples Modem-Audio (int16)."""
         s = np.ascontiguousarray(sprache, np.int16)
         o = np.zeros(self.n_modem, np.int16)
-        self.lib.freedv_tx(self.f, _p(o), _p(s))
+        with self._sperre:
+            if self.f:                       # nach dem Schließen: Stille statt Zugriff auf freigegebenen Speicher
+                self.lib.freedv_tx(self.f, _p(o), _p(s))
         return o
 
     def nin(self) -> int:
-        return self.lib.freedv_nin(self.f)
+        with self._sperre:
+            return self.lib.freedv_nin(self.f) if self.f else self.n_max_modem
 
     def rx(self, modem: np.ndarray) -> np.ndarray:
         m = np.ascontiguousarray(modem, np.int16)
-        o = np.zeros(max(self.lib.freedv_get_n_max_speech_samples(self.f), self.n_sprache), np.int16)
-        n = self.lib.freedv_rx(self.f, _p(o), _p(m))
+        with self._sperre:
+            if not self.f:
+                return np.zeros(0, np.int16)
+            o = np.zeros(max(self.lib.freedv_get_n_max_speech_samples(self.f), self.n_sprache), np.int16)
+            n = self.lib.freedv_rx(self.f, _p(o), _p(m))
         return o[:n]
 
     def stand(self) -> tuple[bool, float]:
         s, snr = ctypes.c_int(), ctypes.c_float()
-        self.lib.freedv_get_modem_stats(self.f, ctypes.byref(s), ctypes.byref(snr))
+        with self._sperre:
+            if self.f:
+                self.lib.freedv_get_modem_stats(self.f, ctypes.byref(s), ctypes.byref(snr))
         return bool(s.value), float(snr.value)
 
     def bitfehler(self) -> tuple[int, int]:
-        return self.lib.freedv_get_total_bits(self.f), self.lib.freedv_get_total_bit_errors(self.f)
+        with self._sperre:
+            if not self.f:
+                return 0, 0
+            return self.lib.freedv_get_total_bits(self.f), self.lib.freedv_get_total_bit_errors(self.f)
 
     def schliessen(self) -> None:
-        if self.f:
-            self.lib.freedv_close(self.f)
-            self.f = None
+        with self._sperre:
+            if self.f:
+                self.lib.freedv_close(self.f)
+                self.f = None
 
 
 # --- Empfang -------------------------------------------------------------------------------------

@@ -35,7 +35,7 @@ def main() -> int:
     with resources.as_file(resources.files("hamtoolbox.resources").joinpath("hamtoolbox.svg")) as symbol:
         app.setWindowIcon(QIcon(str(symbol)))
     fenster = Hauptfenster()
-    fenster.show()
+    fenster.zeigen()
     return app.exec()
 
 

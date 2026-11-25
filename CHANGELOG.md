@@ -7,6 +7,15 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **Logbuch** (Menü HAM Operator Toolbox → Logbuch …, ⌘L, in jeder Betriebsart): alle QSOs mit Upload-Status, Suche, ADIF-Export
+  (Auswahl oder alle sichtbaren) und -Import (ohne Doppel), Löschen. Upload-Status in den ADIF-Standardfeldern
+  (QRZCOM_QSO_UPLOAD_STATUS, CLUBLOG_QSO_UPLOAD_STATUS, EQSL_QSL_SENT, LOTW_QSL_SENT, DCL_QSL_SENT samt Datum).
+- **Logserver:** QRZ.com Logbook (API-Schlüssel), Club Log (Realtime mit Anwendungsschlüssel; nach Anmeldefehler
+  abgeschaltet, damit Club Log die IP nicht sperrt), eQSL (POST, Zugangsdaten nicht in der URL), LoTW über das
+  installierte TQSL; DCL als ADIF-Datei für den Upload auf dcl.darc.de (keine öffentliche Schnittstelle). Je Dienst
+  „jedes neue QSO sofort hochladen“; Hochladen von Auswahl oder allen noch offenen QSOs im Logbuch.
+- **Lokale Logprogramme:** WSJT-X-UDP-Protokoll (Heartbeat, QSO Logged, Logged ADIF; Log4OM, N1MM, GridTracker,
+  JTAlert → Ham Radio Deluxe, DXKeeper) und ADIF über UDP (z. B. QSO-Weiterleitung des HRD Logbook).
 - **Arbeitsplatz je Betriebsart** statt eines wechselnden letzten Reiters: FT8/FT4/Q65/JT65/JT4/MSK144 mit
   Reitern links (Band Activity, Band Activity + Wasserfall, Wasserfall, Karte; bei MSK144 zusätzlich
   Meteor-Scatter) und dem QSO-Feld rechts; PSK/RTTY/Olivia, HELL, JTTY, FreeDV, SSTV und KG-STV mit Wasserfall
@@ -49,6 +58,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   rot) und wandern mit dem Wasserfall nach unten (Schmal- und Breitbandansicht).
 - Doppelklick auf eine beschriftete Station im Wasserfall übernimmt sie wie in Band Activity (Gegenstation,
   RX-Frequenz, Anruf in der Gegenperiode).
+
+### Behoben
+- FreeDV: Absturz beim Loslassen der Sprechtaste (Kanal wurde geschlossen, während der Sendefaden noch zugriff);
+  jetzt erst Gerät stoppen, Zugriffe mit Sperre.
+- Fenster öffnet maximiert und setzt die Aufteilungen passend zur Bildschirmgröße.
 
 ## [0.9.0] – 2026-11-24 – ATV, DATV-Empfang, Bandplan, Makros
 

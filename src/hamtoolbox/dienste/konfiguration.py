@@ -13,6 +13,7 @@ from pathlib import Path
 
 import tomli_w
 
+from hamtoolbox.dienste.logserver import Zugaenge
 from hamtoolbox.dienste import pfade
 
 log = logging.getLogger(__name__)
@@ -73,6 +74,7 @@ class Einstellungen:
     anzeige: Anzeige = field(default_factory=Anzeige)
     sitzung: Sitzung = field(default_factory=Sitzung)
     dienste: Dienste = field(default_factory=Dienste)
+    logserver: Zugaenge = field(default_factory=Zugaenge)   # Zugangsdaten: Datei nur für den Besitzer lesbar
 
     def geraet(self, kennung: str) -> Geraet | None:
         return next((g for g in self.geraete if g.kennung == kennung), None)
@@ -94,6 +96,8 @@ def aus_dict(daten: dict) -> Einstellungen:
         e.sitzung = _fuellen(Sitzung, daten["sitzung"])
     if isinstance(daten.get("dienste"), dict):
         e.dienste = _fuellen(Dienste, daten["dienste"])
+    if isinstance(daten.get("logserver"), dict):
+        e.logserver = _fuellen(Zugaenge, daten["logserver"])
     e.geraete = [_fuellen(Geraet, g) for g in daten.get("geraete", []) if isinstance(g, dict) and "kennung" in g]
     return e
 
@@ -120,4 +124,5 @@ def speichere(e: Einstellungen, pfad: Path | None = None) -> None:
     pfad = pfad or datei()
     tmp = pfad.with_suffix(".tmp")
     tmp.write_text(tomli_w.dumps(asdict(e)), encoding="utf-8")
+    tmp.chmod(0o600)                       # enthält Zugangsdaten der Logserver
     tmp.replace(pfad)

@@ -7,13 +7,13 @@ import threading
 import time
 
 import numpy as np
-from PySide6.QtCore import QByteArray, Qt, QTimer, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QSplitter, QStackedWidget,
                                QTabWidget, QVBoxLayout, QWidget)
 
 from hamtoolbox import __version__, geraete
-from hamtoolbox.dienste import adif, alltxt, baender, konfiguration, pskreporter, zeit
+from hamtoolbox.dienste import alltxt, baender, konfiguration, pskreporter, zeit
 from hamtoolbox.dienste.standort import parse_location
 from hamtoolbox.empfang import Empfang
 from hamtoolbox.modi.ablauf import Dekodierer, SlotErgebnis, SlotSammler
@@ -63,6 +63,7 @@ class Hauptfenster(QMainWindow):
     _bake_gemessen = Signal(object)
     _jtty_meldung = Signal(object)
     _himmel_geladen = Signal(object)
+    _upload_fertig = Signal(str, object, object)       # Dienst, Logbuch-Indizes, Ergebnisse
 
     def __init__(self, e: konfiguration.Einstellungen | None = None, ntp_pruefen: bool = True):
         super().__init__()
@@ -147,6 +148,12 @@ class Hauptfenster(QMainWindow):
         test = QAction("Testgenerator …", self)
         test.triggered.connect(self.testgenerator)
         menue.addAction(test)
+        logbuch_aktion = QAction("Logbuch …", self)
+        logbuch_aktion.setShortcut("Ctrl+L")
+        logbuch_aktion.triggered.connect(self.logbuch_zeigen)
+        menue.addAction(logbuch_aktion)
+        self._log_fenster = None
+        self._upload_fertig.connect(self._upload_ergebnis)
         bake = QAction("CW-Bake …", self)
         bake.triggered.connect(self.bake)
         menue.addAction(bake)
@@ -263,8 +270,7 @@ class Hauptfenster(QMainWindow):
         # gespeicherten Reiter nur übernehmen, wenn er zur Betriebsart passt (sonst wählt die Betriebsart)
         if 0 <= self.e.sitzung.reiter < self.reiter.count() and self.reiter.isTabVisible(self.e.sitzung.reiter):
             self.reiter.setCurrentIndex(self.e.sitzung.reiter)
-        if self.e.sitzung.fenster_geometrie:
-            self.restoreGeometry(QByteArray.fromBase64(self.e.sitzung.fenster_geometrie.encode()))
+        # Fenstergeometrie wird nicht mehr übernommen: Beim Öffnen füllt das Fenster den Bildschirm (zeigen())
 
         self._labor_anzeige = QLabel("LABOR-MODUS – Senden nur über Kabel")
         self._labor_anzeige.setStyleSheet("color:white; background:#b00020; font-weight:bold; padding:1px 6px")
@@ -291,6 +297,23 @@ class Hauptfenster(QMainWindow):
             self._himmel_geladen.emit(daten.laden(netz=netz))
         except Exception:  # Anzeige ohne Daten statt Absturz
             log.exception("Himmelsdaten nicht ladbar")
+
+    def zeigen(self) -> None:
+        """Fenster auf die nutzbare Fläche des Bildschirms bringen (maximiert, kein Vollbild); die Aufteilungen
+        werden danach zur tatsächlichen Größe gesetzt."""
+        self.showMaximized()
+        QTimer.singleShot(0, self._ansichten_anpassen)
+
+    def _ansichten_anpassen(self) -> None:
+        name = self._ap_name
+        if isinstance(self._ap.get(name), QSplitter):
+            gespeichert = self.e.sitzung.aufteilung.get(name)
+            if gespeichert and len(gespeichert) == self._ap[name].count():
+                self._ap[name].setSizes([int(g) for g in gespeichert])   # Qt skaliert auf die neue Größe
+            else:
+                self._grundaufteilung(name)
+        if self.wasserfall.parent() is self._kombi:
+            self._kombi_aufteilen()
 
     # --- Arbeitsplätze ---------------------------------------------------------------------------
     @staticmethod
@@ -1426,15 +1449,67 @@ class Hauptfenster(QMainWindow):
         if self.qso.fertig:
             self._loggen()
 
+    # --- Logbuch -------------------------------------------------------------------------------
+    def logbuch_zeigen(self) -> None:
+        from hamtoolbox.dienste import logbuch
+        from hamtoolbox.ui.log_ansicht import LogFenster
+        if self._log_fenster is None:
+            self._log_fenster = LogFenster(logbuch.Logbuch.standard(), self.e.logserver, self.e.station.rufzeichen)
+            self._log_fenster.zugaenge_geaendert.connect(self._zugaenge_speichern)
+        self._log_fenster.neu_laden()
+        self._log_fenster.show()
+        self._log_fenster.raise_()
+
+    def _zugaenge_speichern(self) -> None:
+        if self._sitzung_speichern:
+            try:
+                konfiguration.speichere(self.e)
+            except OSError:
+                log.exception("Einstellungen konnten nicht gespeichert werden")
+
+    def _qso_eintragen(self, q) -> None:
+        """QSO ins Logbuch; danach automatisch an die eingeschalteten Logserver und lokalen Programme."""
+        from hamtoolbox.dienste import logbuch, logserver
+        lb = logbuch.Logbuch.standard()
+        satz = logbuch.aus_qso(q)
+        try:
+            lb.hinzufuegen(satz)
+        except OSError as exc:
+            QMessageBox.warning(self, "Log", f"Logdatei nicht schreibbar: {exc}")
+            return
+        index = len(lb.lesen()) - 1
+        self.statusBar().showMessage(f"QSO mit {q.rufzeichen} geloggt ({lb.pfad})")
+        if self._log_fenster is not None:
+            self._log_fenster.neu_laden()
+        dienste = logserver.automatisch(self.e.logserver)
+        if not dienste:
+            return
+        z, ruf = self.e.logserver, self.e.station.rufzeichen
+
+        def lauf() -> None:
+            for d in dienste:
+                self._upload_fertig.emit(d, [index], logserver.senden(d, z, [satz], ruf))
+        threading.Thread(target=lauf, daemon=True, name="upload-auto").start()
+
+    def _upload_ergebnis(self, dienst: str, idx: list, erg: list) -> None:
+        from hamtoolbox.dienste import logbuch
+        if dienst in logbuch.DIENSTE and erg and all(e.ok for e in erg):
+            logbuch.Logbuch.standard().status_setzen(idx, dienst)
+        if any(e.abschalten for e in erg) and dienst not in self.e.logserver.gesperrt:
+            self.e.logserver.gesperrt.append(dienst)
+            self._zugaenge_speichern()
+            QMessageBox.warning(self, "Logserver", f"{erg[0].meldung}\n\nDer automatische Upload an diesen Dienst ist "
+                                "abgeschaltet, bis die Zugangsdaten geprüft sind (Logbuch → Zugänge).")
+        if erg:
+            self.statusBar().showMessage(erg[-1].meldung)
+        if self._log_fenster is not None:
+            self._log_fenster.neu_laden()
+
     def _loggen(self) -> None:
         b = self.kopf.aktuelles_band
         d = LogDialog(self.qso.qso, b.modus if b else "FT8", self.e.station.rufzeichen, self.e.station.locator, self)
         if d.exec():
-            try:
-                pfad = adif.eintragen(d.qso())
-                self.statusBar().showMessage(f"QSO mit {d.qso().rufzeichen} geloggt ({pfad})")
-            except OSError as exc:
-                QMessageBox.warning(self, "Log", f"Logdatei nicht schreibbar: {exc}")
+            self._qso_eintragen(d.qso())
         self.qso.log_erledigt()
 
     # --- JTTY ---------------------------------------------------------------------------------
@@ -1529,11 +1604,7 @@ class Hauptfenster(QMainWindow):
                      freq_hz=self.kopf.dial.value() * 1e6 + self.bedienung.rx_hz.value())
         d = LogDialog(q, b.modus if b else "PSK31", self.e.station.rufzeichen, self.e.station.locator, self)
         if d.exec():
-            try:
-                pfad = adif.eintragen(d.qso())
-                self.statusBar().showMessage(f"QSO mit {d.qso().rufzeichen} geloggt ({pfad})")
-            except OSError as exc:
-                QMessageBox.warning(self, "Log", f"Logdatei nicht schreibbar: {exc}")
+            self._qso_eintragen(d.qso())
 
     def _jtty_senden(self, text: str) -> None:
         """JTTY sofort senden (kein Zeitraster)."""
@@ -1732,11 +1803,11 @@ class Hauptfenster(QMainWindow):
         if mikro:
             mikro[1].stop()
             mikro[0].stop()
-        quelle.beenden()
         try:
-            geraet.stoppe_senden()
+            geraet.stoppe_senden()                     # erst das Gerät, dann die Quelle (sie gibt Speicher frei)
         except Exception:
             log.exception("FreeDV: Stoppen fehlgeschlagen")
+        quelle.beenden()
         self.freedv.ptt_loesen()
         self.freedv.zustand.setText("Empfang")
         self.bedienung.sendezustand.setStyleSheet("")

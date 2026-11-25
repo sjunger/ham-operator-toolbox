@@ -121,7 +121,10 @@ _FELD_RE = re.compile(r"<([A-Za-z_]+):(\d+)(?::[A-Za-z])?>", re.IGNORECASE)
 
 def lesen(pfad: Path | None = None) -> list[dict[str, str]]:
     """Alle Datensätze als Wörterbücher (Feldnamen in Großbuchstaben)."""
-    text = (pfad or datei()).read_text(encoding="utf-8")
+    return lesen_text((pfad or datei()).read_text(encoding="utf-8", errors="replace"))
+
+
+def lesen_text(text: str) -> list[dict[str, str]]:
     eoh = text.upper().find("<EOH>")
     text = text[eoh + 5:] if eoh >= 0 else text
     saetze, aktuell, pos = [], {}, 0
