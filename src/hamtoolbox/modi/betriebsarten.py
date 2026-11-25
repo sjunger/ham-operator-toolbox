@@ -52,6 +52,15 @@ def ist_freedv(modus: str) -> bool:
     return freedv.ist_freedv(modus)
 
 
+def ist_freedata(modus: str) -> bool:
+    """FreeDATA (Daten über codec2-OFDM, ARQ); belegt bis 2,5 kHz um 1500 Hz über Dial (USB)."""
+    return modus.upper() == "FREEDATA"
+
+
+#: FreeDATA belegt höchstens OFDM-2438 plus Rand um 1500 Hz Audio
+FREEDATA_BELEGT = (1_500.0 - 1_270.0, 1_500.0 + 1_270.0)
+
+
 def ist_klartext(modus: str) -> bool:
     """Tastatur-Betriebsarten ohne Zeitraster, auf die Signalmitte abgestimmt (Reiter „PSK/RTTY/Olivia“, „HELL“)."""
     return ist_psk(modus) or ist_rtty(modus) or ist_olivia(modus) or ist_hell(modus)
@@ -153,6 +162,8 @@ def bandbreite(modus: str) -> float:
         from hamtoolbox.modi import freedv
         von, bis = freedv.BELEGT[modus.upper()]
         return bis - von
+    if ist_freedata(modus):
+        return FREEDATA_BELEGT[1] - FREEDATA_BELEGT[0]
     if ist_sstv(modus):
         return 2_400.0         # 1100 … 2300 Hz über der Dial-Frequenz (Audio 0 Hz)
     if ist_jtty(modus):
@@ -190,7 +201,7 @@ def art(modus: str) -> str:
 
 def feste_audio(modus: str) -> bool:
     """Signallage unabhängig von der TX-Audiofrequenz (Auftrag mit Audio 0 Hz)."""
-    return ist_sstv(modus) or ist_kgstv(modus) or ist_packet(modus) or ist_freedv(modus)
+    return ist_sstv(modus) or ist_kgstv(modus) or ist_packet(modus) or ist_freedv(modus) or ist_freedata(modus)
 
 
 def belegt(modus: str) -> tuple[float, float]:
@@ -206,6 +217,8 @@ def belegt(modus: str) -> tuple[float, float]:
     if ist_freedv(modus):
         from hamtoolbox.modi import freedv
         return freedv.BELEGT[modus.upper()]   # Modem-Audio um 1500 Hz über Dial (USB)
+    if ist_freedata(modus):
+        return FREEDATA_BELEGT
     if ist_klartext(modus):
         return -bb / 2, bb / 2
     return 0.0, bb

@@ -130,6 +130,10 @@ class Hauptfenster(QMainWindow):
         self.kgstv = KgstvAnsicht()
         self.packet = PacketAnsicht()
         self.freedv = FreedvAnsicht()
+        from hamtoolbox.ui.freedata_ansicht import FreedataAnsicht
+        self.freedata = FreedataAnsicht()
+        self._fd = None                     # (Station, Empfänger) solange ein FreeDATA-Band gewählt ist
+        self._fd_tx = None                  # Sendegerät, solange „Senden freigeben“ gilt
         from hamtoolbox.ui.cw_ansicht import CwAnsicht
         self.cwa = CwAnsicht()
         self._freedv_tx: tuple | None = None          # (Gerät, FreedvQuelle, Mikrofon oder None, Zeitgeber)
@@ -258,6 +262,7 @@ class Hauptfenster(QMainWindow):
         self.kgstv.stopp.connect(self.halt_tx)
         self.packet.senden.connect(self._packet_senden)
         self.freedv.ptt.connect(self._freedv_ptt)
+        self.freedata.freigabe_geaendert.connect(self._fd_freigabe)
         self.cwa.starten.connect(self._bake_starten)
         self.cwa.stopp.connect(self.halt_tx)
         self.meteor.periode_gewaehlt.connect(lambda erste: (self.bedienung.gerade if erste
@@ -454,6 +459,7 @@ class Hauptfenster(QMainWindow):
         self._ap["kgstv"] = mit_wf("kgstv", self.kgstv, 1, 4)
         self._ap["freedv"] = mit_wf("freedv", self.freedv, 1, 0)    # Zuwachs an den Wasserfall
         self._ap["cw"] = mit_wf("cw", self.cwa, 1, 1)
+        self._ap["freedata"] = mit_wf("freedata", self.freedata, 3, 7)
         self._karte_platz["packet"] = self._platz()
         self._karte_platz["packet"].layout().setContentsMargins(0, 6, 8, 6)   # nicht bündig an der Fensterkante
         self._ap["packet"] = self._teiler(H, self.packet, self._karte_platz["packet"], staerken=(3, 2))
@@ -531,7 +537,7 @@ class Hauptfenster(QMainWindow):
     #: Wasserfall den Rest
     GRUNDAUFTEILUNG = {"slot": (60, 40), "jtty": (35, 65), "klartext": (35, 65), "hell": (35, 65), "sstv": (20, 80),
                        "kgstv": (20, 80), "freedv": "inhalt", "packet": (60, 40),
-                       "cw": (45, 55)}
+                       "cw": (45, 55), "freedata": (30, 70)}
 
     def _laenge(self, ap: QSplitter) -> int:
         return ap.width() if ap.orientation() == Qt.Orientation.Horizontal else ap.height()
@@ -752,7 +758,8 @@ class Hauptfenster(QMainWindow):
         fam = familie(betriebsart)
         zuordnung = {"JTTY": "jtty", "PSK31": "klartext", "PSK63": "klartext", "PSK125": "klartext",
                      "RTTY": "klartext", "Olivia": "klartext", "HELL": "hell", "SSTV": "sstv", "KG-STV": "kgstv",
-                     "Packet": "packet", "FreeDV": "freedv", "DATV": "datv", "ATV": "atv", "CW": "cw"}
+                     "Packet": "packet", "FreeDV": "freedv", "DATV": "datv", "ATV": "atv", "CW": "cw",
+                     "FreeDATA": "freedata"}
         name = zuordnung.get(fam, "slot")
         # Meteor-Scatter-Planung nur bei MSK144 (Reiter links im Arbeitsplatz FT8 & Co.)
         ms = fam == "MSK144"
@@ -803,6 +810,10 @@ class Hauptfenster(QMainWindow):
         self._reiter_fuer(b.modus, b.name)
         self.es.setze_frequenz(b.dial_hz / 1e6)
         self.eme.setze_band(b.name, b.modus)
+        if ba.ist_freedata(b.modus):
+            self._fd_einrichten(b)          # Station auch ohne laufenden Empfang (Verlauf, Freigabe)
+        else:
+            self._fd_beenden()
         self.e.sitzung.band = b.schluessel
         self._dial(b.abstimm_hz)
         if ba.ist_msk(b.modus):
@@ -997,6 +1008,15 @@ class Hauptfenster(QMainWindow):
                     log.warning("FreeDV: Tonausgabe nicht möglich: %s", exc)
             self.freedv.kopf.setText(f"FreeDV {self.freedv.modus.currentText()} – USB, Dial {b.dial_hz / 1e6:.4f} MHz "
                                      "(Modem um 1500 Hz)")
+            return
+        if not (b and ba.ist_freedata(b.modus)):
+            self._fd_beenden()
+        if b and ba.ist_freedata(b.modus):
+            self.sammler = None
+            if self.jtty_empf:
+                self.jtty_empf.beenden()
+                self.jtty_empf = None
+            self._fd_einrichten(b)
             return
         if b and packetmodul.ist_packet(b.modus):
             self.sammler = None
@@ -1933,6 +1953,95 @@ class Hauptfenster(QMainWindow):
         self._kgstv_senden(rahmen)
 
     # --- FreeDV -------------------------------------------------------------------------------
+    # --- FreeDATA ------------------------------------------------------------------------------------
+    def _fd_einrichten(self, b) -> None:
+        from hamtoolbox.modi.freedata import funk, modem, station
+        ok, grund = modem.verfuegbar()
+        if not ok:
+            self.freedata.kopf.setText(grund)
+            self.klartext_empf = None
+            return
+        s = self.e.station
+        if self._fd is None or self._fd[0].fabrik.ruf != f"{s.rufzeichen.upper()}-0":
+            self._fd_beenden()
+            emp = funk.Empfaenger(lambda e: st.empfangen(e), station.GRUNDMODI)
+            st = station.Station(s.rufzeichen or "N0CALL", s.locator or "JJ00aa", self._fd_senden,
+                                 self.freedata.melden, emp.setze_modi, darf_senden=lambda: self._fd_tx is not None)
+            self._fd = (st, emp)
+            self.freedata.setze_station(st)
+        self.klartext_empf = self._fd[1]
+        self._usb = UsbDemodulator()
+        self.freedata.kopf.setText(f"FreeDATA – USB, Dial {b.dial_hz / 1e6:.4f} MHz, Signal 230 … 2770 Hz "
+                                   f"(Station {self._fd[0].fabrik.ruf}, {self._fd[0].fabrik.grid})"
+                                   + ("" if self.empfang.laeuft else " – Empfang starten"))
+
+    def _fd_beenden(self) -> None:
+        if self._fd is not None:
+            st, emp = self._fd
+            self.freedata.freigabe.setChecked(False)
+            self.freedata.setze_station(None)
+            if self.klartext_empf is emp:
+                self.klartext_empf = None
+            emp.beenden()
+            self._fd = None
+
+    def _fd_freigabe(self, an: bool) -> None:
+        """„Senden freigeben“: Rufzeichen, Band und Sendegerät hier (GUI-Faden) prüfen; gesendet wird dann aus den
+        Fäden der Station."""
+        if not an:
+            self._fd_tx = None
+            return
+        b = self.kopf.aktuelles_band
+        ok = bool(b and ba.ist_freedata(b.modus)) and self._sendefreigabe()
+        geraet = self._sendegeraet() if ok else None
+        if geraet is None:
+            self.freedata.freigabe.blockSignals(True)
+            self.freedata.freigabe.setChecked(False)
+            self.freedata.freigabe.blockSignals(False)
+            return
+        self._fd_tx = geraet
+        if self._fd is not None:
+            self._fd[0].nachholen()
+
+    def _fd_senden(self, mode, rahmen: list[bytes]) -> None:
+        """Aus einem Faden der Station: Burst modulieren, über das Sendegerät senden, bis zum Ende warten."""
+        from hamtoolbox.modi.freedata import funk, modem
+        if self._fd_tx is None or self._fd is None:
+            self.freedata.melden("fehler", {"text": "Senden nicht freigegeben – Aussendung unterdrückt"})
+            return
+        geraet, art = self._fd_tx
+        emp = self._fd[1]
+        if not hasattr(self, "_fd_mod"):
+            self._fd_mod = modem.Modulator()
+        audio = self._fd_mod.burst(mode, rahmen)
+        dial = self._tx_dial_hz()
+        u, o = funk.belegt(mode)
+        von, bis = dial + u, dial + o
+        labor = sicherheit.FREIGABE.labor
+        try:
+            if not labor:
+                sicherheit.betrieb(von, bis, o - u, "digital")
+            rate = sendemodul.RATE_SENDEN.get(art, 2_000_000.0)
+            durchlass = sendemodul.DURCHLASS_HZ.get(art, 1_750_000.0)
+            mitte = sicherheit.sendemitte(von, bis, dial + 1_500.0 - sendemodul.ABLAGE_HZ.get(art, -100_000.0),
+                                          durchlass, kabeltest=labor)
+            sicherheit.pruefe(mitte, von, bis, durchlass, kabeltest=labor)
+        except (SendeSperre, ValueError) as exc:
+            self.freedata.melden("fehler", {"text": f"Senden gesperrt: {exc}"})
+            return
+        quelle = funk.BurstQuelle(audio, rate, dial - mitte)
+        emp.sendet.set()
+        try:
+            geraet.starte_senden(mitte, rate, quelle, beim_ende=quelle.fertig.set, belegt_hz=(von, bis),
+                                 kabeltest=labor)
+            quelle.fertig.wait(quelle.dauer_s + 5)
+            time.sleep(0.15)
+        finally:
+            try:
+                geraet.stoppe_senden()
+            finally:
+                emp.sendet.clear()
+
     def _freedv_ton_stoppen(self) -> None:
         if getattr(self, "_freedv_ton", None) is not None:
             self._freedv_ton.stoppen()

@@ -11,7 +11,7 @@
 #   name          Anzeige, z. B. "13 cm"
 #   modus         FT8, FT4, Q65-60D, JT65B, JT4F, MSK144 (15 s), MSK144-30, JTTY, PSK31/63/125, RTTY,
 #                 RTTY-50, RTTY-75, OLIVIA-8-250 (Töne-Bandbreite), HELL (Feld-Hell),
-#                 KG-STV, FREEDV (Modus im Reiter: 700D, 700E, 1600), PACKET (AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte), CW (Bake), SSTV …
+#                 KG-STV, FREEDV (Modus im Reiter: 700D, 700E, 1600), FREEDATA (codec2-Daten, ARQ, bis 2,5 kHz um 1500 Hz), PACKET (AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte), CW (Bake), SSTV …
 #   dial_mhz      Dial-Frequenz in MHz (Signal liegt 200 … 3000 Hz darüber)
 #   experimentell true = sichtbar als experimentell gekennzeichnet (Hinweis vor dem Senden)
 #   lo_mhz        optional: Oszillator eines Konverters (LNB, Transverter); abgestimmt wird auf dial − lo
@@ -21,7 +21,7 @@
 # Feld-Hell: Signalmitte bei der TX-Audiofrequenz über Dial; Dial so, dass bei 1500 Hz die Frequenz des
 # Feld Hell Club bzw. des DARC-Hell-Contests (80 m 3,580–3,600, 40 m 7,040–7,050 MHz) getroffen wird.
 
-version = 13
+version = 14
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -1209,3 +1209,50 @@ lo_mhz = 9750.0
 sende_versatz_mhz = 8089.5
 bake_mhz = 10489.75
 hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+
+# --- FreeDATA -------------------------------------------------------------------------------------
+# Bis 2,5 kHz (Signal 230 … 2770 Hz über Dial): nur in IARU-Segmenten mit 2700 Hz Bandbreite, jeweils an deren
+# unterem Rand (dort auch automatisch arbeitende Datenstationen). 30 m hat kein solches Segment.
+# Keine festen FreeDATA-Anruffrequenzen bekannt: mit der Gegenstation absprechen.
+
+[[band]]
+name = "80 m"
+modus = "FREEDATA"
+dial_mhz = 3.6025
+hinweis = "FreeDATA (Daten, ARQ) – Vorschlag am unteren Rand des 2,7-kHz-Segments, Frequenz mit der Gegenstation absprechen"
+
+[[band]]
+name = "40 m"
+modus = "FREEDATA"
+dial_mhz = 7.0535
+hinweis = "FreeDATA (Daten, ARQ) – Vorschlag am unteren Rand des 2,7-kHz-Segments, Frequenz mit der Gegenstation absprechen"
+
+[[band]]
+name = "20 m"
+modus = "FREEDATA"
+dial_mhz = 14.1015
+hinweis = "FreeDATA (Daten, ARQ) – Vorschlag am unteren Rand des 2,7-kHz-Segments, Frequenz mit der Gegenstation absprechen"
+
+[[band]]
+name = "17 m"
+modus = "FREEDATA"
+dial_mhz = 18.1115
+hinweis = "FreeDATA (Daten, ARQ) – Vorschlag am unteren Rand des 2,7-kHz-Segments, Frequenz mit der Gegenstation absprechen"
+
+[[band]]
+name = "15 m"
+modus = "FREEDATA"
+dial_mhz = 21.1105
+hinweis = "FreeDATA (Daten, ARQ) – Vorschlag am unteren Rand des 2,7-kHz-Segments, Frequenz mit der Gegenstation absprechen"
+
+[[band]]
+name = "12 m"
+modus = "FREEDATA"
+dial_mhz = 24.9315
+hinweis = "FreeDATA (Daten, ARQ) – Vorschlag am unteren Rand des 2,7-kHz-Segments, Frequenz mit der Gegenstation absprechen"
+
+[[band]]
+name = "10 m"
+modus = "FREEDATA"
+dial_mhz = 28.2255
+hinweis = "FreeDATA (Daten, ARQ) – Vorschlag am unteren Rand des 2,7-kHz-Segments, Frequenz mit der Gegenstation absprechen"

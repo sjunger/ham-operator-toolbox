@@ -118,3 +118,43 @@ def test_nachricht_von_original_freedata_ohne_hamtoolbox_feld():
     assert n.body == "Hi" and n.attachments[0]["data"] == b"Hallo" and not n.hamtoolbox
     st.gelesen(n)
     assert n.gelesen and not st.iss and not gesendet
+
+
+def test_lesebestaetigung_wartet_auf_sendefreigabe():
+    from hamtoolbox.modi.freedata import station
+    frei = [False]
+    gesendet = []
+    st = station.Station("DO6SJR", "JO31jf", lambda m, r: gesendet.append(m), darf_senden=lambda: frei[0])
+    n = station.Nachricht.neu("DL1ABC", "DO6SJR", "Hallo")
+    n.eingehend, n.hamtoolbox = True, True
+    st.nachrichten.append(n)
+    st.gelesen(n)
+    assert n.gelesen and not st.iss
+    frei[0] = True
+    st.nachholen()
+    assert n.gelesen and len(st.iss) == 1
+    next(iter(st.iss.values())).state = station.ISS.ABORTED      # Wiederholungen im Test beenden
+
+
+def test_arbeitsplatz_im_hauptfenster():
+    from PySide6.QtWidgets import QApplication
+
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    app = QApplication.instance() or QApplication([])
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen, e.station.locator = "DO6SJR", "JO31jf"
+    e.sitzung.band = "80 m|FREEDATA"
+    f = Hauptfenster(e, ntp_pruefen=False)
+    f._sitzung_speichern = False
+    app.processEvents()
+    assert f._ap_name == "freedata" and f.wasserfall.parent() is f._wf_platz["freedata"]
+    assert f._fd is not None and f._fd[0].fabrik.ruf == "DO6SJR-0"
+    meldungen = []
+    f.freedata.ereignis_sig.connect(lambda art, d: meldungen.append((art, d)))
+    f._fd_senden(M.signalling, [f._fd[0].fabrik.cq()])          # ohne Freigabe: unterdrückt
+    app.processEvents()
+    assert any(art == "fehler" and "nicht freigegeben" in d["text"] for art, d in meldungen)
+    f.kopf.modus.setCurrentText("FT8")
+    assert f._fd is None and f._ap_name == "slot"
+    f.close()

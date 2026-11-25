@@ -426,7 +426,7 @@ class Station:
     def __init__(self, rufzeichen: str, locator: str, senden: Callable[[M, list[bytes]], None],
                  ereignis: Callable[[str, dict], None] | None = None,
                  modi_setzen: Callable[[list[M]], None] | None = None, max_bw: int = 2438,
-                 auf_cq_antworten: bool = True):
+                 auf_cq_antworten: bool = True, darf_senden: Callable[[], bool] | None = None):
         self.fabrik = R.Fabrik(rufzeichen, locator)
         self._senden = senden
         self._ereignis = ereignis or (lambda art, d: None)
@@ -441,6 +441,8 @@ class Station:
         self._warteschlange: list[Nachricht] = []
         self._zusatz: set = set()
         self._gepingt: set[str] = set()
+        self.darf_senden = darf_senden or (lambda: True)
+        self._quittungen: list[Nachricht] = []        # Lesebestätigungen, die ohne Sendefreigabe warten
         self._ssids = {R.voll(f"{rufzeichen.split('-')[0]}-{n}") for n in range(16)}
 
     # Transport
@@ -578,9 +580,19 @@ class Station:
         n.gelesen = True
         self.ereignis("nachricht", {"nachricht": n})
         if n.hamtoolbox and not n.read_receipt:
+            if not self.darf_senden():
+                self._quittungen.append(n)
+                return
             q = Nachricht.neu(self.fabrik.ruf, n.origin, "")
             q.read_receipt = n.id
             self.daten_senden(q.destination, q.payload(), TYP_P2PMSG)
+
+    def nachholen(self) -> None:
+        """Nach der Sendefreigabe: vorgemerkte Lesebestätigungen senden."""
+        warten, self._quittungen = self._quittungen, []
+        for n in warten:
+            n.gelesen = False
+            self.gelesen(n)
 
     def daten_erhalten(self, dxcall: str, daten: bytes, typ: int) -> None:
         roh = entpacken(daten, typ)
