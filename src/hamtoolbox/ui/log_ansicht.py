@@ -28,11 +28,15 @@ class LogFenster(QWidget):
     zugaenge_geaendert = Signal()
     _fertig = Signal(str, object, object)          # Dienst, Indizes, Ergebnisse
 
-    def __init__(self, buch: logbuch.Logbuch, zugaenge: logserver.Zugaenge, rufzeichen: str = "", parent=None):
+    def __init__(self, buch: logbuch.Logbuch, zugaenge: logserver.Zugaenge, rufzeichen: str = "", parent=None,
+                 locator: str = "", cabrillo_vorgabe=None):
         super().__init__(parent, Qt.WindowType.Window)
         self.setWindowTitle("Logbuch")
         self.resize(1100, 600)
         self.buch, self.z, self.rufzeichen = buch, zugaenge, rufzeichen
+        self.locator = locator
+        from hamtoolbox.dienste.cabrillo import CabrilloVorgabe
+        self.cabrillo_vorgabe = cabrillo_vorgabe if cabrillo_vorgabe is not None else CabrilloVorgabe()
         lay = QVBoxLayout(self)
         oben = QHBoxLayout()
         self.suche = QLineEdit()
@@ -75,6 +79,10 @@ class LogFenster(QWidget):
                        "dcl.darc.de hochladen und danach als gemeldet markieren")
         dcl.clicked.connect(self._dcl)
         knoepfe.addWidget(dcl)
+        cab = QPushButton("Cabrillo …")
+        cab.setToolTip("Contest-Log im Cabrillo-Format 3.0 (Zeitraum oder markierte QSOs)")
+        cab.clicked.connect(self._cabrillo)
+        knoepfe.addWidget(cab)
         knoepfe.addStretch(1)
         zug = QPushButton("Zugänge …")
         zug.clicked.connect(self._zugaenge)
@@ -213,6 +221,15 @@ class LogFenster(QWidget):
             self.buch.status_setzen(offen, "dcl")
             self.neu_laden()
 
+    def _cabrillo(self) -> None:
+        alle = self.buch.lesen()
+        auswahl = [alle[i] for i in self._auswahl() if 0 <= i < len(alle)] if self.tabelle.selectionModel().hasSelection() \
+            else []
+        d = CabrilloDialog(alle, auswahl, self.rufzeichen, self.locator, self.cabrillo_vorgabe, self)
+        if d.exec():
+            self.zustand.setText(f"Cabrillo mit {d.ergebnis.qsos} QSOs gespeichert: {d.pfad}")
+        self.zugaenge_geaendert.emit()            # Kopfangaben in den Einstellungen sichern
+
     def _zugaenge(self) -> None:
         d = ZugaengeDialog(self.z, self)
         if d.exec():
@@ -308,3 +325,158 @@ class ZugaengeDialog(QDialog):
         z.lotw_auto = self.lotw_auto.isChecked()
         z.udp_wsjtx, z.udp_wsjtx_ziel = self.wsjtx.isChecked(), self.wsjtx_ziel.text().strip()
         z.udp_adif, z.udp_adif_ziel = self.adifudp.isChecked(), self.adifudp_ziel.text().strip()
+
+
+class CabrilloDialog(QDialog):
+    """Cabrillo 3.0 für ein Contest-Log: Zeitraum (UTC) oder Auswahl, Contest, Kategorien, Austausch, Angaben zur
+    Station; Vorschau und Warnungen (fehlende Nummern, Locator) vor dem Speichern."""
+
+    def __init__(self, saetze_alle: list[dict], saetze_auswahl: list[dict], rufzeichen: str, locator: str, vorgabe,
+                 parent=None):
+        import datetime as dt
+
+        from PySide6.QtCore import QDateTime, QTimeZone
+        from PySide6.QtWidgets import QComboBox, QDateTimeEdit, QPlainTextEdit, QSpinBox
+
+        from hamtoolbox.dienste import cabrillo
+        super().__init__(parent)
+        self.setWindowTitle("Cabrillo-Export (Contest-Log)")
+        self.resize(980, 760)
+        self.alle, self.auswahl, self.ruf, self.loc, self.v = saetze_alle, saetze_auswahl, rufzeichen, locator, vorgabe
+        self._c = cabrillo
+        lay = QVBoxLayout(self)
+        oben = QHBoxLayout()
+        links = QFormLayout()
+        self.contest = QComboBox()
+        self.contest.setEditable(True)
+        self.contest.addItems([vorgabe.contest] if vorgabe.contest else [])
+        self.contest.setCurrentText(vorgabe.contest)
+        self.contest.setToolTip("Contest-Kennung nach Ausschreibung (Cabrillo „CONTEST:“), z. B. WW-DIGI")
+        links.addRow("Contest", self.contest)
+        utc = QTimeZone.utc()
+        heute = dt.datetime.now(dt.timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+        self.von = QDateTimeEdit(QDateTime.fromSecsSinceEpoch(int(heute.timestamp()), utc))
+        self.bis = QDateTimeEdit(QDateTime.fromSecsSinceEpoch(int(time.time()) + 60, utc))
+        for w in (self.von, self.bis):
+            w.setTimeZone(utc)
+            w.setDisplayFormat("yyyy-MM-dd HH:mm 'UTC'")
+            w.setCalendarPopup(True)
+        zr = QHBoxLayout()
+        zr.addWidget(self.von)
+        zr.addWidget(QLabel("bis"))
+        zr.addWidget(self.bis)
+        links.addRow("Zeitraum", zr)
+        self.nur_auswahl = QCheckBox(f"nur die markierten QSOs ({len(saetze_auswahl)})")
+        self.nur_auswahl.setEnabled(bool(saetze_auswahl))
+        self.nur_auswahl.setChecked(bool(saetze_auswahl))
+        links.addRow("", self.nur_auswahl)
+        self.austausch = QComboBox()
+        for k, t in cabrillo.AUSTAUSCH.items():
+            self.austausch.addItem(t, k)
+        self.austausch.setCurrentIndex(max(0, self.austausch.findData(vorgabe.austausch)))
+        links.addRow("Austausch", self.austausch)
+        self.erste = QSpinBox()
+        self.erste.setRange(1, 99999)
+        self.erste.setValue(vorgabe.erste_nummer)
+        links.addRow("Erste eigene Nummer", self.erste)
+        self.snr = QCheckBox("S/N-Rapporte (dB) digitaler Betriebsarten als 599")
+        self.snr.setChecked(vorgabe.snr_als_599)
+        links.addRow("", self.snr)
+
+        def wahl(werte, aktuell):
+            cb = QComboBox()
+            cb.addItems(werte)
+            cb.setCurrentText(aktuell)
+            return cb
+        self.operator = wahl(cabrillo.KAT_OPERATOR, vorgabe.operator)
+        self.leistung = wahl(cabrillo.KAT_LEISTUNG, vorgabe.leistung)
+        self.assistiert = wahl(cabrillo.KAT_ASSISTIERT, vorgabe.assistiert)
+        self.sender = wahl(cabrillo.KAT_SENDER, vorgabe.sender)
+        kat = QHBoxLayout()
+        for w in (self.operator, self.leistung, self.assistiert, self.sender):
+            kat.addWidget(w)
+        links.addRow("Kategorie", kat)
+        oben.addLayout(links, 3)
+        rechts = QFormLayout()
+        self.name, self.email, self.location, self.operators = (QLineEdit(x) for x in (
+            vorgabe.name, vorgabe.email, vorgabe.location, vorgabe.operators))
+        self.location.setPlaceholderText("z. B. DL (je nach Ausschreibung)")
+        self.operators.setPlaceholderText(rufzeichen)
+        self.adresse = QPlainTextEdit(vorgabe.adresse)
+        self.adresse.setMaximumHeight(60)
+        self.soapbox = QPlainTextEdit(vorgabe.soapbox)
+        self.soapbox.setMaximumHeight(50)
+        for t, w in (("Name", self.name), ("E-Mail", self.email), ("Adresse", self.adresse), ("LOCATION", self.location),
+                     ("Operatoren", self.operators), ("Soapbox", self.soapbox)):
+            rechts.addRow(t, w)
+        oben.addLayout(rechts, 2)
+        lay.addLayout(oben)
+        self.vorschau = QPlainTextEdit()
+        self.vorschau.setReadOnly(True)
+        schrift = self.vorschau.font()
+        schrift.setFamily("Menlo")
+        self.vorschau.setFont(schrift)
+        lay.addWidget(self.vorschau, 2)
+        self.warn = QLabel("")
+        self.warn.setWordWrap(True)
+        self.warn.setStyleSheet("color: #f2a54a")
+        lay.addWidget(self.warn)
+        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+        bb.button(QDialogButtonBox.StandardButton.Save).setText("Speichern …")
+        bb.button(QDialogButtonBox.StandardButton.Cancel).setText("Abbrechen")
+        bb.accepted.connect(self._speichern)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+        for w in (self.contest.lineEdit(), self.name, self.email, self.location, self.operators):
+            w.textChanged.connect(self.aktualisieren)
+        for w in (self.austausch, self.operator, self.leistung, self.assistiert, self.sender):
+            w.currentIndexChanged.connect(self.aktualisieren)
+        for w in (self.von, self.bis):
+            w.dateTimeChanged.connect(self.aktualisieren)
+        for w in (self.nur_auswahl, self.snr):
+            w.toggled.connect(self.aktualisieren)
+        self.erste.valueChanged.connect(self.aktualisieren)
+        self.adresse.textChanged.connect(self.aktualisieren)
+        self.soapbox.textChanged.connect(self.aktualisieren)
+        self.ergebnis = None
+        self.aktualisieren()
+
+    def _vorgabe(self):
+        v = self.v
+        v.contest = self.contest.currentText().strip().upper()
+        v.austausch = self.austausch.currentData()
+        v.operator, v.leistung = self.operator.currentText(), self.leistung.currentText()
+        v.assistiert, v.sender = self.assistiert.currentText(), self.sender.currentText()
+        v.name, v.email = self.name.text().strip(), self.email.text().strip()
+        v.location, v.operators = self.location.text().strip(), self.operators.text().strip().upper()
+        v.adresse, v.soapbox = self.adresse.toPlainText().strip(), self.soapbox.toPlainText().strip()
+        v.snr_als_599, v.erste_nummer = self.snr.isChecked(), self.erste.value()
+        return v
+
+    def saetze(self) -> list[dict]:
+        import datetime as dt
+        if self.nur_auswahl.isChecked():
+            return self.auswahl
+        von = dt.datetime.fromtimestamp(self.von.dateTime().toSecsSinceEpoch(), dt.timezone.utc)
+        bis = dt.datetime.fromtimestamp(self.bis.dateTime().toSecsSinceEpoch(), dt.timezone.utc)
+        return self._c.zeitraum(self.alle, von, bis)
+
+    def aktualisieren(self, *_a) -> None:
+        self.ergebnis = self._c.erzeugen(self.saetze(), self.ruf, self.loc, self._vorgabe())
+        self.vorschau.setPlainText(self.ergebnis.text.replace("\r\n", "\n"))
+        w = self.ergebnis.warnungen
+        self.warn.setText(f"{self.ergebnis.qsos} QSOs. " + (f"{len(w)} {'Hinweis' if len(w) == 1 else 'Hinweise'}: "
+                                                            + "; ".join(w[:6])
+                                                            + (" …" if len(w) > 6 else "") if w else "Keine Hinweise."))
+
+    def _speichern(self) -> None:
+        if not self.ergebnis or not self.ergebnis.qsos:
+            QMessageBox.information(self, "Cabrillo", "Keine QSOs im gewählten Zeitraum.")
+            return
+        vorschlag = str(Path.home() / f"{(self.ruf or 'log').replace('/', '-')}.log")
+        pfad, _ = QFileDialog.getSaveFileName(self, "Cabrillo speichern", vorschlag, "Cabrillo (*.log *.cbr)")
+        if not pfad:
+            return
+        Path(pfad).write_text(self.ergebnis.text, encoding="ascii", errors="replace", newline="")
+        self.pfad = pfad
+        self.accept()

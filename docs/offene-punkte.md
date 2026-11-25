@@ -15,7 +15,8 @@ gelöscht, bis es im Changelog steht.
 - [ ] Filterleiste (gearbeitet, Blacklist, Wish-List) auch in den Klartext-Arbeitsplätzen (PSK, RTTY, …)? – prüfen
 
 ## Als Nächstes (vom Nutzer genannt)
-- [ ] **Cabrillo-Export** für Contest-Logs (Logbuch → Export als Cabrillo 3.0, Contest-Angaben, Austausch)
+- [x] **Cabrillo-Export** für Contest-Logs (Logbuch → Cabrillo …, Cabrillo 3.0, Austauschformate, Vorschau)
+- [ ] Contest-Austausch beim QSO erfassen (laufende Nummern STX/SRX, DOK) – heute nur über ADIF-Import oder frei
 - [ ] **JS8** (JS8Call) als neue Betriebsart
 - [ ] **Liste der Band-/Betriebsart-Kombinationen in den Einstellungen erweiterbar** (Hinzufügen, Ändern, Entfernen
       mit Prüfung gegen Bandplan und Klasse; heute nur über `baender.toml`)

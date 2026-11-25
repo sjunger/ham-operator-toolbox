@@ -1872,7 +1872,8 @@ class Hauptfenster(QMainWindow):
         from hamtoolbox.dienste import logbuch
         from hamtoolbox.ui.log_ansicht import LogFenster
         if self._log_fenster is None:
-            self._log_fenster = LogFenster(logbuch.Logbuch.standard(), self.e.logserver, self.e.station.rufzeichen)
+            self._log_fenster = LogFenster(logbuch.Logbuch.standard(), self.e.logserver, self.e.station.rufzeichen,
+                                           locator=self.e.station.locator, cabrillo_vorgabe=self.e.cabrillo)
             self._log_fenster.zugaenge_geaendert.connect(self._zugaenge_speichern)
         self._log_fenster.neu_laden()
         self._log_fenster.show()

@@ -7,6 +7,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **Cabrillo-Export** (Logbuch → Cabrillo …): Cabrillo 3.0 für Contest-Logs aus Zeitraum (UTC) oder markierten
+  QSOs. Austausch wählbar: Locator (z. B. WW-DIGI), RST + laufende Nummer, RST + Nummer + Locator (UKW-Contests),
+  RST + Locator, frei (ADIF STX_STRING/SRX_STRING). Frequenz in kHz bzw. Bandkennung ab 6 m (144, 432, 1.2G …),
+  Betriebsart CW/PH/FM/RY/DG, Kategorie-Band und -Betriebsart automatisch; eigene Nummern aus STX oder fortlaufend,
+  dB-Rapporte wahlweise als 599; Vorschau und Hinweise auf fehlende Angaben. Kopfangaben werden gemerkt.
 - **Blacklist und Wish-List direkt an der Station**: Rechtsklick auf eine Station in Band Activity, RX Frequency
   oder im Wasserfall → anrufen, auf die Blacklist (ausblenden), auf die Wish-List, von der Liste nehmen. Dazu Menü
   HAM Operator Toolbox → Blacklist und Wish-List … (⌘B); der Knopf der Filterleiste heißt jetzt so. Änderungen werden sofort
