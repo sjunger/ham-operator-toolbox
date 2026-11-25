@@ -842,7 +842,7 @@ class Hauptfenster(QMainWindow):
         fam = familie(betriebsart)
         zuordnung = {"JTTY": "jtty", "PSK31": "klartext", "PSK63": "klartext", "PSK125": "klartext",
                      "RTTY": "klartext", "Olivia": "klartext", "HELL": "hell", "SSTV": "sstv", "KG-STV": "kgstv",
-                     "Packet": "packet", "FreeDV": "freedv", "DATV": "datv", "ATV": "atv", "CW": "cw",
+                     "APRS/Packet": "packet", "FreeDV": "freedv", "DATV": "datv", "ATV": "atv", "CW": "cw",
                      "FreeDATA": "freedata", "JS8": "js8"}
         name = zuordnung.get(fam, "slot")
         # Meteor-Scatter-Planung nur bei MSK144 (Reiter links im Arbeitsplatz FT8 & Co.)
@@ -2797,6 +2797,17 @@ class Hauptfenster(QMainWindow):
 
     # --- Ende ----------------------------------------------------------------------------------
     def closeEvent(self, ereignis) -> None:  # noqa: N802 (Qt-API)
+        from PySide6.QtGui import QGuiApplication
+        if self.isVisible() and QGuiApplication.platformName() != "offscreen":
+            sendet = bool(self.aussendung and self.aussendung.laeuft)
+            antwort = QMessageBox.question(
+                self, "HAM Operator Toolbox beenden",
+                "HAM Operator Toolbox wirklich beenden?" + ("\n\nEine Aussendung läuft gerade und wird abgebrochen." if sendet
+                                                 else ""),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+            if antwort != QMessageBox.StandardButton.Yes:
+                ereignis.ignore()
+                return
         self.halt_tx()
         self._datv_empfang_stoppen()
         self._atv_empfang_stoppen()

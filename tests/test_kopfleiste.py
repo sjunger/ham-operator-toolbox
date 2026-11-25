@@ -20,7 +20,7 @@ def _fenster():
 def test_familie():
     from hamtoolbox.ui.kopfleiste import familie
     assert [familie(m) for m in ("Q65-60D", "JT65C", "OLIVIA-8-250", "MSK144-30", "FREEDV", "PACKET", "FT8")] == \
-        ["Q65", "JT65", "Olivia", "MSK144", "FreeDV", "Packet", "FT8"]
+        ["Q65", "JT65", "Olivia", "MSK144", "FreeDV", "APRS/Packet", "FT8"]
 
 
 def test_betriebsart_filtert_baender_und_arbeitsplatz():
@@ -42,7 +42,7 @@ def test_betriebsart_filtert_baender_und_arbeitsplatz():
     k.modus.setCurrentText("MSK144")
     assert f.reiter.isTabVisible(f.reiter.indexOf(f.meteor))
     # Packet: Karte rechts; SSTV ohne RX-/TX-Audio in der Sendeleiste
-    k.modus.setCurrentText("Packet")
+    k.modus.setCurrentText("APRS/Packet")
     assert f._ap_name == "packet" and f.karte.parent() is f._karte_platz["packet"]
     k.modus.setCurrentText("SSTV")
     app.processEvents()
@@ -115,7 +115,7 @@ def test_mindestbreite_nur_vom_sichtbaren_arbeitsplatz():
     f.resize(1200, 800)
     f.show()
     app.processEvents()
-    for m in ("HELL", "FreeDV", "PSK31", "SSTV", "Packet", "FT8"):
+    for m in ("HELL", "FreeDV", "PSK31", "SSTV", "APRS/Packet", "FT8"):
         f.kopf.modus.setCurrentText(m)
         app.processEvents()
         assert f.minimumSizeHint().width() < 1400, m
@@ -174,7 +174,7 @@ def test_cw_eigener_arbeitsplatz():
 def test_bandnamen_msk144_periode_und_aprs():
     app, f = _fenster()
     k = f.kopf
-    k.modus.setCurrentText("Packet")
+    k.modus.setCurrentText("APRS/Packet")
     texte = [k.band.itemText(i) for i in range(k.band.count())]
     # aufsteigend nach Frequenz; APRS 70 cm ist sendefähig (Kanal 432,500 im DARC-Bandplan)
     assert texte == ["40 m – nur Empfang", "30 m", "20 m", "10 m", "2 m", "2 m ISS", "70 cm"]

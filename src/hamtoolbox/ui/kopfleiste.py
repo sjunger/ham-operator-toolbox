@@ -23,7 +23,7 @@ from hamtoolbox.ui.frequenz import FrequenzAnzeige
 SONDERMODI = ("DATV", "ATV")
 #: Reihenfolge der Betriebsarten in der Auswahl
 REIHENFOLGE = ("FT8", "FT4", "JS8", "Q65", "JT65", "JT4", "MSK144", "JTTY", "PSK31", "PSK63", "PSK125", "RTTY", "Olivia",
-               "HELL", "CW", "SSTV", "KG-STV", "Packet", "FreeDV", "FreeDATA", "DATV", "ATV")
+               "HELL", "CW", "SSTV", "KG-STV", "APRS/Packet", "FreeDV", "FreeDATA", "DATV", "ATV")
 
 
 def familie(modus: str) -> str:
@@ -46,7 +46,7 @@ def familie(modus: str) -> str:
     if m == "FREEDATA":
         return "FreeDATA"
     if m.startswith("PACKET"):
-        return "Packet"
+        return "APRS/Packet"
     return m
 
 

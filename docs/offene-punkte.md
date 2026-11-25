@@ -23,10 +23,10 @@ gelöscht, bis es im Changelog steht.
 - [x] **PSK Reporter in den Einstellungen leichter auffindbar** – in Arbeit 26.11.
 - [ ] **IARU-Region (1, 2, 3) in den Einstellungen wählbar**; wirkt auf erlaubte Frequenzen (Bandplan je Region,
       Bandgrenzen); heute nur Region 1 und deutsche AFuV hinterlegt
-- [ ] **MSK144: Auswahl 15 s / 30 s fehlt in der App** (Nutzer hat zweimal nachgehakt) – in der laufenden App prüfen
+- [x] **MSK144: Auswahl 15 s / 30 s** – vorhanden („T/R 30 s“ neben Band, seit 4b58493); App neu starten
 - [ ] **Rufzeichen mit Präfix (ON/, PD/ …)**: Land und erlaubte Frequenzen nach dem Gastland; Suffix (/P, /M) freiwillig
-- [ ] **Betriebsart „Packet“ umbenennen in „APRS/Packet“**
-- [ ] **Bestätigungsabfrage beim Schließen der App**
+- [x] **Betriebsart „Packet“ umbenennen in „APRS/Packet“**
+- [x] **Bestätigungsabfrage beim Schließen der App**
 - [ ] SSTV- und DATV-Dateisenken-Test wackeln (auch ohne Änderungen, ca. 1 von 4) – Ursache suchen
 - [x] **Cabrillo-Export** für Contest-Logs (Logbuch → Cabrillo …, Cabrillo 3.0, Austauschformate, Vorschau)
 - [ ] Contest-Austausch beim QSO erfassen (laufende Nummern STX/SRX, DOK) – heute nur über ADIF-Import oder frei

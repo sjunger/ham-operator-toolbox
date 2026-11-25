@@ -7,6 +7,14 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- Abfrage beim Schließen von HAM Operator Toolbox (Hinweis, wenn gerade gesendet wird).
+- APRS: 10 m 29,250 MHz, Kurzwelle 300 Bd AFSK über SSB (40/30/20 m), 70 cm 432,500 MHz sendefähig (APRS-Kanal im
+  DARC-Bandplan); länderspezifische Frequenzen (USA, Japan, Australien, Thailand, Tests OE/PA) nur im eigenen Land
+  laut Rufzeichen, mit Präfix des Gastlands (ON/…, PD/…); Bandtabelle-Feld `laender`.
+
+### Geändert
+- Bandauswahl aufsteigend nach Frequenz; Betriebsarten nach Ähnlichkeit (JS8 hinter FT8/FT4); „Packet“ heißt
+  „APRS/Packet“; PSK Reporter mit eigener Zeile in den Einstellungen.
 - **Bänder und Betriebsarten bearbeiten** (Menü HAM Operator Toolbox bzw. Einstellungen): Einträge der Bandauswahl
   hinzufügen, ändern, kopieren, entfernen; Filter nach Betriebsart. Jeder Eintrag wird geprüft: Betriebsart bekannt,
   Dial und Audiobereich ganz in einem Amateurfunkband (sonst nicht speicherbar), Bandplan und Genehmigungsklasse

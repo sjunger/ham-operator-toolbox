@@ -167,7 +167,12 @@ _LAND_ERSATZ = [(r"^D[A-R]", "DL", "EU"), (r"^LX", "LX", "EU"), (r"^OE", "OE", "
 
 def land_ersatz(ruf: str) -> tuple[str | None, str | None]:
     import re
-    r = (ruf or "").upper().split("/")[0]
+    teile = [t for t in (ruf or "").upper().split("/") if t and t not in ("P", "M", "MM", "AM", "QRP", "A")
+             and not t.isdigit()]
+    if not teile:
+        return None, None
+    # Präfix des Gastlands (ON/DO6SJR, DO6SJR/ON): kürzerer Teil, sonst das Rufzeichen selbst
+    r = min(teile, key=len) if len(teile) > 1 and len(min(teile, key=len)) <= 4 else teile[0]
     for muster, praefix, kontinent in _LAND_ERSATZ:
         if re.match(muster, r):
             return praefix, kontinent
