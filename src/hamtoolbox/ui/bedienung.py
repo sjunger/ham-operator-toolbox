@@ -6,7 +6,8 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QGridLayout, QGroupBox, QHBoxLayout,
+from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
+                               QGridLayout, QGroupBox, QHBoxLayout, QPlainTextEdit,
                                QHeaderView, QLabel, QProgressBar, QLineEdit, QPushButton, QRadioButton, QSpinBox, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
@@ -48,8 +49,9 @@ class Meldungsliste(QTableWidget):
 
     def zeile(self, utc: str, db: int, dt: float, freq: int, text: str, hervorheben: str = "",
               daten=None, hinweis: str = "") -> None:
-        """`hervorheben`: "" | "cq" | "an_mich"."""
-        farben = {"cq": QColor("#1f5f2a"), "an_mich": QColor("#8b1c1c")}
+        """`hervorheben`: "" | "cq" | "an_mich" | "wunsch" | "neu" | "gearbeitet"."""
+        farben = {"cq": QColor("#1f5f2a"), "an_mich": QColor("#8b1c1c"), "wunsch": QColor("#8a6d00"),
+                  "neu": QColor("#2a3f8f")}
         r = self.rowCount()
         self.insertRow(r)
         for i, wert in enumerate((utc, f"{db:+d}", f"{dt:.1f}", str(freq), text)):
@@ -58,6 +60,8 @@ class Meldungsliste(QTableWidget):
                 item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             if hervorheben in farben:
                 item.setBackground(farben[hervorheben])
+            elif hervorheben == "gearbeitet":
+                item.setForeground(QColor("#8a8a8a"))
             if hinweis:
                 item.setToolTip(hinweis)
             if i == 0 and daten is not None:
@@ -77,14 +81,116 @@ class Meldungsliste(QTableWidget):
 
 
 class BandActivity(QWidget):
+    """Liste der Dekodierungen mit Filterleiste (gearbeitet, nur CQ, Mindest-SNR, Blacklist, Wish-List)."""
+
+    filter_geaendert = Signal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
+        from hamtoolbox.dienste.filter import Filterregeln
+        self.regeln = Filterregeln()
         lay = QVBoxLayout(self)
+        leiste = QHBoxLayout()
+        self.tag = QComboBox()
+        self.tag.addItems(["Heute gearbeitet: markieren", "Heute gearbeitet: ausblenden", "Heute gearbeitet: zeigen"])
+        self.tag.setToolTip("Stationen, die am heutigen UTC-Kalendertag schon im Log stehen")
+        self.band = QComboBox()
+        self.band.addItems(["Band/Betriebsart gearbeitet: markieren", "… ausblenden", "… zeigen"])
+        self.band.setToolTip("Stationen, die auf diesem Band in dieser Betriebsart schon im Log stehen")
+        self.nur_cq = QCheckBox("nur CQ")
+        self.neu = QCheckBox("neues DXCC")
+        self.neu.setToolTip("Stationen aus nie gearbeiteten DXCC-Gebieten hervorheben (blau)")
+        self.min_snr = QSpinBox()
+        self.min_snr.setRange(-30, 30)
+        self.min_snr.setPrefix("ab ")
+        self.min_snr.setSuffix(" dB")
+        self.listen = QPushButton("Listen …")
+        self.listen.setToolTip("Blacklist (ausblenden) und Wish-List (gold hervorheben, Ton)")
+        self.listen.clicked.connect(self._listen)
+        for w in (self.tag, self.band, self.nur_cq, self.neu, self.min_snr, self.listen):
+            leiste.addWidget(w)
+        leiste.addStretch(1)
+        lay.addLayout(leiste)
         self.liste = Meldungsliste()
         lay.addWidget(self.liste)
-        self.hinweis = QLabel("Doppelklick übernimmt Station und Frequenz.")
+        self.hinweis = QLabel("Doppelklick übernimmt Station und Frequenz. Gold: Wish-List · Blau: neues DXCC · "
+                              "Grau: schon gearbeitet")
         self.hinweis.setStyleSheet("color: gray")
         lay.addWidget(self.hinweis)
+        self.setze_regeln(self.regeln)
+        for w in (self.tag, self.band):
+            w.currentIndexChanged.connect(self._uebernehmen)
+        self.nur_cq.toggled.connect(self._uebernehmen)
+        self.neu.toggled.connect(self._uebernehmen)
+        self.min_snr.valueChanged.connect(self._uebernehmen)
+
+    def setze_regeln(self, r) -> None:
+        self.regeln = r
+        for w in (self.tag, self.band, self.nur_cq, self.neu, self.min_snr):
+            w.blockSignals(True)
+        self.tag.setCurrentIndex(1 if r.tag_ausblenden else 0 if r.tag_markieren else 2)
+        self.band.setCurrentIndex(1 if r.band_ausblenden else 0 if r.band_markieren else 2)
+        self.nur_cq.setChecked(r.nur_cq)
+        self.neu.setChecked(r.neues_dxcc)
+        self.min_snr.setValue(r.min_snr)
+        for w in (self.tag, self.band, self.nur_cq, self.neu, self.min_snr):
+            w.blockSignals(False)
+
+    def _uebernehmen(self) -> None:
+        r = self.regeln
+        r.tag_markieren, r.tag_ausblenden = self.tag.currentIndex() == 0, self.tag.currentIndex() == 1
+        r.band_markieren, r.band_ausblenden = self.band.currentIndex() == 0, self.band.currentIndex() == 1
+        r.nur_cq, r.neues_dxcc, r.min_snr = self.nur_cq.isChecked(), self.neu.isChecked(), self.min_snr.value()
+        self.filter_geaendert.emit()
+
+    def _listen(self) -> None:
+        d = ListenDialog(self.regeln, self)
+        if d.exec():
+            d.uebernehmen()
+            self.filter_geaendert.emit()
+
+
+class ListenDialog(QDialog):
+    """Blacklist und Wish-List bearbeiten (ein Eintrag je Zeile)."""
+
+    def __init__(self, regeln, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Blacklist und Wish-List")
+        self.resize(640, 460)
+        self.regeln = regeln
+        lay = QVBoxLayout(self)
+        hilfe = QLabel("Ein Eintrag je Zeile: Rufzeichen oder Muster mit * und ? (DL1ABC, VK0*, */P), "
+                       "dxcc: mit Hauptpräfix oder Name (dxcc:3D2, dxcc:Fiji), loc: mit Locatoranfang (loc:JO, "
+                       "loc:IO91). Zeilen mit # sind Bemerkungen. Die Blacklist blendet aus (Anrufe an dich nie), "
+                       "die Wish-List hebt gold hervor.")
+        hilfe.setWordWrap(True)
+        hilfe.setStyleSheet("color: gray")
+        lay.addWidget(hilfe)
+        zeile = QHBoxLayout()
+        links, rechts = QVBoxLayout(), QVBoxLayout()
+        links.addWidget(QLabel("Blacklist"))
+        self.schwarz = QPlainTextEdit("\n".join(regeln.blacklist))
+        links.addWidget(self.schwarz)
+        rechts.addWidget(QLabel("Wish-List"))
+        self.wunsch = QPlainTextEdit("\n".join(regeln.wunschliste))
+        rechts.addWidget(self.wunsch)
+        zeile.addLayout(links)
+        zeile.addLayout(rechts)
+        lay.addLayout(zeile, 1)
+        self.ton = QCheckBox("Signalton bei Wish-List-Treffer")
+        self.ton.setChecked(regeln.wunsch_ton)
+        lay.addWidget(self.ton)
+        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+
+    def uebernehmen(self) -> None:
+        def zeilen(w) -> list[str]:
+            return [z.strip() for z in w.toPlainText().splitlines() if z.strip()]
+        self.regeln.blacklist = zeilen(self.schwarz)
+        self.regeln.wunschliste = zeilen(self.wunsch)
+        self.regeln.wunsch_ton = self.ton.isChecked()
 
 
 class Bedienung(QWidget):

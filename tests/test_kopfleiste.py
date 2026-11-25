@@ -1,5 +1,6 @@
 """Kopfleiste: Betriebsart und Band getrennt, Reiter je Betriebsart, große Frequenzanzeige."""
 
+import pytest
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QWheelEvent
 
@@ -54,13 +55,29 @@ def test_betriebsart_filtert_baender_und_arbeitsplatz():
     f.close()
 
 
-def test_aufteilung_je_arbeitsplatz_gemerkt():
+def test_aufteilung_als_anteil_und_nach_inhalt():
+    import time
     app, f = _fenster()
+    f.resize(1600, 1000)
+    f.show()
+
+    def warten():
+        t = time.time()
+        while time.time() - t < 0.3:
+            app.processEvents()
     f.kopf.modus.setCurrentText("PSK31")
+    warten()
     ap = f._ap["klartext"]
-    ap.setSizes([111, 444])
+    ap.setSizes([200, 600])
     f.kopf.modus.setCurrentText("FT8")
-    assert f.e.sitzung.aufteilung["klartext"][0] == ap.sizes()[0]
+    warten()
+    assert f.e.sitzung.aufteilung["klartext"] == pytest.approx([0.25, 0.75], abs=0.02)
+    # FreeDV ohne gemerkte Aufteilung: Ansicht in ihrer natürlichen Höhe, Rest für den Wasserfall
+    f.e.sitzung.aufteilung["freedv"] = [300, 300]          # alte Pixelwerte werden verworfen
+    f.kopf.modus.setCurrentText("FreeDV")
+    warten()
+    fd = f._ap["freedv"]
+    assert fd.sizes()[0] > fd.sizes()[1] and abs(fd.sizes()[1] - f.freedv.sizeHint().height()) < 40
     f.close()
 
 

@@ -9,7 +9,7 @@ import time
 import numpy as np
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QSplitter, QStackedWidget,
+from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QSplitter, QStackedWidget,
                                QTabWidget, QVBoxLayout, QWidget)
 
 from hamtoolbox import __version__, geraete
@@ -64,6 +64,7 @@ class Hauptfenster(QMainWindow):
     _jtty_meldung = Signal(object)
     _himmel_geladen = Signal(object)
     _upload_fertig = Signal(str, object, object)       # Dienst, Logbuch-Indizes, Ergebnisse
+    _laender_geladen = Signal(object)
 
     def __init__(self, e: konfiguration.Einstellungen | None = None, ntp_pruefen: bool = True):
         super().__init__()
@@ -234,6 +235,11 @@ class Hauptfenster(QMainWindow):
         self.meteor.periode_gewaehlt.connect(lambda erste: (self.bedienung.gerade if erste
                                                              else self.bedienung.ungerade).setChecked(True))
         self._himmel_geladen.connect(self.meteor.setze_daten)
+        self.activity.setze_regeln(self.e.filter)
+        self._laender = None
+        self._gearbeitet = None
+        self._gearbeitet_stand: tuple = ()
+        self._laender_geladen.connect(lambda l: (setattr(self, "_laender", l), setattr(self, "_gearbeitet_stand", ())))
         threading.Thread(target=self._himmel_laden, args=(ntp_pruefen,), daemon=True, name="himmelsdaten").start()
         self.freedv.modus_geaendert.connect(lambda: self.empfang.laeuft and self._dekodierung_einrichten())
         self.packet.stopp.connect(self.halt_tx)
@@ -291,12 +297,30 @@ class Hauptfenster(QMainWindow):
         self.statusBar().showMessage(f"HAM Operator Toolbox {__version__} – bereit")
 
     def _himmel_laden(self, netz: bool) -> None:
-        """Meteorströme, Länder und Sternbilder (Microsite, 30 Tage zwischengespeichert) im Hintergrund laden."""
+        """Meteorströme, Länder und Sternbilder (Microsite) sowie die DXCC-Länderdatei (cty.dat), je 30 Tage
+        zwischengespeichert, im Hintergrund laden."""
+        from hamtoolbox.dienste import laender
         from hamtoolbox.himmel import daten
         try:
             self._himmel_geladen.emit(daten.laden(netz=netz))
         except Exception:  # Anzeige ohne Daten statt Absturz
             log.exception("Himmelsdaten nicht ladbar")
+        try:
+            self._laender_geladen.emit(laender.laden(netz=netz))
+        except Exception:
+            log.exception("Länderdatei nicht ladbar")
+
+    def _gearbeitet_aktuell(self):
+        """Gearbeitete Stationen aus dem Logbuch; neu gelesen, wenn sich Logdatei oder UTC-Tag geändert haben."""
+        from hamtoolbox.dienste import adif, filter as filtermodul
+        pfad = adif.datei()
+        tag = time.strftime("%Y%m%d", time.gmtime())
+        stand = (pfad.stat().st_mtime if pfad.exists() else 0.0, tag, self._laender is not None)
+        if stand != self._gearbeitet_stand:
+            saetze = adif.lesen(pfad) if pfad.exists() else []
+            self._gearbeitet = filtermodul.gearbeitet_aus_log(saetze, tag, self._laender)
+            self._gearbeitet_stand = stand
+        return self._gearbeitet
 
     def zeigen(self) -> None:
         """Fenster auf die nutzbare Fläche des Bildschirms bringen (maximiert, kein Vollbild); die Aufteilungen
@@ -305,13 +329,7 @@ class Hauptfenster(QMainWindow):
         QTimer.singleShot(0, self._ansichten_anpassen)
 
     def _ansichten_anpassen(self) -> None:
-        name = self._ap_name
-        if isinstance(self._ap.get(name), QSplitter):
-            gespeichert = self.e.sitzung.aufteilung.get(name)
-            if gespeichert and len(gespeichert) == self._ap[name].count():
-                self._ap[name].setSizes([int(g) for g in gespeichert])   # Qt skaliert auf die neue Größe
-            else:
-                self._grundaufteilung(name)
+        self._aufteilung_anwenden(self._ap_name)
         if self.wasserfall.parent() is self._kombi:
             self._kombi_aufteilen()
 
@@ -350,7 +368,7 @@ class Hauptfenster(QMainWindow):
         self._ap["hell"] = mit_wf("hell", self.hell)
         self._ap["sstv"] = mit_wf("sstv", self.sstv, 1, 4)
         self._ap["kgstv"] = mit_wf("kgstv", self.kgstv, 1, 4)
-        self._ap["freedv"] = mit_wf("freedv", self.freedv, 3, 2)
+        self._ap["freedv"] = mit_wf("freedv", self.freedv, 1, 0)    # Zuwachs an den Wasserfall
         self._karte_platz["packet"] = self._platz()
         self._ap["packet"] = self._teiler(H, self.packet, self._karte_platz["packet"], staerken=(3, 2))
         self._ap["datv"] = self.datv
@@ -389,9 +407,7 @@ class Hauptfenster(QMainWindow):
 
     def _arbeitsplatz(self, name: str) -> None:
         """Arbeitsplatz zeigen: gemeinsame Ansichten hineinholen, Trennlinien des vorigen merken."""
-        alt = self._ap.get(self._ap_name)
-        if isinstance(alt, QSplitter):
-            self.e.sitzung.aufteilung[self._ap_name] = alt.sizes()
+        self._aufteilung_merken(self._ap_name)
         ap = self._ap[name]
         if name == "slot":
             self._seite_karte.layout().addWidget(self.karte)
@@ -404,29 +420,59 @@ class Hauptfenster(QMainWindow):
         self.wasserfall.show()
         self.karte.show()
         self.stapel.setCurrentWidget(ap)
-        groessen = self.e.sitzung.aufteilung.get(name)
-        if isinstance(ap, QSplitter) and groessen and len(groessen) == ap.count() and min(groessen) > 40:
-            ap.setSizes([int(g) for g in groessen])
-        elif isinstance(ap, QSplitter):
-            QTimer.singleShot(0, lambda: self._grundaufteilung(name))
+        if isinstance(ap, QSplitter):
+            QTimer.singleShot(0, lambda: self._aufteilung_anwenden(name))
         self._ap_name = name
         # RX-/TX-Audio nur, wo die Betriebsart eine Audiofrequenz kennt
         mit_audio = name in ("slot", "jtty", "klartext", "hell")
         for w in self._audio_teile:
             w.setVisible(mit_audio)
 
-    #: Anfangsaufteilung je Arbeitsplatz (Anteile)
+    #: Anfangsaufteilung je Arbeitsplatz (Anteile); „inhalt“: die Ansicht bekommt ihre natürliche Höhe, der
+    #: Wasserfall den Rest
     GRUNDAUFTEILUNG = {"slot": (60, 40), "jtty": (35, 65), "klartext": (35, 65), "hell": (35, 65), "sstv": (20, 80),
-                       "kgstv": (20, 80), "freedv": (55, 45), "packet": (60, 40)}
+                       "kgstv": (20, 80), "freedv": "inhalt", "packet": (60, 40)}
+
+    def _laenge(self, ap: QSplitter) -> int:
+        return ap.width() if ap.orientation() == Qt.Orientation.Horizontal else ap.height()
+
+    def _aufteilung_merken(self, name: str) -> None:
+        """Trennlinien als Anteile (0 … 1) merken – unabhängig von der Fenstergröße."""
+        ap = self._ap.get(name)
+        if isinstance(ap, QSplitter) and ap.isVisible():
+            groessen = ap.sizes()
+            gesamt = sum(groessen)
+            if gesamt > 100 and min(groessen) > 20:
+                self.e.sitzung.aufteilung[name] = [round(g / gesamt, 4) for g in groessen]
+
+    def _aufteilung_anwenden(self, name: str) -> None:
+        ap = self._ap.get(name)
+        if not isinstance(ap, QSplitter) or self._ap_name != name:
+            return
+        gesamt = max(self._laenge(ap), 300)
+        anteile = self.e.sitzung.aufteilung.get(name)
+        if anteile and len(anteile) == ap.count():
+            if max(anteile) > 1.5:                       # ältere Einstellungen in Pixeln: verwerfen
+                self.e.sitzung.aufteilung.pop(name, None)
+                self._grundaufteilung(name)
+                return
+            if min(anteile) > 0.03:
+                ap.setSizes([int(gesamt * a) for a in anteile])
+                return
+        self._grundaufteilung(name)
 
     def _grundaufteilung(self, name: str) -> None:
         ap = self._ap.get(name)
-        if not isinstance(ap, QSplitter) or self.e.sitzung.aufteilung.get(name):
+        if not isinstance(ap, QSplitter):
             return
-        anteile = self.GRUNDAUFTEILUNG.get(name, (1,) * ap.count())
-        gesamt = ap.width() if ap.orientation() == Qt.Orientation.Horizontal else ap.height()
-        gesamt = max(gesamt, 400)
-        ap.setSizes([int(gesamt * a / sum(anteile)) for a in anteile])
+        gesamt = max(self._laenge(ap), 300)
+        vorgabe = self.GRUNDAUFTEILUNG.get(name, (1,) * ap.count())
+        if vorgabe == "inhalt":
+            ansicht = ap.widget(ap.count() - 1)
+            hoehe = min(max(ansicht.sizeHint().height(), ansicht.minimumSizeHint().height()), int(gesamt * 0.6))
+            ap.setSizes([gesamt - hoehe, hoehe])
+            return
+        ap.setSizes([int(gesamt * a / sum(vorgabe)) for a in vorgabe])
 
     def _reiter_gewechselt(self, i: int) -> None:
         seite = self.reiter.widget(i)
@@ -861,10 +907,20 @@ class Hauptfenster(QMainWindow):
             self.wasserfall.drift.setText(f"Drift: {erg.drift_hz_s:+.1f} Hz/s")
         dial = self.kopf.dial.value() * 1e6
         zeilen = []
+        from hamtoolbox.dienste import adif, filter as filtermodul
+        gearbeitet = self._gearbeitet_aktuell()
+        modus_adif = adif._adif_modus(erg.modus)
+        modus_adif = modus_adif[1] or modus_adif[0]
         for d in erg.dekodierungen:
             woerter = d.text.split()
             an_mich = bool(eigen) and eigen in woerter
-            art = "an_mich" if an_mich else "cq" if woerter and woerter[0] == "CQ" else ""
+            bew = filtermodul.bewerten(d.sender, d.text, d.snr_db, adif.band(dial + d.freq_hz), modus_adif, eigen,
+                                       d.locator, self.e.filter, gearbeitet, self._laender)
+            art = bew.art
+            if bew.wunsch:
+                self.statusBar().showMessage(f"Wish-List: {d.sender} – {d.text}")
+                if self.e.filter.wunsch_ton:
+                    QApplication.beep()
             hinweis = ""
             if d.sender and d.locator:
                 lage = self.karte.melde_station(d.sender, d.locator, erg.beginn)
@@ -872,9 +928,12 @@ class Hauptfenster(QMainWindow):
                     hinweis = f"{d.sender} {d.locator}: {lage[0]:.0f} km, {lage[1]:.0f}°"
             if d.drift_hz_s:
                 hinweis += f"  (Drift {d.drift_hz_s:+.0f} Hz/s)"
+            if bew.grund and bew.zeigen:
+                hinweis = (bew.grund + "  " + hinweis).strip()
             werte = (utc, d.snr_db, d.dt, int(round(d.freq_hz)), d.text)
-            self.activity.liste.zeile(*werte, hervorheben=art, daten=d, hinweis=hinweis.strip())
-            if d.sender or woerter:
+            if bew.zeigen:
+                self.activity.liste.zeile(*werte, hervorheben=art, daten=d, hinweis=hinweis.strip())
+            if bew.zeigen and (d.sender or woerter):
                 kurz = (("CQ " if art == "cq" else "") + d.sender) if d.sender else " ".join(woerter[:2])
                 self.wasserfall.station(d.freq_hz, kurz, art, d)
             if ba.ist_msk(erg.modus):
@@ -1996,6 +2055,7 @@ class Hauptfenster(QMainWindow):
         s.rx_audio_hz = float(self.bedienung.rx_hz.value())
         s.tx_audio_hz = float(self.bedienung.tx_hz.value())
         s.reiter = self.reiter.currentIndex()
+        self._aufteilung_merken(self._ap_name)
         s.fenster_geometrie = bytes(self.saveGeometry().toBase64()).decode()
         if self._sitzung_speichern:
             try:

@@ -7,6 +7,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **Filter in Band Activity:** am UTC-Tag gearbeitet und auf Band/Betriebsart gearbeitet je markieren (grau),
+  ausblenden oder zeigen; nur CQ; Mindest-SNR; neues DXCC hervorheben (blau). Blacklist (ausblenden, Anrufe an
+  mich nie) und Wish-List (gold, Signalton, Statusmeldung) mit Rufzeichen/Mustern (VK0*, */P), dxcc:3D2 bzw.
+  dxcc:Fiji und loc:JO. Gilt auch für die Beschriftungen im Wasserfall. DXCC-Zuordnung über die Länderdatei
+  cty.dat (country-files.com), 30 Tage zwischengespeichert. Einstellungen werden gespeichert.
 - **Logbuch** (Menü HAM Operator Toolbox → Logbuch …, ⌘L, in jeder Betriebsart): alle QSOs mit Upload-Status, Suche, ADIF-Export
   (Auswahl oder alle sichtbaren) und -Import (ohne Doppel), Löschen. Upload-Status in den ADIF-Standardfeldern
   (QRZCOM_QSO_UPLOAD_STATUS, CLUBLOG_QSO_UPLOAD_STATUS, EQSL_QSL_SENT, LOTW_QSL_SENT, DCL_QSL_SENT samt Datum).
@@ -60,6 +65,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   RX-Frequenz, Anruf in der Gegenperiode).
 
 ### Behoben
+- Aufteilungen der Arbeitsplätze werden als Anteile gemerkt und bei jedem Wechsel der Betriebsart auf die aktuelle
+  Größe umgerechnet; Ansichten mit festem Inhalt (FreeDV) bekommen ihre natürliche Höhe, der Wasserfall den Rest.
 - FreeDV: Absturz beim Loslassen der Sprechtaste (Kanal wurde geschlossen, während der Sendefaden noch zugriff);
   jetzt erst Gerät stoppen, Zugriffe mit Sperre.
 - Fenster öffnet maximiert und setzt die Aufteilungen passend zur Bildschirmgröße.

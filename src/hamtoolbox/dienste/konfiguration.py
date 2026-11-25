@@ -13,6 +13,7 @@ from pathlib import Path
 
 import tomli_w
 
+from hamtoolbox.dienste.filter import Filterregeln
 from hamtoolbox.dienste.logserver import Zugaenge
 from hamtoolbox.dienste import pfade
 
@@ -75,6 +76,7 @@ class Einstellungen:
     sitzung: Sitzung = field(default_factory=Sitzung)
     dienste: Dienste = field(default_factory=Dienste)
     logserver: Zugaenge = field(default_factory=Zugaenge)   # Zugangsdaten: Datei nur für den Besitzer lesbar
+    filter: Filterregeln = field(default_factory=Filterregeln)
 
     def geraet(self, kennung: str) -> Geraet | None:
         return next((g for g in self.geraete if g.kennung == kennung), None)
@@ -98,6 +100,8 @@ def aus_dict(daten: dict) -> Einstellungen:
         e.dienste = _fuellen(Dienste, daten["dienste"])
     if isinstance(daten.get("logserver"), dict):
         e.logserver = _fuellen(Zugaenge, daten["logserver"])
+    if isinstance(daten.get("filter"), dict):
+        e.filter = _fuellen(Filterregeln, daten["filter"])
     e.geraete = [_fuellen(Geraet, g) for g in daten.get("geraete", []) if isinstance(g, dict) and "kennung" in g]
     return e
 
