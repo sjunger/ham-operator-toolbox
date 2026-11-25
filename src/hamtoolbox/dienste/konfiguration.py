@@ -56,6 +56,7 @@ class Sitzung:
     fenster_zustand: str = ""
     reiter: int = 0
     contest: bool = False        # Contest-Modus: Bandplan-Segmente nur als Empfehlung (Sendeprüfung)
+    aufteilung: dict = field(default_factory=dict)   # Arbeitsplatz → Größen der Trennlinien
 
 
 @dataclass

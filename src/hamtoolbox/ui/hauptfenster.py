@@ -9,7 +9,8 @@ import time
 import numpy as np
 from PySide6.QtCore import QByteArray, Qt, QTimer, Signal
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QLabel, QMainWindow, QMessageBox, QSplitter, QTabWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QSplitter, QStackedWidget,
+                               QTabWidget, QVBoxLayout, QWidget)
 
 from hamtoolbox import __version__, geraete
 from hamtoolbox.dienste import adif, alltxt, baender, konfiguration, pskreporter, zeit
@@ -61,6 +62,7 @@ class Hauptfenster(QMainWindow):
     _tx_ende = Signal(object)
     _bake_gemessen = Signal(object)
     _jtty_meldung = Signal(object)
+    _himmel_geladen = Signal(object)
 
     def __init__(self, e: konfiguration.Einstellungen | None = None, ntp_pruefen: bool = True):
         super().__init__()
@@ -85,64 +87,56 @@ class Hauptfenster(QMainWindow):
         lay.setContentsMargins(0, 0, 0, 0)
         self.kopf = Kopfleiste()
         lay.addWidget(self.kopf)
-        teiler = QSplitter(Qt.Orientation.Horizontal)
-        self.reiter = QTabWidget()
+        # Arbeitsplätze: je Betriebsart eine eigene, feste Aufteilung (Trennlinien je Arbeitsplatz gemerkt).
+        # Wasserfall, Band Activity und Karte gibt es nur einmal; sie wandern in den aktiven Arbeitsplatz.
+        self.stapel = QStackedWidget()
+        self.reiter = QTabWidget()                      # linke Reiter des Arbeitsplatzes FT8 & Co.
         self.activity = BandActivity()
         self.karte = Karte()
         self.wasserfall = Wasserfall(zeilen=self.e.anzeige.wasserfall_zeilen)
         self.wasserfall.setze_pegel(self.e.anzeige.wasserfall_min_db, self.e.anzeige.wasserfall_max_db)
-        # Band Activity und Wasserfall gibt es nur einmal: Sie wandern in den gerade gewählten Reiter
-        # (einzeln oder zusammen in „Band Activity + Wasserfall“), damit nichts doppelt rechnet.
-        self._seite_ba, self._seite_wf = QWidget(), QWidget()
-        for seite, w in ((self._seite_ba, self.activity), (self._seite_wf, self.wasserfall)):
-            s_lay = QVBoxLayout(seite)
-            s_lay.setContentsMargins(0, 0, 0, 0)
-            s_lay.addWidget(w)
+        self._seite_ba, self._seite_wf, self._seite_karte = self._platz(), self._platz(), self._platz()
+        self._seite_ba.layout().addWidget(self.activity)
+        self._seite_wf.layout().addWidget(self.wasserfall)
+        self._seite_karte.layout().addWidget(self.karte)
+        self.karte_seite = self._seite_karte
         self._kombi = QSplitter(Qt.Orientation.Vertical)
         self._kombi.setChildrenCollapsible(False)       # keine Ansicht auf null Höhe zusammenklappen
         self._kombi_groessen: list[int] | None = None
         self.reiter.addTab(self._seite_ba, "Band Activity")
         self.reiter.addTab(self._kombi, "Band Activity + Wasserfall")
         self.reiter.addTab(self._seite_wf, "Wasserfall")
-        self.reiter.addTab(self.karte, "Karte")
+        self.reiter.addTab(self._seite_karte, "Karte")
+        from hamtoolbox.ui.meteor_ansicht import MeteorAnsicht
+        self.meteor = MeteorAnsicht()
+        self.reiter.addTab(self.meteor, "Meteor-Scatter")
         self.reiter.currentChanged.connect(self._reiter_gewechselt)
         self.jtty = JttyAnsicht()
-        self.reiter.addTab(self.jtty, "JTTY")
         self.klartext = KlartextAnsicht()
-        self.reiter.addTab(self.klartext, "PSK/RTTY/Olivia")
         self.klartext_empf = None          # PSK-, RTTY-, Olivia-, Hell- oder Packet-Empfänger
         self._letzte_packet: set[bytes] = set()
         self.hell = HellAnsicht()
-        self.reiter.addTab(self.hell, "HELL")
         self.sstv = SstvAnsicht()
         self.kgstv = KgstvAnsicht()
-        self.reiter.addTab(self.sstv, "SSTV")
-        self.reiter.addTab(self.kgstv, "KG-STV")
         self.packet = PacketAnsicht()
-        self.reiter.addTab(self.packet, "Packet")
         self.freedv = FreedvAnsicht()
-        self.reiter.addTab(self.freedv, "FreeDV")
         self._freedv_tx: tuple | None = None          # (Gerät, FreedvQuelle, Mikrofon oder None, Zeitgeber)
         self._freedv_ton = None                       # Tonausgabe während des Empfangs
         self.sstv_dek: sstv_dekoder.SstvDekoder | None = None
         self.datv = DatvAnsicht()
-        self.reiter.addTab(self.datv, "DATV")
         self._datv: tuple | None = None   # (Gerät, Quelle) während einer DATV-Sendung
         self._datv_rx: tuple | None = None  # (Gerät, DatvEmpfang, Bildnummer) während des DATV-Empfangs
         self._datv_takt = QTimer(self)
         self._datv_takt.timeout.connect(self._datv_empfang_anzeigen)
         self.atv = AtvAnsicht()
-        self.reiter.addTab(self.atv, "ATV")
         self._atv: tuple | None = None      # (Gerät, AtvQuelle) während einer ATV-Sendung
         self._atv_rx: tuple | None = None   # (Gerät, AtvEmpfang, Bildnummer) während des ATV-Empfangs
         self._atv_takt = QTimer(self)
         self._atv_takt.timeout.connect(self._atv_empfang_anzeigen)
-        teiler.addWidget(self.reiter)
         self.bedienung = Bedienung()
-        teiler.addWidget(self.bedienung)
-        teiler.setStretchFactor(0, 3)
-        teiler.setStretchFactor(1, 2)
-        lay.addWidget(teiler, 1)
+        self._arbeitsplaetze_bauen()
+        lay.addWidget(self.stapel, 1)
+        lay.addWidget(self._sendeleiste_bauen())
         self.setCentralWidget(zentral)
 
         menue = self.menuBar().addMenu("HAM Operator Toolbox")
@@ -230,6 +224,10 @@ class Hauptfenster(QMainWindow):
         self.kgstv.stopp.connect(self.halt_tx)
         self.packet.senden.connect(self._packet_senden)
         self.freedv.ptt.connect(self._freedv_ptt)
+        self.meteor.periode_gewaehlt.connect(lambda erste: (self.bedienung.gerade if erste
+                                                             else self.bedienung.ungerade).setChecked(True))
+        self._himmel_geladen.connect(self.meteor.setze_daten)
+        threading.Thread(target=self._himmel_laden, args=(ntp_pruefen,), daemon=True, name="himmelsdaten").start()
         self.freedv.modus_geaendert.connect(lambda: self.empfang.laeuft and self._dekodierung_einrichten())
         self.packet.stopp.connect(self.halt_tx)
         self.sstv.stopp.connect(self.halt_tx)
@@ -286,6 +284,127 @@ class Hauptfenster(QMainWindow):
             self._ntp.start(15 * 60 * 1000)
         self.statusBar().showMessage(f"HAM Operator Toolbox {__version__} – bereit")
 
+    def _himmel_laden(self, netz: bool) -> None:
+        """Meteorströme, Länder und Sternbilder (Microsite, 30 Tage zwischengespeichert) im Hintergrund laden."""
+        from hamtoolbox.himmel import daten
+        try:
+            self._himmel_geladen.emit(daten.laden(netz=netz))
+        except Exception:  # Anzeige ohne Daten statt Absturz
+            log.exception("Himmelsdaten nicht ladbar")
+
+    # --- Arbeitsplätze ---------------------------------------------------------------------------
+    @staticmethod
+    def _platz() -> QWidget:
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        lay.setContentsMargins(0, 0, 0, 0)
+        return w
+
+    def _teiler(self, richtung, *teile: QWidget, staerken: tuple[int, ...] = ()) -> QSplitter:
+        t = QSplitter(richtung)
+        t.setChildrenCollapsible(False)
+        for w in teile:
+            t.addWidget(w)
+        for i, s in enumerate(staerken):
+            t.setStretchFactor(i, s)
+        return t
+
+    def _arbeitsplaetze_bauen(self) -> None:
+        """Ein Arbeitsplatz je Betriebsartengruppe. Platzhalter nehmen Wasserfall bzw. Karte auf, wenn der
+        Arbeitsplatz aktiv wird."""
+        V, H = Qt.Orientation.Vertical, Qt.Orientation.Horizontal
+        self._wf_platz: dict[str, QWidget] = {}
+        self._karte_platz: dict[str, QWidget] = {}
+        self._ap: dict[str, QSplitter | QWidget] = {}
+
+        def mit_wf(name: str, ansicht: QWidget, wf_anteil: int = 2, ansicht_anteil: int = 3) -> QSplitter:
+            self._wf_platz[name] = self._platz()
+            return self._teiler(V, self._wf_platz[name], ansicht, staerken=(wf_anteil, ansicht_anteil))
+
+        self._ap["slot"] = self._teiler(H, self.reiter, self.bedienung, staerken=(3, 2))
+        self._ap["jtty"] = mit_wf("jtty", self.jtty)
+        self._ap["klartext"] = mit_wf("klartext", self.klartext)
+        self._ap["hell"] = mit_wf("hell", self.hell)
+        self._ap["sstv"] = mit_wf("sstv", self.sstv, 1, 4)
+        self._ap["kgstv"] = mit_wf("kgstv", self.kgstv, 1, 4)
+        self._ap["freedv"] = mit_wf("freedv", self.freedv, 3, 2)
+        self._karte_platz["packet"] = self._platz()
+        self._ap["packet"] = self._teiler(H, self.packet, self._karte_platz["packet"], staerken=(3, 2))
+        self._ap["datv"] = self.datv
+        self._ap["atv"] = self.atv
+        for w in self._ap.values():
+            self.stapel.addWidget(w)
+        self._ap_name = "slot"
+
+    def _sendeleiste_bauen(self) -> QWidget:
+        """Leiste unten für alle Betriebsarten: Halt Tx, Tune, Sendepegel, Sendezustand, RX-/TX-Audio, Pegel an
+        RX. Die Felder stammen aus der Bedienung und werden hier angeordnet."""
+        b = self.bedienung
+        leiste = QFrame()
+        leiste.setFrameShape(QFrame.Shape.StyledPanel)
+        lay = QHBoxLayout(leiste)
+        lay.setContentsMargins(6, 3, 6, 3)
+        b.halt_tx.setStyleSheet("QPushButton { background:#8b1c1c; color:white; font-weight:bold; padding:3px 12px; }")
+        lay.addWidget(b.halt_tx)
+        lay.addWidget(b.tune)
+        lay.addSpacing(10)
+        lay.addWidget(QLabel("Sendepegel"))
+        lay.addWidget(b.txvga)
+        self._audio_teile = [QLabel("RX"), b.rx_hz, QLabel("TX"), b.tx_hz, b.hold]
+        lay.addSpacing(10)
+        for w in self._audio_teile:
+            lay.addWidget(w)
+        lay.addSpacing(10)
+        lay.addWidget(QLabel("Pegel an RX"))
+        b.pegel_balken.setMaximumWidth(220)
+        lay.addWidget(b.pegel_balken)
+        lay.addWidget(b.pegel_text)
+        lay.addSpacing(10)
+        lay.addWidget(b.sendezustand, 1)
+        self.sendeleiste = leiste
+        return leiste
+
+    def _arbeitsplatz(self, name: str) -> None:
+        """Arbeitsplatz zeigen: gemeinsame Ansichten hineinholen, Trennlinien des vorigen merken."""
+        alt = self._ap.get(self._ap_name)
+        if isinstance(alt, QSplitter):
+            self.e.sitzung.aufteilung[self._ap_name] = alt.sizes()
+        ap = self._ap[name]
+        if name == "slot":
+            self._seite_karte.layout().addWidget(self.karte)
+            self._reiter_gewechselt(self.reiter.currentIndex())
+        else:
+            if name in self._wf_platz:
+                self._wf_platz[name].layout().addWidget(self.wasserfall)
+            if name in self._karte_platz:
+                self._karte_platz[name].layout().addWidget(self.karte)
+        self.wasserfall.show()
+        self.karte.show()
+        self.stapel.setCurrentWidget(ap)
+        groessen = self.e.sitzung.aufteilung.get(name)
+        if isinstance(ap, QSplitter) and groessen and len(groessen) == ap.count() and min(groessen) > 40:
+            ap.setSizes([int(g) for g in groessen])
+        elif isinstance(ap, QSplitter):
+            QTimer.singleShot(0, lambda: self._grundaufteilung(name))
+        self._ap_name = name
+        # RX-/TX-Audio nur, wo die Betriebsart eine Audiofrequenz kennt
+        mit_audio = name in ("slot", "jtty", "klartext", "hell")
+        for w in self._audio_teile:
+            w.setVisible(mit_audio)
+
+    #: Anfangsaufteilung je Arbeitsplatz (Anteile)
+    GRUNDAUFTEILUNG = {"slot": (60, 40), "jtty": (35, 65), "klartext": (35, 65), "hell": (35, 65), "sstv": (20, 80),
+                       "kgstv": (20, 80), "freedv": (55, 45), "packet": (60, 40)}
+
+    def _grundaufteilung(self, name: str) -> None:
+        ap = self._ap.get(name)
+        if not isinstance(ap, QSplitter) or self.e.sitzung.aufteilung.get(name):
+            return
+        anteile = self.GRUNDAUFTEILUNG.get(name, (1,) * ap.count())
+        gesamt = ap.width() if ap.orientation() == Qt.Orientation.Horizontal else ap.height()
+        gesamt = max(gesamt, 400)
+        ap.setSizes([int(gesamt * a / sum(anteile)) for a in anteile])
+
     def _reiter_gewechselt(self, i: int) -> None:
         seite = self.reiter.widget(i)
         if seite is self._kombi:
@@ -324,6 +443,12 @@ class Hauptfenster(QMainWindow):
             self.hell.eigen, self.hell.locator = s.rufzeichen, s.locator
         if hasattr(self, "sstv"):
             self.sstv.eigen = s.rufzeichen
+        if hasattr(self, "meteor"):
+            try:
+                ort = parse_location(s.standort_text or s.locator)
+                self.meteor.setze_standort(ort.latitude, ort.longitude, s.locator)
+            except ValueError:
+                pass
         if hasattr(self, "packet"):
             self.packet.eigen, self.packet.locator = s.rufzeichen, s.locator
         if hasattr(self, "freedv") and not self.freedv.text_tx.text():
@@ -437,17 +562,19 @@ class Hauptfenster(QMainWindow):
         Band Activity, Band Activity + Wasserfall, Wasserfall und Karte bleiben immer sichtbar."""
         from hamtoolbox.ui.kopfleiste import familie
         fam = familie(betriebsart)
-        zuordnung = {"JTTY": self.jtty, "PSK31": self.klartext, "PSK63": self.klartext, "PSK125": self.klartext,
-                     "RTTY": self.klartext, "Olivia": self.klartext, "HELL": self.hell, "SSTV": self.sstv,
-                     "KG-STV": self.kgstv, "Packet": self.packet, "FreeDV": self.freedv, "DATV": self.datv,
-                     "ATV": self.atv}
-        ziel = zuordnung.get(fam, self._kombi)
-        vorher = self.reiter.currentWidget()             # vor dem Ausblenden (Qt springt sonst selbst weiter)
-        bleiben = ziel is self._kombi and vorher in (self._seite_ba, self._kombi, self._seite_wf, self.karte)
-        self.reiter.setCurrentWidget(vorher if bleiben else ziel)
-        for w in set(zuordnung.values()):
-            self.reiter.setTabVisible(self.reiter.indexOf(w), w is ziel)
-        self.reiter.setCurrentWidget(vorher if bleiben else ziel)
+        zuordnung = {"JTTY": "jtty", "PSK31": "klartext", "PSK63": "klartext", "PSK125": "klartext",
+                     "RTTY": "klartext", "Olivia": "klartext", "HELL": "hell", "SSTV": "sstv", "KG-STV": "kgstv",
+                     "Packet": "packet", "FreeDV": "freedv", "DATV": "datv", "ATV": "atv"}
+        name = zuordnung.get(fam, "slot")
+        # Meteor-Scatter-Planung nur bei MSK144 (Reiter links im Arbeitsplatz FT8 & Co.)
+        ms = fam == "MSK144"
+        idx = self.reiter.indexOf(self.meteor)
+        if not ms and self.reiter.currentWidget() is self.meteor:
+            self.reiter.setCurrentWidget(self._kombi)
+        self.reiter.setTabVisible(idx, ms)
+        if ms and self.reiter.currentWidget() not in (self._kombi, self.meteor):
+            self.reiter.setCurrentWidget(self._kombi)
+        self._arbeitsplatz(name)
 
     def _band(self, b: baender.Band) -> None:
         self._reiter_fuer(b.modus)
@@ -614,7 +741,6 @@ class Hauptfenster(QMainWindow):
                                                                                bild.vollstaendig)
                 self._usb = UsbDemodulator()
             self.sammler = None
-            self.reiter.setCurrentWidget(self.sstv)
             return
         self.sstv_dek = None
         if not (b and freedvmodul.ist_freedv(b.modus)):
@@ -642,7 +768,6 @@ class Hauptfenster(QMainWindow):
                     log.warning("FreeDV: Tonausgabe nicht möglich: %s", exc)
             self.freedv.kopf.setText(f"FreeDV {self.freedv.modus.currentText()} – USB, Dial {b.dial_hz / 1e6:.4f} MHz "
                                      "(Modem um 1500 Hz)")
-            self.reiter.setCurrentWidget(self.freedv)
             return
         if b and packetmodul.ist_packet(b.modus):
             self.sammler = None
@@ -653,7 +778,6 @@ class Hauptfenster(QMainWindow):
             self.klartext_empf = AfskEmpfaenger(self._packet_empfangen)
             self._usb = lambda y: y                     # FM: komplexes Basisband um die Kanalmitte
             self.packet.kopf.setText(f"Packet 1200 Bd AFSK, FM – Kanal {b.dial_hz / 1e6:.4f} MHz")
-            self.reiter.setCurrentWidget(self.packet)
             return
         if b and kgstvmodul.ist_kgstv(b.modus):
             self.sammler = None
@@ -663,7 +787,6 @@ class Hauptfenster(QMainWindow):
             sitzung = kgstvmodul.Sitzungsempfang(self.kgstv.kachel, self.kgstv.nachricht, self.kgstv.fertig)
             self.klartext_empf = kgstv_modem.Empfaenger(sitzung.rahmen)
             self._usb = UsbDemodulator()
-            self.reiter.setCurrentWidget(self.kgstv)
             return
         if b and ba.ist_klartext(b.modus):
             self.sammler = None
@@ -671,7 +794,6 @@ class Hauptfenster(QMainWindow):
                 self.jtty_empf.beenden()
                 self.jtty_empf = None
             self._klartext_einrichten(b.modus)
-            self.reiter.setCurrentWidget(self.hell if ba.ist_hell(b.modus) else self.klartext)
             return
         self.klartext_empf = None
         if b and ba.ist_jtty(b.modus):
@@ -683,7 +805,6 @@ class Hauptfenster(QMainWindow):
                 self.jtty_empf = jttymodul.JttyEmpfaenger(self._jtty_meldung.emit,
                                                           f0=float(self.bedienung.rx_hz.value()))
                 self._usb = UsbDemodulator()
-            self.reiter.setCurrentWidget(self.jtty)
             return
         if self.jtty_empf:
             self.jtty_empf.beenden()
@@ -733,6 +854,8 @@ class Hauptfenster(QMainWindow):
             if d.sender or woerter:
                 kurz = (("CQ " if art == "cq" else "") + d.sender) if d.sender else " ".join(woerter[:2])
                 self.wasserfall.station(d.freq_hz, kurz, art, d)
+            if ba.ist_msk(erg.modus):
+                self.meteor.ping(erg.beginn + d.dt, d.snr_db, d.sender, d.text)
             if an_mich or abs(d.freq_hz - rx) <= 60:
                 self.bedienung.rx_liste.zeile(*werte, hervorheben=art, daten=d, hinweis=hinweis.strip())
             zeilen.append(alltxt.zeile(erg.beginn, dial, "Rx", erg.modus, d.snr_db, d.dt, d.freq_hz, d.text))

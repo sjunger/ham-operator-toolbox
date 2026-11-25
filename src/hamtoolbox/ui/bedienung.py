@@ -102,21 +102,15 @@ class Bedienung(QWidget):
         rxl.addWidget(self.rx_liste)
         lay.addWidget(rx, 3)
 
-        freq = QHBoxLayout()
-        freq.addWidget(QLabel("RX"))
+        # RX-/TX-Audio, Halt Tx, Tune, Sendepegel und Pegel an RX gelten für alle Betriebsarten: Das Hauptfenster
+        # ordnet sie in der Sendeleiste unten an; hier werden sie nur angelegt.
         self.rx_hz = QSpinBox()
         self.rx_hz.setRange(200, 3000)
         self.rx_hz.setSuffix(" Hz")
-        freq.addWidget(self.rx_hz)
-        freq.addWidget(QLabel("TX"))
         self.tx_hz = QSpinBox()
         self.tx_hz.setRange(200, 3000)
         self.tx_hz.setSuffix(" Hz")
-        freq.addWidget(self.tx_hz)
         self.hold = QCheckBox("Hold Tx Freq")
-        freq.addWidget(self.hold)
-        freq.addStretch(1)
-        lay.addLayout(freq)
         self.rx_hz.valueChanged.connect(self._rx_geaendert)
         self.tx_hz.valueChanged.connect(self.tx_audio_geaendert)
 
@@ -167,22 +161,15 @@ class Bedienung(QWidget):
         self.tune.setToolTip("Dauerträger 500 Hz unter der Dial-Frequenz (außerhalb des Digimode-Bereichs), "
                              "höchstens 20 s; erneut drücken oder Halt Tx beendet ihn.")
         self.tune.setStyleSheet("QPushButton:checked { background:#b00020; color:white; }")
-        for w in (self.enable_tx, self.halt_tx, self.tune, self.gerade, self.ungerade, self.auto_seq):
+        for w in (self.enable_tx, self.gerade, self.ungerade, self.auto_seq):
             knoepfe.addWidget(w)
         knoepfe.addStretch(1)
         lay.addLayout(knoepfe)
-        pegel = QHBoxLayout()
-        pegel.addWidget(QLabel("Sendepegel (TX-VGA)"))
         self.txvga = QSpinBox()
         self.txvga.setRange(0, 47)
         self.txvga.setToolTip("Verstärkung des Sendegeräts (HackRF 0–47 dB). Vorverstärker bleibt immer aus.")
-        pegel.addWidget(self.txvga)
         self.sendezustand = QLabel("")
-        pegel.addWidget(self.sendezustand, 1)
-        lay.addLayout(pegel)
         # Pegel an der RX-Frequenz (±25 Hz), z. B. zum Ausrichten von Antennen auf eine CW-Bake
-        rxpegel = QHBoxLayout()
-        rxpegel.addWidget(QLabel("Pegel an RX"))
         self.pegel_balken = QProgressBar()
         self.pegel_balken.setRange(0, 60)
         self.pegel_balken.setFormat("%v dB S/N")
@@ -190,9 +177,6 @@ class Bedienung(QWidget):
                                      "Zum Ausrichten der Antenne auf eine Bake auf das Maximum drehen.")
         self.pegel_text = QLabel("–")
         self.pegel_text.setMinimumWidth(170)
-        rxpegel.addWidget(self.pegel_balken, 1)
-        rxpegel.addWidget(self.pegel_text)
-        lay.addLayout(rxpegel)
         self._pegel_max = float("-inf")
         self.enable_tx.setStyleSheet("QPushButton:checked { background:#b00020; color:white; }")
         self.eigen_ruf = ""

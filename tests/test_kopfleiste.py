@@ -22,28 +22,45 @@ def test_familie():
         ["Q65", "JT65", "Olivia", "MSK144", "FreeDV", "Packet", "FT8"]
 
 
-def test_betriebsart_filtert_baender_und_reiter():
-    _app, f = _fenster()
+def test_betriebsart_filtert_baender_und_arbeitsplatz():
+    app, f = _fenster()
     k = f.kopf
     assert k.modus.currentText() == "FT8" and k.aktuelles_band.schluessel == "20 m|FT8"
-    allgemein = (f._seite_ba, f._kombi, f._seite_wf, f.karte)
-    assert f.reiter.currentWidget() in allgemein          # FT8: ein allgemeiner Reiter bleibt stehen
-    assert not f.reiter.isTabVisible(f.reiter.indexOf(f.jtty))
-    # Wechsel auf PSK31: gleiches Band bevorzugt, Reiter PSK/RTTY/Olivia
+    assert f._ap_name == "slot" and f.stapel.currentWidget() is f._ap["slot"]
+    assert not f.reiter.isTabVisible(f.reiter.indexOf(f.meteor))
+    # PSK31: eigener Arbeitsplatz mit Wasserfall oben, gleiches Band bevorzugt
     k.modus.setCurrentText("PSK31")
     assert k.aktuelles_band.modus == "PSK31" and k.aktuelles_band.name == "20 m"
-    assert f.reiter.currentWidget() is f.klartext and f.reiter.isTabVisible(f.reiter.indexOf(f.klartext))
-    assert not f.reiter.isTabVisible(f.reiter.indexOf(f.hell))
+    assert f._ap_name == "klartext" and f.wasserfall.parent() is f._wf_platz["klartext"]
     assert k._sichtbar and all(b.modus == "PSK31" for b in k._sichtbar)
     # Varianten erscheinen in der Bandauswahl (Q65)
     k.modus.setCurrentText("Q65")
-    assert any("Q65-" in k.band.itemText(i) for i in range(k.band.count()))
-    # DATV: kein Band, eigener Reiter
+    assert any("Q65-" in k.band.itemText(i) for i in range(k.band.count())) and f._ap_name == "slot"
+    # MSK144: Meteor-Scatter-Reiter links
+    k.modus.setCurrentText("MSK144")
+    assert f.reiter.isTabVisible(f.reiter.indexOf(f.meteor))
+    # Packet: Karte rechts; SSTV ohne RX-/TX-Audio in der Sendeleiste
+    k.modus.setCurrentText("Packet")
+    assert f._ap_name == "packet" and f.karte.parent() is f._karte_platz["packet"]
+    k.modus.setCurrentText("SSTV")
+    app.processEvents()
+    assert f._ap_name == "sstv" and not f.bedienung.rx_hz.isVisibleTo(f)
+    # DATV: kein Band, eigener Arbeitsplatz
     k.modus.setCurrentText("DATV")
-    assert not k.band.isEnabled() and f.reiter.currentWidget() is f.datv
-    k.modus.setCurrentText("FT8")                          # aus einem Betriebsart-Reiter: Band Activity + Wasserfall
-    assert f.reiter.currentWidget() is f._kombi and f.reiter.isTabVisible(f.reiter.indexOf(f.karte))
-    assert not f.reiter.isTabVisible(f.reiter.indexOf(f.datv))
+    assert not k.band.isEnabled() and f.stapel.currentWidget() is f.datv
+    k.modus.setCurrentText("FT8")
+    assert f._ap_name == "slot" and f.karte.parent() is f._seite_karte
+    assert not f.reiter.isTabVisible(f.reiter.indexOf(f.meteor))
+    f.close()
+
+
+def test_aufteilung_je_arbeitsplatz_gemerkt():
+    app, f = _fenster()
+    f.kopf.modus.setCurrentText("PSK31")
+    ap = f._ap["klartext"]
+    ap.setSizes([111, 444])
+    f.kopf.modus.setCurrentText("FT8")
+    assert f.e.sitzung.aufteilung["klartext"][0] == ap.sizes()[0]
     f.close()
 
 

@@ -7,6 +7,18 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **Arbeitsplatz je Betriebsart** statt eines wechselnden letzten Reiters: FT8/FT4/Q65/JT65/JT4/MSK144 mit
+  Reitern links (Band Activity, Band Activity + Wasserfall, Wasserfall, Karte; bei MSK144 zusätzlich
+  Meteor-Scatter) und dem QSO-Feld rechts; PSK/RTTY/Olivia, HELL, JTTY, FreeDV, SSTV und KG-STV mit Wasserfall
+  oben und der Ansicht darunter; Packet mit Monitor und APRS-Karte; DATV und ATV ganzflächig. Trennlinien je
+  Arbeitsplatz gemerkt (Einstellungen), sinnvolle Anfangsaufteilung.
+- **Sendeleiste** unten für alle Betriebsarten: Halt Tx, Tune, Sendepegel, RX-/TX-Audio (nur wo sinnvoll), Pegel an
+  RX, Sendezustand.
+- **Meteor-Scatter** (Reiter bei MSK144): Modell, Daten und Darstellung wie meteor-scatter.j-lab.io – Betrieb mit
+  Ping-Zeitleiste, Himmel (Radianten, Spurenring, Apex, Mond, Sternbilder, Keule), Ströme mit 24-h-Vorschau,
+  Antenne (Dichterose, Empfehlung quer zum Radianten, Yagi, Sektor 500–2200 km bzw. Sporadic-E 900–2300 km mit
+  erreichbaren DXCC-Gebieten, Rotor über Hamlib rotctld), Sked (Entfernung, Richtungen, Mittelpunkt, Periode).
+  Ströme, Länder und Sternbilder werden von der Microsite geladen und 30 Tage zwischengespeichert.
 - **Neue Bedienung der Kopfleiste** (zwei Zeilen): Betriebsart und Band als getrennte Auswahlen. Die Betriebsart
   fasst Varianten zusammen (Q65, JT65, JT4, MSK144, Olivia …), die Bandauswahl zeigt nur die Bänder dieser
   Betriebsart (mit Variante, „nur Empfang“, „exp.“); beim Wechsel der Betriebsart bleibt das Band, wenn möglich.
