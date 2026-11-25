@@ -880,6 +880,12 @@ class Hauptfenster(QMainWindow):
             return
         b = self.kopf.aktuelles_band
         dial = self.kopf.dial.value() * 1e6 - (b.lo_hz if b else 0)
+        if self.tx_geraet is not None and self._tx_kennung == einst.kennung:
+            # dasselbe Gerät war zum Senden offen: freigeben, damit der Empfang es öffnen kann (Halbduplex)
+            from hamtoolbox.geraete.halbduplex import Halbduplex
+            if not isinstance(self.tx_geraet, Halbduplex):
+                self.tx_geraet.schliessen()
+            self.tx_geraet = None
         try:
             self.empfang.starte(einst, dial)
         except Exception as exc:  # Gerätefehler verständlich anzeigen
@@ -1225,9 +1231,19 @@ class Hauptfenster(QMainWindow):
                                     "Einstellungen auf „Senden“ setzen).")
             return None
         if self.empfang.laeuft and kennung == self.kopf.empfaenger.currentData():
-            QMessageBox.information(self, "Senden", "Empfänger und Sender sind dasselbe Gerät. Bitte ein zweites "
-                                    "Gerät als Empfänger nutzen (Halbduplex an einem Gerät folgt später).")
-            return None
+            # Halbduplex an einem Gerät: senden über das Empfangsgerät, Empfang währenddessen pausiert
+            from hamtoolbox.geraete.halbduplex import Halbduplex
+            if not isinstance(self.empfang.geraet, TxSenke):
+                QMessageBox.warning(self, "Senden", f"{kennung} kann nicht senden")
+                return None
+            if not isinstance(self.tx_geraet, Halbduplex) or self.tx_geraet.geraet is not self.empfang.geraet:
+                if self.tx_geraet and not isinstance(self.tx_geraet, Halbduplex):
+                    self.tx_geraet.schliessen()
+                self.tx_geraet, self._tx_kennung = Halbduplex(self.empfang), kennung
+            return self.tx_geraet, kennung.split(":", 1)[0]
+        from hamtoolbox.geraete.halbduplex import Halbduplex
+        if isinstance(self.tx_geraet, Halbduplex):        # Empfang läuft nicht mehr: eigenes Sendegerät öffnen
+            self.tx_geraet = None
         if self.tx_geraet is None or self._tx_kennung != kennung:
             if self.tx_geraet:
                 self.tx_geraet.schliessen()

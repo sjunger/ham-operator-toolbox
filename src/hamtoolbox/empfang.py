@@ -46,6 +46,7 @@ class Empfang:
         self.luecken = 0
         #: weitere Abnehmer der IQ-Blöcke (z. B. Bakennachführung); laufen im Empfangsthread
         self.beobachter: list = []
+        self.pausiert = False             # Halbduplex: Gerät sendet gerade
 
     def _block(self, b: IqBlock) -> None:
         self.bloecke += 1
@@ -76,11 +77,26 @@ class Empfang:
         d.starte_empfang(mitte, rate, self._block)
         self.geraet, self.mitte_hz, self.rate = d, mitte, rate
 
+    def pausieren(self) -> None:
+        """Halbduplex: Empfang anhalten, Gerät bleibt offen (es sendet gleich)."""
+        if self.geraet and not self.pausiert:
+            self.geraet.stoppe_empfang()
+            self.pausiert = True
+
+    def fortsetzen(self) -> None:
+        """Halbduplex: nach dem Senden auf derselben Mitte weiter empfangen; der Kanal setzt neu auf (die
+        Blockzählung des Geräts beginnt von vorn)."""
+        if self.geraet and self.pausiert:
+            self.kanal.setze_dial(self.kanal.dial_hz)
+            self.geraet.starte_empfang(self.mitte_hz, self.rate, self._block)
+            self.pausiert = False
+
     def setze_dial(self, dial_hz: float) -> None:
         if self.geraet and self.art != "datei":
             abstand = ABSTIMMUNG.get(self.art, (0, 0))[1]
             self.mitte_hz = sicherheit.empfangsmitte(dial_hz, abstand)
-            self.geraet.setze_frequenz(self.mitte_hz)
+            if not self.pausiert:              # während des Sendens nicht umstimmen; fortsetzen nimmt die neue Mitte
+                self.geraet.setze_frequenz(self.mitte_hz)
         self.kanal.setze_dial(dial_hz)
 
     def stoerlinien(self) -> list[float]:
@@ -91,11 +107,14 @@ class Empfang:
     def stoppe(self) -> None:
         if self.geraet:
             try:
+                if getattr(self.geraet, "sendet", False):      # Halbduplex: erst das Senden beenden
+                    self.geraet.stoppe_senden()
                 self.geraet.stoppe_empfang()
                 self.geraet.schliessen()
             except Exception:
                 log.exception("Fehler beim Beenden des Empfangs")
             self.geraet = None
+        self.pausiert = False
 
     @property
     def laeuft(self) -> bool:
