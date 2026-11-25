@@ -49,9 +49,9 @@ class Meldungsliste(QTableWidget):
 
     def zeile(self, utc: str, db: int, dt: float, freq: int, text: str, hervorheben: str = "",
               daten=None, hinweis: str = "") -> None:
-        """`hervorheben`: "" | "cq" | "an_mich" | "wunsch" | "neu" | "gearbeitet"."""
+        """`hervorheben`: "" | "cq" | "an_mich" | "wunsch" | "dxped" | "neu" | "gearbeitet"."""
         farben = {"cq": QColor("#1f5f2a"), "an_mich": QColor("#8b1c1c"), "wunsch": QColor("#8a6d00"),
-                  "neu": QColor("#2a3f8f")}
+                  "dxped": QColor("#6a2a8f"), "neu": QColor("#2a3f8f")}
         r = self.rowCount()
         self.insertRow(r)
         for i, wert in enumerate((utc, f"{db:+d}", f"{dt:.1f}", str(freq), text)):
@@ -100,6 +100,9 @@ class BandActivity(QWidget):
         self.nur_cq = QCheckBox("nur CQ")
         self.neu = QCheckBox("neues DXCC")
         self.neu.setToolTip("Stationen aus nie gearbeiteten DXCC-Gebieten hervorheben (blau)")
+        self.dxped = QCheckBox("DXpeditionen")
+        self.dxped.setToolTip("Rufzeichen aus dem DXpeditionskalender (NG3K, DX-World) violett hervorheben und mit "
+                              "Ton melden, solange sie auf diesem Band in dieser Betriebsart nicht im Log stehen")
         self.min_snr = QSpinBox()
         self.min_snr.setRange(-30, 30)
         self.min_snr.setPrefix("ab ")
@@ -107,14 +110,14 @@ class BandActivity(QWidget):
         self.listen = QPushButton("Listen …")
         self.listen.setToolTip("Blacklist (ausblenden) und Wish-List (gold hervorheben, Ton)")
         self.listen.clicked.connect(self._listen)
-        for w in (self.tag, self.band, self.nur_cq, self.neu, self.min_snr, self.listen):
+        for w in (self.tag, self.band, self.nur_cq, self.neu, self.dxped, self.min_snr, self.listen):
             leiste.addWidget(w)
         leiste.addStretch(1)
         lay.addLayout(leiste)
         self.liste = Meldungsliste()
         lay.addWidget(self.liste)
-        self.hinweis = QLabel("Doppelklick übernimmt Station und Frequenz. Gold: Wish-List · Blau: neues DXCC · "
-                              "Grau: schon gearbeitet")
+        self.hinweis = QLabel("Doppelklick übernimmt Station und Frequenz. Gold: Wish-List · Violett: DXpedition · "
+                              "Blau: neues DXCC · Grau: schon gearbeitet")
         self.hinweis.setStyleSheet("color: gray")
         self.hinweis.setWordWrap(True)
         lay.addWidget(self.hinweis)
@@ -123,18 +126,20 @@ class BandActivity(QWidget):
             w.currentIndexChanged.connect(self._uebernehmen)
         self.nur_cq.toggled.connect(self._uebernehmen)
         self.neu.toggled.connect(self._uebernehmen)
+        self.dxped.toggled.connect(self._uebernehmen)
         self.min_snr.valueChanged.connect(self._uebernehmen)
 
     def setze_regeln(self, r) -> None:
         self.regeln = r
-        for w in (self.tag, self.band, self.nur_cq, self.neu, self.min_snr):
+        for w in (self.tag, self.band, self.nur_cq, self.neu, self.dxped, self.min_snr):
             w.blockSignals(True)
         self.tag.setCurrentIndex(1 if r.tag_ausblenden else 0 if r.tag_markieren else 2)
         self.band.setCurrentIndex(1 if r.band_ausblenden else 0 if r.band_markieren else 2)
         self.nur_cq.setChecked(r.nur_cq)
         self.neu.setChecked(r.neues_dxcc)
+        self.dxped.setChecked(r.dxpeditionen)
         self.min_snr.setValue(r.min_snr)
-        for w in (self.tag, self.band, self.nur_cq, self.neu, self.min_snr):
+        for w in (self.tag, self.band, self.nur_cq, self.neu, self.dxped, self.min_snr):
             w.blockSignals(False)
 
     def _uebernehmen(self) -> None:
@@ -142,6 +147,7 @@ class BandActivity(QWidget):
         r.tag_markieren, r.tag_ausblenden = self.tag.currentIndex() == 0, self.tag.currentIndex() == 1
         r.band_markieren, r.band_ausblenden = self.band.currentIndex() == 0, self.band.currentIndex() == 1
         r.nur_cq, r.neues_dxcc, r.min_snr = self.nur_cq.isChecked(), self.neu.isChecked(), self.min_snr.value()
+        r.dxpeditionen = self.dxped.isChecked()
         self.filter_geaendert.emit()
 
     def _listen(self) -> None:

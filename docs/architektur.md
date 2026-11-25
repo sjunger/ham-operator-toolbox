@@ -43,7 +43,8 @@ Geräte-Schicht  geraete/basis    RxQuelle · TxSenke · IqBlock (Sample-Index, 
                 geraete/bandplan Genehmigungsklasse (AFuV Anlage 1) und IARU-R1-Bandplan je Aussendung
 Dienste         dienste/         alltxt, adif, pskreporter (optional, aus), konfiguration (TOML), baender (Tabelle mit „experimentell“),
                                  makros (makros.toml), zeit (SNTP,
-                                 Zeitraster), standort/staedte (Locator, Koordinaten, Stadt), pfade
+                                 Zeitraster), standort/staedte (Locator, Koordinaten, Stadt), pfade,
+                                 logbuch/logserver, laender (cty.dat), filter, dxpeditionen (NG3K ADXO + DX-World)
 ```
 
 ## Regeln

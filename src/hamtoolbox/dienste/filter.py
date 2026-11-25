@@ -23,6 +23,7 @@ class Filterregeln:
     min_snr: int = -30
     neues_dxcc: bool = True              # nie gearbeitetes DXCC-Gebiet hervorheben
     wunsch_ton: bool = True
+    dxpeditionen: bool = True            # Rufzeichen aus dem DXpeditionskalender hervorheben (violett, Ton)
     blacklist: list = field(default_factory=list)
     wunschliste: list = field(default_factory=list)
 
@@ -39,7 +40,7 @@ class Gearbeitet:
 @dataclass
 class Bewertung:
     zeigen: bool = True
-    art: str = ""                 # "", "cq", "an_mich", "wunsch", "neu", "gearbeitet"
+    art: str = ""                 # "", "cq", "an_mich", "wunsch", "dxped", "neu", "gearbeitet"
     grund: str = ""
     wunsch: bool = False
 
@@ -66,8 +67,9 @@ def trifft(eintrag: str, ruf: str, locator: str, laender: Laender | None) -> boo
 
 
 def bewerten(ruf: str, text: str, snr: int, band: str, modus: str, eigen: str, locator: str,
-             r: Filterregeln, g: Gearbeitet, laender: Laender | None = None) -> Bewertung:
-    """Bewertung einer Dekodierung; `band`/`modus` in ADIF-Schreibweise (20m, FT8 bzw. MFSK/FT4 …)."""
+             r: Filterregeln, g: Gearbeitet, laender: Laender | None = None, dxped=None) -> Bewertung:
+    """Bewertung einer Dekodierung; `band`/`modus` in ADIF-Schreibweise (20m, FT8 bzw. MFSK/FT4 …);
+    `dxped`: DXpedition aus dem Kalender, die zum Rufzeichen gehört (oder None)."""
     woerter = text.upper().split()
     an_mich = bool(eigen) and eigen.upper() in woerter
     cq = bool(woerter) and woerter[0] == "CQ"
@@ -83,6 +85,10 @@ def bewerten(ruf: str, text: str, snr: int, band: str, modus: str, eigen: str, l
         return Bewertung(False, b.art, f"SNR unter {r.min_snr} dB")
     if ruf and any(trifft(e, ruf, locator, laender) for e in r.wunschliste):
         return Bewertung(True, "wunsch", "Wish-List", True)
+    if ruf and dxped is not None and r.dxpeditionen:
+        neu_band = not (basis and (basis, band.lower(), modus.upper()) in g.band_modus)
+        if neu_band:
+            return Bewertung(True, "dxped", f"DXpedition {dxped.gebiet}".strip(), True)
     if ruf and r.neues_dxcc and laender and g.dxcc is not None:
         geb = laender.gebiet(ruf)
         if geb and geb.praefix not in g.dxcc:

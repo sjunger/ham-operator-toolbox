@@ -221,6 +221,23 @@ class Kopfleiste(QWidget):
         self.dial.update()
         self.band_gewaehlt.emit(b)
 
+    def abstimmen(self, fam: str, dial_hz: float) -> bool:
+        """Betriebsart, passendes Band und Dial-Frequenz einstellen (z. B. abweichende Frequenz einer
+        DXpedition). False, wenn es die Betriebsart auf diesem Band nicht gibt."""
+        from hamtoolbox.dienste import adif
+        ziel = adif.band(dial_hz).lower()
+        kandidaten = [b for b in self._baender
+                      if familie(b.modus) == fam and b.name.replace(" ", "").lower() == ziel]
+        if not ziel or not kandidaten:
+            return False
+        if self.modus.currentText() != fam:
+            self.modus.setCurrentText(fam)
+        i = self.band.findData(kandidaten[0].schluessel)
+        if i != self.band.currentIndex():
+            self.band.setCurrentIndex(i)
+        self.dial.setValue(dial_hz / 1e6)
+        return True
+
     @property
     def aktuelles_band(self) -> Band | None:
         i = self.band.currentIndex()

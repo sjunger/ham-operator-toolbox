@@ -42,7 +42,8 @@ class _Bild:
         self.item.setRect(x0, 0, x1 - x0, self.zeilen)
 
 
-FARBEN = {"cq": "#5fd38d", "an_mich": "#ff6b6b", "": "#e8e8e8"}
+FARBEN = {"cq": "#5fd38d", "an_mich": "#ff6b6b", "wunsch": "#ffd24a", "dxped": "#d58cff", "neu": "#8fb0ff",
+          "gearbeitet": "#8a8a8a", "": "#e8e8e8"}
 
 
 class Ansicht(QWidget):

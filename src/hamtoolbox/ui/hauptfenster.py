@@ -65,6 +65,7 @@ class Hauptfenster(QMainWindow):
     _himmel_geladen = Signal(object)
     _upload_fertig = Signal(str, object, object)       # Dienst, Logbuch-Indizes, Ergebnisse
     _laender_geladen = Signal(object)
+    _dxped_geladen = Signal(object)
 
     def __init__(self, e: konfiguration.Einstellungen | None = None, ntp_pruefen: bool = True):
         super().__init__()
@@ -153,6 +154,10 @@ class Hauptfenster(QMainWindow):
         logbuch_aktion.setShortcut("Ctrl+L")
         logbuch_aktion.triggered.connect(self.logbuch_zeigen)
         menue.addAction(logbuch_aktion)
+        dxped_aktion = QAction("DXpeditionen …", self)
+        dxped_aktion.setShortcut("Ctrl+D")
+        dxped_aktion.triggered.connect(self.dxpeditionen_zeigen)
+        menue.addAction(dxped_aktion)
         self._log_fenster = None
         self._upload_fertig.connect(self._upload_ergebnis)
         bake = QAction("CW-Bake …", self)
@@ -240,6 +245,11 @@ class Hauptfenster(QMainWindow):
         self._gearbeitet = None
         self._gearbeitet_stand: tuple = ()
         self._laender_geladen.connect(lambda l: (setattr(self, "_laender", l), setattr(self, "_gearbeitet_stand", ())))
+        from hamtoolbox.dienste.dxpeditionen import Kalender
+        self._dxped = Kalender()
+        self._dxped_fenster = None
+        self._dxped_gemeldet: dict[str, float] = {}
+        self._dxped_geladen.connect(self._dxped_uebernehmen)
         threading.Thread(target=self._himmel_laden, args=(ntp_pruefen,), daemon=True, name="himmelsdaten").start()
         self.freedv.modus_geaendert.connect(lambda: self.empfang.laeuft and self._dekodierung_einrichten())
         self.packet.stopp.connect(self.halt_tx)
@@ -309,6 +319,47 @@ class Hauptfenster(QMainWindow):
             self._laender_geladen.emit(laender.laden(netz=netz))
         except Exception:
             log.exception("Länderdatei nicht ladbar")
+        self._dxped_holen(netz)
+
+    def _dxped_holen(self, netz: bool, erzwingen: bool = False) -> None:
+        """DXpeditionskalender (NG3K ADXO, DX-World), einen Tag zwischengespeichert."""
+        from hamtoolbox.dienste import dxpeditionen
+        try:
+            self._dxped_geladen.emit(dxpeditionen.laden(netz=netz, erzwingen=erzwingen))
+        except Exception:
+            log.exception("DXpeditionskalender nicht ladbar")
+            self._dxped_geladen.emit(self._dxped)
+
+    def _dxped_uebernehmen(self, k) -> None:
+        self._dxped = k
+        if self._dxped_fenster is not None:
+            self._dxped_fenster_fuellen()
+
+    def _dxped_fenster_fuellen(self) -> None:
+        from hamtoolbox.dienste import adif
+        from hamtoolbox.ui.kopfleiste import familie
+        modi = {familie(b.modus) for b in self.kopf._baender}
+        pfad = adif.datei()
+        gearbeitet = {r.get("CALL", "").upper() for r in (adif.lesen(pfad) if pfad.exists() else [])}
+        self._dxped_fenster.setze_kalender(self._dxped, modi, gearbeitet)
+
+    def dxpeditionen_zeigen(self) -> None:
+        from hamtoolbox.ui.dxped_ansicht import DXpeditionFenster
+        if self._dxped_fenster is None:
+            self._dxped_fenster = DXpeditionFenster()
+            self._dxped_fenster.abstimmen.connect(self._dxped_abstimmen)
+            self._dxped_fenster.neu_laden.connect(
+                lambda: threading.Thread(target=self._dxped_holen, args=(True, True), daemon=True,
+                                         name="dxpeditionen").start())
+        self._dxped_fenster_fuellen()
+        self._dxped_fenster.show()
+        self._dxped_fenster.raise_()
+
+    def _dxped_abstimmen(self, fam: str, dial_hz: float) -> None:
+        if self.kopf.abstimmen(fam, dial_hz):
+            self.statusBar().showMessage(f"{fam} auf Dial {dial_hz / 1e6:.6f} MHz eingestellt (DXpedition)")
+        else:
+            self.statusBar().showMessage(f"{fam} gibt es auf {dial_hz / 1e6:.3f} MHz nicht in der Bandliste")
 
     def _gearbeitet_aktuell(self):
         """Gearbeitete Stationen aus dem Logbuch; neu gelesen, wenn sich Logdatei oder UTC-Tag geändert haben."""
@@ -929,10 +980,18 @@ class Hauptfenster(QMainWindow):
         for d in erg.dekodierungen:
             woerter = d.text.split()
             an_mich = bool(eigen) and eigen in woerter
+            dxped = self._dxped.finde(d.sender) if d.sender else None
             bew = filtermodul.bewerten(d.sender, d.text, d.snr_db, adif.band(dial + d.freq_hz), modus_adif, eigen,
-                                       d.locator, self.e.filter, gearbeitet, self._laender)
+                                       d.locator, self.e.filter, gearbeitet, self._laender, dxped)
             art = bew.art
-            if bew.wunsch:
+            if art == "dxped":
+                # je Rufzeichen höchstens alle 10 Minuten melden
+                if time.time() - self._dxped_gemeldet.get(d.sender, 0.0) > 600:
+                    self._dxped_gemeldet[d.sender] = time.time()
+                    self.statusBar().showMessage(f"DXpedition {d.sender} ({dxped.gebiet}): {d.text}")
+                    if self.e.filter.wunsch_ton:
+                        QApplication.beep()
+            elif bew.wunsch:
                 self.statusBar().showMessage(f"Wish-List: {d.sender} – {d.text}")
                 if self.e.filter.wunsch_ton:
                     QApplication.beep()

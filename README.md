@@ -9,7 +9,8 @@ und empfangen). Sendefreigabe nach Genehmigungsklasse (A/E/N, AFuV) und IARU-Ban
 Labor-Modus (Senden über Kabel); bearbeitbare Makros und CQ-Schleife. Bandtabelle mit allen Betriebsarten von 160 m bis 3 cm,
 QO-100 mit Bakennachführung. Empfang über ESP32-C5, HackRF One oder I/Q-Datei mit Driftsuche, Band
 Activity, Karte, ALL.TXT und PSK Reporter (optional, aus). Senden über HackRF (C5 experimentell) mit
-Auto Seq, ADIF-Log und Testgenerator. Alle Betriebsarten sind live mit zwei HackRF One über Kabel
+Auto Seq, ADIF-Log mit Logservern, Filtern (gearbeitet, Blacklist, Wish-List, neues DXCC), DXpeditionskalender
+(NG3K, DX-World) und Testgenerator. Alle Betriebsarten sind live mit zwei HackRF One über Kabel
 geprüft ([Messprotokoll](docs/messprotokoll-zwei-hackrf.md)). CAT-Transceiver folgen (Phase 4).
 
 Codecs aus WSJT-X (GPL-3.0) für Q65, JT65/JT4, MSK144 und JTTY. Zum Bauen werden gfortran und FFTW

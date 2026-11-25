@@ -7,6 +7,14 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **DXpeditionskalender** (Menü HAM Operator Toolbox → DXpeditionen …, ⌘D): angekündigte und laufende DXpeditionen aus
+  NG3K ADXO (ng3k.com) und den Meldungen von DX-World (dx-world.net), nach Rufzeichen zusammengeführt und einen Tag
+  zwischengespeichert. Zustand QRV/kommend/angekündigt, Suche, „nur QRV“, Häkchen bei schon geloggten Rufzeichen.
+  Abweichende Frequenzen aus den Ankündigungen (z. B. „planned FT8 QRGs: 7056, 10131 …“, Fox/Hound) als Knöpfe:
+  ein Klick stellt Betriebsart, Band und Dial ein. Dekodierte DXpeditionen werden in Band Activity und Wasserfall
+  violett hervorgehoben und mit Ton gemeldet (je Rufzeichen höchstens alle 10 Minuten), solange sie auf Band und
+  Betriebsart nicht im Log stehen; abschaltbar in der Filterleiste. Wasserfall-Beschriftungen zeigen jetzt auch die
+  Farben für Wish-List, neues DXCC und gearbeitet.
 - **Filter in Band Activity:** am UTC-Tag gearbeitet und auf Band/Betriebsart gearbeitet je markieren (grau),
   ausblenden oder zeigen; nur CQ; Mindest-SNR; neues DXCC hervorheben (blau). Blacklist (ausblenden, Anrufe an
   mich nie) und Wish-List (gold, Signalton, Statusmeldung) mit Rufzeichen/Mustern (VK0*, */P), dxcc:3D2 bzw.
