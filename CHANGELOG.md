@@ -7,6 +7,19 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **Blacklist und Wish-List direkt an der Station**: Rechtsklick auf eine Station in Band Activity, RX Frequency
+  oder im Wasserfall → anrufen, auf die Blacklist (ausblenden), auf die Wish-List, von der Liste nehmen. Dazu Menü
+  HAM Operator Toolbox → Blacklist und Wish-List … (⌘B); der Knopf der Filterleiste heißt jetzt so. Änderungen werden sofort
+  gespeichert.
+- **MSK144: Periode 15 s oder 30 s frei wählbar** (T/R in der Kopfleiste, 30 s Standard, gilt auf jedem Band).
+- **APRS**: 2 m ISS (145,825 MHz) und 70 cm (432,500 MHz, nur Empfang – das FM-Signal reicht 5 kHz ins
+  Bakensegment; Bandeintrag-Feld `bandplan_ausnahme`).
+
+### Geändert
+- Bandauswahl ohne doppelte Betriebsart („2 m“ statt „2 m PACKET“); Varianten nur, wenn es auf dem Band mehrere
+  gibt, und dann kurz („23 cm 60C“); Einträge eines Bands stehen zusammen.
+
+### Hinzugefügt (Fortsetzung)
 - **Airplane Scatter** (Reiter auf 2 m, 70 cm, 23 cm und 13 cm bei FT8, FT4, Q65, MSK144, JT65, JT4;
   abschaltbar im Menü HAM Operator Toolbox), nach der Idee von AirScout: Flugzeuge aus ADS-B (freie Netzquelle adsb.lol, Umkreis
   um den Mittelpunkt der Strecke, und/oder eigener Empfänger über dump1090/readsb, SBS-Port 30003), Sichtbarkeit

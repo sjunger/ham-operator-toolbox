@@ -51,6 +51,7 @@ class Ansicht(QWidget):
 
     geklickt = Signal(float, bool)  # x-Wert (Hz bzw. MHz je nach Ansicht), Umschalttaste gedrückt
     station_gewaehlt = Signal(object)   # Doppelklick auf eine Beschriftung: deren Daten (Dekodierung)
+    station_rechtsklick = Signal(object, object)   # Rechtsklick auf eine Beschriftung: Daten, globale Position
 
     def __init__(self, x_name: str, zeilen: int, parent=None):
         super().__init__(parent)
@@ -164,6 +165,14 @@ class Ansicht(QWidget):
                     item.setValue(x)
 
     def _klick(self, ereignis) -> None:
+        if ereignis.button() == Qt.MouseButton.RightButton:
+            pos = self.wf.vb.mapSceneToView(ereignis.scenePos())
+            bereich = self.wf.vb.viewRange()[0]
+            b = self.beschriftung_bei(float(pos.x()), float(pos.y()), max(1e-9, 0.03 * (bereich[1] - bereich[0])))
+            if b is not None and b[3] is not None and getattr(b[3], "sender", ""):
+                ereignis.accept()
+                self.station_rechtsklick.emit(b[3], ereignis.screenPos().toPoint())
+            return
         if ereignis.button() != Qt.MouseButton.LeftButton:
             return
         pos = self.wf.vb.mapSceneToView(ereignis.scenePos())
@@ -188,6 +197,7 @@ class Wasserfall(QWidget):
     rx_audio_gewaehlt = Signal(float)
     korrektur_gewaehlt = Signal(float)  # Hz: ein bekanntes Signal (Shift-Klick) soll auf der RX-Frequenz liegen
     station_gewaehlt = Signal(object)   # Doppelklick auf eine beschriftete Station
+    station_rechtsklick = Signal(object, object)
 
     def __init__(self, zeilen: int = 400, parent=None):
         super().__init__(parent)
@@ -233,6 +243,8 @@ class Wasserfall(QWidget):
         self.schmal.geklickt.connect(self._schmal_klick)
         self.breit.geklickt.connect(self._breit_klick)
         self.schmal.station_gewaehlt.connect(self.station_gewaehlt)
+        self.schmal.station_rechtsklick.connect(self.station_rechtsklick)
+        self.breit.station_rechtsklick.connect(self.station_rechtsklick)
         self.breit.station_gewaehlt.connect(self.station_gewaehlt)
         self.dial_hz = 0.0
         self.rx_audio_hz = 1500.0

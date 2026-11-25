@@ -16,15 +16,44 @@ from hamtoolbox.modi.nachrichten import standard
 SPALTEN = ("UTC", "dB", "DT", "Freq", "Nachricht")
 
 
+def stationsmenue(parent, ruf: str, regeln, global_pos) -> str:
+    """Kontextmenü für eine Station: Blacklist / Wish-List setzen oder entfernen. Liefert die Aktion
+    ("blacklist", "wunsch", "entfernen", "anrufen") oder ""."""
+    from PySide6.QtWidgets import QMenu
+    from hamtoolbox.dienste.filter import _basis
+    menue = QMenu(parent)
+    basis = _basis(ruf) or ruf
+    anrufen = menue.addAction(f"{ruf} anrufen")
+    menue.addSeparator()
+    auf_bl = in_bl = auf_wl = in_wl = None
+    if basis.upper() in (e.strip().upper() for e in regeln.blacklist):
+        in_bl = menue.addAction(f"{basis} von der Blacklist nehmen")
+    else:
+        auf_bl = menue.addAction(f"{basis} auf die Blacklist (ausblenden)")
+    if basis.upper() in (e.strip().upper() for e in regeln.wunschliste):
+        in_wl = menue.addAction(f"{basis} von der Wish-List nehmen")
+    else:
+        auf_wl = menue.addAction(f"{basis} auf die Wish-List (gold, Ton)")
+    gewaehlt = menue.exec(global_pos)
+    if gewaehlt is None:
+        return ""
+    return {anrufen: "anrufen", auf_bl: "blacklist", auf_wl: "wunsch", in_bl: "entfernen_blacklist",
+            in_wl: "entfernen_wunsch"}.get(gewaehlt, "")
+
+
 class Meldungsliste(QTableWidget):
-    """Tabelle für Dekodierungen (Band Activity und RX Frequency). Doppelklick meldet die Dekodierung."""
+    """Tabelle für Dekodierungen (Band Activity und RX Frequency). Doppelklick meldet die Dekodierung,
+    Rechtsklick auf eine Zeile mit Rufzeichen das Stationsmenü (Blacklist, Wish-List)."""
 
     doppelklick = Signal(object)
+    rechtsklick = Signal(object, object)       # Dekodierung, globale Position
     MAX_ZEILEN = 2000
 
     def __init__(self, parent=None):
         super().__init__(0, len(SPALTEN), parent)
         self.cellDoubleClicked.connect(self._doppel)
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.customContextMenuRequested.connect(self._kontext)
         self.setHorizontalHeaderLabels(SPALTEN)
         self.verticalHeader().hide()
         self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -42,6 +71,14 @@ class Meldungsliste(QTableWidget):
         daten = item.data(Qt.ItemDataRole.UserRole) if item else None
         if daten is not None:
             self.doppelklick.emit(daten)
+
+    def _kontext(self, pos) -> None:
+        zeile = self.rowAt(pos.y())
+        item = self.item(zeile, 0) if zeile >= 0 else None
+        daten = item.data(Qt.ItemDataRole.UserRole) if item else None
+        if daten is not None and getattr(daten, "sender", ""):
+            self.selectRow(zeile)
+            self.rechtsklick.emit(daten, self.viewport().mapToGlobal(pos))
 
     def _kuerzen(self) -> None:
         while self.rowCount() > self.MAX_ZEILEN:
@@ -107,16 +144,22 @@ class BandActivity(QWidget):
         self.min_snr.setRange(-30, 30)
         self.min_snr.setPrefix("ab ")
         self.min_snr.setSuffix(" dB")
-        self.listen = QPushButton("Listen …")
+        self.listen = QPushButton("Blacklist / Wish-List …")
         self.listen.setToolTip("Blacklist (ausblenden) und Wish-List (gold hervorheben, Ton)")
         self.listen.clicked.connect(self._listen)
-        for w in (self.tag, self.band, self.nur_cq, self.neu, self.dxped, self.min_snr, self.listen):
+        # zwei Zeilen, damit die Leiste das Fenster nicht verbreitert
+        for w in (self.tag, self.band, self.min_snr):
             leiste.addWidget(w)
         leiste.addStretch(1)
         lay.addLayout(leiste)
+        leiste2 = QHBoxLayout()
+        for w in (self.nur_cq, self.neu, self.dxped, self.listen):
+            leiste2.addWidget(w)
+        leiste2.addStretch(1)
+        lay.addLayout(leiste2)
         self.liste = Meldungsliste()
         lay.addWidget(self.liste)
-        self.hinweis = QLabel("Doppelklick übernimmt Station und Frequenz. Gold: Wish-List · Violett: DXpedition · "
+        self.hinweis = QLabel("Doppelklick übernimmt Station und Frequenz, Rechtsklick: Blacklist/Wish-List. Gold: Wish-List · Violett: DXpedition · "
                               "Blau: neues DXCC · Grau: schon gearbeitet")
         self.hinweis.setStyleSheet("color: gray")
         self.hinweis.setWordWrap(True)

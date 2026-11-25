@@ -9,8 +9,10 @@ gelöscht, bis es im Changelog steht.
 - [x] APRS weitere Bänder: 70 cm 432,500 MHz (nur Empfang – FM-Signal reicht ins Bakensegment), 2 m ISS 145,825 MHz
       (Kurzwellen-APRS 300 Bd SSB fehlt: andere Modulation)
 - [x] Tests und Commit dieser drei Punkte
-- [ ] **Blacklist und „heute gearbeitet“ sichtbar machen** (Nutzer: „gut versteckt ist doof“): Rechtsklick auf Station
-      (Band Activity, RX-Frequenz, Wasserfall) → Blacklist/Wish-List; Menüeintrag; heute gearbeitet deutlich markieren
+- [x] **Blacklist sichtbar machen** (Nutzer: „gut versteckt ist doof“): Rechtsklick auf Station (Band Activity,
+      RX-Frequenz, Wasserfall) → anrufen / Blacklist / Wish-List; Menü HAM Operator Toolbox → Blacklist und Wish-List … (⌘B);
+      Knopf „Blacklist / Wish-List …“. „Heute gearbeitet“ bleibt grau markiert (Nutzer: okay).
+- [ ] Filterleiste (gearbeitet, Blacklist, Wish-List) auch in den Klartext-Arbeitsplätzen (PSK, RTTY, …)? – prüfen
 
 ## Als Nächstes (vom Nutzer genannt)
 - [ ] **Cabrillo-Export** für Contest-Logs (Logbuch → Export als Cabrillo 3.0, Contest-Angaben, Austausch)

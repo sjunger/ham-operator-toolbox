@@ -96,3 +96,41 @@ def test_band_activity_filtert(tmp_path, monkeypatch):
     f.activity.tag.setCurrentIndex(1)
     assert e.filter.tag_ausblenden
     f.close()
+
+
+def test_stationsmenue_setzt_blacklist_und_wishlist(monkeypatch):
+    from types import SimpleNamespace
+
+    from PySide6.QtCore import QPoint
+    from PySide6.QtWidgets import QApplication
+
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.dienste import filter as fm
+    from hamtoolbox.ui import bedienung
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    app = QApplication.instance() or QApplication([])
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen, e.station.locator = "DO6SJR", "JO31jf"
+    f = Hauptfenster(e, ntp_pruefen=False)
+    f._sitzung_speichern = False
+    d = SimpleNamespace(sender="DL1ABC/P", text="CQ DL1ABC/P JO62", snr_db=-5, locator="JO62", freq_hz=1200, dt=0.1)
+    antwort = ["blacklist"]
+    monkeypatch.setattr(bedienung, "stationsmenue", lambda parent, ruf, regeln, pos: antwort[0])
+    f._stationsmenue(d, QPoint(0, 0))
+    assert e.filter.blacklist == ["DL1ABC"] and "Blacklist" in f.statusBar().currentMessage()
+    b = fm.bewerten(d.sender, d.text, -5, "20m", "FT8", "DO6SJR", "JO62", e.filter, fm.Gearbeitet())
+    assert not b.zeigen and b.grund == "Blacklist"
+    antwort[0] = "wunsch"                                   # Wish-List nimmt sie von der Blacklist
+    f._stationsmenue(d, QPoint(0, 0))
+    assert e.filter.wunschliste == ["DL1ABC"] and e.filter.blacklist == []
+    antwort[0] = "entfernen_wunsch"
+    f._stationsmenue(d, QPoint(0, 0))
+    assert e.filter.wunschliste == []
+    # Rechtsklick in der Tabelle meldet die Dekodierung
+    gemeldet = []
+    f.activity.liste.rechtsklick.connect(lambda daten, pos: gemeldet.append(daten))
+    f.activity.liste.zeile("120000", -5, 0.1, 1200, d.text, daten=d)
+    f.activity.liste._kontext(f.activity.liste.visualItemRect(f.activity.liste.item(0, 0)).center())
+    assert gemeldet == [d]
+    assert f.activity.listen.text() == "Blacklist / Wish-List …"
+    f.close()

@@ -173,6 +173,10 @@ class Hauptfenster(QMainWindow):
         logbuch_aktion.setShortcut("Ctrl+L")
         logbuch_aktion.triggered.connect(self.logbuch_zeigen)
         menue.addAction(logbuch_aktion)
+        listen_aktion = QAction("Blacklist und Wish-List …", self)
+        listen_aktion.setShortcut("Ctrl+B")
+        listen_aktion.triggered.connect(lambda: self.activity._listen())
+        menue.addAction(listen_aktion)
         dxped_aktion = QAction("DXpeditionen …", self)
         dxped_aktion.setShortcut("Ctrl+D")
         dxped_aktion.triggered.connect(self.dxpeditionen_zeigen)
@@ -231,6 +235,10 @@ class Hauptfenster(QMainWindow):
         self.activity.liste.doppelklick.connect(self._uebernehmen)
         self.wasserfall.station_gewaehlt.connect(self._uebernehmen)
         self.bedienung.rx_liste.doppelklick.connect(self._uebernehmen)
+        self.activity.liste.rechtsklick.connect(self._stationsmenue)
+        self.activity.filter_geaendert.connect(self._zugaenge_speichern)     # Filter und Listen sofort sichern
+        self.bedienung.rx_liste.rechtsklick.connect(self._stationsmenue)
+        self.wasserfall.station_rechtsklick.connect(self._stationsmenue)
         self.wasserfall.korrektur.valueChanged.connect(lambda _: self._dial(self._dial_hz()))
         self.wasserfall.korrektur_gewaehlt.connect(lambda k: self.wasserfall.korrektur.setValue(int(round(k))))
         self.wasserfall.driftsuche.toggled.connect(self._driftsuche)
@@ -885,6 +893,39 @@ class Hauptfenster(QMainWindow):
             meld("ende", f"Echotest abgebrochen: {exc}")
         finally:
             self._echo_lauf = None
+
+    def _stationsmenue(self, daten, pos) -> None:
+        """Rechtsklick auf eine Station (Band Activity, RX-Frequenz, Wasserfall): anrufen, Blacklist, Wish-List."""
+        from hamtoolbox.dienste.filter import _basis
+        from hamtoolbox.ui.bedienung import stationsmenue
+        ruf = getattr(daten, "sender", "")
+        if not ruf:
+            return
+        r = self.e.filter
+        aktion = stationsmenue(self, ruf, r, pos)
+        basis = _basis(ruf) or ruf
+        if aktion == "anrufen":
+            self._uebernehmen(daten)
+            return
+        if aktion == "blacklist":
+            r.blacklist.append(basis)
+            r.wunschliste = [x for x in r.wunschliste if x.strip().upper() != basis.upper()]
+            text = f"{basis} steht auf der Blacklist und wird ausgeblendet (Strg+B zum Bearbeiten)"
+        elif aktion == "wunsch":
+            r.wunschliste.append(basis)
+            r.blacklist = [x for x in r.blacklist if x.strip().upper() != basis.upper()]
+            text = f"{basis} steht auf der Wish-List"
+        elif aktion == "entfernen_blacklist":
+            r.blacklist = [x for x in r.blacklist if x.strip().upper() != basis.upper()]
+            text = f"{basis} von der Blacklist genommen"
+        elif aktion == "entfernen_wunsch":
+            r.wunschliste = [x for x in r.wunschliste if x.strip().upper() != basis.upper()]
+            text = f"{basis} von der Wish-List genommen"
+        else:
+            return
+        self.activity.setze_regeln(r)
+        self.activity.filter_geaendert.emit()
+        self.statusBar().showMessage(text)
 
     def _as_reiter(self, an: bool) -> None:
         self.e.sitzung.as_reiter = an
