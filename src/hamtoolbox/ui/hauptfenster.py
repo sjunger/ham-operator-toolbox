@@ -12,6 +12,7 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QSizePolicy, QSplitter,
                                QStackedWidget, QTabWidget, QVBoxLayout, QWidget)
 
+from hamtoolbox.ui import Teiler
 from hamtoolbox import __version__, geraete
 from hamtoolbox.dienste import alltxt, baender, konfiguration, pskreporter, zeit
 from hamtoolbox.dienste.standort import parse_location
@@ -103,7 +104,7 @@ class Hauptfenster(QMainWindow):
         self._seite_wf.layout().addWidget(self.wasserfall)
         self._seite_karte.layout().addWidget(self.karte)
         self.karte_seite = self._seite_karte
-        self._kombi = QSplitter(Qt.Orientation.Vertical)
+        self._kombi = Teiler(Qt.Orientation.Vertical)
         self._kombi.setChildrenCollapsible(False)       # keine Ansicht auf null Höhe zusammenklappen
         self._kombi_groessen: list[int] | None = None
         self.reiter.addTab(self._seite_ba, "Band Activity")
@@ -115,6 +116,10 @@ class Hauptfenster(QMainWindow):
         self.reiter.addTab(self.meteor, "Meteor-Scatter")
         self.es = MeteorAnsicht(es=True)
         self.reiter.addTab(self.es, "Sporadic-E")
+        from hamtoolbox.ui.eme_ansicht import EmeAnsicht
+        self.eme = EmeAnsicht()
+        self.eme.setze_station(self.e.eme)
+        self.reiter.addTab(self.eme, "EME")
         self.reiter.currentChanged.connect(self._reiter_gewechselt)
         self.jtty = JttyAnsicht()
         self.klartext = KlartextAnsicht()
@@ -186,6 +191,11 @@ class Hauptfenster(QMainWindow):
         self.es_aktion.setChecked(self.e.sitzung.es_reiter)
         self.es_aktion.toggled.connect(self._es_reiter)
         menue.addAction(self.es_aktion)
+        self.eme_aktion = QAction("EME-Reiter (Q65/JT65/JT4 ab 6 m)", self)
+        self.eme_aktion.setCheckable(True)
+        self.eme_aktion.setChecked(self.e.sitzung.eme_reiter)
+        self.eme_aktion.toggled.connect(self._eme_reiter)
+        menue.addAction(self.eme_aktion)
         ueber = QAction("Über HAM Operator Toolbox", self)
         ueber.setMenuRole(QAction.MenuRole.AboutRole)
         ueber.triggered.connect(self.ueber)
@@ -254,6 +264,13 @@ class Hauptfenster(QMainWindow):
                                                              else self.bedienung.ungerade).setChecked(True))
         self._himmel_geladen.connect(self.meteor.setze_daten)
         self._himmel_geladen.connect(self.es.setze_daten)
+        self._himmel_geladen.connect(self.eme.setze_daten)
+        self.eme.periode_gewaehlt.connect(lambda erste: (self.bedienung.gerade if erste
+                                                          else self.bedienung.ungerade).setChecked(True))
+        self.eme.doppler_geaendert.connect(self._eme_doppler)
+        self._eme_takt = QTimer(self)
+        self._eme_takt.timeout.connect(self._eme_doppler)
+        self._eme_takt.start(1000)
         self.es.periode_gewaehlt.connect(lambda erste: (self.bedienung.gerade if erste
                                                          else self.bedienung.ungerade).setChecked(True))
         self.activity.setze_regeln(self.e.filter)
@@ -409,7 +426,7 @@ class Hauptfenster(QMainWindow):
         return w
 
     def _teiler(self, richtung, *teile: QWidget, staerken: tuple[int, ...] = ()) -> QSplitter:
-        t = QSplitter(richtung)
+        t = Teiler(richtung)
         t.setChildrenCollapsible(False)
         for w in teile:
             t.addWidget(w)
@@ -614,6 +631,7 @@ class Hauptfenster(QMainWindow):
                 ort = parse_location(s.standort_text or s.locator)
                 self.meteor.setze_standort(ort.latitude, ort.longitude, s.locator)
                 self.es.setze_standort(ort.latitude, ort.longitude, s.locator)
+                self.eme.setze_standort(ort.latitude, ort.longitude, s.locator)
             except ValueError:
                 pass
         if hasattr(self, "packet"):
@@ -740,13 +758,31 @@ class Hauptfenster(QMainWindow):
         ms = fam == "MSK144"
         # Sporadic-E (abschaltbar im Menü) bei FT8/FT4/Q65 auf den Es-Bändern
         es = self.e.sitzung.es_reiter and fam in ("FT8", "FT4", "Q65") and band in self.ES_BAENDER
-        for seite, an in ((self.meteor, ms), (self.es, es)):
+        from hamtoolbox.himmel import eme as ememodell
+        em = self.e.sitzung.eme_reiter and fam in ("Q65", "JT65", "JT4") and band in ememodell.BAND_INDEX
+        for seite, an in ((self.meteor, ms), (self.es, es), (self.eme, em)):
             if not an and self.reiter.currentWidget() is seite:
                 self.reiter.setCurrentWidget(self._kombi)
             self.reiter.setTabVisible(self.reiter.indexOf(seite), an)
         if ms and self.reiter.currentWidget() not in (self._kombi, self.meteor):
             self.reiter.setCurrentWidget(self._kombi)
         self._arbeitsplatz(name)
+
+    def _eme_doppler(self) -> None:
+        """EME-Doppler nachführen (RX im Kanal, TX beim nächsten Senden), solange der EME-Reiter gilt."""
+        aktiv = self.reiter.isTabVisible(self.reiter.indexOf(self.eme)) and self.e.eme.doppler != "aus"
+        rx, tx = self.eme.doppler_versatz(self.kopf.dial.value() * 1e6) if aktiv else (0.0, 0.0)
+        if abs(rx - getattr(self, "_eme_rx", 0.0)) >= 0.5 or abs(tx - getattr(self, "_eme_tx", 0.0)) >= 0.5:
+            self._eme_rx, self._eme_tx = rx, tx
+            # weich: ohne den Umtaster neu anzulegen, damit die Dekodierung nicht gestört wird
+            self.empfang.kanal.setze_dial_weich(self.kopf.dial.value() * 1e6 + self.wasserfall.korrektur.value() + rx)
+
+    def _eme_reiter(self, an: bool) -> None:
+        self.e.sitzung.eme_reiter = an
+        b = self.kopf.aktuelles_band
+        if b is not None:
+            self._reiter_fuer(b.modus, b.name)
+        self._eme_doppler()
 
     def _es_reiter(self, an: bool) -> None:
         self.e.sitzung.es_reiter = an
@@ -757,6 +793,7 @@ class Hauptfenster(QMainWindow):
     def _band(self, b: baender.Band) -> None:
         self._reiter_fuer(b.modus, b.name)
         self.es.setze_frequenz(b.dial_hz / 1e6)
+        self.eme.setze_band(b.name, b.modus)
         self.e.sitzung.band = b.schluessel
         self._dial(b.abstimm_hz)
         if ba.ist_msk(b.modus):
@@ -771,7 +808,7 @@ class Hauptfenster(QMainWindow):
     def _tx_dial_hz(self) -> float:
         """Dial am Sendegerät: QO-100 sendet auf Downlink − 8089,5 MHz (Versatz aus der Bandtabelle)."""
         b = self.kopf.aktuelles_band
-        d = self.kopf.dial.value() * 1e6
+        d = self.kopf.dial.value() * 1e6 + getattr(self, "_eme_tx", 0.0)    # EME: Doppler vorab korrigiert
         return b.sende_dial_hz(d) if b else d
 
     def _dial_hz(self) -> float:
@@ -786,8 +823,9 @@ class Hauptfenster(QMainWindow):
                 self.empfang.setze_dial(hz)
             except geraete.GeraeteFehler as exc:
                 self.statusBar().showMessage(str(exc))
-        # Der Kanal folgt der Korrektur: Signale, die um +k Hz zu hoch erscheinen, werden zurückgeschoben
-        self.empfang.kanal.setze_dial(hz + korrektur)
+        # Der Kanal folgt der Korrektur: Signale, die um +k Hz zu hoch erscheinen, werden zurückgeschoben;
+        # ebenso der EME-Doppler (nur im Kanal, das Gerät bleibt auf dem Dial)
+        self.empfang.kanal.setze_dial(hz + korrektur + getattr(self, "_eme_rx", 0.0))
         self._marker()
 
     def _marker(self) -> None:
@@ -1059,6 +1097,8 @@ class Hauptfenster(QMainWindow):
                 self.wasserfall.station(d.freq_hz, kurz, art, d)
             if ba.ist_msk(erg.modus):
                 self.meteor.ping(erg.beginn + d.dt, d.snr_db, d.sender, d.text)
+            if self.reiter.isTabVisible(self.reiter.indexOf(self.eme)):
+                self.eme.dekodierung(erg.beginn + d.dt, d.snr_db, d.dt, d.sender, d.text)
             if self.reiter.isTabVisible(self.reiter.indexOf(self.es)) and d.sender and d.locator:
                 self.es.bericht(erg.beginn + d.dt, d.snr_db, d.sender, d.locator, dial / 1e6)
             if an_mich or abs(d.freq_hz - rx) <= 60:

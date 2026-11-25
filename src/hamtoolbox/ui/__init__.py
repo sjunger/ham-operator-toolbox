@@ -9,3 +9,46 @@ def formulare_ausrichten(wurzel) -> None:
     for f in wurzel.findChildren(QFormLayout):
         f.setFormAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         f.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+
+
+def _teiler_klassen():
+    """Trennleiste mit drei gut sichtbaren Griffpunkten (statt des einzelnen Punkts von macOS)."""
+    from PySide6.QtCore import QPointF, Qt
+    from PySide6.QtGui import QColor, QPainter
+    from PySide6.QtWidgets import QSplitter, QSplitterHandle
+
+    class Griff(QSplitterHandle):
+        def paintEvent(self, _e) -> None:  # noqa: N802
+            p = QPainter(self)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            farbe = QColor(self.palette().text().color())
+            farbe.setAlpha(200 if self.underMouse() else 130)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(farbe)
+            c = QPointF(self.width() / 2, self.height() / 2)
+            waagerecht = self.orientation() == Qt.Orientation.Vertical     # Leiste liegt quer
+            for k in (-1, 0, 1):
+                d = QPointF(k * 7, 0) if waagerecht else QPointF(0, k * 7)
+                p.drawEllipse(c + d, 1.8, 1.8)
+            p.end()
+
+        def enterEvent(self, e) -> None:  # noqa: N802
+            self.update()
+            super().enterEvent(e)
+
+        def leaveEvent(self, e) -> None:  # noqa: N802
+            self.update()
+            super().leaveEvent(e)
+
+    class Teiler(QSplitter):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.setHandleWidth(9)
+
+        def createHandle(self):  # noqa: N802
+            return Griff(self.orientation(), self)
+
+    return Teiler
+
+
+Teiler = _teiler_klassen()

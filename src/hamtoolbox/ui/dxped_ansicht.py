@@ -10,6 +10,7 @@ from PySide6.QtGui import QColor, QDesktopServices
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
                                QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
+from hamtoolbox.ui import Teiler
 from hamtoolbox.dienste.dxpeditionen import DXpedition, Kalender
 
 SPALTEN = ("Zustand", "Rufzeichen", "Gebiet", "Beginn", "Ende", "QSL", "Frequenzen", "Quelle")
@@ -42,7 +43,7 @@ class DXpeditionFenster(QWidget):
         leiste.addWidget(self.stand, 1)
         lay.addLayout(leiste)
 
-        teiler = QSplitter(Qt.Orientation.Vertical)
+        teiler = Teiler(Qt.Orientation.Vertical)
         self.tabelle = QTableWidget(0, len(SPALTEN))
         self.tabelle.setHorizontalHeaderLabels(SPALTEN)
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)

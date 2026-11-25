@@ -10,7 +10,7 @@ Labor-Modus (Senden über Kabel); bearbeitbare Makros und CQ-Schleife. Bandtabel
 QO-100 mit Bakennachführung. Empfang über ESP32-C5, HackRF One oder I/Q-Datei mit Driftsuche, Band
 Activity, Karte, ALL.TXT und PSK Reporter (optional, aus). Senden über HackRF (C5 experimentell) mit
 Auto Seq, ADIF-Log mit Logservern, Filtern (gearbeitet, Blacklist, Wish-List, neues DXCC), DXpeditionskalender
-(NG3K, DX-World), Meteor-Scatter- und Sporadic-E-Planung und Testgenerator. Alle Betriebsarten sind live mit zwei HackRF One über Kabel
+(NG3K, DX-World), Meteor-Scatter-, Sporadic-E- und EME-Planung (mit Doppler-Nachführung) und Testgenerator. Alle Betriebsarten sind live mit zwei HackRF One über Kabel
 geprüft ([Messprotokoll](docs/messprotokoll-zwei-hackrf.md)). CAT-Transceiver folgen (Phase 4).
 
 Codecs aus WSJT-X (GPL-3.0) für Q65, JT65/JT4, MSK144 und JTTY. Zum Bauen werden gfortran und FFTW

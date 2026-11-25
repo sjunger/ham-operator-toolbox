@@ -7,6 +7,22 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **EME-Reiter** bei Q65, JT65 und JT4 ab 6 m (abschaltbar im Menü HAM Operator Toolbox), Modell aus dem EME Explorer
+  (eme-explorer.j-lab.io), Funktion für Funktion übertragen und gegen dessen JavaScript geprüft:
+  - Betrieb: Mondstand, Entfernung, Phase, Laufzeit, Doppler (eigenes Echo und zur Gegenstation), Libration und
+    Spreizung, Schwundperiode, Himmelstemperatur, Degradation, empfohlene Betriebsart, Marge und Erfolg je
+    Durchgang, Urteil; Dekodierungen.
+  - **Doppler-Nachführung** wählbar: aus / eigenes Echo (RX) / Gegenstation (RX und TX, voller Doppler);
+    RX weich im Kanal, TX beim Senden.
+  - Himmel: Rundblick auf den Mond zentriert mit Mondbahn ±6 h, Sonne, Milchstraße, galaktischem Zentrum, Keule.
+  - Bilanz: Yagi-Gruppe oder Spiegel, Leistung, Kabel, LNA, Polarisation, Wolken, Horizont, Gegenstationsklasse;
+    Streckendämpfung (Radargleichung), Airmass, Rauschen, Tsys, EIRP, SNR hier/dort, Schwelle, Schwund.
+  - Fenster: Mondhöhe ±12 h mit Marge als Farbe, Mond bei der Gegenstation, Auf-/Untergang, bestes Fenster
+    (12 h, Knopf für 24 h), DXCC-Gebiete mit Mond über dem Horizont.
+  - Antenne/Sked: Azimut/Elevation, Rotor über rotctld mit Mondnachführung im einstellbaren Takt, Gegenstation
+    per Locator mit Entfernung, Mondhöhe dort, gemeinsamem Fenster und Doppler; Periodenwahl.
+  Stationsdaten werden gespeichert. Echotest folgt später.
+- **Trennleisten** mit drei gut sichtbaren Griffpunkten statt des einzelnen Punkts.
 - **Arbeitsplatz CW (Bake)**: Wasserfall oben, darunter Bake senden (Kennung, Tempo, Träger, Durchgänge,
   Start/Stopp) und der Pegel an der RX-Frequenz groß mit Maximum und Verlauf über 5 Minuten – zum Ausrichten von
   Antennen. Vorher landete CW in der FT8-Bedienung mit Standardnachrichten.
