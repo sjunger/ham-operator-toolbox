@@ -666,3 +666,28 @@ Gefundene Fehler (behoben, vor der hier gezeigten Messung):
 2. **Senden ohne Doppler-Rampe.** Q65-60A verträgt schon 0,8 Hz Drift je Durchgang nicht (Mitschnitt offline:
    ohne Driftkorrektur keine Dekodierung, mit 0,0138 Hz/s einwandfrei). Die Vorkorrektur beim Senden gilt jetzt
    zur Mitte der Aussendung und läuft als Rampe mit (`_eme_tx_fuer`).
+
+## V13 – FreeDATA (Protokoll 0.18), alle Modi über Kabel (25.11.2026)
+
+Aufbau wie zuvor: HackRF …2e517453 sendet, HackRF …2f566163 empfängt, Kabel mit Dämpfung, TX-VGA 0, Verstärker aus.
+Skript `werkzeuge/messung/freedata_live.py`, Dial 3,6025 MHz (USB, Signal 230 … 2770 Hz darüber). Gesendet über den
+Sendepfad der App (Modulator → BurstQuelle), empfangen über den Empfangspfad der App (Kanal → USB-Demodulator →
+funk.Empfaenger), gedeutet mit `rahmen.zerlegen`. libcodec2 aus dem Quelltext (codec2 310777b, `tools/codec2_bauen.sh`).
+
+| Rahmen | Modus | Dauer s | Ergebnis | gedeutet als | S/N dB |
+|---|---|---|---|---|---|
+| CQ | signalling | 2.20 | ✓ | CQ | 6 |
+| Bake | signalling | 2.20 | ✓ | BEACON | 10 |
+| Ping an DO6SJR | signalling | 2.20 | ✓ | PING | 9 |
+| ARQ öffnen an DO6SJR | signalling | 2.20 | ✓ | ARQ_SESSION_OPEN | 10 |
+| Burst-Bestätigung (DATAC14) | signalling_ack | 0.69 | ✓ | ARQ_BURST_ACK | 2 |
+| Daten Stufe 0 (datac4, 47 B) | datac4 | 5.39 | ✓ | ARQ_BURST_FRAME | 9 |
+| Daten Stufe 1 (data_ofdm_500, 112 B) | data_ofdm_500 | 3.74 | ✓ | ARQ_BURST_FRAME | 13 |
+| Daten Stufe 2 (datac1, 503 B) | datac1 | 4.40 | ✓ | ARQ_BURST_FRAME | 9 |
+| Daten Stufe 3 (data_ofdm_2438, 1206 B) | data_ofdm_2438 | 5.40 | ✓ | ARQ_BURST_FRAME | 19 |
+
+9 von 9 fehlerfrei.
+
+Rahmen byte-gleich mit FreeDATA 0.18.2 (Referenz aus dem Original-Code, `tests/daten/freedata_referenz.json`); der
+ARQ-Ablauf (Öffnen, Info, Bursts, Bestätigungen, Stufen) ist im Audiokanal-Prüfstand geprüft. Ein ARQ-Dialog über Funk
+braucht Halbduplex an einem Gerät (folgt).

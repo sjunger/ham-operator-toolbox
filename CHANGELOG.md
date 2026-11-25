@@ -7,6 +7,13 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **FreeDATA** (Protokoll 0.18, funkt mit Original-FreeDATA-Stationen): eigenes Modem über libcodec2 mit den
+  Modi von FreeDATA (Signalisierung DATAC13, Bestätigung DATAC14, Daten DATAC4, OFDM-500, DATAC1, OFDM-2438),
+  Rahmen byte-gleich mit dem Original, ARQ mit Geschwindigkeitsstufen, Ping, CQ/QRV, Bake, Stationsliste. Arbeitsplatz
+  mit Chat je Gegenstation: ✓✓ zugestellt, blaue ✓✓ gelesen (Lesebestätigung zwischen HAM-Operator-Toolbox-Stationen),
+  Anhänge, Bilder auf 640 Pixel als WebP verkleinert und als Vorschau. Senden nur mit „Senden freigeben“.
+  Bandvorschläge 80/40/20/17/15/12/10 m in den 2,7-kHz-Segmenten. libcodec2 nach 1.2.0 nötig:
+  `tools/codec2_bauen.sh` baut sie nach vendor/codec2. Live geprüft (V13: 9/9 Rahmen über Kabel).
 - **EME-Reiter** bei Q65, JT65 und JT4 ab 6 m (abschaltbar im Menü HAM Operator Toolbox), Modell aus dem EME Explorer
   (eme-explorer.j-lab.io), Funktion für Funktion übertragen und gegen dessen JavaScript geprüft:
   - Betrieb: Mondstand, Entfernung, Phase, Laufzeit, Doppler (eigenes Echo und zur Gegenstation), Libration und
