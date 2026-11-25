@@ -125,6 +125,8 @@ class Hauptfenster(QMainWindow):
         self.kgstv = KgstvAnsicht()
         self.packet = PacketAnsicht()
         self.freedv = FreedvAnsicht()
+        from hamtoolbox.ui.cw_ansicht import CwAnsicht
+        self.cwa = CwAnsicht()
         self._freedv_tx: tuple | None = None          # (Gerät, FreedvQuelle, Mikrofon oder None, Zeitgeber)
         self._freedv_ton = None                       # Tonausgabe während des Empfangs
         self.sstv_dek: sstv_dekoder.SstvDekoder | None = None
@@ -246,6 +248,8 @@ class Hauptfenster(QMainWindow):
         self.kgstv.stopp.connect(self.halt_tx)
         self.packet.senden.connect(self._packet_senden)
         self.freedv.ptt.connect(self._freedv_ptt)
+        self.cwa.starten.connect(self._bake_starten)
+        self.cwa.stopp.connect(self.halt_tx)
         self.meteor.periode_gewaehlt.connect(lambda erste: (self.bedienung.gerade if erste
                                                              else self.bedienung.ungerade).setChecked(True))
         self._himmel_geladen.connect(self.meteor.setze_daten)
@@ -432,7 +436,9 @@ class Hauptfenster(QMainWindow):
         self._ap["sstv"] = mit_wf("sstv", self.sstv, 1, 4)
         self._ap["kgstv"] = mit_wf("kgstv", self.kgstv, 1, 4)
         self._ap["freedv"] = mit_wf("freedv", self.freedv, 1, 0)    # Zuwachs an den Wasserfall
+        self._ap["cw"] = mit_wf("cw", self.cwa, 1, 1)
         self._karte_platz["packet"] = self._platz()
+        self._karte_platz["packet"].layout().setContentsMargins(0, 6, 8, 6)   # nicht bündig an der Fensterkante
         self._ap["packet"] = self._teiler(H, self.packet, self._karte_platz["packet"], staerken=(3, 2))
         self._ap["datv"] = self.datv
         self._ap["atv"] = self.atv
@@ -489,7 +495,7 @@ class Hauptfenster(QMainWindow):
             QTimer.singleShot(0, lambda: self._aufteilung_anwenden(name))
         self._ap_name = name
         # RX-/TX-Audio nur, wo die Betriebsart eine Audiofrequenz kennt
-        mit_audio = name in ("slot", "jtty", "klartext", "hell")
+        mit_audio = name in ("slot", "jtty", "klartext", "hell", "cw")
         for w in self._audio_teile:
             w.setVisible(mit_audio)
 
@@ -507,7 +513,8 @@ class Hauptfenster(QMainWindow):
     #: Anfangsaufteilung je Arbeitsplatz (Anteile); „inhalt“: die Ansicht bekommt ihre natürliche Höhe, der
     #: Wasserfall den Rest
     GRUNDAUFTEILUNG = {"slot": (60, 40), "jtty": (35, 65), "klartext": (35, 65), "hell": (35, 65), "sstv": (20, 80),
-                       "kgstv": (20, 80), "freedv": "inhalt", "packet": (60, 40)}
+                       "kgstv": (20, 80), "freedv": "inhalt", "packet": (60, 40),
+                       "cw": (45, 55)}
 
     def _laenge(self, ap: QSplitter) -> int:
         return ap.width() if ap.orientation() == Qt.Orientation.Horizontal else ap.height()
@@ -599,6 +606,7 @@ class Hauptfenster(QMainWindow):
             self.jtty.eigen, self.jtty.locator = s.rufzeichen, s.locator
             self.klartext.eigen, self.klartext.locator = s.rufzeichen, s.locator
             self.hell.eigen, self.hell.locator = s.rufzeichen, s.locator
+            self.cwa.setze_station(s.rufzeichen, s.locator)
         if hasattr(self, "sstv"):
             self.sstv.eigen = s.rufzeichen
         if hasattr(self, "meteor"):
@@ -726,7 +734,7 @@ class Hauptfenster(QMainWindow):
         fam = familie(betriebsart)
         zuordnung = {"JTTY": "jtty", "PSK31": "klartext", "PSK63": "klartext", "PSK125": "klartext",
                      "RTTY": "klartext", "Olivia": "klartext", "HELL": "hell", "SSTV": "sstv", "KG-STV": "kgstv",
-                     "Packet": "packet", "FreeDV": "freedv", "DATV": "datv", "ATV": "atv"}
+                     "Packet": "packet", "FreeDV": "freedv", "DATV": "datv", "ATV": "atv", "CW": "cw"}
         name = zuordnung.get(fam, "slot")
         # Meteor-Scatter-Planung nur bei MSK144 (Reiter links im Arbeitsplatz FT8 & Co.)
         ms = fam == "MSK144"
@@ -845,7 +853,10 @@ class Hauptfenster(QMainWindow):
         if neu:
             self._pegel_puffer = np.concatenate([self._pegel_puffer] + [y for _, y in neu])[-6000:]
             if len(self._pegel_puffer) >= 3000:
-                self.bedienung.zeige_pegel(*cw.pegel_db(self._pegel_puffer, float(self.bedienung.rx_hz.value())))
+                werte = cw.pegel_db(self._pegel_puffer, float(self.bedienung.rx_hz.value()))
+                self.bedienung.zeige_pegel(*werte)
+                if self._ap_name == "cw":
+                    self.cwa.zeige_pegel(*werte)
         for t, y in neu:
             self.wasserfall.schmal_daten(y)
             if self.sammler:
@@ -1504,6 +1515,8 @@ class Hauptfenster(QMainWindow):
         self._datv_stoppen()
         self._atv_stoppen()
         self._testauftraege.clear()
+        if self._bake:
+            self.cwa.zeige_zustand("Bake gestoppt")
         self._bake = None
         self.bedienung.tune.blockSignals(True)
         self.bedienung.tune.setChecked(False)
@@ -1611,6 +1624,7 @@ class Hauptfenster(QMainWindow):
                     return
             self._bake = None
             self.bedienung.sendezustand.setText("Bake beendet")
+            self.cwa.zeige_zustand("Bake beendet")
             return
         if test or aussendung.abgebrochen.is_set():
             return
@@ -2097,10 +2111,15 @@ class Hauptfenster(QMainWindow):
     def bake(self) -> None:
         """CW-Bake starten: Kennung + Träger, wiederholt bis Halt Tx oder Zahl der Durchgänge."""
         d = BakeDialog(self.e.station.rufzeichen, self.e.station.locator, self.bedienung.tx_hz.value(), self)
-        if not d.exec() or not self._sendefreigabe():
+        if not d.exec():
             return
-        self._bake = dict(text=d.text.text().strip().upper(), modus=d.modus, audio=float(d.audio.value()),
-                          rest=d.anzahl.value() or -1)
+        self._bake_starten(d.text.text().strip().upper(), d.modus, d.anzahl.value(), float(d.audio.value()))
+
+    def _bake_starten(self, text: str, modus: str, anzahl: int, audio: float | None = None) -> None:
+        if not self._sendefreigabe():
+            return
+        self._bake = dict(text=text, modus=modus, audio=float(self.bedienung.tx_hz.value()) if audio is None else audio,
+                          rest=anzahl or -1)
         self.bedienung.pegel_max_zuruecksetzen()
         self._bake_senden()
 
@@ -2129,6 +2148,7 @@ class Hauptfenster(QMainWindow):
         self.bedienung.sendezustand.setStyleSheet("color:#b00020")
         self.bedienung.sendezustand.setText(f"Bake: {k['text']} ({k['modus']})"
                                             + ("" if k["rest"] < 0 else f", noch {k['rest']}"))
+        self.cwa.zeige_zustand(self.bedienung.sendezustand.text())
 
     def testgenerator(self) -> None:
         b = self.kopf.aktuelles_band

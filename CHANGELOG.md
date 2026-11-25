@@ -7,6 +7,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **Arbeitsplatz CW (Bake)**: Wasserfall oben, darunter Bake senden (Kennung, Tempo, Träger, Durchgänge,
+  Start/Stopp) und der Pegel an der RX-Frequenz groß mit Maximum und Verlauf über 5 Minuten – zum Ausrichten von
+  Antennen. Vorher landete CW in der FT8-Bedienung mit Standardnachrichten.
 - **Sporadic-E-Reiter** bei FT8, FT4 und Q65 auf 10, 6, 4 und 2 m (abschaltbar im Menü HAM Operator Toolbox): Entfernung der
   gehörten Stationen über der Zeit (kurz, 1 Sprung bis ≈ 2350 km, 2 Sprünge), Richtung der Öffnung, Untergrenze für
   foEs je Empfang (Sekantengesetz, E-Schicht 110 km), daraus die höchste Frequenz für einen Sprung und welche Bänder
@@ -79,6 +82,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   RX-Frequenz, Anruf in der Gegenperiode).
 
 ### Behoben
+- Packet: Bedienzeilen nutzen die Breite (Felder wachsen, Knöpfe in natürlicher Breite), Tabellenspalten nicht
+  mehr zusammengequetscht; die Karte passt ihren Ausschnitt bei jeder Größenänderung neu ein (Doppelklick: zurück)
+  und liegt nicht mehr bündig an der Fensterkante.
 - Ansichten passten sich beim Öffnen nicht an: Der gespeicherte Reiter des FT8-Arbeitsplatzes holte sich beim
   Start den Wasserfall aus dem Arbeitsplatz der gespeicherten Betriebsart (z. B. FreeDV ohne Wasserfall); die Aufteilung
   wurde vor dem Auslegen des Fensters berechnet und das falsche Verhältnis gespeichert. Formulare stehen jetzt links

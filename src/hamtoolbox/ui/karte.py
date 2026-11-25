@@ -73,12 +73,33 @@ class Karte(pg.PlotWidget):
         self._beschriftungen: list[pg.TextItem] = []
         self.station: tuple[float, float] | None = None
         self.gehoert: dict[str, tuple[str, float, float, float]] = {}  # Ruf → (Locator, lat, lon, Zeit)
-        self.getPlotItem().getViewBox().setRange(xRange=(-180, 180), yRange=(-90, 90), padding=0)
+        # Ausschnitt, der bei jeder Größenänderung ganz sichtbar eingepasst wird, bis der Nutzer selbst verschiebt
+        self._ausschnitt = ((-180.0, 180.0), (-90.0, 90.0))
+        self._eigener_ausschnitt = False
+        vb = self.getPlotItem().getViewBox()
+        vb.sigRangeChangedManually.connect(lambda *_: setattr(self, "_eigener_ausschnitt", True))
+        self._einpassen()
+
+    def _einpassen(self) -> None:
+        x, y = self._ausschnitt
+        self.getPlotItem().getViewBox().setRange(xRange=x, yRange=y, padding=0.02)
+
+    def resizeEvent(self, e) -> None:  # noqa: N802
+        super().resizeEvent(e)
+        if "_ausschnitt" in self.__dict__ and not self._eigener_ausschnitt:   # pyqtgraph ruft schon im Aufbau
+            self._einpassen()
+
+    def mouseDoubleClickEvent(self, e) -> None:  # noqa: N802
+        """Doppelklick: zurück zum eingepassten Ausschnitt um die eigene Station."""
+        self._eigener_ausschnitt = False
+        self._einpassen()
 
     def setze_station(self, lat: float, lon: float) -> None:
         self.station = (lat, lon)
         self.station_punkt.setData([lon], [lat])
-        self.getPlotItem().getViewBox().setRange(xRange=(lon - 40, lon + 40), yRange=(lat - 25, lat + 25))
+        self._ausschnitt = ((lon - 40, lon + 40), (lat - 25, lat + 25))
+        self._eigener_ausschnitt = False
+        self._einpassen()
 
     def melde_station(self, rufzeichen: str, locator: str, t: float | None = None) -> tuple[float, float] | None:
         """Gehörte Station eintragen; Rückgabe (Entfernung km, Richtung °) zum eigenen Standort."""

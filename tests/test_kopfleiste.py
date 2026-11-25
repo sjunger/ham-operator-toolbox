@@ -145,3 +145,26 @@ def test_start_mit_gespeichertem_reiter(band, ap):
     if ap in f._wf_platz:
         assert f.wasserfall.parent() is f._wf_platz[ap] and f.wasserfall.isVisible()
     f.close()
+
+
+def test_cw_eigener_arbeitsplatz():
+    """CW (Bake) hat einen eigenen Arbeitsplatz: Wasserfall oben, Bake und Pegelverlauf unten – keine FT8-Bedienung."""
+    app, f = _fenster()
+    f.kopf.modus.setCurrentText("CW")
+    app.processEvents()
+    assert f._ap_name == "cw" and f.wasserfall.parent() is f._wf_platz["cw"]
+    assert f.bedienung.rx_hz.isVisibleTo(f) and f.bedienung.tx_hz.isVisibleTo(f)
+    assert "DO6SJR" in f.cwa.text.text()
+    gestartet = []
+    f.cwa.starten.disconnect()                           # nicht wirklich senden
+    f.cwa.starten.connect(lambda *a: gestartet.append(a))
+    f.cwa.text.setText("VVV DE DL1XYZ")                  # fremdes Rufzeichen: abgelehnt
+    f.cwa.start.click()
+    assert not gestartet and "eigene Rufzeichen" in f.cwa.zustand.text()
+    f.cwa.text.setText("VVV DE DO6SJR")
+    f.cwa.start.click()
+    assert gestartet and gestartet[-1][1] == "CW-12-20"
+    f.cwa.zeige_pegel(-40.0, 12.5)
+    f.cwa.zeige_pegel(-45.0, 7.0)
+    assert f.cwa.snr.text() == "+7.0 dB" and "Maximum +12.5" in f.cwa.werte.text()
+    f.close()

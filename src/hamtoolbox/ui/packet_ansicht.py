@@ -7,7 +7,7 @@ import time
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QFormLayout, QHBoxLayout, QHeaderView, QLabel,
                                QLineEdit, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout,
                                QWidget)
 
@@ -33,6 +33,7 @@ class PacketAnsicht(QWidget):
         self.liste.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.liste.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         k = self.liste.horizontalHeader()
+        k.setMinimumSectionSize(70)          # leer nicht zusammenquetschen
         for i in range(4):
             k.setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
         k.setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
@@ -40,50 +41,51 @@ class PacketAnsicht(QWidget):
         self.liste.cellDoubleClicked.connect(self._doppelklick)
         lay.addWidget(self.liste, 1)
 
-        g = QGridLayout()
-        g.addWidget(QLabel("SSID"), 0, 0)
+        # Zeilen: Beschriftung links, Felder wachsen mit der Breite, Knöpfe in natürlicher Breite rechts
+        g = QFormLayout()
+        g.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        g.setFormAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+
+        def zeile(*teile) -> QHBoxLayout:
+            h = QHBoxLayout()
+            for t in teile:
+                if isinstance(t, tuple):
+                    h.addWidget(t[0], t[1])
+                else:
+                    h.addWidget(t)
+            return h
+
         self.ssid = QSpinBox()
         self.ssid.setRange(0, 15)
         self.ssid.setValue(7)
         self.ssid.setToolTip("SSID des eigenen Rufzeichens (APRS: 7 Handfunk, 9 Mobil, 0/10 fest)")
-        g.addWidget(self.ssid, 0, 1)
-        g.addWidget(QLabel("Ziel"), 0, 2)
         self.ziel = QLineEdit(aprs.TOCALL)
-        self.ziel.setMaximumWidth(100)
-        g.addWidget(self.ziel, 0, 3)
-        g.addWidget(QLabel("Pfad"), 0, 4)
+        self.ziel.setMaximumWidth(110)
         self.pfad = QLineEdit("WIDE1-1,WIDE2-1")
-        g.addWidget(self.pfad, 0, 5)
-        g.addWidget(QLabel("Kommentar"), 1, 0)
+        g.addRow("SSID", zeile(self.ssid, QLabel("Ziel"), self.ziel, QLabel("Pfad"), (self.pfad, 1)))
         self.kommentar = QLineEdit("HAM Operator Toolbox")
-        g.addWidget(self.kommentar, 1, 1, 1, 3)
         pos = QPushButton("Position senden")
         pos.setToolTip("APRS-Position (Mitte des Locators, Symbol Haus) mit Kommentar")
         pos.clicked.connect(self._position)
-        g.addWidget(pos, 1, 4)
         st = QPushButton("Status senden")
         st.clicked.connect(lambda: self._rahmen(aprs.status(self.kommentar.text())))
-        g.addWidget(st, 1, 5)
-        g.addWidget(QLabel("Nachricht an"), 2, 0)
+        g.addRow("Kommentar", zeile((self.kommentar, 1), pos, st))
         self.an = QLineEdit()
-        self.an.setMaximumWidth(100)
+        self.an.setMaximumWidth(110)
         self.an.setPlaceholderText("DL1ABC-9")
-        g.addWidget(self.an, 2, 1)
         self.nachricht = QLineEdit()
         self.nachricht.setMaxLength(67)
+        self.nachricht.setPlaceholderText("Nachricht (höchstens 67 Zeichen), Eingabetaste sendet")
         self.nachricht.returnPressed.connect(self._nachricht)
-        g.addWidget(self.nachricht, 2, 2, 1, 3)
         nb = QPushButton("Nachricht senden")
         nb.clicked.connect(self._nachricht)
-        g.addWidget(nb, 2, 5)
-        g.addWidget(QLabel("Text (UI)"), 3, 0)
+        g.addRow("Nachricht an", zeile(self.an, (self.nachricht, 1), nb))
         self.text = QLineEdit()
         self.text.setPlaceholderText("Freier Text als UI-Rahmen, Eingabetaste sendet")
         self.text.returnPressed.connect(self._text)
-        g.addWidget(self.text, 3, 1, 1, 4)
         tb = QPushButton("Senden")
         tb.clicked.connect(self._text)
-        g.addWidget(tb, 3, 5)
+        g.addRow("Text (UI)", zeile((self.text, 1), tb))
         lay.addLayout(g)
 
         unten = QHBoxLayout()
