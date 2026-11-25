@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import logging
 import sys
 import threading
 import time
@@ -50,7 +51,13 @@ class Funkstation:
             print(f"  {time.strftime('%H:%M:%S')} {self.name} {art}: {text}", flush=True)
 
     def _foerdern(self):
+        letzte, t_meld = 0, time.time()
         while not self._stop.is_set():
+            if time.time() - t_meld > 10:
+                b = self.empfang.bloecke
+                print(f"  [{self.name}] Empfangsblöcke +{b - letzte} in 10 s, pausiert={self.empfang.pausiert}",
+                      flush=True)
+                letzte, t_meld = b, time.time()
             for _t, y in self.empfang.kanal.abholen_mit_zeit():
                 self.emp.zufuehren(self.usb(y))
             time.sleep(0.05)
@@ -65,13 +72,19 @@ class Funkstation:
                                       durchlass, kabeltest=True)
         q = funk.BurstQuelle(audio, rate, self.dial - mitte)
         self.emp.sendet.set()
+        t0 = time.time()
         try:
             self.hd.starte_senden(mitte, rate, q, beim_ende=q.fertig.set, belegt_hz=(von, bis), kabeltest=True)
             q.fertig.wait(q.dauer_s + 5)
             time.sleep(0.15)
+        except Exception as exc:
+            print(f"  [{self.name}] Sendefehler: {exc!r}", flush=True)
+            raise
         finally:
             self.hd.stoppe_senden()
             self.emp.sendet.clear()
+            print(f"  [{self.name}] TX {mode.name} {time.time() - t0:.2f} s, danach pausiert={self.empfang.pausiert}",
+                  flush=True)
 
     def beenden(self):
         self._stop.set()
@@ -92,6 +105,7 @@ def main() -> int:
     ap.add_argument("--dial", type=float, default=3_602_500.0)
     ap.add_argument("--protokoll", default="")
     a = ap.parse_args()
+    logging.basicConfig(level=logging.WARNING, format="  LOG %(name)s: %(message)s")
     e = konfiguration.lade()
 
     def einst(kennung):
@@ -111,8 +125,8 @@ def main() -> int:
         ergebnisse.append(("Ping A→B mit Antwort", ok, time.time() - t))
         from PIL import Image
         b = io.BytesIO()
-        Image.fromarray((np.random.default_rng(3).random((120, 160, 3)) * 255).astype(np.uint8)).save(b, "WEBP",
-                                                                                                        quality=50)
+        Image.fromarray((np.random.default_rng(3).random((40, 60, 3)) * 255).astype(np.uint8)).save(b, "WEBP",
+                                                                                                      quality=40)
         bild = b.getvalue()
         t = time.time()
         n = A.st.nachricht_senden("DL1ABC", "Hallo aus HAM Operator Toolbox, Halbduplex über Kabel", [
