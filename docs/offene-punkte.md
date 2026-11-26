@@ -87,7 +87,7 @@ gelöscht, bis es im Changelog steht.
 - [ ] Veröffentlichung auf GitHub → erst dann Version 1.0.0 (bis dahin 0.x, zuletzt 0.11.0)
 
 ## Tests, die noch ausstehen
-- [ ] FreeDV live über die HackRF-Kabelstrecke
+- [x] FreeDV live über die HackRF-Kabelstrecke (V21: 700D, 700E, 1600 ohne Bitfehler)
 - [ ] Neue Oberfläche in der laufenden App durchprobieren (Arbeitsplätze, Filter, DXpeditionen, Airplane Scatter,
       EME-Echo, FreeDATA, JS8)
 - [ ] Logserver-Uploads gegen die echten Dienste (QRZ.com, Club Log, eQSL, LoTW/TQSL)

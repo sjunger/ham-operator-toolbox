@@ -850,3 +850,22 @@ Behoben mit 0,4 s Stille danach und dem Ende-Signal des Geräts (wie `Aussendung
 | Abbau (DISC → UA) | ✓ 2 s | ✓ 2 s |
 
 Gesendet A: 1 SABM, 5 I, 1 RR, 1 DISC; B: 2 UA, 1 I, 2 RR – keine Wiederholung, kein REJ. Umschaltungen je Seite 5.
+
+## V21 – FreeDV 700D, 700E, 1600 über Kabel (26.11.2026)
+
+Aufbau wie V19, 3,630 MHz, ppm wie K4. `werkzeuge/messung/freedv_live.py --sekunden 30 --txvga 20`: Sender wie in
+der App (`FreedvQuelle` mit Testrahmen und Textkanal „DO6SJR JO31jf HAM Operator Toolbox FreeDV Test“, Gerätemitte 100 kHz
+neben dem Signal), Empfang wie in der App (Kanal → USB → `FreedvEmpfaenger`). Gezählt wird bis zum Ende der
+Aussendung.
+
+| Modus | Sync nach | SNR (Modem) | Bits | Bitfehler | Textkanal |
+|---|---|---|---|---|---|
+| 700D | 0,3 s | 9 dB* | 38 142 | 0 | ✓ |
+| 700E | 0,3 s | 11 dB* | 40 424 | 0 | ✓ |
+| 1600 | 0,5 s | 22 dB | 41 728 | 0 | – (mit Testrahmen ohne Text) |
+
+\* Der SNR-Schätzer von 700D/700E sättigt bei rund 10 dB (offline ohne Rauschen ebenso).
+
+Erste Läufe zeigten 1–3 % Bitfehler. Die Aufnahme des Kanals (offline reproduzierbar) ergab: während der
+Aussendung kein Fehler; die Fehler entstanden erst nach dem Abschalten, solange das Modem noch synchron Rauschen
+dekodierte. Das Skript zählt seither nur bis zum Ende der Aussendung. Lücken im Empfangsstrom: keine.
