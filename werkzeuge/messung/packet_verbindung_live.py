@@ -34,21 +34,24 @@ _VORBEREITEN = threading.Lock()          # packet.vorbereiten hält nur eine Aus
 class WellenQuelle:
     """Sendequelle für `geraet.starte_senden` aus einer Wellenform der App."""
 
+    VOR_S, NACH_S = 0.05, 0.4               # Stille davor und danach: der Gerätepuffer muss leerlaufen
+
     def __init__(self, w: sendemodul.Wellenform):
-        self.w, self._k = w, 0
+        self.w = w
+        self._k = -int(self.VOR_S * w.rate)
+        self._ende = w.n + int(self.NACH_S * w.rate)
         self.fertig = threading.Event()
-        self.dauer_s = w.dauer
+        self.dauer_s = w.dauer + self.VOR_S + self.NACH_S
 
     def __call__(self, n: int) -> np.ndarray | None:
-        if self._k >= self.w.n:
-            self.fertig.set()
-            return None
+        if self._k >= self._ende:
+            return None                       # fertig meldet das Gerät (beim_ende), wenn alles hinaus ist
         y = self.w.abschnitt(self._k, n)
         self._k += n
         return y
 
     def beenden(self) -> None:
-        self._k = self.w.n
+        self._k = self._ende
 
 
 class Station:
@@ -80,13 +83,20 @@ class Station:
         print(f"  {time.strftime('%H:%M:%S')} {self.name}: {t}", flush=True)
 
     def _rahmen(self, r) -> None:
+        print(f"  [{self.name}] RX {r.quelle}>{r.ziel} {vb.beschreibung(r)}", flush=True)
         with self.lock:
             self.v.empfangen(r)
 
     def _foerdern(self) -> None:
+        t_meld, n = time.time(), 0
         while not self._stop.is_set():
             for _t, y in self.kanal.abholen_mit_zeit():
                 self.emp.zufuehren(y)
+                n += len(y)
+            if time.time() - t_meld > 10:
+                print(f"  [{self.name}] Kanal +{n} Samples in 10 s, Blöcke {self.empfang.bloecke}, "
+                      f"pausiert={self.empfang.pausiert}, Pegel {getattr(self.emp, 'pegel', 0):.2f}", flush=True)
+                t_meld, n = time.time(), 0
             time.sleep(0.05)
 
     def _takt(self) -> None:
@@ -121,7 +131,6 @@ class Station:
             try:
                 self.hd.starte_senden(mitte, rate, q, beim_ende=q.fertig.set, belegt_hz=(von, bis), kabeltest=True)
                 q.fertig.wait(q.dauer_s + 5)
-                time.sleep(0.1)
             finally:
                 self.hd.stoppe_senden()
             print(f"  [{self.name}] TX {', '.join(vb.beschreibung(r) for r in rahmen)} ({time.time() - t0:.1f} s)",
@@ -146,6 +155,7 @@ def main() -> int:
     ap.add_argument("--baud", type=int, default=1200, choices=(1200, 9600))
     ap.add_argument("--frequenz", type=float, default=144.8)
     ap.add_argument("--txvga", type=int, default=40)
+    ap.add_argument("--aufbau", type=float, default=90.0, help="Sekunden für den Verbindungsaufbau")
     a = ap.parse_args()
     e = konfiguration.lade()
 
@@ -168,7 +178,7 @@ def main() -> int:
         t = time.time()
         with A.lock:
             A.v.verbinden("DL1ABC")
-        ok = warten(lambda: A.v.zustand == vb.VERBUNDEN and B.v.zustand == vb.VERBUNDEN, 90)
+        ok = warten(lambda: A.v.zustand == vb.VERBUNDEN and B.v.zustand == vb.VERBUNDEN, a.aufbau)
         ergebnisse.append(("Verbindungsaufbau A→B", ok, time.time() - t))
         if ok:
             t = time.time()

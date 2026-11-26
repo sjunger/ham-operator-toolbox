@@ -830,3 +830,23 @@ Sendephase mit 48 kS/s, Empfang über den Breitkanal der App (48 kS/s, Durchlass
 Gegenprobe mit Direwolf 1.8.1 (offline, Basisband 48 kHz): HAM Operator Toolbox → Direwolf (`atest -B 9600`) 5 von 5;
 Direwolf (`gen_packets -B 9600 -r 48000`) → HAM Operator Toolbox 3 von 3 (dieselben 3 Rahmen, die Direwolf aus seiner eigenen
 Datei liest). Verwürfler und NRZI-Reihenfolge passen damit zu Direwolf.
+
+## V20 – Packet Radio verbindungsorientiert (AX.25 2.0), Halbduplex über Kabel (26.11.2026)
+
+Aufbau wie V19 (Kabel mit 10-dB-Glied, TX-VGA 40, RX LNA 24 / VGA 20, ppm wie K4). Jede Seite ist eine
+vollständige Station an einem HackRF im Wechselbetrieb wie in V14 (A = …2e517453 DO6SJR-1, B = …2f566163 DL1ABC,
+„Anrufe annehmen“ an). `werkzeuge/messung/packet_verbindung_live.py`: A verbindet, schickt 568 Bytes (5 I-Rahmen,
+Fenster 4), B antwortet mit 38 Bytes, A trennt.
+
+Erster Versuch: B dekodierte nichts. Ursache im Messskript: die Sendequelle meldete „fertig“, sobald sie das letzte
+Stück abgegeben hatte; das Abschalten schnitt den noch im Gerätepuffer liegenden Rahmenschluss (FCS, Flags) ab.
+Behoben mit 0,4 s Stille danach und dem Ende-Signal des Geräts (wie `Aussendung` in der App).
+
+| Ablauf | 1200 Bd, 144,800 MHz | 9600 Bd, 430,675 MHz |
+|---|---|---|
+| Verbindungsaufbau (SABM → UA) | ✓ 2 s | ✓ 2 s |
+| Text A→B, 568 B (4 + 1 I-Rahmen, RR) | ✓ 10 s | ✓ 6 s |
+| Antwort B→A, 38 B | ✓ 3 s | ✓ 3 s |
+| Abbau (DISC → UA) | ✓ 2 s | ✓ 2 s |
+
+Gesendet A: 1 SABM, 5 I, 1 RR, 1 DISC; B: 2 UA, 1 I, 2 RR – keine Wiederholung, kein REJ. Umschaltungen je Seite 5.
