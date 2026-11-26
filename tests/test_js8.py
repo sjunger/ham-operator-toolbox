@@ -278,3 +278,48 @@ def test_sendeweg_bis_decoder(sm):
     e = modem.dekodiere(entzerren(slot, 0.0, 0.0), sm)
     assert [(d.rahmen, d.typ) for d in e] == [(r.text, r.art)]
     assert abs(e[0].freq_hz - 1500) < 2 and abs(e[0].dt) < 0.05
+
+
+@braucht_lib
+def test_alle_geschwindigkeiten_gleichzeitig(tmp_path, monkeypatch):
+    """Multi-Decode: Turbo und Fast im selben Audiostrom, jede Geschwindigkeit mit eigener Periode erkannt."""
+    from hamtoolbox.modi import betriebsarten as ba
+    from hamtoolbox.modi.ablauf import MehrfachSammler, SlotSammler
+    rate = 12_000
+    strom = np.zeros(30 * rate)
+    gesendet = {}
+    for sm, beginn, f0, text in (("Turbo", 6.0, 1200.0, "K1ABC SNR?"), ("Fast", 10.0, 1900.0, "K2XYZ GRID?")):
+        r = v.rahmen_bauen("DL1ABC", "JO62", "", text, submodus=sm).rahmen[0]
+        x = modem.wellenform(modem.toene(r.text, r.art, sm), sm, f0, rate=rate)
+        i = int(beginn * rate)
+        strom[i:i + len(x)] += x
+        gesendet[sm] = r.text
+    slots = []
+    m = MehrfachSammler([SlotSammler(f"JS8-{k}", slots.append) for k in modem.SUBMODI])
+    for i in range(0, len(strom), 4800):                         # in Blöcken wie vom Empfänger
+        m.fuettern(i / rate, strom[i:i + 4800].astype(np.complex64))
+    gefunden = {}
+    for s in slots:
+        sm = ba.js8_submodus(s.modus)
+        for d in modem.dekodiere(np.real(s.daten), sm):
+            gefunden.setdefault(sm, set()).add(d.rahmen)
+    assert gefunden.get("Turbo") == {gesendet["Turbo"]} and gefunden.get("Fast") == {gesendet["Fast"]}
+    # Oberfläche: Haken „alle dekodieren“ richtet vier Sammler ein, ohne Haken nur die gewählte Geschwindigkeit
+    monkeypatch.setenv("HAMTOOLBOX_HOME", str(tmp_path))
+    from PySide6.QtWidgets import QApplication
+
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    app = QApplication.instance() or QApplication([])
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen, e.station.locator = "DO6SJR", "JO31jf"
+    e.sitzung.band = "20 m|FT8"
+    f = Hauptfenster(e, ntp_pruefen=False)
+    f.kopf.modus.setCurrentText("JS8")
+    app.processEvents()
+    f._dekodierung_einrichten()
+    assert isinstance(f.sammler, MehrfachSammler) and len(f.sammler.sammler) == 4
+    f.js8.mehrfach.setChecked(False)
+    f._dekodierung_einrichten()
+    assert isinstance(f.sammler, SlotSammler) and f.sammler.modus == "JS8-Normal" and not e.js8.mehrfach
+    f.close()

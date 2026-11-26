@@ -62,6 +62,17 @@ class SlotErgebnis:
     hinweise: list[str] = field(default_factory=list)
 
 
+class MehrfachSammler:
+    """Mehrere SlotSammler am selben Audiostrom (JS8: alle Geschwindigkeiten mit ihren eigenen Perioden)."""
+
+    def __init__(self, sammler: list["SlotSammler"]):
+        self.sammler = sammler
+
+    def fuettern(self, t0: float | None, y: np.ndarray) -> None:
+        for s in self.sammler:
+            s.fuettern(t0, y)
+
+
 class SlotSammler:
     def __init__(self, modus: str, fertig: Callable[[Slot], None]):
         self.modus = modus

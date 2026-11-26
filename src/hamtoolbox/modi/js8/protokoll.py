@@ -68,6 +68,7 @@ def seit(t: float, jetzt: float) -> str:
 class Js8Einstellung:
     """Stationsangaben und Automatik (wird in den Einstellungen gemerkt)."""
     submodus: str = "Normal"
+    mehrfach: bool = True                # alle Geschwindigkeiten gleichzeitig dekodieren (wie JS8Call Multi-Decode)
     info: str = ""                       # Antwort auf INFO?
     status: str = ""                     # Antwort auf STATUS?
     gruppen: list[str] = field(default_factory=list)      # eigene Gruppen (@…)

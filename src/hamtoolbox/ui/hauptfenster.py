@@ -1435,7 +1435,11 @@ class Hauptfenster(QMainWindow):
                 self.js8.kopf.setText("libjs8c fehlt – tools/js8_quellen.sh und native/bauen.sh ausführen")
                 self.sammler = None
                 return
-            self.sammler = SlotSammler(f"JS8-{self.e.js8.submodus}", self._js8_slot)
+            if self.e.js8.mehrfach:                    # alle Geschwindigkeiten, jede mit ihrer Periode
+                from hamtoolbox.modi.ablauf import MehrfachSammler
+                self.sammler = MehrfachSammler([SlotSammler(f"JS8-{k}", self._js8_slot) for k in js8modem.SUBMODI])
+            else:
+                self.sammler = SlotSammler(f"JS8-{self.e.js8.submodus}", self._js8_slot)
             return
         if b and packetmodul.ist_packet(b.modus):
             self.sammler = None

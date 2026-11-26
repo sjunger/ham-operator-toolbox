@@ -189,6 +189,12 @@ class Js8Ansicht(QWidget):
         self.submodus.setCurrentIndex(max(0, self.submodus.findData(einst.submodus)))
         self.submodus.currentIndexChanged.connect(self._submodus)
         oben.addWidget(self.submodus)
+        self.mehrfach = QCheckBox("alle dekodieren")
+        self.mehrfach.setToolTip("Normal, Fast, Turbo und Slow gleichzeitig empfangen (wie Multi-Decode in JS8Call); "
+                                 "gesendet wird in der gewählten Geschwindigkeit")
+        self.mehrfach.setChecked(einst.mehrfach)
+        self.mehrfach.toggled.connect(self._mehrfach)
+        oben.addWidget(self.mehrfach)
         self.auto = QCheckBox("AUTO")
         self.auto.setToolTip("Abfragen (SNR?, GRID?, INFO?, …) automatisch beantworten. Ohne AUTO steht die "
                              "Antwort zum Senden im Eingabefeld.")
@@ -317,6 +323,11 @@ class Js8Ansicht(QWidget):
     def _setze(self, feld: str, wert) -> None:
         setattr(self.e, feld, wert)
         self.einstellung_geaendert.emit()
+
+    def _mehrfach(self, an: bool) -> None:
+        self.e.mehrfach = an
+        self.einstellung_geaendert.emit()
+        self.submodus_geaendert.emit(self.e.submodus)          # Empfang neu einrichten
 
     def _submodus(self) -> None:
         self.e.submodus = self.submodus.currentData()
