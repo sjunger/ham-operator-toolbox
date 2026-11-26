@@ -1672,18 +1672,6 @@ dial_mhz = 50.293
 hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
 
 [[band]]
-name = "4 m"
-modus = "WSPR"
-dial_mhz = 70.091
-hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
-
-[[band]]
-name = "4 m"
-modus = "FST4W-120"
-dial_mhz = 70.091
-hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
-
-[[band]]
 name = "2 m"
 modus = "WSPR"
 dial_mhz = 144.489
