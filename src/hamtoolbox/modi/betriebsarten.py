@@ -197,7 +197,7 @@ def bandbreite(modus: str) -> float:
         return 1_400.0         # 1200 … 1800 Hz samt Modulationsseitenbändern
     if ist_packet(modus):
         from hamtoolbox.modi import packet
-        return packet.BELEGT_KW[1] - packet.BELEGT_KW[0] if packet.ist_kw(modus) else packet.BANDBREITE_HZ
+        return packet.BELEGT_KW[1] - packet.BELEGT_KW[0] if packet.ist_kw(modus) else packet.bandbreite(modus)
     if ist_freedv(modus):
         from hamtoolbox.modi import freedv
         von, bis = freedv.BELEGT[modus.upper()]
@@ -288,6 +288,14 @@ def huellkurve12(text: str, modus: str) -> np.ndarray | None:
     if ist_hell(modus):
         return hell.huellkurve(text, hell.modus_aus_name(modus))
     return None
+
+
+def phase_rate(text: str, modus: str) -> int:
+    """Abtastrate der Phase aus `phase12` (12 kS/s; Packet 9600 Bd: 48 kS/s)."""
+    if ist_packet(modus):
+        from hamtoolbox.modi import packet
+        return packet.phase_rate(text)
+    return ftx.RATE
 
 
 def phase12(text: str, modus: str) -> np.ndarray:

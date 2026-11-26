@@ -11,7 +11,7 @@
 #   name          Anzeige, z. B. "13 cm"
 #   modus         FT8, FT4, FT2 (Decodium, 3,75 s), Q65-60D, JT65B, JT4F, MSK144 (15 s), MSK144-30, JTTY, PSK31/63/125, RTTY,
 #                 RTTY-50, RTTY-75, OLIVIA-8-250 (Töne-Bandbreite), HELL (Feld-Hell),
-#                 JS8 (JS8Call; Geschwindigkeit Normal/Fast/Turbo/Slow im Reiter), KG-STV, FREEDV (Modus im Reiter: 700D, 700E, 1600), FREEDATA (codec2-Daten, ARQ, bis 2,5 kHz um 1500 Hz), PACKET (AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte), PACKET-300 (APRS Kurzwelle, 300 Bd über SSB), CW (Bake), SSTV …
+#                 JS8 (JS8Call; Geschwindigkeit Normal/Fast/Turbo/Slow im Reiter), KG-STV, FREEDV (Modus im Reiter: 700D, 700E, 1600), FREEDATA (codec2-Daten, ARQ, bis 2,5 kHz um 1500 Hz), PACKET (AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte), PACKET-300 (APRS Kurzwelle, 300 Bd über SSB), PACKET-9600 (G3RUH 9600 Bd über FM), CW (Bake), SSTV …
 #   dial_mhz      Dial-Frequenz in MHz (Signal liegt 200 … 3000 Hz darüber)
 #   experimentell true = sichtbar als experimentell gekennzeichnet (Hinweis vor dem Senden)
 #   lo_mhz        optional: Oszillator eines Konverters (LNB, Transverter); abgestimmt wird auf dial − lo
@@ -25,7 +25,7 @@
 # Feld-Hell: Signalmitte bei der TX-Audiofrequenz über Dial; Dial so, dass bei 1500 Hz die Frequenz des
 # Feld Hell Club bzw. des DARC-Hell-Contests (80 m 3,580–3,600, 40 m 7,040–7,050 MHz) getroffen wird.
 
-version = 20
+version = 21
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -690,6 +690,13 @@ hinweis = "APRS Europa: AX.25 1200 Bd AFSK über FM (±3 kHz), Dial = Kanalmitte
 laender = ["EU"]
 
 # --- 70 cm -------------------------------------------------------------------------------------
+[[band]]
+name = "70 cm"
+modus = "PACKET-9600"
+dial_mhz = 430.675
+experimentell = true
+hinweis = "Packet 9600 Bd G3RUH über FM (±3 kHz, 16 kHz breit), Dial = Kanalmitte; Kanal mit der Gegenstation absprechen, Frequenz nach Bandplan prüfen"
+
 [[band]]
 name = "70 cm"
 modus = "FT8"

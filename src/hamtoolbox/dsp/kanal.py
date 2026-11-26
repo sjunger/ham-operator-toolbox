@@ -56,8 +56,10 @@ class Umtaster:
 
 
 class Kanal:
-    def __init__(self, dial_hz: float):
+    def __init__(self, dial_hz: float, ausgang: int = AUSGANG, durchlass_hz: float = 5_000):
+        """`ausgang`/`durchlass_hz`: Standard 12 kS/s mit 5 kHz; Breitkanal (Packet 9600 Bd) 48 kS/s mit 12 kHz."""
         self.dial_hz = dial_hz
+        self.ausgang, self.durchlass_hz = ausgang, durchlass_hz
         self._lock = threading.Lock()
         self._umtaster: Umtaster | None = None
         self._rate = 0.0
@@ -81,12 +83,12 @@ class Kanal:
     def verarbeite(self, b: IqBlock) -> None:
         with self._lock:
             if self._umtaster is None or b.rate != self._rate or b.mitte_hz != self._mitte or b.luecke:
-                self._umtaster = Umtaster(b.rate)
+                self._umtaster = Umtaster(b.rate, self.ausgang, self.durchlass_hz)
                 self._rate, self._mitte, self._index0 = b.rate, b.mitte_hz, b.index
                 self._phase, self._naechster = 0.0, b.index
                 self.t_utc = b.t_utc
             versatz = self.dial_hz - b.mitte_hz
-            if abs(versatz) > b.rate / 2 - 6_000:
+            if abs(versatz) > b.rate / 2 - max(6_000, self.ausgang / 2):
                 return  # Dial liegt nicht im empfangenen Ausschnitt
             # phasenstetig: die Phase läuft mit der jeweils gültigen Frequenz weiter. Aus Frequenz × Abtastzahl seit
             # Beginn gerechnet sprang sie bei jeder weichen Nachführung (EME-Doppler, Bake) – Q65 verlor das Signal.

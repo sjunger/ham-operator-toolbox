@@ -80,7 +80,8 @@ gelöscht, bis es im Changelog steht.
       man aus der DWD-Radarkarte im Reiter (Klick: Zelle und dBZ) oder gibt sie ein (Nutzer 26.11.: Regenkarte zur
       Orientierung). Außerhalb des DWD-Gebiets RainViewer (weltweit, ohne dBZ). Offen: 3-cm-Hardware
 - [x] APRS: automatische Bestätigungen (ack) und Wiederholen eigener Nachrichten bis zur Bestätigung (Haken)
-- [ ] Packet Radio: 9600 Bd (braucht 48-kS/s-Weg für Empfang und Senden statt 12 kS/s), verbindungsorientierter Betrieb
+- [x] Packet Radio 9600 Bd G3RUH (70 cm, Breitkanal 48 kS/s) – Livetest mit 2 HackRF steht aus
+- [ ] Packet Radio: verbindungsorientierter Betrieb (AX.25-Verbindungen, Terminal)
 - [x] QSO-Bereich mit Logbuch in den Klartext-Arbeitsplätzen (PSK, RTTY, Olivia, HELL): Gegenstation, Name, QTH,
       Locator, Rapporte, Beginn, Loggen/Neu, frühere QSOs („bereits gearbeitet“), Name/QTH aus dem Log vorgeschlagen
 - [ ] Veröffentlichung auf GitHub → erst dann Version 1.0.0 (bis dahin 0.x, zuletzt 0.11.0)

@@ -280,6 +280,7 @@ class Hauptfenster(QMainWindow):
         self.wasserfall.korrektur_gewaehlt.connect(lambda k: self.wasserfall.korrektur.setValue(int(round(k))))
         self.wasserfall.driftsuche.toggled.connect(self._driftsuche)
         self.sammler: SlotSammler | None = None
+        self._breit = self._breit_empf = None          # Packet 9600 Bd: Breitkanal 48 kS/s
         self.dekodierer: Dekodierer | None = None
         self.psk: pskreporter.Reporter | None = None
         # --- Senden (Phase 3) ---
@@ -1319,6 +1320,12 @@ class Hauptfenster(QMainWindow):
                 self.bedienung.zeige_pegel(*werte)
                 if self._ap_name == "cw":
                     self.cwa.zeige_pegel(*werte)
+        breit = getattr(self, "_breit", None)
+        if breit is not None and self._breit_empf is not None:
+            if breit.dial_hz != self.empfang.kanal.dial_hz:
+                breit.setze_dial(self.empfang.kanal.dial_hz)       # folgt Dial und Korrektur
+            for _t, y in breit.abholen_mit_zeit():
+                self._breit_empf.zufuehren(y)
         for t, y in neu:
             if self._echo_sammler is not None:
                 self._echo_sammler.fuettern(t, y)
@@ -1375,6 +1382,7 @@ class Hauptfenster(QMainWindow):
                 self.empfang.kanal.setze_dial_weich(self._dial_hz() + k)
 
     def _dekodierung_einrichten(self) -> None:
+        self._breit_loesen()
         self._bake_einrichten()
         b = self.kopf.aktuelles_band
         if b and ba.ist_sstv(b.modus):
@@ -1447,7 +1455,15 @@ class Hauptfenster(QMainWindow):
                 self.jtty_empf.beenden()
                 self.jtty_empf = None
             from hamtoolbox.modi.packet.afsk import AfskEmpfaenger
-            if packetmodul.ist_kw(b.modus):
+            if packetmodul.ist_9600(b.modus):
+                from hamtoolbox.dsp.kanal import Kanal
+                from hamtoolbox.modi.packet.g3ruh import G3ruhEmpfaenger
+                self.klartext_empf = None                   # 9600 Bd: eigener Breitkanal mit 48 kS/s
+                self._breit_empf = G3ruhEmpfaenger(self._packet_empfangen)
+                self._breit = Kanal(self.empfang.kanal.dial_hz, 48_000, 12_000)
+                self.empfang.beobachter.append(self._breit.verarbeite)
+                self.packet.kopf.setText(f"Packet 9600 Bd G3RUH, FM – Kanal {b.dial_hz / 1e6:.4f} MHz")
+            elif packetmodul.ist_kw(b.modus):
                 self.klartext_empf = AfskEmpfaenger(self._packet_empfangen, fm=False, p=packetmodul.parameter(b.modus))
                 self._usb = UsbDemodulator()
                 self.packet.kopf.setText(f"Packet 300 Bd AFSK, SSB (Töne 1600/1800 Hz) – Dial USB {b.dial_hz / 1e6:.4f} MHz")
@@ -2940,6 +2956,13 @@ class Hauptfenster(QMainWindow):
         self.bedienung.sendezustand.setText("FreeDV gestoppt")
 
     # --- Packet -------------------------------------------------------------------------------
+    def _breit_loesen(self) -> None:
+        """Breitkanal (Packet 9600 Bd) vom Empfang abnehmen."""
+        breit = getattr(self, "_breit", None)
+        if breit is not None and breit.verarbeite in self.empfang.beobachter:
+            self.empfang.beobachter.remove(breit.verarbeite)
+        self._breit = self._breit_empf = None
+
     def _packet_empfangen(self, r) -> None:
         a = self.packet.rahmen(r)
         quelle = str(r.quelle)

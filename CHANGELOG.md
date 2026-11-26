@@ -7,6 +7,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **Packet Radio 9600 Bd (G3RUH)** über FM auf 70 cm („PACKET-9600“, 430,675 MHz, experimentell): Verwürfler
+  x¹⁷+x¹²+1, geformtes Basisband, Empfang über einen eigenen Breitkanal mit 48 kS/s; APRS und UI-Rahmen wie bei 1200 Bd.
 - **JS8-Spots an PSK Reporter**: gehörte Stationen mit SNR und Locator (wie JS8Call), wenn PSK Reporter eingeschaltet ist.
 - **JS8: alle Geschwindigkeiten gleichzeitig dekodieren** (Normal, Fast, Turbo, Slow, jede mit eigener Periode; Haken
   „alle dekodieren“, Standard an). Gesendet wird in der gewählten Geschwindigkeit.

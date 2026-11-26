@@ -99,10 +99,11 @@ class Wellenform:
         self.f_basis = f_basis
         self._phase12 = ba.phase12(auftrag.text, auftrag.modus)
         self._huelle12 = ba.huellkurve12(auftrag.text, auftrag.modus)
-        self.n = int(round(len(self._phase12) / RATE * rate))
+        rate_ph = ba.phase_rate(auftrag.text, auftrag.modus)       # 12 kS/s, Packet 9600 Bd 48 kS/s
+        self.n = int(round(len(self._phase12) / rate_ph * rate))
         self.dauer = self.n / rate
         self._rng = np.random.default_rng(seed)
-        self._t12 = np.arange(len(self._phase12)) / RATE
+        self._t12 = np.arange(len(self._phase12)) / rate_ph
 
     def abschnitt(self, k0: int, n: int) -> np.ndarray:
         """Samples k0 … k0+n der Aussendung (außerhalb: 0)."""
