@@ -236,6 +236,9 @@ class Hauptfenster(QMainWindow):
         self.as_aktion.setChecked(self.e.sitzung.as_reiter)
         self.as_aktion.toggled.connect(self._as_reiter)
         menue.addAction(self.as_aktion)
+        regen = QAction("Rain Scatter 3 cm (experimentell) …", self)
+        regen.triggered.connect(self.regenscatter_zeigen)
+        menue.addAction(regen)
         ueber = QAction("Über HAM Operator Toolbox", self)
         ueber.setMenuRole(QAction.MenuRole.AboutRole)
         ueber.triggered.connect(self.ueber)
@@ -294,7 +297,10 @@ class Hauptfenster(QMainWindow):
         self.hell.schleife.meldung.connect(self.statusBar().showMessage)
         self.hell.stopp.connect(self.halt_tx)
         self.klartext.stopp.connect(self.halt_tx)
-        self.klartext.loggen.connect(self._klartext_loggen)
+        self.klartext.loggen.connect(lambda: self._klartext_loggen(self.klartext))
+        self.hell.loggen.connect(lambda: self._klartext_loggen(self.hell))
+        for ansicht in (self.klartext, self.hell):
+            ansicht.qso.logbuch_fn = self._logsaetze
         self.klartext.einstellungen_geaendert.connect(self._klartext_einstellen)
         self.klartext.marker.bewerten = self._klartext_bewerten
         self.activity.filter_geaendert.connect(self.klartext.markierung_erneuern)
@@ -856,6 +862,14 @@ class Hauptfenster(QMainWindow):
         self._geraete_liste()
         self._profil_uebernehmen()
         self.statusBar().showMessage(f"Profile gespeichert – aktiv: {pm.beschreibung(self.e)}")
+
+    def regenscatter_zeigen(self) -> None:
+        """Rain Scatter 3 cm: Planung (Richtungen, Pegel); nicht modal, damit nebenher das Regenradar offen bleibt."""
+        from hamtoolbox.ui.regenscatter_dialog import RegenscatterDialog
+        if getattr(self, "_regenscatter", None) is None:
+            self._regenscatter = RegenscatterDialog(self.e.station.locator, self)
+        self._regenscatter.show()
+        self._regenscatter.raise_()
 
     def baender_bearbeiten(self) -> None:
         """Bandtabelle bearbeiten (Hinzufügen, Ändern, Entfernen mit Prüfung gegen Bandplan und Klasse)."""
@@ -2341,14 +2355,28 @@ class Hauptfenster(QMainWindow):
         ansicht.zustand.setText(f"Sendet {b.modus}: {norm} ({self.aussendung.wellenform.dauer:.0f} s) …")
         return True
 
-    def _klartext_loggen(self) -> None:
+    def _logsaetze(self) -> list[dict]:
+        """Logsätze für „bereits gearbeitet“ (kurz zwischengespeichert, neu nach jedem Eintrag oder Logwechsel)."""
+        from hamtoolbox.dienste import logbuch
+        pfad = adif.datei()
+        stand = (pfad, pfad.stat().st_mtime, pfad.stat().st_size) if pfad.exists() else (pfad, 0.0, 0)
+        if getattr(self, "_logsaetze_stand", None) != stand:
+            self._logsaetze_stand = stand
+            self._logsaetze_cache = logbuch.Logbuch(pfad).lesen() if pfad.exists() else []
+        return self._logsaetze_cache
+
+    def _klartext_loggen(self, ansicht=None) -> None:
+        """QSO-Bereich der Klartext-Arbeitsplätze (PSK, RTTY, Olivia, HELL) ins Log."""
+        ansicht = ansicht or self.klartext
         b = self.kopf.aktuelles_band
-        q = QsoDaten(dx=self.klartext.gegen.text().strip().upper(), rst_gesendet=self.klartext.rapport.text(),
-                     freq_hz=self.kopf.dial.value() * 1e6 + self.bedienung.rx_hz.value())
-        m = b.modus if b else "PSK31"
-        d = LogDialog(q, m, self.e.station.rufzeichen, self.e.station.locator, self, self._log_vorgaben(m, q))
+        q = ansicht.qso.daten(self.kopf.dial.value() * 1e6 + self.bedienung.rx_hz.value())
+        m = b.modus if b else ("HELL" if ansicht is self.hell else "PSK31")
+        v = self._log_vorgaben(m, q)
+        v.name, v.qth = ansicht.qso.name.text().strip(), ansicht.qso.qth.text().strip()
+        d = LogDialog(q, m, self.e.station.rufzeichen, self.e.station.locator, self, v)
         if d.exec():
             self._qso_eintragen(d.qso())
+            ansicht.qso.neu()
 
     def _jtty_senden(self, text: str) -> None:
         """JTTY sofort senden (kein Zeitraster)."""

@@ -32,6 +32,8 @@ class LogVorgaben:
     antenne: str = ""
     leistung_w: float = 0.0
     operator: str = ""                    # Rufzeichen des Operators (Clubstation)
+    name: str = ""                        # Name der Gegenstation (NAME)
+    qth: str = ""                         # QTH der Gegenstation
     laender: object | None = None         # dienste.laender.Laender für DXCC-Angaben
 
 
@@ -133,8 +135,8 @@ class LogDialog(QDialog):
             a.addRow(name, w)
 
         w_ = seite("Weitere")
-        self.name = QLineEdit("")
-        self.qth = QLineEdit("")
+        self.name = QLineEdit(v.name)
+        self.qth = QLineEdit(v.qth)
         self.anlage = QLineEdit(v.anlage)
         self.operator = QLineEdit(v.operator)
         self.operator.setPlaceholderText("nur wenn anders als das Stationsrufzeichen")

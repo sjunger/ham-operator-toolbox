@@ -13,6 +13,7 @@ Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren,
                 modi/nachrichten Tx1–Tx6
                 modi/sender      Wellenform (GFSK, Testgenerator) · Aussendung (zeitgenau) · Zeitplan
                 modi/qso         Auto Seq, Watchdog, Abschluss → Log
+                modi/regenscatter Rain Scatter 3 cm (experimentell): Geometrie zur Regenzelle, Pegelabschätzung
                 modi/q65         Q65: Kodierung, 65-FSK, Synchronsuche, QRA-Decoder (native/q65)
                 modi/jtty        JTTY über libjttyc (Fortran aus WSJT-X 3.2.0-rc1), Dauerempfang ohne Slots
                 modi/jt65        JT65/JT4 über libjtc (Fortran aus WSJT-X, native/jt)

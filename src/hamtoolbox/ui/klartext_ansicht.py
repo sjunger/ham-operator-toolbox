@@ -98,20 +98,11 @@ class KlartextAnsicht(QWidget):
         legende.setStyleSheet("color: gray")
         lay.addWidget(legende)
 
-        felder = QHBoxLayout()
-        felder.addWidget(QLabel("Gegenstation"))
-        self.gegen = QLineEdit()
-        self.gegen.setMaximumWidth(120)
-        felder.addWidget(self.gegen)
-        felder.addWidget(QLabel("Rapport"))
-        self.rapport = QLineEdit("599")
-        self.rapport.setMaximumWidth(60)
-        felder.addWidget(self.rapport)
-        log = QPushButton("Loggen …")
-        log.clicked.connect(self.loggen)
-        felder.addWidget(log)
-        felder.addStretch(1)
-        lay.addLayout(felder)
+        from hamtoolbox.ui.qso_bereich import QsoBereich
+        self.qso = QsoBereich()
+        self.gegen, self.rapport = self.qso.gegen, self.qso.rapport
+        self.qso.loggen.connect(self.loggen)
+        lay.addWidget(self.qso)
 
         self.makros = makrodienst.lade("klartext")
         fk = QGridLayout()

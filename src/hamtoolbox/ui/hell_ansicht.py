@@ -26,6 +26,7 @@ SKALA = 3                   # Bildpunkte je Element (senkrecht)
 class HellAnsicht(QWidget):
     senden = Signal(str)
     stopp = Signal()
+    loggen = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -45,15 +46,12 @@ class HellAnsicht(QWidget):
         self._x = 0
         self._zeile = 0
 
+        from hamtoolbox.ui.qso_bereich import QsoBereich
+        self.qso = QsoBereich()
+        self.gegen, self.rapport = self.qso.gegen, self.qso.rapport
+        self.qso.loggen.connect(self.loggen)
+        lay.addWidget(self.qso)
         felder = QHBoxLayout()
-        felder.addWidget(QLabel("Gegenstation"))
-        self.gegen = QLineEdit()
-        self.gegen.setMaximumWidth(120)
-        felder.addWidget(self.gegen)
-        felder.addWidget(QLabel("Rapport"))
-        self.rapport = QLineEdit("599")
-        self.rapport.setMaximumWidth(60)
-        felder.addWidget(self.rapport)
         leeren = QPushButton("Leeren")
         leeren.clicked.connect(self.leeren)
         felder.addWidget(leeren)
