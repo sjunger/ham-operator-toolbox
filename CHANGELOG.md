@@ -6,6 +6,13 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- **WSPR, FST4W und FST4** über die Originalquellen aus WSJT-X (WSPR-Dekoder `wsprd`, FST4-Kodierer und -Dekoder):
+  WSPR und FST4W als Bake mit Tx-Anteil (zufällig, Standard 20 %) und fester Nachricht „Rufzeichen Locator dBm“
+  (dBm aus der Leistung der Ausrüstung), FST4 für Langsam-QSOs mit FT8-Nachrichten. Perioden FST4W 2/5/15/30 min,
+  FST4 15 s bis 30 min, wählbar im Kopf. WSPR- und FST4W-Einträge auf 160 m bis 23 cm (60 m auf 5,3647 MHz, nicht für
+  Klasse E). Empfangene Baken auf Wunsch an wsprnet.org (Einstellungen → Dienste, standardmäßig aus).
+
 ## [0.12.0] – 2026-11-26 – Profile, Packet 9600 und Verbindungen, Rain Scatter, JS8 Multi-Decode, Gastland
 
 ### Hinzugefügt

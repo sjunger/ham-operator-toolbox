@@ -330,7 +330,18 @@ class Bedienung(QWidget):
         self.log_qso = QPushButton("Log")
         self.log_qso.setToolTip("QSO von Hand ins Logbuch (auch ohne 73): Logdialog mit DX Call, Grid und Rapporten "
                                 "zum Prüfen. Automatisch fragt HAM Operator Toolbox erst nach dem 73.")
-        for w in (self.enable_tx, self.gerade, self.ungerade, self.auto_seq):
+        self.anteil = QSpinBox()
+        self.anteil.setRange(0, 100)
+        self.anteil.setSingleStep(5)
+        self.anteil.setValue(20)
+        self.anteil.setPrefix("Tx-Anteil ")
+        self.anteil.setSuffix(" %")
+        self.anteil.setToolTip("WSPR/FST4W: in so vielen Prozent der Perioden senden (zufällig verteilt, wie WSJT-X; "
+                               "20 % ist üblich), sonst empfangen")
+        self.anteil.hide()
+        self.bake = False
+        self.bake_dbm = 10
+        for w in (self.enable_tx, self.gerade, self.ungerade, self.auto_seq, self.anteil):
             knoepfe.addWidget(w)
         knoepfe.addStretch(1)
         knoepfe.addWidget(self.contest)
@@ -382,7 +393,22 @@ class Bedienung(QWidget):
     def setze_tx_index(self, i: int) -> None:
         self.tx_wahl.button(i).setChecked(True)
 
+    def setze_bake(self, an: bool, dbm: int = 10) -> None:
+        """WSPR/FST4W: feste Nachricht „RUF LOC4 dBm“ in Tx6, Tx-Anteil statt gerade/ungerade und Auto Seq."""
+        self.bake, self.bake_dbm = an, dbm
+        self.anteil.setVisible(an)
+        for w in (self.gerade, self.ungerade, self.auto_seq, self.contest, self.nummer):
+            w.setVisible(not an)
+        self.nachrichten_erneuern()
+        if an:
+            self.setze_tx_index(5)
+
     def nachrichten_erneuern(self) -> None:
+        if self.bake:
+            ruf = max(self.eigen_ruf.upper().split("/") or [""], key=len)     # WSPR: Grundrufzeichen
+            for i, feld in enumerate(self.tx_text):
+                feld.setText(f"{ruf} {self.eigen_loc[:4].upper()} {self.bake_dbm}" if i == 5 else "")
+            return
         from hamtoolbox.modi.nachrichten import contest
         nr = int(self.nr_qso) if getattr(self, "nr_qso", "").isdigit() else self.nummer.value()
         texte = contest(self.contest_art, self.eigen_ruf, self.eigen_loc, self.dx_ruf.text(), self.rapport.value(), nr) \

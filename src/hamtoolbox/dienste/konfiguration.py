@@ -81,6 +81,9 @@ class Sitzung:
     as_reiter: bool = True       # Reiter Airplane Scatter auf 2 m bis 13 cm
     rs_reiter: bool = True       # Reiter Rain Scatter bei Q65/CW auf 3 cm (experimentell)
     msk_periode: int = 30        # MSK144: 15 oder 30 s, gilt auf jedem Band
+    fst4_periode: int = 60       # FST4: Periode in s
+    fst4w_periode: int = 120     # FST4W: Periode in s
+    wspr_anteil: int = 20        # WSPR/FST4W: Anteil der Perioden mit Aussendung (%)
     aufteilung: dict = field(default_factory=dict)   # Arbeitsplatz → Größen der Trennlinien
 
 
@@ -89,6 +92,7 @@ class Dienste:
     ntp_server: str = "pool.ntp.org"
     ntp_pruefen: bool = True
     pskreporter: bool = False  # optionale Online-Dienste sind standardmäßig aus
+    wsprnet: bool = False      # WSPR/FST4W-Spots an wsprnet.org (aus)
 
 
 @dataclass

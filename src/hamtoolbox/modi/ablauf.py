@@ -20,7 +20,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from hamtoolbox.modi import betriebsarten as ba
-from hamtoolbox.modi import jt65, msk144, q65
+from hamtoolbox.modi import fst4, jt65, msk144, q65, wspr
 from hamtoolbox.modi.ftx import RATE, Dekodierung, FtxDecoder
 
 log = logging.getLogger(__name__)
@@ -177,6 +177,11 @@ class Dekodierer:
                     elif ba.ist_jt(slot.modus):
                         res = jt65.dekodiere(audio, jt65.modus_aus_name(slot.modus), self.f_min, min(f_max, 4800.0),
                                              self.f_rx, self.toleranz, self.eigen, self.gegen, self.gegen_loc)
+                    elif ba.ist_wspr(slot.modus):
+                        res = wspr.dekodierungen(audio, self.f_min, min(f_max, 4800.0))
+                    elif ba.ist_fst4(slot.modus):
+                        res = fst4.dekodierungen(audio, slot.modus, self.f_min, min(f_max, 4800.0), self.f_rx,
+                                                 self.eigen, self.gegen)
                     elif ba.ist_q65(slot.modus):
                         res = q65.dekodiere(audio, q65.modus_aus_name(slot.modus), self.f_min, min(f_max, 4800.0))
                     else:

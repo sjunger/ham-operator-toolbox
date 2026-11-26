@@ -20,3 +20,13 @@ def kein_regenradar(monkeypatch):
     def _gesperrt(url):
         raise OSError("kein Netz im Test")
     monkeypatch.setattr(regenradar, "_holen", _gesperrt)
+
+
+@pytest.fixture(autouse=True)
+def kein_wsprnet(monkeypatch):
+    """Tests melden nie an wsprnet.org."""
+    from hamtoolbox.dienste import wsprnet
+
+    def _gesperrt(daten):
+        raise OSError("kein Netz im Test")
+    monkeypatch.setattr(wsprnet, "_senden", _gesperrt)

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from hamtoolbox.modi import cw, ftx, hell, jt65, msk144, olivia, psk, q65, rtty
+from hamtoolbox.modi import cw, fst4, ftx, hell, jt65, msk144, olivia, psk, q65, rtty, wspr
 
 
 def ist_jtty(modus: str) -> bool:
@@ -106,13 +106,28 @@ def _js8(modus: str):
     return SUBMODI[js8_submodus(modus)]
 
 
+def ist_wspr(modus: str) -> bool:
+    """WSPR (120 s, Bake)."""
+    return wspr.ist_wspr(modus)
+
+
+def ist_fst4(modus: str) -> bool:
+    """FST4-<Periode> (QSO) und FST4W-<Periode> (Bake)."""
+    return fst4.ist_fst4(modus)
+
+
+def ist_bake(modus: str) -> bool:
+    """Bakenbetriebsarten mit fester Nachricht und Sendeanteil (WSPR, FST4W)."""
+    return ist_wspr(modus) or (ist_fst4(modus) and fst4.modus_aus_name(modus)[1])
+
+
 def ist_msk(modus: str) -> bool:
     """MSK144 (15 s) und MSK144-30."""
     return msk144.ist_msk(modus)
 
 
 def bekannt(modus: str) -> bool:
-    if modus in ftx.PERIODE_S or ist_msk(modus) or ist_js8(modus):
+    if modus in ftx.PERIODE_S or ist_msk(modus) or ist_js8(modus) or ist_wspr(modus) or ist_fst4(modus):
         return True
     if ist_jt(modus):
         try:
@@ -144,6 +159,10 @@ def gueltig(modus: str) -> bool:
 
 
 def periode(modus: str) -> float:
+    if ist_wspr(modus):
+        return float(wspr.PERIODE_S)
+    if ist_fst4(modus):
+        return float(fst4.modus_aus_name(modus)[0])
     if ist_js8(modus):
         return float(_js8(modus).periode_s)
     if ist_msk(modus):
@@ -154,6 +173,10 @@ def periode(modus: str) -> float:
 
 
 def dauer(modus: str) -> float:
+    if ist_wspr(modus):
+        return wspr.DAUER_S
+    if ist_fst4(modus):
+        return fst4.dauer(fst4.modus_aus_name(modus)[0])
     if ist_js8(modus):
         return _js8(modus).dauer_s
     if ist_msk(modus):
@@ -169,6 +192,10 @@ def startversatz(modus: str) -> float:
         return 0.0
     if ist_jt(modus):
         return jt65.STARTVERSATZ_S
+    if ist_wspr(modus):
+        return wspr.START_S
+    if ist_fst4(modus):
+        return fst4.startversatz(fst4.modus_aus_name(modus)[0])
     if ist_js8(modus):
         return _js8(modus).start_ms / 1000.0
     if ist_msk(modus):
@@ -179,6 +206,10 @@ def startversatz(modus: str) -> float:
 
 
 def tonabstand(modus: str) -> float:
+    if ist_wspr(modus):
+        return wspr.TONABSTAND
+    if ist_fst4(modus):
+        return fst4.tonabstand(fst4.modus_aus_name(modus)[0])
     if ist_js8(modus):
         return _js8(modus).tonabstand_hz
     if ist_msk(modus):
@@ -225,6 +256,10 @@ def bandbreite(modus: str) -> float:
         return msk144.BANDBREITE
     if ist_js8(modus):
         return _js8(modus).bandbreite_hz
+    if ist_wspr(modus):
+        return wspr.BANDBREITE_HZ
+    if ist_fst4(modus):
+        return fst4.bandbreite(fst4.modus_aus_name(modus)[0])
     return 8 * ftx.TONABSTAND_HZ[modus] if modus == "FT8" else 4 * ftx.TONABSTAND_HZ[modus]
 
 
@@ -272,8 +307,8 @@ def belegt(modus: str) -> tuple[float, float]:
 def drift_raster(modus: str) -> float:
     """Schrittweite der Driftsuche (Hz/s). FT8/FT4: 1 Hz/s (gemessen: ±0,5 Hz/s Toleranz).
     Q65: Restdrift soll über die Aussendung höchstens einen halben Tonabstand ausmachen."""
-    if ist_q65(modus) or ist_jt(modus):
-        return max(0.05, min(1.0, tonabstand(modus) / dauer(modus)))
+    if ist_q65(modus) or ist_jt(modus) or ist_wspr(modus) or ist_fst4(modus):
+        return max(0.005, min(1.0, tonabstand(modus) / dauer(modus)))
     return 1.0
 
 
@@ -337,6 +372,11 @@ def phase12(text: str, modus: str) -> np.ndarray:
     if ist_jt(modus):
         m = jt65.modus_aus_name(modus)
         return jt65.phase(jt65.toene(text, m), m, 0.0, ftx.RATE)
+    if ist_wspr(modus):
+        return wspr.phase(text, 0.0, ftx.RATE)                         # Ton 0 bei 0 Hz (Audio kommt dazu)
+    if ist_fst4(modus):
+        periode, bake = fst4.modus_aus_name(modus)
+        return fst4.phase(fst4.toene(text, bake)[0], periode, 1.5 * fst4.tonabstand(periode), ftx.RATE)
     if ist_q65(modus):
         return q65.phase(q65.toene(text), q65.modus_aus_name(modus), 0.0, ftx.RATE)
     return ftx.gfsk_phase(ftx.toene(text, modus), modus, 0.0, ftx.RATE)

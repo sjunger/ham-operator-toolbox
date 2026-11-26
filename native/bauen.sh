@@ -6,6 +6,8 @@
 #  - libmskc:  MSK144 (WSJT-X, Fortran/C)
 #  - libdatvc: DATV-Empfang (Viterbi, QPSK-PLL; C)
 #  - libjs8c:  JS8 (JS8Call, C++; braucht FFTW, Boost und Eigen: brew install fftw boost; tools/js8_quellen.sh)
+#  - libwsprc und hamtoolbox-wsprd: WSPR (WSJT-X lib/wsprd, C/Fortran)
+#  - libfst4c: FST4 und FST4W (WSJT-X, Fortran)
 set -euo pipefail
 HIER="$(cd "$(dirname "$0")" && pwd)"
 ZIEL="$HIER/../src/hamtoolbox/_native"
@@ -35,7 +37,16 @@ if command -v gfortran >/dev/null; then
         -G Ninja >/dev/null
   cmake --build "$HIER/msk/build"
   rm -f "$ZIEL"/libmskc.*; cp "$HIER"/msk/build/libmskc.* "$ZIEL"/
+  cmake -S "$HIER/wspr" -B "$HIER/wspr/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_Fortran_COMPILER=gfortran \
+        -G Ninja >/dev/null
+  cmake --build "$HIER/wspr/build"
+  rm -f "$ZIEL"/libwsprc.* "$ZIEL"/hamtoolbox-wsprd
+  cp "$HIER"/wspr/build/libwsprc.* "$HIER"/wspr/build/hamtoolbox-wsprd "$ZIEL"/
+  cmake -S "$HIER/fst4" -B "$HIER/fst4/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_Fortran_COMPILER=gfortran \
+        -G Ninja >/dev/null
+  cmake --build "$HIER/fst4/build"
+  rm -f "$ZIEL"/libfst4c.*; cp "$HIER"/fst4/build/libfst4c.* "$ZIEL"/
 else
-  echo "Hinweis: gfortran fehlt – JTTY, JT65, JT4 und MSK144 werden nicht gebaut (brew install gcc)."
+  echo "Hinweis: gfortran fehlt – JTTY, JT65, JT4, MSK144, WSPR und FST4 werden nicht gebaut (brew install gcc)."
 fi
 ls -l "$ZIEL"

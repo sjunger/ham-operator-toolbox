@@ -1,0 +1,18 @@
+# FST4 und FST4W aus WSJT-X (Fortran/C, GPL-3.0) als gemeinsame Bibliothek für HAM Operator Toolbox.
+# Quellenliste wird von werkzeuge/wsjtx_abhaengigkeiten.py erzeugt.
+cmake_minimum_required(VERSION 3.18)
+project(hamtoolbox_fst4 LANGUAGES Fortran C)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+find_library(FFTW3F fftw3f HINTS /opt/homebrew/lib /usr/local/lib REQUIRED)
+find_library(FFTW3F_THREADS fftw3f_threads HINTS /opt/homebrew/lib /usr/local/lib)
+find_path(FFTW3_INC fftw3.f03 HINTS /opt/homebrew/include /usr/local/include)
+set(W wsjtx)
+set(QUELLEN ${W}/fst4_decode.f90 ${W}/prog_args.f90 ${W}/timer_module.f90 ${W}/packjt77.f90 ${W}/packjt.f90 ${W}/genfst4.f90 ${W}/four2a.f90 ${W}/fftw3mod.f90 ${W}/gen_fst4wave.f90 ${W}/get_fst4_bitmetrics.f90 ${W}/decode240_74.f90 ${W}/fst4_baseline.f90 ${W}/grid2deg.f90 ${W}/deg2grid.f90 ${W}/decode240_101.f90 ${W}/encode240_74.f90 ${W}/crc.f90 ${W}/blanker.f90 ${W}/fmtmsg.f90 ${W}/chkcall.f90 ${W}/get_crc24.f90 ${W}/encode240_101.f90 ${W}/osd240_101.f90 ${W}/pctile.f90 ${W}/platanh.f90 ${W}/polyfit.f90 ${W}/fastosd240_74.f90 ${W}/determ.f90 ${W}/indexx.f90 ${W}/shell.f90 ${W}/gfsk_pulse.f90 hamtoolbox_fst4.f90 hamtoolbox_normalizebmet.f90)
+add_library(fst4c SHARED ${QUELLEN})
+target_include_directories(fst4c PRIVATE ${W} ${W}/.. ${FFTW3_INC})
+set_source_files_properties(${QUELLEN} PROPERTIES COMPILE_OPTIONS "")
+target_compile_options(fst4c PRIVATE $<$<COMPILE_LANGUAGE:Fortran>:-O2 -fno-second-underscore -ffree-line-length-none -fopenmp -std=legacy -fallow-argument-mismatch> $<$<COMPILE_LANGUAGE:C>:-O2>)
+target_link_options(fst4c PRIVATE -fopenmp)
+target_link_libraries(fst4c PRIVATE ${FFTW3F} $<$<BOOL:${FFTW3F_THREADS}>:${FFTW3F_THREADS}>)

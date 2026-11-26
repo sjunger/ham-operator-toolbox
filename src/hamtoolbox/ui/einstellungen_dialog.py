@@ -104,6 +104,11 @@ class EinstellungenDialog(QDialog):
         t.setWordWrap(True)
         t.setStyleSheet("color: gray")
         pl.addWidget(t)
+        self.wsprnet = QCheckBox("WSPR- und FST4W-Spots an wsprnet.org melden")
+        self.wsprnet.setChecked(e.dienste.wsprnet)
+        self.wsprnet.setToolTip("Wie WSJT-X: empfangene Baken mit eigenem Rufzeichen und Locator an wsprnet.org; "
+                                "nur echte Empfänger. Standardmäßig aus.")
+        pl.addWidget(self.wsprnet)
         s_dienste.addWidget(psk)
 
         live = QGroupBox("Logeinträge live übertragen")
@@ -220,6 +225,7 @@ class EinstellungenDialog(QDialog):
                               verstaerkung=verstaerkung_aus(self.tabelle.item(r, 4).text())))
         e.geraete = neu
         e.dienste.ntp_server = self.ntp.text().strip() or "pool.ntp.org"
+        e.dienste.wsprnet = self.wsprnet.isChecked()
         # PSK Reporter und Live-Upload gehören zur Station, die beim Öffnen aktiv war (Werte im Reiter Dienste)
         st = self.profile.start_station
         if st is not None:

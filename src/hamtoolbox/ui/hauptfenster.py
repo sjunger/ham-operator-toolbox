@@ -257,6 +257,12 @@ class Hauptfenster(QMainWindow):
 
         self.kopf.setze_msk_periode(self.e.sitzung.msk_periode)
         self.kopf.msk_periode_geaendert.connect(lambda p: setattr(self.e.sitzung, "msk_periode", p))
+        self.bedienung.anteil.setValue(self.e.sitzung.wspr_anteil)
+        self.bedienung.anteil.valueChanged.connect(lambda v: setattr(self.e.sitzung, "wspr_anteil", v))
+        self.kopf.setze_fst4_periode("FST4", self.e.sitzung.fst4_periode)
+        self.kopf.setze_fst4_periode("FST4W", self.e.sitzung.fst4w_periode)
+        self.kopf.fst4_periode_geaendert.connect(
+            lambda fam, p: setattr(self.e.sitzung, "fst4w_periode" if fam == "FST4W" else "fst4_periode", p))
         self.kopf.band_gewaehlt.connect(self._band)
         self.kopf.sondermodus.connect(self._reiter_fuer)
         self.kopf.dial_geaendert.connect(self._dial)
@@ -1202,6 +1208,13 @@ class Hauptfenster(QMainWindow):
 
     def _band(self, b: baender.Band) -> None:
         self._reiter_fuer(b.modus, b.name)
+        if ba.ist_bake(b.modus):                  # WSPR/FST4W: Leistung aus der Ausrüstung (ohne Angabe 10 mW)
+            from hamtoolbox.dienste import profile as pm
+            from hamtoolbox.modi import wspr as wsprmodul
+            ap = pm.ausruestung_profil(self.e)
+            self.bedienung.setze_bake(True, wsprmodul.dbm_aus_watt(ap.leistung_w if ap and ap.leistung_w else 0.01))
+        elif self.bedienung.bake:
+            self.bedienung.setze_bake(False)
         self.es.setze_frequenz(b.dial_hz / 1e6)
         self.eme.setze_band(b.name, b.modus)
         self.flug.setze_frequenz(b.dial_hz + 1_500.0)
@@ -1579,16 +1592,28 @@ class Hauptfenster(QMainWindow):
             if an_mich or abs(d.freq_hz - rx) <= 60:
                 self.bedienung.rx_liste.zeile(*werte, hervorheben=art, daten=d, hinweis=hinweis.strip())
             zeilen.append(alltxt.zeile(erg.beginn, dial, "Rx", erg.modus, d.snr_db, d.dt, d.freq_hz, d.text))
-            reporter = self._psk_reporter()
+            reporter = None if ba.ist_bake(erg.modus) else self._psk_reporter()     # Baken: wsprnet.org
             if reporter and d.sender:
                 reporter.add(d.sender, d.snr_db, dial + d.freq_hz, erg.modus, erg.beginn, d.locator)
         try:
             alltxt.anhaengen(zeilen)
         except OSError:
             log.exception("ALL.TXT nicht schreibbar")
+        self._wsprnet_melden(erg, dial)
         self._kontrolle_eigene_aussendung(erg)
         if self.qso.auf_dekodierungen(erg.dekodierungen, erg.beginn, dial):
             self._qso_anzeigen()
+
+    def _wsprnet_melden(self, erg, dial: float) -> None:
+        """WSPR/FST4W: empfangene Baken an wsprnet.org (nur eingeschaltet, mit Rufzeichen, echter Empfänger)."""
+        if not (ba.ist_bake(erg.modus) and erg.dekodierungen and self.e.dienste.wsprnet) or \
+                self.empfang.art in ("", "datei") or not self.e.station.rufzeichen or not self.e.station.locator:
+            return
+        from hamtoolbox.dienste import wsprnet
+        s = self.e.station
+        spots = [wsprnet.spot_daten(d, erg.beginn, dial, erg.modus, s.rufzeichen, s.locator)
+                 for d in erg.dekodierungen if d.sender]
+        wsprnet.melden(spots, lambda ok, fehler: log.info("wsprnet: %d gemeldet %s", ok, fehler))
 
     def _psk_reporter(self) -> pskreporter.Reporter | None:
         """PSK Reporter nur, wenn eingeschaltet, Station vollständig und ein echter Empfänger läuft."""
@@ -2083,6 +2108,9 @@ class Hauptfenster(QMainWindow):
             return
         modus = self._testauftraege[0]["modus"] if test else b.modus
         jetzt = time.time()
+        if not test and ba.ist_bake(modus):
+            self._bake_planen(modus, jetzt)
+            return
         if test and self._testauftraege[0]["jeder_slot"]:
             gerade = (int(jetzt // ba.periode(modus)) + 1) % 2 == 0
         else:
@@ -2125,6 +2153,39 @@ class Hauptfenster(QMainWindow):
         self.statusBar().showMessage(f"Senden: {auftrag.text} auf {auftrag.signal_hz / 1e6:.6f} MHz "
                                      f"({geraet[1]}, TX-VGA {self.bedienung.txvga.value()})")
 
+    def _bake_planen(self, modus: str, jetzt: float) -> None:
+        """WSPR/FST4W: je Periode einmal auslosen (Tx-Anteil), dann rechtzeitig die Aussendung anlegen."""
+        import random
+        per = ba.periode(modus)
+        slot = (int(jetzt // per) + 1) * per
+        if slot + ba.startversatz(modus) - jetzt > sendemodul.VORLAUF_S + 0.8:
+            return
+        if getattr(self, "_bake_slot", None) != slot:
+            self._bake_slot = slot
+            self._bake_senden_jetzt = random.random() * 100 < self.bedienung.anteil.value()
+            if not self._bake_senden_jetzt:
+                self.bedienung.sendezustand.setText(f"Empfang {time.strftime('%H:%M', time.gmtime(slot))} "
+                                                    f"(Tx-Anteil {self.bedienung.anteil.value()} %)")
+        if not self._bake_senden_jetzt:
+            return
+        self._bake_senden_jetzt = False                   # je Periode höchstens einmal
+        geraet = self._sendegeraet()
+        if geraet is None:
+            self.halt_tx()
+            return
+        text = self.bedienung.tx_text[5].text().strip().upper()
+        auftrag = sendemodul.Auftrag(text, modus, self._tx_dial_hz(), float(self.bedienung.tx_hz.value()), slot)
+        try:
+            self.aussendung = sendemodul.Aussendung(geraet[0], geraet[1], auftrag, 0.0,
+                                                    beim_ende=lambda a: self._tx_ende.emit((a, "wspr")))
+        except (SendeSperre, ValueError) as exc:
+            self.halt_tx()
+            QMessageBox.warning(self, "Senden", str(exc))
+            return
+        self.aussendung.starte()
+        self.bedienung.sendezustand.setText(f"Sendet {time.strftime('%H:%M', time.gmtime(slot))}: {text}")
+        self.bedienung.sendezustand.setStyleSheet("color:#ff6b6b; font-weight:bold")
+
     def _aussendung_fertig(self, daten) -> None:
         aussendung, test = daten
         self.bedienung.sendezustand.setStyleSheet("")
@@ -2160,6 +2221,9 @@ class Hauptfenster(QMainWindow):
             return
         if test == "sstv":
             self.sstv.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
+            return
+        if test == "wspr":
+            self.bedienung.sendezustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
             return
         if test == "tune":
             self.bedienung.tune.blockSignals(True)

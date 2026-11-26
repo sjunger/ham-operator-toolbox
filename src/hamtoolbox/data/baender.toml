@@ -25,7 +25,7 @@
 # Feld-Hell: Signalmitte bei der TX-Audiofrequenz über Dial; Dial so, dass bei 1500 Hz die Frequenz des
 # Feld Hell Club bzw. des DARC-Hell-Contests (80 m 3,580–3,600, 40 m 7,040–7,050 MHz) getroffen wird.
 
-version = 21
+version = 22
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -1537,3 +1537,191 @@ name = "2 m"
 modus = "JS8"
 dial_mhz = 144.178
 hinweis = "JS8 (JS8Call) – Chat, gerichtete Nachrichten, Relais und Postfach; Heartbeats 500 … 1000 Hz"
+
+# --- WSPR und FST4W (Bake, Fenster 1400–1600 Hz über Dial), FST4 (Langsam-QSO) -------------------------
+[[band]]
+name = "160 m"
+modus = "WSPR"
+dial_mhz = 1.8366
+hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+
+[[band]]
+name = "160 m"
+modus = "FST4W-120"
+dial_mhz = 1.8366
+hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+
+[[band]]
+name = "80 m"
+modus = "WSPR"
+dial_mhz = 3.5686
+hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+
+[[band]]
+name = "80 m"
+modus = "FST4W-120"
+dial_mhz = 3.5686
+hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+
+[[band]]
+name = "60 m"
+modus = "WSPR"
+dial_mhz = 5.3647
+hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+
+[[band]]
+name = "60 m"
+modus = "FST4W-120"
+dial_mhz = 5.3647
+hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+
+[[band]]
+name = "40 m"
+modus = "WSPR"
+dial_mhz = 7.0386
+hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+
+[[band]]
+name = "40 m"
+modus = "FST4W-120"
+dial_mhz = 7.0386
+hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+
+[[band]]
+name = "30 m"
+modus = "WSPR"
+dial_mhz = 10.1387
+hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+
+[[band]]
+name = "30 m"
+modus = "FST4W-120"
+dial_mhz = 10.1387
+hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+
+[[band]]
+name = "20 m"
+modus = "WSPR"
+dial_mhz = 14.0956
+hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+
+[[band]]
+name = "20 m"
+modus = "FST4W-120"
+dial_mhz = 14.0956
+hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+
+[[band]]
+name = "17 m"
+modus = "WSPR"
+dial_mhz = 18.1046
+hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+
+[[band]]
+name = "17 m"
+modus = "FST4W-120"
+dial_mhz = 18.1046
+hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+
+[[band]]
+name = "15 m"
+modus = "WSPR"
+dial_mhz = 21.0946
+hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+
+[[band]]
+name = "15 m"
+modus = "FST4W-120"
+dial_mhz = 21.0946
+hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+
+[[band]]
+name = "12 m"
+modus = "WSPR"
+dial_mhz = 24.9246
+hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+
+[[band]]
+name = "12 m"
+modus = "FST4W-120"
+dial_mhz = 24.9246
+hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+
+[[band]]
+name = "10 m"
+modus = "WSPR"
+dial_mhz = 28.1246
+hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+
+[[band]]
+name = "10 m"
+modus = "FST4W-120"
+dial_mhz = 28.1246
+hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+
+[[band]]
+name = "6 m"
+modus = "WSPR"
+dial_mhz = 50.293
+hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+
+[[band]]
+name = "6 m"
+modus = "FST4W-120"
+dial_mhz = 50.293
+hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+
+[[band]]
+name = "4 m"
+modus = "WSPR"
+dial_mhz = 70.091
+hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+
+[[band]]
+name = "4 m"
+modus = "FST4W-120"
+dial_mhz = 70.091
+hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+
+[[band]]
+name = "2 m"
+modus = "WSPR"
+dial_mhz = 144.489
+hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+
+[[band]]
+name = "2 m"
+modus = "FST4W-120"
+dial_mhz = 144.489
+hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+
+[[band]]
+name = "70 cm"
+modus = "WSPR"
+dial_mhz = 432.3
+hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+
+[[band]]
+name = "70 cm"
+modus = "FST4W-120"
+dial_mhz = 432.3
+hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+
+[[band]]
+name = "23 cm"
+modus = "WSPR"
+dial_mhz = 1296.5
+hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+
+[[band]]
+name = "23 cm"
+modus = "FST4W-120"
+dial_mhz = 1296.5
+hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+
+[[band]]
+name = "160 m"
+modus = "FST4-60"
+dial_mhz = 1.8366
+experimentell = true
+hinweis = "FST4 Langsam-QSO (Periode im Kopf wählbar); üblich vor allem auf 2200/630 m (mit dem HackRF nicht erreichbar) – Frequenz mit der Gegenstation absprechen, außerhalb des WSPR-Fensters (z. B. Audio 800 Hz)"

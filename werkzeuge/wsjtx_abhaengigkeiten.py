@@ -5,7 +5,7 @@ Baut wiederholt mit CMake (Vorlage CMakeLists.vorlage) und zieht fehlende Module
 import re, sys, pathlib, shutil, subprocess
 LIB = pathlib.Path(sys.argv[1]); ZIEL = pathlib.Path(sys.argv[2]); start = sys.argv[3:]
 idx_sub, idx_mod = {}, {}
-UNTER = ("", "77bit/", "ft8/", "ft4/", "ftrsd/")
+UNTER = ("", "77bit/", "ft8/", "ft4/", "ftrsd/", "fst4/")
 quellen = [f for u in UNTER for muster in ("*.f90", "*.f", "*.c", "*.F90") for f in LIB.glob(u + muster)
            if not (u == "ftrsd/" and f.suffix != ".c")]
 def finde(name):

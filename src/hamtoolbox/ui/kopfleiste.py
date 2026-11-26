@@ -22,7 +22,7 @@ from hamtoolbox.ui.frequenz import FrequenzAnzeige
 #: Betriebsarten ohne Bandeintrag (Frequenz im eigenen Reiter)
 SONDERMODI = ("DATV", "ATV")
 #: Reihenfolge der Betriebsarten in der Auswahl
-REIHENFOLGE = ("FT8", "FT4", "FT2", "JS8", "Q65", "JT65", "JT4", "MSK144", "JTTY", "PSK31", "PSK63", "PSK125", "RTTY", "Olivia",
+REIHENFOLGE = ("FT8", "FT4", "FT2", "JS8", "Q65", "JT65", "JT4", "FST4", "FST4W", "WSPR", "MSK144", "JTTY", "PSK31", "PSK63", "PSK125", "RTTY", "Olivia",
                "HELL", "CW", "SSTV", "KG-STV", "APRS/Packet", "FreeDV", "FreeDATA", "DATV", "ATV")
 
 
@@ -37,6 +37,10 @@ def familie(modus: str) -> str:
         return "JT4"
     if m.startswith("MSK144"):
         return "MSK144"
+    if m.startswith("FST4W"):
+        return "FST4W"
+    if m.startswith("FST4"):
+        return "FST4"
     if m.startswith("OLIVIA"):
         return "Olivia"
     if m.startswith("RTTY"):
@@ -57,6 +61,7 @@ class Kopfleiste(QWidget):
     empfang_umschalten = Signal(bool)
     sondermodus = Signal(str)             # "DATV" oder "ATV" gewählt
     msk_periode_geaendert = Signal(int)   # MSK144: 15 oder 30 s
+    fst4_periode_geaendert = Signal(str, int)   # FST4/FST4W: Periode in s
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -122,6 +127,13 @@ class Kopfleiste(QWidget):
         self.tr.currentIndexChanged.connect(self._tr)
         z2.addWidget(self.tr)
         self.msk_periode = 30
+        self.fst4_tr = QComboBox()
+        self.fst4_tr.setFont(gross)
+        self.fst4_tr.setToolTip("FST4/FST4W: Sende-/Empfangsperiode, gilt auf jedem Band")
+        self.fst4_tr.hide()
+        self.fst4_tr.activated.connect(self._fst4_tr)
+        z2.addWidget(self.fst4_tr)
+        self.fst4_perioden = {"FST4": 60, "FST4W": 120}
         z2.addSpacing(12)
         self.dial = FrequenzAnzeige()
         self.dial.setRange(0.1, 20_000.0)
@@ -182,6 +194,16 @@ class Kopfleiste(QWidget):
             alt = self.aktuelles_band
             self._bandliste(alt.schluessel if alt else "")
 
+    def setze_fst4_periode(self, fam: str, sekunden: int) -> None:
+        self.fst4_perioden[fam] = sekunden
+
+    def _fst4_tr(self, _i: int) -> None:
+        fam = self.modus.currentText()
+        self.fst4_perioden[fam] = int(self.fst4_tr.currentData())
+        self.fst4_periode_geaendert.emit(fam, self.fst4_perioden[fam])
+        alt = self.aktuelles_band
+        self._bandliste(alt.name + "|" + f"{fam}-{self.fst4_perioden[fam]}" if alt else "")
+
     @staticmethod
     def variante(b: Band) -> str:
         """Teil der Betriebsart, der über die Familie hinausgeht (Q65-60A → 60A, JT65B → B, PACKET → "")."""
@@ -195,9 +217,20 @@ class Kopfleiste(QWidget):
         fam = self.modus.currentText()
         sichtbar = [b for b in self._baender if familie(b.modus) == fam]
         self.tr.setVisible(fam == "MSK144")
-        if fam == "MSK144":
+        self.fst4_tr.setVisible(fam in ("FST4", "FST4W"))
+        if fam in ("FST4", "FST4W"):
+            from hamtoolbox.modi import fst4
+            perioden = fst4.PERIODEN_FST4W if fam == "FST4W" else tuple(fst4.NSPS)
+            self.fst4_tr.blockSignals(True)
+            self.fst4_tr.clear()
+            for p in perioden:
+                self.fst4_tr.addItem(f"T/R {p // 60} min" if p >= 60 else f"T/R {p} s", p)
+            self.fst4_tr.setCurrentIndex(max(0, self.fst4_tr.findData(self.fst4_perioden[fam])))
+            self.fst4_tr.blockSignals(False)
+        if fam in ("MSK144", "FST4", "FST4W"):
             # eine Zeile je Band, Periode aus der T/R-Wahl; Sperre „nur Empfang“ des Eintrags gilt weiter
-            modus = "MSK144-30" if self.msk_periode == 30 else "MSK144"
+            modus = ("MSK144-30" if self.msk_periode == 30 else "MSK144") if fam == "MSK144" else \
+                f"{fam}-{self.fst4_perioden[fam]}"
             je_band = {}
             for b in sichtbar:
                 if b.name not in je_band or b.modus == modus:
