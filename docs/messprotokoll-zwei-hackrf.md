@@ -788,3 +788,30 @@ Postfach. S/N in der Skala von JS8Call (rund 7 dB unter dem S/N in 2500 Hz).
 | 2 m | Slow | DL0TST MSG HELLO FROM HAM TOOLBOX 73 | 3/3 | 36 | DO6SJR ACK | ✓ |
 
 16 von 16 vollständig.
+
+## V18 – FT2 (Decodium) auf allen FT2-Frequenzen (26.11.2026)
+
+`werkzeuge/messung/slot_live.py --tabelle --kabeltest --nur-modi FT2`, TX-VGA 0, ppm wie K4 (TX +0,398, RX +0,245).
+Aussendung über die App-Kette (FT4-Phase mit doppeltem Takt), Empfang Kanal → SlotSammler → FT4-Decoder auf gedehntem
+Audio. 15 von 15 Bändern der Region 1 dekodiert; 1,25 m (nur Region 2) wird in Region 1 zu Recht gesperrt.
+
+| Band | Modus | Dial MHz | Ergebnis | S/N dB | DT s | Ablage Hz |
+|---|---|---|---|---|---|---|
+| 160 m | FT2 | 1.8430 | ✓ | +7 | +0.04 | +3 |
+| 80 m | FT2 | 3.5680 | ✓ | +6 | +0.04 | -12 |
+| 60 m | FT2 | 5.3600 | ✓ | +6 | +0.03 | +3 |
+| 40 m | FT2 | 7.0620 | ✓ | +6 | +0.04 | +2 |
+| 30 m | FT2 | 10.1440 | ✓ | +7 | +0.03 | -17 |
+| 20 m | FT2 | 14.0840 | ✓ | +6 | +0.03 | -10 |
+| 17 m | FT2 | 18.1080 | ✓ | +7 | +0.03 | -3 |
+| 15 m | FT2 | 21.1440 | ✓ | +7 | +0.03 | +5 |
+| 12 m | FT2 | 24.9230 | ✓ | +6 | +0.04 | +16 |
+| 10 m | FT2 | 28.1840 | ✓ | +7 | +0.03 | +7 |
+| 6 m | FT2 | 50.3160 | ✓ | +7 | +0.02 | +2 |
+| 4 m | FT2 | 70.1570 | ✓ | +6 | +0.03 | -2 |
+| 2 m | FT2 | 144.1770 | ✓ | +7 | +0.03 | -23 |
+| 1,25 m | FT2 | 222.1770 | gesperrt | | | |
+| 70 cm | FT2 | 432.1770 | ✓ | +7 | +0.03 | +14 |
+| 23 cm | FT2 | 1296.1770 | ✓ | +7 | +0.04 | +7 |
+
+15 von 16 dekodiert.

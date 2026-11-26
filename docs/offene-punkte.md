@@ -17,7 +17,7 @@ gelöscht, bis es im Changelog steht.
 ## Als Nächstes (vom Nutzer genannt)
 - [x] **Knopf „Log“** (FT8, FT4, Q65, JT65, JT4, MSK144): QSO von Hand loggen, auch ohne 73 (FT2 mit FT2)
 - [x] **FT2 (Decodium)**: FT4-Tonfolge mit halber Symboldauer (3,75 s, 167 Hz), Dekodierung über FT4 (gedehnt),
-      Frequenzen aus Decodium; Empfindlichkeit mit diesem Decoder ≈ −12,5 dB (FT4 −15) – Live-Test offen
+      Frequenzen aus Decodium; Empfindlichkeit mit diesem Decoder ≈ −12,5 dB (FT4 −15); live geprüft (V18, 15/15)
 - [x] **APRS-Frequenzen vollständig** (Wikipedia): 10 m 29,250 FM; Kurzwelle 300 Bd SSB 40/30/20 m; 70 cm 432,500
       sendefähig (Kanal im DARC-Bandplan) – in Arbeit 26.11.; LoRa-APRS 433,775 MHz (eigene Modulation) später
 - [x] **Bandauswahl aufsteigend nach Frequenz** sortieren – in Arbeit 26.11.
