@@ -1,11 +1,13 @@
 """Profile bearbeiten: Konfigurationen (Benutzer + Station + Ausrüstung), Benutzer, Stationen und Ausrüstungen – jede
-Liste mit Neu, Kopieren, Umbenennen, Löschen und allen Feldern zum Bearbeiten. Änderungen gelten mit „OK“."""
+Liste mit Neu, Kopieren, Umbenennen, Löschen und allen Feldern zum Bearbeiten. Jede Änderung gilt sofort und wird
+gespeichert; der Dialog bleibt offen. Doppelklick auf eine Konfiguration aktiviert sie."""
 
 from __future__ import annotations
 
-import copy
 from dataclasses import replace
 
+from PySide6.QtCore import QTimer
+from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QHBoxLayout,
                                QInputDialog, QLabel, QLineEdit, QListWidget, QMessageBox, QPushButton, QTabWidget,
                                QVBoxLayout, QWidget)
@@ -40,7 +42,24 @@ class _Seite(QWidget):
         rechts.setLayout(self.form)
         lay.addWidget(rechts, 3)
         self._aktuell = None
+        self._laedt = False
         self.liste.currentRowChanged.connect(self._zeigen)
+
+    def beobachten(self, *felder) -> None:
+        """Eingaben sofort übernehmen (nur Änderungen von Hand, nicht beim Laden)."""
+        for w in felder:
+            if isinstance(w, QLineEdit):
+                w.textEdited.connect(lambda _t: self._geaendert())
+            elif isinstance(w, QComboBox):
+                w.activated.connect(lambda _i: self._geaendert())
+            else:
+                w.valueChanged.connect(lambda _v: self._geaendert())
+
+    def _geaendert(self) -> None:
+        if self._laedt or self._aktuell is None:
+            return
+        self.uebernehmen()
+        self.d.melden()
 
     # von den Unterklassen
     def eintraege(self) -> list:
@@ -77,7 +96,11 @@ class _Seite(QWidget):
         e = self.eintraege()
         self._aktuell = e[i] if 0 <= i < len(e) else None
         if self._aktuell is not None:
-            self.laden(self._aktuell)
+            self._laedt = True
+            try:
+                self.laden(self._aktuell)
+            finally:
+                self._laedt = False
 
     def _name(self, titel: str, alt: str = "") -> str:
         name, ok = QInputDialog.getText(self, titel, "Name:", text=alt)
@@ -93,6 +116,7 @@ class _Seite(QWidget):
             return
         self.neu_eintrag(name, vorlage)
         self.d.alle_fuellen({self.art: name})
+        self.d.melden()
 
     def _kopieren(self) -> None:
         if self._aktuell is not None:
@@ -110,9 +134,8 @@ class _Seite(QWidget):
             except ValueError as exc:
                 QMessageBox.warning(self, "Profile", str(exc))
                 return
-            if self.art == "konfiguration" and self.d.aktivieren == alt:
-                self.d.aktivieren = neu
             self.d.alle_fuellen({self.art: neu})
+            self.d.melden()
 
     def _loeschen(self) -> None:
         if self._aktuell is None:
@@ -126,9 +149,8 @@ class _Seite(QWidget):
         except ValueError as exc:
             QMessageBox.warning(self, "Profile", str(exc))
             return
-        if self.art == "konfiguration" and self.d.aktivieren == name:
-            self.d.aktivieren = None
         self.d.alle_fuellen({self.art: ""})
+        self.d.melden()
 
 
 class _Konfigurationen(_Seite):
@@ -143,10 +165,20 @@ class _Konfigurationen(_Seite):
         self.info.setStyleSheet("color: gray")
         self.form.addRow(self.info)
         aktiv = QPushButton("Diese Konfiguration verwenden")
-        aktiv.clicked.connect(self._aktivieren)
+        aktiv.clicked.connect(lambda _c=False: self._aktivieren())
         self.form.addRow(aktiv)
         for c in (self.benutzer, self.station, self.ausruestung):
             c.currentIndexChanged.connect(self._info)
+        self.beobachten(self.benutzer, self.station, self.ausruestung)
+        self.liste.itemDoubleClicked.connect(lambda _i: self._aktivieren())
+
+    def fuellen(self, waehlen=None) -> None:
+        super().fuellen(waehlen)
+        for i in range(self.liste.count()):                       # aktive Konfiguration fett
+            it = self.liste.item(i)
+            f = QFont(it.font())
+            f.setBold(it.text() == self.d.e.konfig_aktiv)
+            it.setFont(f)
 
     def eintraege(self):
         return self.d.e.konfigurationen
@@ -191,10 +223,7 @@ class _Konfigurationen(_Seite):
 
     def _aktivieren(self) -> None:
         if self._aktuell is not None:
-            self.uebernehmen()
-            self.d.aktivieren = self._aktuell.name
-            self._info()
-            self.info.setText(self.info.text() + " – wird mit OK aktiviert")
+            self.d.aktivieren(self._aktuell.name)
 
 
 class _Benutzer(_Seite):
@@ -211,6 +240,7 @@ class _Benutzer(_Seite):
         self.form.addRow("Name", self.person)
         self.form.addRow("Klasse", self.klasse)
         self.form.addRow("DOK", self.dok)
+        self.beobachten(self.ruf, self.person, self.klasse, self.dok)
 
     def eintraege(self):
         return self.d.e.benutzer
@@ -255,6 +285,7 @@ class _Stationen(_Seite):
         hinweis.setStyleSheet("color: gray")
         self.form.addRow(hinweis)
         self.standort.textChanged.connect(self._standort)
+        self.beobachten(self.ruf, self.standort, self.klasse, self.region, self.dok)
 
     def eintraege(self):
         return self.d.e.stationen
@@ -306,6 +337,7 @@ class _Ausruestung(_Seite):
         self.form.addRow("Antenne (MY_ANTENNA)", self.antenne)
         self.form.addRow("Leistung (TX_PWR)", self.leistung)
         self.form.addRow("Sendegerät", self.sender)
+        self.beobachten(self.anlage, self.antenne, self.leistung, self.sender)
 
     def eintraege(self):
         return self.d.e.ausruestungsprofile
@@ -325,16 +357,22 @@ class _Ausruestung(_Seite):
 
 
 class ProfilDialog(QDialog):
-    """Bearbeitet eine Kopie der Profile; mit OK übernimmt das Hauptfenster sie (und aktiviert ggf.)."""
+    """Bearbeitet die Profile direkt; jede Änderung meldet `geaendert` (kurz verzögert, beim Schließen sofort),
+    damit das Hauptfenster sie anwendet und speichert."""
 
-    def __init__(self, e, sender: list[tuple[str, str]], parent=None, reiter: int = 0):
+    def __init__(self, e, sender: list[tuple[str, str]], parent=None, reiter: int = 0, geaendert=None):
         super().__init__(parent)
         self.setWindowTitle("Profile")
         self.resize(900, 520)
         pm.sichern(e)
-        self.e = copy.deepcopy(e)
+        self.e = e
         self.sender = sender
-        self.aktivieren: str | None = None
+        self._geaendert_fn = geaendert
+        self._offen = False
+        self._zeitgeber = QTimer(self)
+        self._zeitgeber.setSingleShot(True)
+        self._zeitgeber.setInterval(400)
+        self._zeitgeber.timeout.connect(self.jetzt_melden)
         lay = QVBoxLayout(self)
         self.reiter = QTabWidget()
         self.seiten = [_Konfigurationen(self), _Benutzer(self), _Stationen(self), _Ausruestung(self)]
@@ -342,10 +380,15 @@ class ProfilDialog(QDialog):
             self.reiter.addTab(s, t)
         lay.addWidget(self.reiter, 1)
         self.reiter.currentChanged.connect(lambda _i: self._reiter_gewechselt())
-        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        bb.accepted.connect(self._ok)
+        hinweis = QLabel("Änderungen gelten sofort und werden gespeichert. Doppelklick auf eine Konfiguration "
+                         "aktiviert sie.")
+        hinweis.setStyleSheet("color: gray")
+        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         bb.rejected.connect(self.reject)
-        lay.addWidget(bb)
+        unten = QHBoxLayout()
+        unten.addWidget(hinweis, 1)
+        unten.addWidget(bb)
+        lay.addLayout(unten)
         self.alle_fuellen()
         self.reiter.setCurrentIndex(reiter)
         from hamtoolbox.ui import formulare_ausrichten
@@ -369,6 +412,27 @@ class ProfilDialog(QDialog):
         self.alle_uebernehmen()
         self.alle_fuellen()
 
-    def _ok(self) -> None:
+    def melden(self) -> None:
+        self._offen = True
+        self._zeitgeber.start()
+
+    def jetzt_melden(self) -> None:
+        self._zeitgeber.stop()
+        if self._offen:
+            self._offen = False
+            if self._geaendert_fn is not None:
+                self._geaendert_fn()
+
+    def aktivieren(self, name: str) -> None:
+        """Konfiguration sofort aktivieren (Zugänge und Zähler der bisherigen Station bleiben erhalten)."""
         self.alle_uebernehmen()
-        self.accept()
+        if name != self.e.konfig_aktiv:
+            pm.wechseln(self.e, name)
+        self._offen = True
+        self.jetzt_melden()
+        self.alle_fuellen()
+
+    def done(self, r: int) -> None:
+        self.alle_uebernehmen()
+        self.jetzt_melden()
+        super().done(r)

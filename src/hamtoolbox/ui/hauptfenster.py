@@ -204,6 +204,7 @@ class Hauptfenster(QMainWindow):
         dxped_aktion.triggered.connect(self.dxpeditionen_zeigen)
         menue.addAction(dxped_aktion)
         self._log_fenster = None
+        self._log_pfad = (adif.datei(), getattr(self.e, "station_aktiv", ""))
         self._upload_fertig.connect(self._upload_ergebnis)
         bake = QAction("CW-Bake …", self)
         bake.triggered.connect(self.bake)
@@ -812,9 +813,10 @@ class Hauptfenster(QMainWindow):
         self.bedienung.nummer.setValue(max(1, self.e.contest.naechste_nr))
         self.bedienung.nummer.blockSignals(False)
         self._contest_art(False)
-        if self._log_fenster is not None:
-            self._log_fenster.close()
+        if self._log_fenster is not None and self._log_pfad != (adif.datei(), self.e.station_aktiv):
+            self._log_fenster.close()                        # anderes Log bzw. andere Zugänge
             self._log_fenster = None
+        self._log_pfad = (adif.datei(), self.e.station_aktiv)
         self._einstellungen_merken_js8()
         self._profil_zeigen()
 
@@ -835,22 +837,21 @@ class Hauptfenster(QMainWindow):
         self._profil_anzeige.setText(" · ".join(teile) + " ▾")
 
     def _profile_verwalten(self, reiter: int = 0) -> None:
-        """Profile bearbeiten (Kopie); mit OK übernehmen, die aktive Konfiguration neu anwenden."""
-        from hamtoolbox.dienste import profile as pm
+        """Profile bearbeiten; jede Änderung gilt sofort (anwenden, speichern, Anzeige)."""
         from hamtoolbox.ui.profil_dialog import ProfilDialog
         d = ProfilDialog(self.e, [(g.kennung, g.name or g.kennung) for g in self.e.geraete if "senden" in g.rolle],
-                         self, reiter)
-        if not d.exec():
-            return
-        if self.aussendung and self.aussendung.laeuft:
-            self.halt_tx()
-        n = d.e
-        self.e.benutzer, self.e.stationen = n.benutzer, n.stationen
-        self.e.ausruestungsprofile, self.e.konfigurationen = n.ausruestungsprofile, n.konfigurationen
-        self.e.konfig_aktiv = d.aktivieren or n.konfig_aktiv
+                         self, reiter, geaendert=self._profile_geaendert)
+        d.exec()
+
+    def _profile_geaendert(self) -> None:
+        from hamtoolbox.dienste import profile as pm
+        vorher = (self.e.station.rufzeichen, self.e.station.klasse, self.e.konfig_aktiv)
         if pm.konfiguration(self.e) is None:
             self.e.konfig_aktiv = self.e.konfigurationen[0].name
         pm.anwenden(self.e)
+        if self.aussendung and self.aussendung.laeuft and \
+                vorher != (self.e.station.rufzeichen, self.e.station.klasse, self.e.konfig_aktiv):
+            self.halt_tx()                                   # nicht mit geändertem Rufzeichen weitersenden
         konfiguration.speichere(self.e)
         self._geraete_liste()
         self._profil_uebernehmen()

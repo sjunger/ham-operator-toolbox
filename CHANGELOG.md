@@ -24,7 +24,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   MY_ANTENNA, TX_PWR). Eine **Konfiguration** verbindet Benutzer + Station + Ausrüstung; umschalten im Menü Profile
   oder per Klick in der Fußleiste. Für die Sendeprüfung gilt die engere Klasse von Benutzer und Station. Editor
   „Profile bearbeiten …“ mit Reitern Konfigurationen, Benutzer, Stationen, Ausrüstung (neu, kopieren, umbenennen,
-  löschen, alle Felder); Einstellungen → Station ändert Benutzer, Station und Ausrüstung der aktiven Konfiguration.
+  löschen, alle Felder; jede Änderung gilt sofort und wird gespeichert, Doppelklick aktiviert eine Konfiguration); Einstellungen → Station ändert Benutzer, Station und Ausrüstung der aktiven Konfiguration.
   Ältere Stationsprofile werden übernommen. Die Fußleiste zeigt Konfiguration, Rufzeichen (mit OP), Locator,
   Klasse, Region bzw. Gastland, Ausrüstung, Logdatei und Contest-Nummer.
 
