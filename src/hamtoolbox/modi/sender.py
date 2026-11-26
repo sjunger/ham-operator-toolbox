@@ -69,6 +69,8 @@ def sendebewertung(band, klasse: str, contest: bool = False) -> tuple[bool, str]
     Nicht angeboten wird ein Eintrag, auf dem der Bandplan die Betriebsart nirgends im Audiobereich
     vorsieht; „nur Empfang“, wenn die eigene Genehmigungsklasse dort nicht senden darf."""
     from hamtoolbox.geraete import bandplan
+    if bandplan.ORT.region not in bandplan.REGIONEN_MIT_BANDPLAN:
+        return True, f"Bandplan der IARU-Region {bandplan.ORT.region} ist noch nicht hinterlegt"
     tx = band.sende_dial_hz(band.dial_hz)
     if sicherheit.amateurband(tx) is None:
         return True, "Sendefrequenz außerhalb der Amateurfunkbänder (Konverter)"

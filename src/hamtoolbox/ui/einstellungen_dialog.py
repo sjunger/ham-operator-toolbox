@@ -53,6 +53,14 @@ class EinstellungenDialog(QDialog):
         self.klasse.setToolTip("Genehmigungsklasse: Senden nur auf den Bändern dieser Klasse (AFuV Anlage 1); "
                                "Empfang bleibt überall möglich")
         f.addRow("Genehmigung", self.klasse)
+        self.region = QComboBox()
+        for r, text in ((0, "Automatisch (aus dem Rufzeichen)"), (1, "Region 1 (Europa, Afrika, Nahost, Nordasien)"),
+                        (2, "Region 2 (Amerika)"), (3, "Region 3 (Asien, Ozeanien)")):
+            self.region.addItem(text, r)
+        self.region.setCurrentIndex(max(0, self.region.findData(getattr(e.station, "region", 0))))
+        self.region.setToolTip("IARU-Region: Bandgrenzen und Bandplan. Mit Präfix eines Gastlands (ON/…, PD/…) gilt "
+                               "CEPT nach den Regeln des Gastlands; die Region folgt dann dem Gastland.")
+        f.addRow("IARU-Region", self.region)
         self.standort.textChanged.connect(self._standort_pruefen)
         self._standort_pruefen()
         lay.addWidget(station)
@@ -165,6 +173,7 @@ class EinstellungenDialog(QDialog):
         e.station.rufzeichen = self.ruf.text().strip().upper()
         e.station.standort_text = self.standort.text().strip()
         e.station.klasse = self.klasse.currentData()
+        e.station.region = int(self.region.currentData())
         try:
             e.station.locator = parse_location(e.station.standort_text).locator
         except ValueError:

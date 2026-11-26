@@ -27,6 +27,39 @@ from dataclasses import dataclass
 KLASSEN = ("A", "E", "N")
 
 
+@dataclass
+class Ort:
+    """Wo gesendet wird: Land (DXCC-Hauptpräfix laut Rufzeichen, Gastland bei Präfix wie ON/…) und IARU-Region.
+    In Deutschland gilt die AFuV; im Gastland gilt CEPT (Klasse A: T/R 61-01, Klasse E: ECC/REC (05)06) mit den
+    Bandgrenzen und dem Bandplan der Region – die Bestimmungen des Gastlands gehen vor. Klasse N hat keine
+    CEPT-Entsprechung. Hinterlegt ist bisher nur der Bandplan der Region 1."""
+    land: str = "DL"
+    region: int = 1
+
+
+ORT = Ort()
+
+#: asiatische Länder in IARU-Region 1 (Nahost, Kaukasus, Zentralasien, Russland, Mongolei); DXCC-Hauptpräfix
+_ASIEN_REGION1 = {"UA9", "UA0", "UN", "EX", "EY", "EZ", "UK", "JT", "EK", "4J", "4L", "TA", "4X", "JY", "OD", "YK",
+                  "YI", "HZ", "9K", "A9", "A7", "A6", "A4", "7O", "5B", "ZC4", "E4"}
+#: pazifische Gebiete in Region 2 (Hawaii u. a.)
+_OZEANIEN_REGION2 = {"KH6", "KH7K", "KH9"}
+
+
+def region_aus(praefix: str | None, kontinent: str | None) -> int:
+    """IARU-Region zum Land (DXCC-Hauptpräfix, Kontinent aus cty.dat); unbekannt → 1."""
+    p, k = (praefix or "").upper().lstrip("*"), (kontinent or "").upper()
+    if k in ("NA", "SA"):
+        return 2
+    if k == "OC":
+        return 2 if p in _OZEANIEN_REGION2 else 3
+    if k == "AS":
+        return 1 if p in _ASIEN_REGION1 else 3
+    return 1
+#: Regionen, deren IARU-Bandplan hinterlegt ist (sonst nur Empfang)
+REGIONEN_MIT_BANDPLAN = (1,)
+
+
 @dataclass(frozen=True)
 class Bereich:
     """Zeile der AFuV-Anlage 1: Klassen und höchste belegte Bandbreite (Hz); `tv_hz` für Fernsehen,
@@ -251,7 +284,16 @@ def _abdeckung(zeilen, von: float, bis: float) -> list | None:
 
 
 def genehmigung(klasse: str, von: float, bis: float, bandbreite_hz: float, art: str) -> str | None:
-    """Grund, warum Klasse `klasse` von … bis nicht belegen darf, sonst None (AFuV Anlage 1)."""
+    """Grund, warum Klasse `klasse` von … bis nicht belegen darf, sonst None (AFuV Anlage 1; im Gastland CEPT
+    innerhalb der Bandgrenzen der Region)."""
+    if ORT.region not in REGIONEN_MIT_BANDPLAN:
+        return f"Bandplan der IARU-Region {ORT.region} ist noch nicht hinterlegt – nur Empfang"
+    if ORT.land and ORT.land != "DL":
+        if klasse == "N":
+            return "Klasse N hat keine CEPT-Entsprechung – im Gastland nur Empfang"
+        if _abdeckung(AFUV, von, bis) is None:
+            return f"{von / 1e6:.6f} MHz liegt in keinem Amateurfunkband der Region {ORT.region}"
+        return None          # CEPT: Bänder des Gastlands; Bandbreite prüft der Bandplan
     zeilen = _abdeckung(AFUV, von, bis)
     if zeilen is None:
         return f"{von / 1e6:.6f} MHz liegt in keinem Amateurfunkband"

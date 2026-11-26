@@ -176,6 +176,8 @@ def land_ersatz(ruf: str) -> tuple[str | None, str | None]:
     for muster, praefix, kontinent in _LAND_ERSATZ:
         if re.match(muster, r):
             return praefix, kontinent
+    if len(teile) > 1 and r != teile[0] or len(teile) > 1 and len(r) <= 4:
+        return r, None                          # Präfix eines Gastlands, das die Ersatztabelle nicht kennt
     return None, None
 
 

@@ -21,10 +21,14 @@ gelöscht, bis es im Changelog steht.
 - [x] **Betriebsarten-Auswahl nach Ähnlichkeit** (JS8 hinter FT8/FT4 statt am Ende) – in Arbeit 26.11.
 - [x] **Länderspezifische Frequenzen nur im eigenen Land** (laut Rufzeichen), internationale immer – in Arbeit 26.11.
 - [x] **PSK Reporter in den Einstellungen leichter auffindbar** – in Arbeit 26.11.
-- [ ] **IARU-Region (1, 2, 3) in den Einstellungen wählbar**; wirkt auf erlaubte Frequenzen (Bandplan je Region,
-      Bandgrenzen); heute nur Region 1 und deutsche AFuV hinterlegt
+- [x] **IARU-Region (1, 2, 3) in den Einstellungen wählbar** (automatisch aus dem Rufzeichen); Bandgrenzen der
+      Regionen 2/3 für die Abstimmung
+- [ ] **Bandpläne IARU Region 2 und 3 hinterlegen** (bis dahin dort nur Empfang); Quellen: iaru-r2.org
+      IARU-Region-2-Band-plan.pdf (Sept. 2020), iaru.org R3-004 rev.2 – PDF-Text braucht pdftotext (Poppler)
 - [x] **MSK144: Auswahl 15 s / 30 s** – vorhanden („T/R 30 s“ neben Band, seit 4b58493); App neu starten
-- [ ] **Rufzeichen mit Präfix (ON/, PD/ …)**: Land und erlaubte Frequenzen nach dem Gastland; Suffix (/P, /M) freiwillig
+- [x] **Rufzeichen mit Präfix (ON/, PD/ …)**: Gastland → CEPT (A: T/R 61-01, E: ECC/REC (05)06, N: nur Empfang),
+      Bänder und Bandplan der Region statt AFuV; Suffix (/P, /M) ändert nichts
+- [ ] Landesregeln einzelner Gastländer (Bandgrenzen, Einsteigerbänder) – heute Näherung über die Region
 - [x] **Betriebsart „Packet“ umbenennen in „APRS/Packet“**
 - [x] **Bestätigungsabfrage beim Schließen der App**
 - [ ] SSTV- und DATV-Dateisenken-Test wackeln (auch ohne Änderungen, ca. 1 von 4) – Ursache suchen

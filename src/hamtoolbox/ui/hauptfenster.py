@@ -749,17 +749,33 @@ class Hauptfenster(QMainWindow):
         g = l.gebiet(ruf) if l is not None else None
         return (g.praefix.lstrip("*"), g.kontinent) if g else baender.land_ersatz(ruf)
 
+    def _ort_anzeigen(self) -> None:
+        """Gastland/Region in der Statuszeile (nur wenn nicht Deutschland, Region 1)."""
+        from hamtoolbox.geraete import bandplan as bp
+        text = ""
+        if bp.ORT.land != "DL":
+            text = f"Gastland {bp.ORT.land} (CEPT, Bestimmungen des Gastlands beachten)"
+        if bp.ORT.region != 1:
+            text += (" – " if text else "") + f"IARU-Region {bp.ORT.region}"
+            if bp.ORT.region not in bp.REGIONEN_MIT_BANDPLAN:
+                text += ": Bandplan noch nicht hinterlegt, nur Empfang"
+        if text and getattr(self, "_ort_text", "") != text:
+            self.statusBar().showMessage(text, 15000)
+        self._ort_text = text
+
     def _baender_anbieten(self) -> None:
         """Bandliste nach Land (Rufzeichen), Bandplan und Genehmigungsklasse; im Labor-Modus alle Einträge
         des eigenen Lands."""
         angebot, nur_empfang = [], {}
         praefix, kontinent = self._eigenes_land()
+        # Ort der Aussendung: Land (Gastland bei Präfix) und IARU-Region (Einstellung oder aus dem Land)
+        from hamtoolbox.geraete import bandplan as bp
+        bp.ORT.land = praefix or "DL"
+        bp.ORT.region = self.e.station.region or bp.region_aus(praefix, kontinent)
+        self._ort_anzeigen()
         for b in baender.fuer_land(self.baender, praefix, kontinent):
-            if b.laender and praefix and praefix != "DL" and not sicherheit.FREIGABE.labor:
-                # länderspezifischer Eintrag außerhalb Deutschlands: dortiger Bandplan und Genehmigung nicht hinterlegt
-                angebot.append(b)
-                nur_empfang[b.schluessel] = "Bandplan und Genehmigung dieses Lands sind nicht hinterlegt"
-                continue
+            if not b.lo_hz and sicherheit.amateurband(b.dial_hz) is None:
+                continue                           # Band gibt es in dieser Region nicht
             if sicherheit.FREIGABE.labor:
                 angebot.append(b)
                 continue
@@ -768,7 +784,7 @@ class Hauptfenster(QMainWindow):
                 angebot.append(b)
                 if grund:
                     nur_empfang[b.schluessel] = grund
-        stand = ([b for b in angebot], dict(nur_empfang))
+        stand = ([b for b in angebot], dict(nur_empfang), bp.ORT.land, bp.ORT.region)
         if stand == getattr(self, "_angebot_stand", None):
             return                       # unverändert: Bandwahl nicht neu auslösen (laufende Aussendung)
         self._angebot_stand = stand

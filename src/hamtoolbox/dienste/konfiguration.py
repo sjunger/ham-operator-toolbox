@@ -31,6 +31,7 @@ class Station:
     locator: str = ""
     standort_text: str = ""   # freie Eingabe (Locator, Koordinaten oder Stadt)
     klasse: str = "A"         # Genehmigungsklasse A, E oder N (Sendefreigabe je Band, AFuV Anlage 1)
+    region: int = 0           # IARU-Region 1, 2, 3; 0 = automatisch aus dem Land des Rufzeichens
 
 
 @dataclass
