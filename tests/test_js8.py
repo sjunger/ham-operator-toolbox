@@ -243,8 +243,11 @@ def test_arbeitsplatz_js8(tmp_path, monkeypatch):
     f.js8.eingabe.clear()                 # mit Text im Eingabefeld antwortet JS8Call nicht automatisch
     r = v.rahmen_bauen("K1ABC", "FN31", "", "DO6SJR SNR?").rahmen[0]
     from hamtoolbox.modi.js8.modem import Empfangen
+    spots = []
+    monkeypatch.setattr(f, "_psk_reporter", lambda: type("R", (), {"add": lambda self, *a: spots.append(a)})())
     f._js8_ergebnis(("Normal", [Empfangen(-10, 0.1, 1234.0, r.art, 0.9, r.text, "Normal")], 14.078e6, 0.0))
     assert "K1ABC" in [f.js8.rufe.item(i, 0).text() for i in range(f.js8.rufe.rowCount())]
+    assert spots and spots[0][0] == "K1ABC" and spots[0][3] == "JS8" and abs(spots[0][2] - 14.079234e6) < 1
     assert "DO6SJR SNR?" in f.js8.verlauf.toPlainText()
     # ohne Freigabe wird nichts gesendet, Antwort nur gemeldet
     assert f._js8[1].leer() and "nicht freigegeben" in f.js8.zustand.text()

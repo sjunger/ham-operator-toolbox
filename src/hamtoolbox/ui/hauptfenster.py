@@ -2675,7 +2675,21 @@ class Hauptfenster(QMainWindow):
             except OSError:
                 log.exception("ALL.TXT nicht schreibbar")
         self._js8_ereignisse(pr.verarbeiten())
+        self._js8_spots(pr, dial, beginn)
         self.js8.aktualisieren()
+
+    def _js8_spots(self, pr, dial: float, beginn: float) -> None:
+        """Gehörte JS8-Stationen an PSK Reporter melden (wie JS8Call), nur mit eingeschaltetem PSK Reporter."""
+        reporter = self._psk_reporter()
+        if reporter is None:
+            return
+        import re
+        for cd in pr.rufe.values():
+            if cd.zeit < pr.jetzt() - 5 or "<" in cd.ruf:            # nur in diesem Durchgang gehört
+                continue
+            grid = cd.grid.strip().upper()[:6]
+            grid = grid if re.fullmatch(r"[A-R]{2}\d{2}([A-X]{2})?", grid) else ""
+            reporter.add(cd.ruf, int(cd.snr), dial + cd.offset, "JS8", beginn, grid)
 
     def _js8_ereignisse(self, ereignisse) -> None:
         from hamtoolbox.modi.js8 import protokoll as js8p
