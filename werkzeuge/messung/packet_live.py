@@ -5,6 +5,7 @@ App → FM/AFSK-Empfänger. Wahlweise geht das demodulierte FM-Audio als WAV an 
 NUR ÜBER KABEL MIT DÄMPFUNG (Kabeltest-Freigabe). Verstärker aus.
 
     python packet_live.py --tx hackrf:… --rx hackrf:… --frequenz 144.8 --anzahl 10 --txvga 40 --wav aufnahme.wav
+    python packet_live.py --tx hackrf:… --rx hackrf:… --baud 9600 --frequenz 430.675 --anzahl 10
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from hamtoolbox.dsp.kanal import Kanal
 from hamtoolbox.empfang import ABSTIMMUNG
 from hamtoolbox.geraete import sicherheit
 from hamtoolbox.modi import packet
-from hamtoolbox.modi.packet import afsk, aprs, ax25
+from hamtoolbox.modi.packet import afsk, aprs, ax25, g3ruh
 from hamtoolbox.modi.sender import Auftrag, Aussendung
 
 
@@ -40,14 +41,17 @@ def main() -> int:
     ap.add_argument("--rufzeichen", default="DO6SJR-7")
     ap.add_argument("--locator", default="JO31jf")
     ap.add_argument("--wav", default="", help="demoduliertes FM-Audio (12 kHz) für Direwolf speichern")
+    ap.add_argument("--baud", type=int, default=1200, choices=(1200, 9600), help="9600: G3RUH, Breitkanal 48 kS/s")
     a = ap.parse_args()
 
     dial = a.frequenz * 1e6
     rate, abstand = ABSTIMMUNG["hackrf"]
     rx = geraete.erzeuge(a.rx, a.rx_ppm, {"lna": a.lna, "vga": a.vga})
-    kanal = Kanal(dial)
+    neun = a.baud == 9600
+    modus = packet.MODUS_9600 if neun else packet.MODUS
+    kanal = Kanal(dial, 48_000, 12_000) if neun else Kanal(dial)
     gef: list[ax25.Rahmen] = []
-    emp = afsk.AfskEmpfaenger(gef.append)
+    emp = g3ruh.G3ruhEmpfaenger(gef.append) if neun else afsk.AfskEmpfaenger(gef.append)
     audio: list[np.ndarray] = []
     vorher = [np.complex64(1)]
     stop = threading.Event()
@@ -56,7 +60,7 @@ def main() -> int:
         while not stop.is_set():
             for _t, y in kanal.abholen_mit_zeit():
                 emp.zufuehren(y)
-                if a.wav:
+                if a.wav and not neun:
                     z = np.concatenate([vorher, y])
                     vorher[0] = z[-1]
                     audio.append(np.angle(z[1:] * np.conj(z[:-1])) * (afsk.RATE / (2 * np.pi * afsk.HUB_HZ)))
@@ -76,9 +80,9 @@ def main() -> int:
             soll.append(r.kodieren())
             tx = geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": a.txvga})
             fertig = threading.Event()
-            s = Aussendung(tx, "hackrf", Auftrag(packet.vorbereiten([r]), packet.MODUS, dial, 0.0, time.time() + 1.3),
+            s = Aussendung(tx, "hackrf", Auftrag(packet.vorbereiten([r], modus), modus, dial, 0.0, time.time() + 1.3),
                            beim_ende=lambda _s: fertig.set(), kabeltest=True)
-            print(f"TX {i + 1:2d} {dial / 1e6:.4f} MHz FM, TX-VGA {a.txvga}, {s.wellenform.dauer:.2f} s: {r.text()}",
+            print(f"TX {i + 1:2d} {dial / 1e6:.4f} MHz FM {a.baud} Bd, TX-VGA {a.txvga}, {s.wellenform.dauer:.2f} s: {r.text()}",
                   flush=True)
             s.starte()
             fertig.wait(30)

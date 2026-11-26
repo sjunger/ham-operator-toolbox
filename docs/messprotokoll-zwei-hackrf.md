@@ -815,3 +815,18 @@ Audio. 15 von 15 Bändern der Region 1 dekodiert; 1,25 m (nur Region 2) wird in 
 | 23 cm | FT2 | 1296.1770 | ✓ | +7 | +0.04 | +7 |
 
 15 von 16 dekodiert.
+
+## V19 – Packet Radio 9600 Bd G3RUH über FM (26.11.2026)
+
+Aufbau wie V11 (Kabel mit 10-dB-Glied), ppm wie K4 (TX +0,398, RX +0,245), TX-VGA 40, RX LNA 24 / VGA 20.
+`werkzeuge/messung/packet_live.py --baud 9600 --frequenz 430.675 --anzahl 10`: 10 Aussendungen „PACKET-9600“
+(FM ±3 kHz, rund 16 kHz breit, je 0,35 s), abwechselnd APRS-Position und APRS-Nachricht von DO6SJR-7 über WIDE1-1.
+Sendephase mit 48 kS/s, Empfang über den Breitkanal der App (48 kS/s, Durchlass 12 kHz) und den G3RUH-Empfänger.
+
+| Empfänger | Rahmen fehlerfrei |
+|---|---|
+| HAM Operator Toolbox (Breitkanal 48 kS/s, G3RUH) | 10 von 10 |
+
+Gegenprobe mit Direwolf 1.8.1 (offline, Basisband 48 kHz): HAM Operator Toolbox → Direwolf (`atest -B 9600`) 5 von 5;
+Direwolf (`gen_packets -B 9600 -r 48000`) → HAM Operator Toolbox 3 von 3 (dieselben 3 Rahmen, die Direwolf aus seiner eigenen
+Datei liest). Verwürfler und NRZI-Reihenfolge passen damit zu Direwolf.
