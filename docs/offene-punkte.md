@@ -15,7 +15,7 @@ gelöscht, bis es im Changelog steht.
 - [ ] Filterleiste (gearbeitet, Blacklist, Wish-List) auch in den Klartext-Arbeitsplätzen (PSK, RTTY, …)? – prüfen
 
 ## Als Nächstes (vom Nutzer genannt)
-- [ ] **Knopf „Log“** (FT8, FT4, FT2, Q65, JT65, JT4, MSK144): QSO manuell loggen, auch ohne 73 – nur von Hand
+- [x] **Knopf „Log“** (FT8, FT4, Q65, JT65, JT4, MSK144): QSO von Hand loggen, auch ohne 73 (FT2 mit FT2)
 - [ ] **FT2 (Decodium)** als Betriebsart fehlt
 - [x] **APRS-Frequenzen vollständig** (Wikipedia): 10 m 29,250 FM; Kurzwelle 300 Bd SSB 40/30/20 m; 70 cm 432,500
       sendefähig (Kanal im DARC-Bandplan) – in Arbeit 26.11.; LoRa-APRS 433,775 MHz (eigene Modulation) später

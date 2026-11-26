@@ -12,6 +12,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Bändern und dem Bandplan der Region, Klasse N nur Empfang. Bandpläne Region 2 (IARU R2, September 2020) und
   Region 3 (Interim-Plan R3-004, 3.9.2019) mit Bandgrenzen der Regionen (z. B. 40 m bis 7,3 MHz, 70 cm 420–450 MHz
   in Region 2).
+- Knopf **„Log“** im Arbeitsplatz FT8/FT4/Q65/JT65/JT4/MSK144: QSO von Hand loggen, auch ohne 73 (automatisch
+  fragt HAM Operator Toolbox weiter erst nach dem 73).
 - Abfrage beim Schließen von HAM Operator Toolbox (Hinweis, wenn gerade gesendet wird).
 - APRS: 10 m 29,250 MHz, Kurzwelle 300 Bd AFSK über SSB (40/30/20 m), 70 cm 432,500 MHz sendefähig (APRS-Kanal im
   DARC-Bandplan); länderspezifische Frequenzen (USA, Japan, Australien, Thailand, Tests OE/PA) nur im eigenen Land

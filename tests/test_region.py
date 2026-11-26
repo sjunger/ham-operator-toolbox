@@ -50,3 +50,28 @@ def test_gastland_aus_praefix_ohne_cty():
     from hamtoolbox.dienste import baender as bd
     assert bd.land_ersatz("ON/DO6SJR")[0] == "ON" and bd.land_ersatz("DO6SJR/ON")[0] == "ON"
     assert bd.land_ersatz("DO6SJR/P") == ("DL", "EU") and bd.land_ersatz("PD/DO6SJR")[0] == "PA"
+
+
+def test_log_knopf_von_hand(monkeypatch):
+    """Knopf „Log“: QSO ohne 73 loggen, Werte aus DX Call/Grid/Rapport, nur nach Bestätigung im Dialog."""
+    from PySide6.QtWidgets import QApplication
+
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui import hauptfenster as hf
+    QApplication.instance() or QApplication([])
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen, e.station.locator = "DO6SJR", "JO31jf"
+    e.sitzung.band = "20 m|FT8"
+    f = hf.Hauptfenster(e, ntp_pruefen=False)
+    gesehen, eingetragen = [], []
+    monkeypatch.setattr(hf.LogDialog, "exec", lambda self: gesehen.append(self) or 1)
+    monkeypatch.setattr(hf.LogDialog, "qso", lambda self: "QSO")
+    monkeypatch.setattr(f, "_qso_eintragen", eingetragen.append)
+    f._loggen_von_hand()
+    assert not gesehen                                    # ohne DX Call kein Dialog
+    f.bedienung.dx_ruf.setText("K1ABC")
+    f.bedienung.dx_loc.setText("FN31")
+    f.bedienung.rapport.setValue(-7)
+    f.bedienung.log_qso.click()
+    assert len(gesehen) == 1 and eingetragen == ["QSO"]
+    f.close()

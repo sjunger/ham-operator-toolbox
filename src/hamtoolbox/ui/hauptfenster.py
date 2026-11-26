@@ -301,6 +301,7 @@ class Hauptfenster(QMainWindow):
         self.js8.offset_gewaehlt.connect(lambda f: (self.bedienung.rx_hz.setValue(f), self.bedienung.tx_hz.setValue(f)))
         self._js8_dekodiert.connect(self._js8_ergebnis)
         self.js8.loggen.connect(self._js8_loggen)
+        self.bedienung.log_qso.clicked.connect(self._loggen_von_hand)
         self.cwa.starten.connect(self._bake_starten)
         self.cwa.stopp.connect(self.halt_tx)
         self.meteor.periode_gewaehlt.connect(lambda erste: (self.bedienung.gerade if erste
@@ -2021,6 +2022,27 @@ class Hauptfenster(QMainWindow):
             self.statusBar().showMessage(erg[-1].meldung)
         if self._log_fenster is not None:
             self._log_fenster.neu_laden()
+
+    def _loggen_von_hand(self) -> None:
+        """Knopf „Log“ (FT8, FT4, Q65, JT65, JT4, MSK144): QSO auch ohne 73 loggen – nur auf Wunsch. Fehlt der
+        laufende QSO-Stand, kommen DX Call, Grid und Rapport aus der Bedienung."""
+        from dataclasses import replace as _ersetzen
+        q = self.qso.qso
+        dx = self.bedienung.dx_ruf.text().strip().upper()
+        if dx and dx != q.dx:
+            q = QsoDaten(dx=dx, dx_locator=self.bedienung.dx_loc.text().strip(),
+                         rst_gesendet=f"{self.bedienung.rapport.value():+03d}", beginn=time.time(),
+                         freq_hz=self.kopf.dial.value() * 1e6 + self.bedienung.tx_hz.value())
+        elif not q.dx:
+            self.statusBar().showMessage("Log: kein DX Call – erst eine Station anrufen oder DX Call eintragen")
+            return
+        else:
+            q = _ersetzen(q)
+        b = self.kopf.aktuelles_band
+        d = LogDialog(q, b.modus if b else "FT8", self.e.station.rufzeichen, self.e.station.locator, self)
+        if d.exec():
+            self._qso_eintragen(d.qso())
+            self.qso.log_erledigt()
 
     def _loggen(self) -> None:
         b = self.kopf.aktuelles_band

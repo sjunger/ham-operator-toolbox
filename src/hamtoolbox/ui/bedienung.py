@@ -317,9 +317,13 @@ class Bedienung(QWidget):
         self.tune.setToolTip("Dauerträger 500 Hz unter der Dial-Frequenz (außerhalb des Digimode-Bereichs), "
                              "höchstens 20 s; erneut drücken oder Halt Tx beendet ihn.")
         self.tune.setStyleSheet("QPushButton:checked { background:#b00020; color:white; }")
+        self.log_qso = QPushButton("Log")
+        self.log_qso.setToolTip("QSO von Hand ins Logbuch (auch ohne 73): Logdialog mit DX Call, Grid und Rapporten "
+                                "zum Prüfen. Automatisch fragt HAM Operator Toolbox erst nach dem 73.")
         for w in (self.enable_tx, self.gerade, self.ungerade, self.auto_seq):
             knoepfe.addWidget(w)
         knoepfe.addStretch(1)
+        knoepfe.addWidget(self.log_qso)
         lay.addLayout(knoepfe)
         self.txvga = QSpinBox()
         self.txvga.setRange(0, 47)
