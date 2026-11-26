@@ -70,14 +70,16 @@ gelöscht, bis es im Changelog steht.
       mit Prüfung gegen Bandplan und Klasse; heute nur über `baender.toml`)
 
 ## Später
-- [ ] JS8: Mehrfachdekodierung aller Geschwindigkeiten gleichzeitig (wie JS8Call), Spots an APRS-IS/JS8NET
+- [x] JS8: Mehrfachdekodierung aller Geschwindigkeiten gleichzeitig (Haken „alle dekodieren“)
+- [ ] JS8: Spots an APRS-IS/JS8NET
 - [ ] **CAT-Transceiver** – ausdrücklich zuletzt
 - [x] **Rain Scatter 3 cm** – experimentell: Reiter bei Q65/CW auf 3 cm (Nutzer 26.11.: „sofort einbauen“), PROP_MODE RS;
       Richtungen beider
       Stationen zur Regenzelle (4/3-Erde), Streuwinkel, Pegel und S/N grob (bistatische Radargleichung); Zelle liest
       man aus der DWD-Radarkarte im Reiter (Klick: Zelle und dBZ) oder gibt sie ein (Nutzer 26.11.: Regenkarte zur
-      Orientierung). Offen: Radar außerhalb Deutschlands (DWD deckt nur DE und Grenzgebiete), 3-cm-Hardware
-- [ ] Packet Radio: 9600 Bd, verbindungsorientierter Betrieb, automatische APRS-Bestätigungen
+      Orientierung). Außerhalb des DWD-Gebiets RainViewer (weltweit, ohne dBZ). Offen: 3-cm-Hardware
+- [x] APRS: automatische Bestätigungen (ack) und Wiederholen eigener Nachrichten bis zur Bestätigung (Haken)
+- [ ] Packet Radio: 9600 Bd, verbindungsorientierter Betrieb
 - [x] QSO-Bereich mit Logbuch in den Klartext-Arbeitsplätzen (PSK, RTTY, Olivia, HELL): Gegenstation, Name, QTH,
       Locator, Rapporte, Beginn, Loggen/Neu, frühere QSOs („bereits gearbeitet“), Name/QTH aus dem Log vorgeschlagen
 - [ ] Veröffentlichung auf GitHub → erst dann Version 1.0.0 (bis dahin 0.x, zuletzt 0.11.0)

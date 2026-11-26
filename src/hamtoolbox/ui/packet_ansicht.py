@@ -16,6 +16,9 @@ from hamtoolbox.modi.packet import aprs, ax25
 SPALTEN = ("UTC", "Von", "An", "Pfad", "Inhalt", "APRS")
 
 
+WIEDERHOLUNG_S = (30.0, 60.0, 120.0)        # APRS: eigene Nachricht bis zur Bestätigung wiederholen
+
+
 class PacketAnsicht(QWidget):
     senden = Signal(object)              # list[ax25.Rahmen]
     stopp = Signal()
@@ -98,6 +101,11 @@ class PacketAnsicht(QWidget):
         self.bake_min.setSuffix(" min")
         self.bake_min.setToolTip("APRS-Gepflogenheit: fest nicht öfter als alle 10–30 Minuten")
         unten.addWidget(self.bake_min)
+        self.auto_ack = QCheckBox("APRS-Bestätigungen")
+        self.auto_ack.setToolTip("Nachrichten an mich (mit Nummer) automatisch mit ack bestätigen und eigene "
+                                 "Nachrichten wiederholen, bis die Bestätigung kommt (nach 30, 60, 120 s). "
+                                 "Sendet ohne weiteren Klick – nur bei freigegebenem Senden.")
+        unten.addWidget(self.auto_ack)
         halt = QPushButton("Stopp")
         halt.clicked.connect(self.stopp)
         unten.addWidget(halt)
@@ -111,6 +119,10 @@ class PacketAnsicht(QWidget):
         self._bake_timer = QTimer(self)
         self._bake_timer.timeout.connect(self._position)
         self._nummer = 0
+        self.offen: dict[tuple[str, str], list] = {}      # (an, Nummer) → [Info, Versuche, nächster Versuch]
+        self._wiederholung = QTimer(self)
+        self._wiederholung.timeout.connect(self._wiederholen)
+        self._wiederholung.start(5_000)
 
     # --- Senden ---------------------------------------------------------------------------------
     def quelle(self) -> str:
@@ -142,8 +154,30 @@ class PacketAnsicht(QWidget):
             self.zustand.setText("Empfänger und Text angeben")
             return
         self._nummer = self._nummer % 99 + 1
-        self._rahmen(aprs.nachricht(an, text, str(self._nummer)))
+        info = aprs.nachricht(an, text, str(self._nummer))
+        if self.auto_ack.isChecked():
+            self.offen[(an, str(self._nummer))] = [info, 1, time.time() + WIEDERHOLUNG_S[0]]
+        self._rahmen(info)
         self.nachricht.clear()
+
+    def _wiederholen(self, jetzt: float | None = None) -> None:
+        """Eigene Nachrichten ohne Bestätigung wiederholen; nach dem letzten Versuch aufgeben."""
+        jetzt = time.time() if jetzt is None else jetzt
+        for (an, nr), (info, versuche, wann) in list(self.offen.items()):
+            if not self.auto_ack.isChecked():
+                self.offen.clear()
+                return
+            if jetzt < wann:
+                continue
+            if versuche > len(WIEDERHOLUNG_S):
+                del self.offen[(an, nr)]
+                self.zustand.setText(f"Nachricht {nr} an {an} nicht bestätigt – aufgegeben")
+                continue
+            self.offen[(an, nr)] = [info, versuche + 1,
+                                    jetzt + WIEDERHOLUNG_S[min(versuche, len(WIEDERHOLUNG_S) - 1)]]
+            self.zustand.setText(f"Nachricht {nr} an {an}: Wiederholung {versuche}")
+            self._rahmen(info)
+            return                                           # eine Aussendung je Takt
 
     def _text(self) -> None:
         t = self.text.text().strip()
@@ -180,10 +214,23 @@ class PacketAnsicht(QWidget):
             elif an_mich:
                 item.setBackground(QColor("#8b1c1c"))
             self.liste.setItem(z, i, item)
+        if not eigene and an_mich and self.auto_ack.isChecked():
+            self._bestaetigungen(r, a)
         while self.liste.rowCount() > 2000:
             self.liste.removeRow(0)
         self.liste.scrollToBottom()
         return a
+
+    def _bestaetigungen(self, r: ax25.Rahmen, a: aprs.Aprs) -> None:
+        von = str(r.quelle).rstrip("*").upper()
+        if a.art == "Nachricht" and a.nummer and a.an.upper() == self.quelle().upper():
+            self._rahmen(aprs.nachricht(von, f"ack{a.nummer}"))            # genau an meine SSID: bestätigen
+            self.zustand.setText(f"Nachricht {a.nummer} von {von} bestätigt")
+        elif a.art == "Bestätigung" and a.text.startswith("ack"):
+            nr = a.text[3:].strip()
+            if self.offen.pop((von.split("*")[0], nr), None) is not None or \
+                    self.offen.pop((von.split("-")[0], nr), None) is not None:
+                self.zustand.setText(f"Nachricht {nr} an {von} bestätigt ✓")
 
     def _doppelklick(self, zeile: int, _spalte: int) -> None:
         item = self.liste.item(zeile, 1)

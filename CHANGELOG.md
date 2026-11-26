@@ -7,6 +7,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **JS8: alle Geschwindigkeiten gleichzeitig dekodieren** (Normal, Fast, Turbo, Slow, jede mit eigener Periode; Haken
+  „alle dekodieren“, Standard an). Gesendet wird in der gewählten Geschwindigkeit.
+- **APRS-Bestätigungen** (Haken im Packet-Arbeitsplatz): Nachrichten an die eigene SSID mit Nummer werden mit ack
+  bestätigt, eigene Nachrichten nach 30, 60 und 120 s wiederholt, bis die Bestätigung kommt.
+- Rain Scatter: außerhalb des DWD-Gebiets Radar von RainViewer (weltweit, ohne dBZ-Werte) mit Grenzlinien.
 - **QSO-Bereich in den Klartext-Arbeitsplätzen** (PSK, RTTY, Olivia und neu auch HELL): Gegenstation, Name, QTH,
   Locator, Rapport gesendet/empfangen, Beginn (UTC), „Loggen …“ und „Neu“; darunter die früheren QSOs mit der
   Station aus dem Logbuch („bereits 2× gearbeitet“), Name, QTH und Locator werden aus dem letzten QSO vorgeschlagen.
