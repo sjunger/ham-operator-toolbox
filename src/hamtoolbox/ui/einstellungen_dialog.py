@@ -51,7 +51,7 @@ class EinstellungenDialog(QDialog):
         from hamtoolbox.ui.profil_dialog import ProfilEditor
         self.profile = ProfilEditor(e, [(g.kennung, g.name or g.kennung) for g in e.geraete if "senden" in g.rolle])
         s_station.addWidget(self.profile, 1)
-        hinweis = QLabel("Doppelklick auf eine Konfiguration aktiviert sie. „OK“ übernimmt die Änderungen, "
+        hinweis = QLabel("Doppelklick auf eine Konfiguration aktiviert sie. „Speichern“ übernimmt die Änderungen, "
                          "„Abbrechen“ verwirft sie.")
         hinweis.setStyleSheet("color: gray")
         s_station.addWidget(hinweis)
@@ -138,7 +138,9 @@ class EinstellungenDialog(QDialog):
 
         from hamtoolbox.ui import formulare_ausrichten
         formulare_ausrichten(self)               # macOS: Formulare links statt zentriert
-        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+        bb.button(QDialogButtonBox.StandardButton.Save).setText("Speichern")
+        bb.button(QDialogButtonBox.StandardButton.Cancel).setText("Abbrechen")
         bb.accepted.connect(self._ok)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
