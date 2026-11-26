@@ -1,10 +1,11 @@
 """Rain Scatter 3 cm (experimentell): Antennenrichtungen beider Stationen zu einer Regenzelle und grobe Pegelabschätzung.
-Die Zelle liest man selbst aus einem Regenradar ab (Kern mit hoher Reflektivität, z. B. ≥ 40 dBZ)."""
+Die Zelle liest man selbst aus einem Regenradar ab (Kern mit hoher Reflektivität, z. B. ≥ 40 dBZ). Als Reiter im
+Arbeitsplatz bei Q65 und CW auf 3 cm."""
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
-                               QPushButton, QVBoxLayout)
+from PySide6.QtWidgets import (QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout,
+                               QWidget)
 
 from hamtoolbox.dienste.standort import latlon_to_maidenhead, parse_location
 from hamtoolbox.modi import regenscatter as rs
@@ -19,13 +20,11 @@ def _zahl(minimum, maximum, wert, suffix, dezimalen=1) -> QDoubleSpinBox:
     return w
 
 
-class RegenscatterDialog(QDialog):
-    def __init__(self, eigen_locator: str, parent=None):
+class RegenscatterAnsicht(QWidget):
+    def __init__(self, eigen_locator: str = "", parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Rain Scatter 3 cm (experimentell)")
-        self.resize(640, 560)
         lay = QVBoxLayout(self)
-        hinweis = QLabel("Noch keine 3-cm-Hardware: nur Planung. Regenzelle aus einem Regenradar ablesen "
+        hinweis = QLabel("Rain Scatter (experimentell). Regenzelle aus einem Regenradar ablesen "
                          "(Kern mit hoher Reflektivität) und als Locator, Koordinaten oder Ort eingeben.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
@@ -65,10 +64,6 @@ class RegenscatterDialog(QDialog):
         for w in (self.hoehe, self.durchmesser, self.dbz, self.leistung, self.gewinn_a, self.gewinn_b,
                   self.bandbreite, self.rauschzahl):
             w.valueChanged.connect(self.rechnen)
-        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        bb.button(QDialogButtonBox.StandardButton.Close).setText("Schließen")
-        bb.rejected.connect(self.reject)
-        lay.addWidget(bb)
         from hamtoolbox.ui import formulare_ausrichten
         formulare_ausrichten(self)
         self.rechnen()

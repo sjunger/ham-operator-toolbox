@@ -10,9 +10,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **QSO-Bereich in den Klartext-Arbeitsplätzen** (PSK, RTTY, Olivia und neu auch HELL): Gegenstation, Name, QTH,
   Locator, Rapport gesendet/empfangen, Beginn (UTC), „Loggen …“ und „Neu“; darunter die früheren QSOs mit der
   Station aus dem Logbuch („bereits 2× gearbeitet“), Name, QTH und Locator werden aus dem letzten QSO vorgeschlagen.
-- **Rain Scatter 3 cm (experimentell)**, Menü HAM Operator Toolbox: Azimut und Erhebung beider Stationen zur Regenzelle
+- **Rain Scatter 3 cm (experimentell)** als Reiter bei Q65 auf 3 cm und rechts im CW-Arbeitsplatz auf 3 cm
+  (abschaltbar im Menü HAM Operator Toolbox, Gegenstation aus DX Grid, Logeintrag mit PROP_MODE RS): Azimut und Erhebung beider Stationen zur Regenzelle
   (4/3-Erde), Streuwinkel und eine grobe Pegel- und S/N-Abschätzung (bistatische Radargleichung, Rayleigh-Streuung).
-  Nur Planung – noch keine 3-cm-Hardware.
+  3-cm-Betrieb über Transverter; noch keine eigene 3-cm-Hardware getestet.
 - **Contest-Austausch beim QSO** (FT8, FT4, FT2): Auswahl „Contest aus / EU VHF / WW Digi“ und laufende Nummer in
   der Bedienung. EU VHF mit den WSJT-X-Nachrichten Typ 5 (Rufzeichen-Hash, RS + Nummer + 6-stelliger Locator), WW
   Digi mit Locator als Austausch; CQ TEST bzw. CQ WW. Auto Seq übernimmt Nummer, RS und Locator der Gegenstation;

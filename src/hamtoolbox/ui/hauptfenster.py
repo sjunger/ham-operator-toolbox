@@ -127,6 +127,13 @@ class Hauptfenster(QMainWindow):
         self.flug = FlugscatterAnsicht()
         self.flug.setze_einstellung(self.e.flugscatter)
         self.reiter.addTab(self.flug, "Airplane Scatter")
+        from hamtoolbox.ui.regenscatter_ansicht import RegenscatterAnsicht
+        self.regen = RegenscatterAnsicht(self.e.station.locator)          # Q65: Reiter; CW: rechts im Arbeitsplatz
+        self._regen_seite = self._platz()
+        self._regen_seite.layout().addWidget(self.regen)
+        self.reiter.addTab(self._regen_seite, "Rain Scatter")
+        self._regen_platz_cw = self._platz()
+        self._regen_platz_cw.hide()
         self.reiter.currentChanged.connect(self._reiter_gewechselt)
         self.jtty = JttyAnsicht()
         self.klartext = KlartextAnsicht()
@@ -162,6 +169,8 @@ class Hauptfenster(QMainWindow):
         self._atv_takt = QTimer(self)
         self._atv_takt.timeout.connect(self._atv_empfang_anzeigen)
         self.bedienung = Bedienung()
+        self.bedienung.dx_loc.textChanged.connect(       # Rain Scatter: Gegenstation aus DX Grid
+            lambda t: self.regen.gegen.setText(t.strip()) if t.strip() else None)
         self._arbeitsplaetze_bauen()
         from hamtoolbox.ui import formulare_ausrichten
         formulare_ausrichten(self.stapel)
@@ -236,9 +245,11 @@ class Hauptfenster(QMainWindow):
         self.as_aktion.setChecked(self.e.sitzung.as_reiter)
         self.as_aktion.toggled.connect(self._as_reiter)
         menue.addAction(self.as_aktion)
-        regen = QAction("Rain Scatter 3 cm (experimentell) …", self)
-        regen.triggered.connect(self.regenscatter_zeigen)
-        menue.addAction(regen)
+        self.rs_aktion = QAction("Rain-Scatter-Reiter (Q65/CW auf 3 cm, experimentell)", self)
+        self.rs_aktion.setCheckable(True)
+        self.rs_aktion.setChecked(self.e.sitzung.rs_reiter)
+        self.rs_aktion.toggled.connect(self._rs_reiter)
+        menue.addAction(self.rs_aktion)
         ueber = QAction("Über HAM Operator Toolbox", self)
         ueber.setMenuRole(QAction.MenuRole.AboutRole)
         ueber.triggered.connect(self.ueber)
@@ -548,7 +559,12 @@ class Hauptfenster(QMainWindow):
         self._ap["sstv"] = mit_wf("sstv", self.sstv, 1, 4)
         self._ap["kgstv"] = mit_wf("kgstv", self.kgstv, 1, 4)
         self._ap["freedv"] = mit_wf("freedv", self.freedv, 1, 0)    # Zuwachs an den Wasserfall
-        self._ap["cw"] = mit_wf("cw", self.cwa, 1, 1)
+        cw_mit_regen = QWidget()                     # CW-Ansicht, rechts daneben Rain Scatter (nur 3 cm)
+        zeile = QHBoxLayout(cw_mit_regen)
+        zeile.setContentsMargins(0, 0, 0, 0)
+        zeile.addWidget(self.cwa, 3)
+        zeile.addWidget(self._regen_platz_cw, 2)
+        self._ap["cw"] = mit_wf("cw", cw_mit_regen, 1, 1)
         self._ap["freedata"] = mit_wf("freedata", self.freedata, 3, 7)
         self._ap["js8"] = mit_wf("js8", self.js8, 1, 3)
         self._karte_platz["packet"] = self._platz()
@@ -716,6 +732,8 @@ class Hauptfenster(QMainWindow):
     # --- Einstellungen und Station -------------------------------------------------------------
     def _station_uebernehmen(self) -> None:
         s = self.e.station
+        if hasattr(self, "regen"):
+            self.regen.eigen.setText(s.locator)
         if hasattr(self, "jtty"):
             self.jtty.eigen, self.jtty.locator = s.rufzeichen, s.locator
             self.klartext.eigen, self.klartext.locator = s.rufzeichen, s.locator
@@ -862,14 +880,6 @@ class Hauptfenster(QMainWindow):
         self._geraete_liste()
         self._profil_uebernehmen()
         self.statusBar().showMessage(f"Profile gespeichert – aktiv: {pm.beschreibung(self.e)}")
-
-    def regenscatter_zeigen(self) -> None:
-        """Rain Scatter 3 cm: Planung (Richtungen, Pegel); nicht modal, damit nebenher das Regenradar offen bleibt."""
-        from hamtoolbox.ui.regenscatter_dialog import RegenscatterDialog
-        if getattr(self, "_regenscatter", None) is None:
-            self._regenscatter = RegenscatterDialog(self.e.station.locator, self)
-        self._regenscatter.show()
-        self._regenscatter.raise_()
 
     def baender_bearbeiten(self) -> None:
         """Bandtabelle bearbeiten (Hinzufügen, Ändern, Entfernen mit Prüfung gegen Bandplan und Klasse)."""
@@ -1020,7 +1030,14 @@ class Hauptfenster(QMainWindow):
         em = self.e.sitzung.eme_reiter and fam in ("Q65", "JT65", "JT4") and band in ememodell.BAND_INDEX
         fl = self.e.sitzung.as_reiter and fam in ("FT8", "FT4", "FT2", "Q65", "MSK144", "JT65", "JT4") and \
             band in self.AS_BAENDER
-        for seite, an in ((self.meteor, ms), (self.es, es), (self.eme, em), (self.flug, fl)):
+        rs = self.e.sitzung.rs_reiter and fam in ("Q65", "CW") and band == "3 cm"
+        self._rs_cw = rs and fam == "CW"
+        ziel = self._regen_platz_cw if self._rs_cw else self._regen_seite
+        if self.regen.parent() is not ziel:
+            ziel.layout().addWidget(self.regen)
+        self._regen_platz_cw.setVisible(self._rs_cw)
+        for seite, an in ((self.meteor, ms), (self.es, es), (self.eme, em), (self.flug, fl),
+                          (self._regen_seite, rs and not self._rs_cw)):
             if not an and self.reiter.currentWidget() is seite:
                 self.reiter.setCurrentWidget(self._kombi)
             self.reiter.setTabVisible(self.reiter.indexOf(seite), an)
@@ -1155,6 +1172,12 @@ class Hauptfenster(QMainWindow):
         self.activity.filter_geaendert.emit()
         self.klartext.markierung_erneuern()
         self.statusBar().showMessage(text)
+
+    def _rs_reiter(self, an: bool) -> None:
+        self.e.sitzung.rs_reiter = an
+        b = self.kopf.aktuelles_band
+        if b is not None:
+            self._reiter_fuer(b.modus, b.name)
 
     def _as_reiter(self, an: bool) -> None:
         self.e.sitzung.as_reiter = an
@@ -2213,6 +2236,9 @@ class Hauptfenster(QMainWindow):
             v.prop_mode, v.sat_name, v.sat_mode = "SAT", "QO-100", "SX"
             v.freq_rx_hz = b.dial_hz + audio if not (q is not None and q.freq_hz) else q.freq_hz
             v.freq_tx_hz = b.sende_dial_hz(b.dial_hz) + audio
+        elif (sichtbar(self._regen_seite) and aktuell is self._regen_seite) or \
+                (getattr(self, "_rs_cw", False) and self._ap_name == "cw"):
+            v.prop_mode = "RS"
         elif sichtbar(self.eme) and (aktuell is self.eme or self.e.eme.doppler != "aus"):
             v.prop_mode = "EME"
             z = getattr(self.eme, "z", None)

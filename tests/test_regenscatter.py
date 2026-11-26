@@ -34,13 +34,48 @@ def test_pegel_und_horizont():
     assert not fern.sichtbar
 
 
-def test_dialog():
+def test_ansicht():
     from PySide6.QtWidgets import QApplication
     QApplication.instance() or QApplication([])
-    from hamtoolbox.ui.regenscatter_dialog import RegenscatterDialog
-    d = RegenscatterDialog("JO31JF")
+    from hamtoolbox.ui.regenscatter_ansicht import RegenscatterAnsicht
+    d = RegenscatterAnsicht("JO31JF")
     d.gegen.setText("JN49EK")
     d._mitte()
     assert d.zelle.text() and "Azimut" in d.ergebnis.text() and "S/N" in d.ergebnis.text()
     d.zelle.setText("Unsinnort XYZ")
     assert "eingeben" in d.ergebnis.text()
+
+
+@pytest.mark.parametrize("band, modus, reiter, cw", [("3 cm|Q65-30C", "Q65-30C", True, False),
+                                                    ("3 cm|CW", "CW", False, True),
+                                                    ("2 m|Q65-60A", "Q65-60A", False, False)])
+def test_reiter_im_arbeitsplatz(tmp_path, monkeypatch, band, modus, reiter, cw):
+    monkeypatch.setenv("HAMTOOLBOX_HOME", str(tmp_path))
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.dienste.baender import Band
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen, e.station.locator = "DO6SJR", "JO31JF"
+    f = Hauptfenster(e, ntp_pruefen=False)
+    try:
+        name = band.split("|")[0]
+        f._reiter_fuer(modus, name)
+        i = f.reiter.indexOf(f._regen_seite)
+        assert f.reiter.isTabVisible(i) is reiter and f.reiter.tabText(i) == "Rain Scatter"
+        assert f._regen_platz_cw.isVisibleTo(f._ap["cw"]) is cw
+        assert f.regen.parent() is (f._regen_platz_cw if cw else f._regen_seite)
+        assert f.regen.eigen.text() == "JO31JF"
+        f.bedienung.dx_loc.setText("JN49EK")
+        assert f.regen.gegen.text() == "JN49EK"
+        if reiter or cw:
+            if reiter:
+                f.reiter.setCurrentWidget(f._regen_seite)
+            monkeypatch.setattr(type(f.kopf), "aktuelles_band",
+                                property(lambda self: Band(name, modus, 10_368_200_000)))
+            assert f._log_vorgaben(modus).prop_mode == "RS"
+        f.rs_aktion.setChecked(False)                          # abschaltbar
+        assert not f.reiter.isTabVisible(i) and not f._regen_platz_cw.isVisibleTo(f._ap["cw"])
+    finally:
+        f.close()

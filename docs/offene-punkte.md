@@ -72,7 +72,8 @@ gelöscht, bis es im Changelog steht.
 ## Später
 - [ ] JS8: Mehrfachdekodierung aller Geschwindigkeiten gleichzeitig (wie JS8Call), Spots an APRS-IS/JS8NET
 - [ ] **CAT-Transceiver** – ausdrücklich zuletzt
-- [x] **Rain Scatter 3 cm** – experimentell vorbereitet: Menü HAM Operator Toolbox → Rain Scatter 3 cm: Richtungen beider
+- [x] **Rain Scatter 3 cm** – experimentell: Reiter bei Q65/CW auf 3 cm (Nutzer 26.11.: „sofort einbauen“), PROP_MODE RS;
+      Richtungen beider
       Stationen zur Regenzelle (4/3-Erde), Streuwinkel, Pegel und S/N grob (bistatische Radargleichung); Zelle liest
       man selbst aus dem Regenradar ab. Offen: Radardaten automatisch einlesen, 3-cm-Hardware
 - [ ] Packet Radio: 9600 Bd, verbindungsorientierter Betrieb, automatische APRS-Bestätigungen
