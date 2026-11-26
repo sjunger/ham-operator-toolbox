@@ -7,6 +7,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **JS8-Spots an PSK Reporter**: gehörte Stationen mit SNR und Locator (wie JS8Call), wenn PSK Reporter eingeschaltet ist.
 - **JS8: alle Geschwindigkeiten gleichzeitig dekodieren** (Normal, Fast, Turbo, Slow, jede mit eigener Periode; Haken
   „alle dekodieren“, Standard an). Gesendet wird in der gewählten Geschwindigkeit.
 - **APRS-Bestätigungen** (Haken im Packet-Arbeitsplatz): Nachrichten an die eigene SSID mit Nummer werden mit ack
