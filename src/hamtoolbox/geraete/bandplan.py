@@ -32,7 +32,7 @@ class Ort:
     """Wo gesendet wird: Land (DXCC-Hauptpräfix laut Rufzeichen, Gastland bei Präfix wie ON/…) und IARU-Region.
     In Deutschland gilt die AFuV; im Gastland gilt CEPT (Klasse A: T/R 61-01, Klasse E: ECC/REC (05)06) mit den
     Bandgrenzen und dem Bandplan der Region – die Bestimmungen des Gastlands gehen vor. Klasse N hat keine
-    CEPT-Entsprechung. Hinterlegt ist bisher nur der Bandplan der Region 1."""
+    CEPT-Entsprechung. Bandpläne: Region 1 hier, Regionen 2 und 3 in `bandplan_regionen`."""
     land: str = "DL"
     region: int = 1
 
@@ -57,7 +57,14 @@ def region_aus(praefix: str | None, kontinent: str | None) -> int:
         return 1 if p in _ASIEN_REGION1 else 3
     return 1
 #: Regionen, deren IARU-Bandplan hinterlegt ist (sonst nur Empfang)
-REGIONEN_MIT_BANDPLAN = (1,)
+REGIONEN_MIT_BANDPLAN = (1, 2, 3)
+
+
+def _segmente():
+    if ORT.region in (2, 3):
+        from hamtoolbox.geraete import bandplan_regionen
+        return bandplan_regionen.SEGMENTE[ORT.region]
+    return SEGMENTE
 
 
 @dataclass(frozen=True)
@@ -288,10 +295,15 @@ def genehmigung(klasse: str, von: float, bis: float, bandbreite_hz: float, art: 
     innerhalb der Bandgrenzen der Region)."""
     if ORT.region not in REGIONEN_MIT_BANDPLAN:
         return f"Bandplan der IARU-Region {ORT.region} ist noch nicht hinterlegt – nur Empfang"
-    if ORT.land and ORT.land != "DL":
+    if (ORT.land and ORT.land != "DL") or ORT.region != 1:
         if klasse == "N":
             return "Klasse N hat keine CEPT-Entsprechung – im Gastland nur Empfang"
-        if _abdeckung(AFUV, von, bis) is None:
+        if ORT.region in (2, 3):
+            from hamtoolbox.geraete import bandplan_regionen
+            baender = [Bereich(a, b, "AE", 0) for a, b, _ in bandplan_regionen.BAENDER[ORT.region]]
+        else:
+            baender = AFUV
+        if _abdeckung(baender, von, bis) is None:
             return f"{von / 1e6:.6f} MHz liegt in keinem Amateurfunkband der Region {ORT.region}"
         return None          # CEPT: Bänder des Gastlands; Bandbreite prüft der Bandplan
     zeilen = _abdeckung(AFUV, von, bis)
@@ -326,17 +338,17 @@ def bandplan(von: float, bis: float, bandbreite_hz: float, art: str, contest: bo
     Bandbreitengrenze liegen; die Gesamtbreite begrenzt die AFuV."""
     if art in ("tv", "fmtv"):
         f = traeger_hz if traeger_hz is not None else (von + bis) / 2
-        s = next((s for s in SEGMENTE if s.von <= f < s.bis), None)
+        s = next((s for s in _segmente() if s.von <= f < s.bis), None)
         if s is None:
             return f"{f / 1e6:.6f} MHz liegt nicht im Bandplan"
         if "tv" not in s.arten or s.bandbreite_hz is not None:
             return (f"Bandplan: Träger {f / 1e6:.3f} MHz liegt in „{s.text}“ ({s.von / 1e6:.3f}–{s.bis / 1e6:.3f} MHz), "
                     "kein Segment für Fernsehen")
         return None
-    for mitte, halb, arten, _text in KANAELE:
+    for mitte, halb, arten, _text in (KANAELE if ORT.region == 1 else ()):
         if art in arten and mitte - halb <= von and bis <= mitte + halb:
             return None
-    zeilen = _abdeckung(SEGMENTE, von, bis)
+    zeilen = _abdeckung(_segmente(), von, bis)
     if zeilen is None:
         return f"{von / 1e6:.6f}–{bis / 1e6:.6f} MHz liegt nicht ganz im Bandplan"
     for s in zeilen:

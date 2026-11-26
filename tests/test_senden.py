@@ -78,7 +78,7 @@ def test_sendemitte_durchlass_im_band(tmp_path, modus, dial):
     a = sender.Auftrag("CQ DO6SJR JO31", modus, dial, 1500.0, 0.0)
     aus = sender.Aussendung(DateiSenke(f"datei:{tmp_path / 'z'}"), "hackrf", a)
     halb = sender.DURCHLASS_HZ["hackrf"] / 2
-    band = next((v, b) for v, b, _ in sicherheit.SENDEBEREICHE if v <= dial <= b)
+    band = next((v, b) for v, b, _ in sicherheit.baender_der_region() if v <= dial <= b)
     assert band[0] <= aus.mitte_hz - halb and aus.mitte_hz + halb <= band[1]
     assert aus.mitte_hz - halb < a.signal_hz < a.signal_hz + a.bandbreite_hz < aus.mitte_hz + halb
     assert abs(aus.mitte_hz - a.signal_hz) <= 875_000

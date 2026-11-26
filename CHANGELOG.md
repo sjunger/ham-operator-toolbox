@@ -9,8 +9,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ### Hinzugefügt
 - **IARU-Region** in den Einstellungen (automatisch aus dem Rufzeichen oder Region 1/2/3) und **Gastland**: mit Präfix
   (ON/DO6SJR, PD/…) gilt CEPT statt AFuV – Klasse A nach T/R 61-01, Klasse E nach ECC/REC (05)06 mit den
-  Bändern und dem Bandplan der Region, Klasse N nur Empfang. Region 2 und 3: Bandgrenzen hinterlegt, Bandplan
-  folgt – bis dahin nur Empfang.
+  Bändern und dem Bandplan der Region, Klasse N nur Empfang. Bandpläne Region 2 (IARU R2, September 2020) und
+  Region 3 (Interim-Plan R3-004, 3.9.2019) mit Bandgrenzen der Regionen (z. B. 40 m bis 7,3 MHz, 70 cm 420–450 MHz
+  in Region 2).
 - Abfrage beim Schließen von HAM Operator Toolbox (Hinweis, wenn gerade gesendet wird).
 - APRS: 10 m 29,250 MHz, Kurzwelle 300 Bd AFSK über SSB (40/30/20 m), 70 cm 432,500 MHz sendefähig (APRS-Kanal im
   DARC-Bandplan); länderspezifische Frequenzen (USA, Japan, Australien, Thailand, Tests OE/PA) nur im eigenen Land

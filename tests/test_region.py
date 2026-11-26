@@ -29,13 +29,20 @@ def test_gastland_cept_und_klassen():
     assert bp.pruefen("E", 7_000_000, 7_003_000, 2_700, "digital")                      # Bandplan gilt weiter
 
 
-def test_region_ohne_bandplan_nur_empfang():
+def test_bandplaene_region_2_und_3():
     bp.ORT.land, bp.ORT.region = "K", 2
-    ok, grund = sender.sendebewertung(Band("40 m", "FT8", 7_074_000), "A")
-    assert ok and "Region 2" in grund
-    assert bp.pruefen("A", 7_074_000, 7_077_000, 2_700, "digital")
-    assert sicherheit.amateurband(7_250_000) and sicherheit.amateurband(147_000_000)     # Region-2-Bandgrenzen
-    bp.ORT.region = 1
+    assert sender.sendebewertung(Band("40 m", "FT8", 7_074_000), "A") == (True, "")
+    assert bp.pruefen("A", 7_250_000, 7_252_700, 2_700, "sprache") is None                # 40 m bis 7,3 MHz
+    assert bp.pruefen("A", 144_390_000 - 6_000, 144_390_000 + 6_000, 11_000, "digital") is None   # APRS 144,390
+    assert bp.pruefen("A", 432_174_000, 432_177_000, 50, "digital")                      # 432,1–432,3: CW, SSB
+    assert sicherheit.amateurband(7_250_000) and sicherheit.amateurband(447_000_000)
+    assert bp.pruefen("N", 14_074_000, 14_077_000, 50, "digital")                        # N: keine CEPT
+    bp.ORT.land, bp.ORT.region = "JA", 3
+    assert bp.pruefen("A", 7_250_000, 7_252_700, 2_700, "sprache")                       # Region 3: bis 7,2 MHz
+    assert bp.pruefen("A", 14_200_000, 14_202_700, 2_700, "digital")                     # 14,112–14,35: CW, Phone
+    assert bp.pruefen("A", 14_074_000, 14_077_000, 50, "digital") is None
+    assert sicherheit.amateurband(447_000_000) is None
+    bp.ORT.land, bp.ORT.region = "DL", 1
     assert sicherheit.amateurband(7_250_000) is None
 
 

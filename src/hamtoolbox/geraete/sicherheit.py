@@ -58,25 +58,16 @@ def betrieb(von_hz: float, bis_hz: float, bandbreite_hz: float, art: str, traege
         raise SendeSperre(grund)
 
 
-#: Amateurfunkbänder (Zuweisungen nach ITU) in den Regionen 2 und 3 – für die Abstimmung; Senden dort erst mit
-#: hinterlegtem Bandplan (bandplan.REGIONEN_MIT_BANDPLAN)
-REGION_BAENDER: dict[int, tuple[tuple[int, int, str], ...]] = {
-    2: ((1_800_000, 2_000_000, "160 m"), (3_500_000, 4_000_000, "80 m"), (5_351_500, 5_366_500, "60 m"),
-        (7_000_000, 7_300_000, "40 m"), (10_100_000, 10_150_000, "30 m"), (14_000_000, 14_350_000, "20 m"),
-        (18_068_000, 18_168_000, "17 m"), (21_000_000, 21_450_000, "15 m"), (24_890_000, 24_990_000, "12 m"),
-        (28_000_000, 29_700_000, "10 m"), (50_000_000, 54_000_000, "6 m"), (144_000_000, 148_000_000, "2 m"),
-        (420_000_000, 450_000_000, "70 cm"), (1_240_000_000, 1_300_000_000, "23 cm")),
-    3: ((1_800_000, 2_000_000, "160 m"), (3_500_000, 3_900_000, "80 m"), (5_351_500, 5_366_500, "60 m"),
-        (7_000_000, 7_200_000, "40 m"), (10_100_000, 10_150_000, "30 m"), (14_000_000, 14_350_000, "20 m"),
-        (18_068_000, 18_168_000, "17 m"), (21_000_000, 21_450_000, "15 m"), (24_890_000, 24_990_000, "12 m"),
-        (28_000_000, 29_700_000, "10 m"), (50_000_000, 54_000_000, "6 m"), (144_000_000, 148_000_000, "2 m"),
-        (430_000_000, 440_000_000, "70 cm"), (1_240_000_000, 1_300_000_000, "23 cm")),
-}
+def baender_der_region() -> tuple[tuple[int, int, str], ...]:
+    """Amateurfunkbänder am Ort der Aussendung: Region 1 nach AFuV-Tabelle, Region 2/3 aus deren IARU-Bandplan."""
+    if bandplan.ORT.region in (2, 3):
+        from hamtoolbox.geraete import bandplan_regionen
+        return bandplan_regionen.BAENDER[bandplan.ORT.region]
+    return AMATEURBAENDER
 
 
 def amateurband(f_hz: float) -> tuple[int, int, str] | None:
-    baender = REGION_BAENDER.get(bandplan.ORT.region, AMATEURBAENDER)
-    return next(((a, b, n) for a, b, n in baender if a <= f_hz <= b), None)
+    return next(((a, b, n) for a, b, n in baender_der_region() if a <= f_hz <= b), None)
 
 
 def empfangsmitte(dial_hz: float, abstand_hz: float, nutz_hz: float = 3_000.0, mindest_hz: float = 8_000.0) -> float:
@@ -105,11 +96,11 @@ RAND_HZ = 25_000.0
 
 
 def bereich(f_hz: float) -> str | None:
-    return next((n for a, b, n in SENDEBEREICHE if a <= f_hz <= b), None)
+    return next((n for a, b, n in baender_der_region() if a <= f_hz <= b), None)
 
 
 def _grenzen(f_hz: float) -> tuple[int, int, str] | None:
-    return next(((a, b, n) for a, b, n in SENDEBEREICHE if a <= f_hz <= b), None)
+    return next(((a, b, n) for a, b, n in baender_der_region() if a <= f_hz <= b), None)
 
 
 def pruefe(mitte_hz: float, belegt_von_hz: float, belegt_bis_hz: float, durchlass_hz: float = 0.0,
@@ -135,7 +126,7 @@ def pruefe(mitte_hz: float, belegt_von_hz: float, belegt_bis_hz: float, durchlas
     for f in punkte:
         if band is None or not band[0] <= f <= band[1]:
             raise SendeSperre(f"Senden auf {f / 1e6:.6f} MHz nicht freigegeben "
-                              f"(erlaubt: {', '.join(n for *_, n in SENDEBEREICHE)})")
+                              f"(erlaubt: {', '.join(n for *_, n in baender_der_region())})")
 
 
 def sendemitte(belegt_von_hz: float, belegt_bis_hz: float, wunsch_hz: float, durchlass_hz: float,
@@ -164,7 +155,7 @@ def sendemitte(belegt_von_hz: float, belegt_bis_hz: float, wunsch_hz: float, dur
     band = _grenzen(belegt_von_hz)
     if band is None or not band[0] <= belegt_bis_hz <= band[1]:
         raise SendeSperre(f"Senden auf {belegt_von_hz / 1e6:.6f} MHz nicht freigegeben "
-                          f"(erlaubt: {', '.join(n for *_, n in SENDEBEREICHE)})")
+                          f"(erlaubt: {', '.join(n for *_, n in baender_der_region())})")
     if durchlass_hz <= 0:
         return wunsch_hz
     halb = durchlass_hz / 2

@@ -25,8 +25,7 @@ gelöscht, bis es im Changelog steht.
 - [x] **PSK Reporter in den Einstellungen leichter auffindbar** – in Arbeit 26.11.
 - [x] **IARU-Region (1, 2, 3) in den Einstellungen wählbar** (automatisch aus dem Rufzeichen); Bandgrenzen der
       Regionen 2/3 für die Abstimmung
-- [ ] **Bandpläne IARU Region 2 und 3 hinterlegen** (bis dahin dort nur Empfang); Quellen: iaru-r2.org
-      IARU-Region-2-Band-plan.pdf (Sept. 2020), iaru.org R3-004 rev.2 – PDF-Text braucht pdftotext (Poppler)
+- [x] **Bandpläne IARU Region 2 und 3** hinterlegt (R2 Sept. 2020, R3 Interim R3-004 vom 3.9.2019), Senden dort frei
 - [x] **MSK144: Auswahl 15 s / 30 s** – vorhanden („T/R 30 s“ neben Band, seit 4b58493); App neu starten
 - [x] **Rufzeichen mit Präfix (ON/, PD/ …)**: Gastland → CEPT (A: T/R 61-01, E: ECC/REC (05)06, N: nur Empfang),
       Bänder und Bandplan der Region statt AFuV; Suffix (/P, /M) ändert nichts
