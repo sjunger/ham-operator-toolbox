@@ -233,9 +233,7 @@ class _Konfigurationen(_Seite):
         self.info.setWordWrap(True)
         self.info.setStyleSheet("color: gray")
         self.form.addRow(self.info)
-        aktiv = QPushButton("Diese Konfiguration verwenden")
-        aktiv.clicked.connect(lambda _c=False: self._aktivieren())
-        self.form.addRow(aktiv)
+        self.speichern_knopf.setToolTip("Auswahl speichern und diese Konfiguration verwenden")
         for c in (self.benutzer, self.station, self.ausruestung):
             c.currentIndexChanged.connect(self._info)
         self.beobachten(self.benutzer, self.station, self.ausruestung)
@@ -303,13 +301,28 @@ class _Konfigurationen(_Seite):
                           + f"; Sendeprüfung mit Klasse {kl} (engere von Benutzer {b.klasse} und Station "
                             f"{st.klasse}); Log {st.logdatei or 'hamtoolbox_log.adi'}"
                           + (" – aktiv" if self._aktuell is not None and self._aktuell.name == e.konfig_aktiv else
-                             " – nicht aktiv (Doppelklick oder „Diese Konfiguration verwenden“)"))
+                             " – nicht aktiv („Speichern“ oder Doppelklick aktiviert sie)"))
 
 
     def _aktivieren(self) -> None:
-        """Aktivieren und sofort speichern (offene Auswahl vorher speichern oder verwerfen)."""
+        """Doppelklick: aktivieren und sofort speichern (offene Auswahl vorher speichern oder verwerfen)."""
         if self._aktuell is not None and self.pruefen():
             self.d.aktivieren(self._aktuell.name)
+
+    def _knoepfe(self) -> None:
+        """„Speichern“ heißt hier: Auswahl speichern und verwenden – auch ohne Änderung, solange nicht aktiv."""
+        aktiv = self._aktuell is not None and self._aktuell.name == self.d.e.konfig_aktiv
+        self.abbrechen_knopf.setEnabled(self.offen)
+        self.speichern_knopf.setEnabled(self.offen or (self._aktuell is not None and not aktiv))
+
+    def sichern(self) -> None:
+        if self._aktuell is None:
+            return
+        self.uebernehmen()
+        self._stand = copy.deepcopy(self._aktuell)
+        self.offen = False
+        self.d.aktivieren(self._aktuell.name)              # speichert und aktiviert
+        self._knoepfe()
 
 
 class _Benutzer(_Seite):

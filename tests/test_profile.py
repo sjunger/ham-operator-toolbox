@@ -197,10 +197,14 @@ def test_editor_speichern_und_abbrechen_je_reiter():
     konf.abbrechen_knopf.click()
     assert konf.ausruestung.currentData() == "Club-Anlage"
     _waehlen(konf.ausruestung, "Standard")
-    konf.speichern_knopf.click()
+    konf.speichern_knopf.click()                                 # speichert und aktiviert
     assert pm.konfiguration(gespeichert[-1], "Club").ausruestung == "Standard"
-    konf.liste.itemDoubleClicked.emit(konf.liste.item(1))
     assert gespeichert[-1].konfig_aktiv == "Club" and konf.liste.item(1).font().bold()
+    assert not konf.speichern_knopf.isEnabled()                  # aktiv und unverändert
+    konf.liste.setCurrentRow(0)
+    assert konf.speichern_knopf.isEnabled() and "nicht aktiv" in konf.info.text()
+    konf.liste.itemDoubleClicked.emit(konf.liste.item(0))
+    assert gespeichert[-1].konfig_aktiv == "Standard"
     assert pm.benutzer(e).person == ""                           # das Original ändert nur der Empfänger
 
 
@@ -296,7 +300,7 @@ def test_editor_knoepfe_neu_kopieren_umbenennen_loeschen(monkeypatch):
     _waehlen(konf.benutzer, "Gast")
     _waehlen(konf.ausruestung, "Portabel")
     assert "DL0ABC" in konf.info.text() and "DL1AAA" in konf.info.text()
-    _knopf(konf, "Diese Konfiguration").click()
+    konf.speichern_knopf.click()                              # speichert und aktiviert
     d.reiter.setCurrentWidget(stationen)
     stationen.liste.setCurrentRow(1)
     _knopf(stationen, "Kopieren").click()                     # „Club 2“
