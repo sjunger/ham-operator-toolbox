@@ -308,6 +308,10 @@ def test_datv_reiter_empfaengt_bild_aus_datei(tmp_path, norm):
     emp = f._datv_rx[1]
     assert emp.stand.sync and emp.stand.pakete > 100 and emp.bild()[0] >= 5
     assert type(f.datv.parameter()) is type(par) and emp.par == par
+    ende = time.time() + 3                    # Anzeige folgt im Takt des Reiters (früher wackelte der Test daran)
+    while time.time() < ende and "Sync" not in f.datv.rx_werte.text():
+        app.processEvents()
+        time.sleep(0.05)
     assert "Sync" in f.datv.rx_werte.text() and f.datv.rx_bild.pixmap() is not None
     f._datv_empfang_stoppen()
     assert f._datv_rx is None and f.datv.rx_start.isEnabled()

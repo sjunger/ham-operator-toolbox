@@ -116,7 +116,8 @@ class SstvDekoder:
         fms = f[: n * ms].reshape(n, ms).mean(axis=1)
         # Startbit (1200 Hz, 30 ms) nach mindestens 150 ms Vorspann (1900 Hz), dann 8 Bits + Stopbit
         for i in range(max(anfang, 160), n - 300):
-            if not (fms[i - 1] - fms[i] > 400):          # Flanke Vorspann → Startbit (700 Hz tiefer)
+            # Flanke Vorspann → Startbit (700 Hz tiefer); sie kann auf zwei Millisekunden-Fenster fallen
+            if not (fms[i - 1] - fms[i] > 400 or (fms[i - 2] - fms[i] > 400 and fms[i - 1] - fms[i] > 100)):
                 continue
             vorspann = fms[i - 150 : i - 5]
             ablage = float(np.median(vorspann)) - F_VIS_LEADER

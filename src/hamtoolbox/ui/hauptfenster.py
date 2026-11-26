@@ -289,6 +289,10 @@ class Hauptfenster(QMainWindow):
         self.klartext.stopp.connect(self.halt_tx)
         self.klartext.loggen.connect(self._klartext_loggen)
         self.klartext.einstellungen_geaendert.connect(self._klartext_einstellen)
+        self.klartext.marker.bewerten = self._klartext_bewerten
+        self.activity.filter_geaendert.connect(self.klartext.markierung_erneuern)
+        self.klartext.station_rechtsklick.connect(
+            lambda ruf, pos: self._stationsmenue(type("Station", (), {"sender": ruf, "klartext": True})(), pos))
         self.bedienung.rx_audio_geaendert.connect(
             lambda f: self.klartext_empf.setze_frequenz(float(f)) if self.klartext_empf else None)
         self.sstv.senden.connect(self._sstv_senden)
@@ -456,6 +460,21 @@ class Hauptfenster(QMainWindow):
             self.statusBar().showMessage(f"{fam} auf Dial {dial_hz / 1e6:.6f} MHz eingestellt (DXpedition)")
         else:
             self.statusBar().showMessage(f"{fam} gibt es auf {dial_hz / 1e6:.3f} MHz nicht in der Bandliste")
+
+    def _klartext_bewerten(self, ruf: str) -> str | None:
+        """Markierung eines Rufzeichens im Klartext-Empfang (Blacklist, Wish-List, heute gearbeitet)."""
+        from hamtoolbox.dienste import filter as filtermodul
+        r = self.e.filter
+        laender = getattr(self, "_laender", None)
+        if any(filtermodul.trifft(x, ruf, "", laender) for x in r.blacklist if x.strip()):
+            return "blacklist"
+        if any(filtermodul.trifft(x, ruf, "", laender) for x in r.wunschliste if x.strip()):
+            return "wunsch"
+        if r.tag_markieren:
+            g = self._gearbeitet_aktuell()
+            if g is not None and filtermodul._basis(ruf) in g.tag:
+                return "tag"
+        return None
 
     def _gearbeitet_aktuell(self):
         """Gearbeitete Stationen aus dem Logbuch; neu gelesen, wenn sich Logdatei oder UTC-Tag geändert haben."""
@@ -1109,7 +1128,10 @@ class Hauptfenster(QMainWindow):
         aktion = stationsmenue(self, ruf, r, pos)
         basis = _basis(ruf) or ruf
         if aktion == "anrufen":
-            self._uebernehmen(daten)
+            if getattr(daten, "klartext", False):
+                self.klartext.gegen.setText(ruf)
+            else:
+                self._uebernehmen(daten)
             return
         if aktion == "blacklist":
             r.blacklist.append(basis)
@@ -1129,6 +1151,7 @@ class Hauptfenster(QMainWindow):
             return
         self.activity.setze_regeln(r)
         self.activity.filter_geaendert.emit()
+        self.klartext.markierung_erneuern()
         self.statusBar().showMessage(text)
 
     def _as_reiter(self, an: bool) -> None:
@@ -2141,6 +2164,7 @@ class Hauptfenster(QMainWindow):
             return
         index = len(lb.lesen()) - 1
         self.statusBar().showMessage(f"QSO mit {q.rufzeichen} geloggt ({lb.pfad})")
+        self.klartext.markierung_erneuern()
         if self._log_fenster is not None:
             self._log_fenster.neu_laden()
         dienste = logserver.automatisch(self.e.logserver)

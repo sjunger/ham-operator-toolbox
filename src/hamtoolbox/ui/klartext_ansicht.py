@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import re
 
-from PySide6.QtCore import Signal
-from PySide6.QtGui import QColor, QKeySequence, QShortcut, QTextCharFormat, QTextCursor
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import (QColor, QFont, QKeySequence, QShortcut, QSyntaxHighlighter, QTextCharFormat,
+                           QTextCursor)
 from PySide6.QtWidgets import (QCheckBox, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
                                QVBoxLayout, QWidget)
 
@@ -18,11 +19,41 @@ from hamtoolbox.ui.makros import CqSchleife, MakroDialog
 _RUF = re.compile(r"^(?=.*\d)(?=.*[A-Z])[A-Z0-9/]{3,11}$")
 
 
+class RufMarker(QSyntaxHighlighter):
+    """Markiert Rufzeichen im Empfangstext wie in Band Activity: heute gearbeitet grau, Blacklist grau und
+    durchgestrichen, Wish-List grün und fett. `bewerten(ruf)` liefert "blacklist", "wunsch", "tag" oder None."""
+
+    def __init__(self, dokument):
+        super().__init__(dokument)
+        self.bewerten = lambda ruf: None
+        self._formate = {}
+        f = QTextCharFormat()
+        f.setForeground(QColor("#9e9e9e"))
+        self._formate["tag"] = f
+        f = QTextCharFormat()
+        f.setForeground(QColor("#9e9e9e"))
+        f.setFontStrikeOut(True)
+        self._formate["blacklist"] = f
+        f = QTextCharFormat()
+        f.setForeground(QColor("#2e7d32"))
+        f.setFontWeight(QFont.Weight.Bold)
+        self._formate["wunsch"] = f
+
+    def highlightBlock(self, text: str) -> None:  # noqa: N802 (Qt-API)
+        for m in re.finditer(r"[A-Z0-9/]{3,}", text.upper()):
+            if not _RUF.match(m.group(0)):
+                continue
+            art = self.bewerten(m.group(0))
+            if art in self._formate:
+                self.setFormat(m.start(), m.end() - m.start(), self._formate[art])
+
+
 class KlartextAnsicht(QWidget):
     senden = Signal(str)
     stopp = Signal()
     loggen = Signal()
     einstellungen_geaendert = Signal()     # Rauschsperre, AFC, Umkehren
+    station_rechtsklick = Signal(str, object)   # Rufzeichen, globale Position
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -58,7 +89,14 @@ class KlartextAnsicht(QWidget):
         self.empfang.setFont(schrift)
         self.empfang.setMaximumBlockCount(5000)
         self.empfang.mouseDoubleClickEvent = self._doppelklick
+        self.marker = RufMarker(self.empfang.document())
+        self.empfang.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.empfang.customContextMenuRequested.connect(self._rechtsklick)
         lay.addWidget(self.empfang, 1)
+        legende = QLabel("Rufzeichen: grau = heute gearbeitet · durchgestrichen = Blacklist · grün = Wish-List · "
+                         "Doppelklick übernimmt, Rechtsklick für die Listen")
+        legende.setStyleSheet("color: gray")
+        lay.addWidget(legende)
 
         felder = QHBoxLayout()
         felder.addWidget(QLabel("Gegenstation"))
@@ -145,6 +183,22 @@ class KlartextAnsicht(QWidget):
         wort = c.selectedText().strip().upper()
         if _RUF.match(wort) and wort != self.eigen.upper() and wort not in ("599", "5NN"):
             self.gegen.setText(wort)
+
+    def _rechtsklick(self, pos) -> None:
+        c = self.empfang.cursorForPosition(pos)
+        c.select(QTextCursor.SelectionType.WordUnderCursor)
+        wort = c.selectedText().strip().upper()
+        # Rufzeichen mit „/“ zerfallen in Wörter: Zeile nach dem Rufzeichen um die Klickstelle durchsuchen
+        zeile = c.block().text().upper()
+        spalte = c.positionInBlock()
+        for m in re.finditer(r"[A-Z0-9/]{3,}", zeile):
+            if m.start() <= spalte <= m.end():
+                wort = m.group(0)
+        if _RUF.match(wort) and wort != self.eigen.upper():
+            self.station_rechtsklick.emit(wort, self.empfang.viewport().mapToGlobal(pos))
+
+    def markierung_erneuern(self) -> None:
+        self.marker.rehighlight()
 
     def zeichen(self, text: str, eigene: bool = False) -> None:
         """Empfangene (oder eigene, rot) Zeichen anhängen."""

@@ -12,7 +12,8 @@ gelöscht, bis es im Changelog steht.
 - [x] **Blacklist sichtbar machen** (Nutzer: „gut versteckt ist doof“): Rechtsklick auf Station (Band Activity,
       RX-Frequenz, Wasserfall) → anrufen / Blacklist / Wish-List; Menü HAM Operator Toolbox → Blacklist und Wish-List … (⌘B);
       Knopf „Blacklist / Wish-List …“. „Heute gearbeitet“ bleibt grau markiert (Nutzer: okay).
-- [ ] Filterleiste (gearbeitet, Blacklist, Wish-List) auch in den Klartext-Arbeitsplätzen (PSK, RTTY, …)? – prüfen
+- [x] Filterleiste in den Klartext-Arbeitsplätzen geprüft: keine Stationsliste zum Ausblenden → stattdessen Markierung im
+      Empfangstext (gearbeitet grau, Blacklist durchgestrichen, Wish-List grün) und Rechtsklick für die Listen
 
 ## Als Nächstes (vom Nutzer genannt)
 - [x] **Profile** (Nutzer 26.11.): Ausrüstungsprofile (Anlage/Rig, Antenne, Leistung …) und Stations-/Benutzerprofile
@@ -40,7 +41,8 @@ gelöscht, bis es im Changelog steht.
       (66 Länder, Stand 26.11.2026; `werkzeuge/gastland_daten.py`) – bei neuer Liste neu erzeugen
 - [x] **Betriebsart „Packet“ umbenennen in „APRS/Packet“**
 - [x] **Bestätigungsabfrage beim Schließen der App**
-- [ ] SSTV- und DATV-Dateisenken-Test wackeln (auch ohne Änderungen, ca. 1 von 4) – Ursache suchen
+- [x] SSTV- und DATV-Dateisenken-Test wackelten: SSTV-VIS-Flanke zwischen zwei ms-Fenstern übersehen (Decoder
+      behoben), DATV-Test prüfte die Anzeige vor dem Takt (Test wartet jetzt)
 - [x] **Cabrillo-Export** für Contest-Logs (Logbuch → Cabrillo …, Cabrillo 3.0, Austauschformate, Vorschau)
 - [x] **Contest-Austausch beim QSO erfassen** – erledigt 26.11.: Logdialog STX/SRX/DOK/frei, laufende Nummer,
       eigener DOK (MY_DARC_DOK) in den Einstellungen; Contestnachrichten EU VHF und WW Digi mit Auto Seq

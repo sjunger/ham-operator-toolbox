@@ -192,3 +192,25 @@ def test_bandnamen_msk144_periode_und_aprs():
     k.modus.setCurrentText("FT8")
     assert not k.tr.isVisibleTo(f)
     f.close()
+
+
+def test_klartext_markiert_rufzeichen(tmp_path, monkeypatch):
+    """PSK/RTTY: Blacklist, Wish-List und heute gearbeitete Stationen im Empfangstext markiert."""
+    monkeypatch.setenv("HAMTOOLBOX_HOME", str(tmp_path))
+    app, f = _fenster()
+    f.e.filter.blacklist, f.e.filter.wunschliste = ["DL1ABC"], ["K1ABC"]
+    monkeypatch.setattr(f, "_gearbeitet_aktuell",
+                        lambda: type("G", (), {"tag": {"DO1XYZ"}})())
+    f.klartext.zeichen("CQ DE DL1ABC K1ABC DO1XYZ PA3QQ K\n")
+    f.klartext.markierung_erneuern()
+    app.processEvents()
+    block = f.klartext.empfang.document().firstBlock()
+    formate = {}
+    for r in block.layout().formats():
+        fm = r.format
+        formate[block.text()[r.start:r.start + r.length]] = (fm.fontStrikeOut(), fm.fontWeight(),
+                                                             fm.foreground().color().name())
+    assert formate["DL1ABC"][0]
+    assert formate["K1ABC"][1] > 400
+    assert formate["DO1XYZ"][2] == "#9e9e9e" and "PA3QQ" not in formate
+    f.close()

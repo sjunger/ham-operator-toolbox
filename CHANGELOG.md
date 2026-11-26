@@ -29,6 +29,13 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   160–10 m, 6 m, 2 m und 70 cm; Frankreich, Italien, Spanien, Norwegen, Schweden, Großbritannien, Irland für Klasse E
   nur Empfang; Japan ohne Gastgenehmigung nur Empfang. Hinweis mit Quelle in der Statuszeile.
 
+- PSK, RTTY, Olivia: Rufzeichen im Empfangstext markiert (heute gearbeitet grau, Blacklist durchgestrichen,
+  Wish-List grün); Rechtsklick übernimmt die Station oder setzt sie auf Blacklist bzw. Wish-List.
+
+### Behoben
+- SSTV: VIS-Kopf wurde übersehen, wenn die Flanke vom Vorspann zum Startbit zwischen zwei Millisekunden-Fenster
+  fiel (traf je nach Startversatz etwa jeden vierten Empfang).
+
 ### Geändert
 - Einstellungen in Reitern Station, Geräte und Dienste. „Dienste“ mit NTP, PSK Reporter und „Logeinträge live
   übertragen“ je Dienst (QRZ.com, Club Log, eQSL, LoTW, lokale Programme über UDP), jeweils einzeln wählbar.

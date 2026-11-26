@@ -97,3 +97,13 @@ def test_senden_ueber_datei_senke_und_empfangen(app, tmp_path):
     fertig = _empfangen(a)
     assert len(fertig) == 1 and fertig[0].modus.name == "Robot36" and fertig[0].vollstaendig
     f.close()
+
+
+@pytest.mark.parametrize("versatz_ms", [0.0, 0.25, 0.5, 0.75])
+def test_vis_bei_beliebiger_lage_der_flanke(versatz_ms):
+    """Die VIS-Flanke darf zwischen zwei Millisekunden-Fenster fallen (früher wackelte der Senketest daran)."""
+    m = modi.NACH_NAME["Robot36"]
+    a = sender.audio(sender.bild_vorbereiten(_testbild(), m, "DO6SJR", "Test"), m)
+    x = np.concatenate([np.zeros(6000 + int(round(versatz_ms * 12))), a, np.zeros(4000)])
+    fertig = _empfangen(x)
+    assert len(fertig) == 1 and fertig[0].vollstaendig
