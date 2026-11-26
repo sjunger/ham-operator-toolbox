@@ -83,10 +83,7 @@ class _Seite(QWidget):
         i = namen.index(waehlen) if waehlen in namen else 0
         self.liste.blockSignals(True)
         self.liste.clear()
-        for p in self.eintraege():
-            ruf = getattr(p, "rufzeichen", "")
-            self.liste.addItem(f"{p.name}  –  {ruf}" if ruf and ruf != p.name else p.name)
-            self.liste.item(self.liste.count() - 1).setToolTip(self.liste.item(self.liste.count() - 1).text())
+        self.liste.addItems(namen)
         self.liste.setCurrentRow(i)
         self.liste.blockSignals(False)
         self._zeigen(i)
@@ -182,15 +179,8 @@ class _Konfigurationen(_Seite):
     def fuellen(self, waehlen=None) -> None:
         super().fuellen(waehlen)
         e = self.d.e
-        for i, k in enumerate(e.konfigurationen):                 # Zusammenstellung neben dem Namen, aktive fett
+        for i, k in enumerate(e.konfigurationen):                 # aktive Konfiguration fett
             it = self.liste.item(i)
-            b, st = pm.benutzer(e, k.benutzer), pm.station(e, k.station)
-            teile = [st.rufzeichen if st and st.rufzeichen else k.station]
-            if b and b.rufzeichen and st and b.rufzeichen != st.rufzeichen:
-                teile[0] += f" (OP {b.rufzeichen})"
-            teile.append(k.ausruestung)
-            it.setText(f"{k.name}  –  {', '.join(teile)}" + ("  ✓ aktiv" if k.name == e.konfig_aktiv else ""))
-            it.setToolTip(it.text())
             f = QFont(it.font())
             f.setBold(k.name == e.konfig_aktiv)
             it.setFont(f)
@@ -205,9 +195,7 @@ class _Konfigurationen(_Seite):
             c.blockSignals(True)
             c.clear()
             for p in liste:
-                ruf = getattr(p, "rufzeichen", "")
-                zusatz = ruf or getattr(p, "antenne", "")
-                c.addItem(f"{p.name}  –  {zusatz}" if zusatz and zusatz != p.name else p.name, p.name)
+                c.addItem(p.name, p.name)
             c.setCurrentIndex(max(0, c.findData(alt)))
             c.blockSignals(False)
 
@@ -398,13 +386,19 @@ class ProfilDialog(QDialog):
             self.reiter.addTab(s, t)
         lay.addWidget(self.reiter, 1)
         self.reiter.currentChanged.connect(lambda _i: self._reiter_gewechselt())
+        hinweis = QLabel("„Speichern“ übernimmt die Änderungen, „Abbrechen“ verwirft sie. Doppelklick auf eine "
+                         "Konfiguration aktiviert sie.")
+        hinweis.setStyleSheet("color: gray")
         self.knoepfe = QDialogButtonBox()
         self.abbrechen = self.knoepfe.addButton("Schließen", QDialogButtonBox.ButtonRole.RejectRole)
         self.speichern_knopf = self.knoepfe.addButton("Speichern", QDialogButtonBox.ButtonRole.ApplyRole)
         self.speichern_knopf.setDefault(True)
         self.abbrechen.clicked.connect(lambda _c=False: self.reject())
         self.speichern_knopf.clicked.connect(lambda _c=False: self.speichern())
-        lay.addWidget(self.knoepfe)
+        unten = QHBoxLayout()
+        unten.addWidget(hinweis, 1)
+        unten.addWidget(self.knoepfe)
+        lay.addLayout(unten)
         self.alle_fuellen()
         self.reiter.setCurrentIndex(reiter)
         self._zustand()

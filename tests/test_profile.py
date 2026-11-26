@@ -170,8 +170,7 @@ def test_editor_speichern_und_abbrechen(monkeypatch):
     d = ProfilDialog(e, [("hackrf:1", "HackRF")], speichern=gespeichert.append)
     konf, benutzer, stationen, ausr = d.seiten
     assert d.abbrechen.text() == "Schließen" and not d.speichern_knopf.isEnabled()
-    assert konf.liste.item(0).text() == "Standard  –  DO6SJR, Standard  ✓ aktiv"
-    assert konf.liste.item(1).text() == "Club  –  DL0ABC (OP DO6SJR), Club-Anlage"
+    assert [konf.liste.item(i).text() for i in range(2)] == ["Standard", "Club"] and konf.liste.item(0).font().bold()
     d.reiter.setCurrentWidget(benutzer)
     _tippen(benutzer.person, "Stefan Junger")
     _waehlen(benutzer.klasse, daten="A")
@@ -182,7 +181,7 @@ def test_editor_speichern_und_abbrechen(monkeypatch):
     assert stationen.ruf.text() == "DL0ABC" and stationen.log.text() == "hamtoolbox_log_Club.adi"
     _tippen(stationen.standort, "JO40AB")
     d.reiter.setCurrentWidget(konf)
-    assert konf.station.itemText(1) == "Club  –  DL0ABC"         # Name und Rufzeichen
+    assert konf.station.itemText(1) == "Club"
     konf.liste.setCurrentRow(1)
     _waehlen(konf.ausruestung, "Standard")
     konf.liste.itemDoubleClicked.emit(konf.liste.item(1))
@@ -275,7 +274,7 @@ def test_editor_knoepfe_neu_kopieren_umbenennen_loeschen(monkeypatch):
     for seite in (stationen, benutzer, ausr, konf):
         d.reiter.setCurrentWidget(seite)
         _knopf(seite, "Neu").click()
-        assert seite.liste.currentItem().text().startswith(seite._aktuell.name) and seite.liste.count() == 2
+        assert seite.liste.currentItem().text() == seite._aktuell.name and seite.liste.count() == 2
     assert pm.station(d.e, "Standard").rufzeichen == "DO6SJR" and pm.station(d.e, "Club").rufzeichen == ""
     assert pm.station(d.e, "Club").logdatei == "hamtoolbox_log_Club.adi" and not pm.station(d.e, "Club").logserver
     assert pm.benutzer(d.e, "DO6SJR").rufzeichen == "DO6SJR" and pm.benutzer(d.e, "Gast").rufzeichen == ""
