@@ -1,7 +1,7 @@
 """Regenradar des Deutschen Wetterdienstes (DWD, Open Data über WMS) für die Rain-Scatter-Planung.
 
-* Bild: Radarkomposit WN (Reflektivität, 1 km, alle 5 Minuten) mit Landesgrenzen und Orten als PNG für einen
-  Kartenausschnitt in geographischen Koordinaten (EPSG:4326).
+* Bild: Radarkomposit WN (Reflektivität, 1 km, alle 5 Minuten) mit Grenzen als durchsichtiges PNG (ohne Regen
+  durchsichtig) für einen Kartenausschnitt in geographischen Koordinaten (EPSG:4326).
 * Wert: Reflektivität in dBZ an einem Punkt (GetFeatureInfo).
 
 Abdeckung: Deutschland und Grenzgebiete (Reichweite der deutschen Radare). Abgefragt wird nur der Kartenausschnitt
@@ -11,13 +11,14 @@ um die Stationen, keine weiteren Daten. Quelle: Deutscher Wetterdienst (maps.dwd
 from __future__ import annotations
 
 import json
+import math
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
 DIENST = "https://maps.dwd.de/geoserver/wms"
 RADAR = "dwd:Radar_wn-product_1x1km_ger"
-GRUND = ("dwd:Laender", "dwd:BRD_Orte")          # über dem Radar: Grenzen und Orte zur Orientierung
+GRUND = ("dwd:Laender",)                         # über dem Radar: Landes- und Staatsgrenzen
 KEIN_REGEN_DBZ = 5.0                             # darunter: kein Niederschlag (Radarrauschen, -64 = nichts)
 ZEITLIMIT_S = 20.0
 QUELLE = "Radar: Deutscher Wetterdienst"
@@ -47,10 +48,23 @@ def ausschnitt_um(punkte: list[tuple[float, float]], rand_grad: float = 1.0, min
                       min(180.0, mlon + hlon))
 
 
+def passend(a: Ausschnitt, breite: int, hoehe: int) -> Ausschnitt:
+    """Ausschnitt auf das Seitenverhältnis der Karte erweitern (Länge mit cos(Breite) verkürzt)."""
+    mlat, mlon = (a.lat_min + a.lat_max) / 2, (a.lon_min + a.lon_max) / 2
+    k = math.cos(math.radians(mlat))
+    hlat, hlon = (a.lat_max - a.lat_min) / 2, (a.lon_max - a.lon_min) / 2
+    soll = breite / max(1, hoehe)                     # Breite : Höhe in Bildpunkten
+    if hlon * k / hlat < soll:
+        hlon = hlat * soll / k
+    else:
+        hlat = hlon * k / soll
+    return Ausschnitt(mlat - hlat, mlon - hlon, mlat + hlat, mlon + hlon)
+
+
 def karten_url(a: Ausschnitt, breite: int, hoehe: int) -> str:
     q = {"service": "WMS", "version": "1.3.0", "request": "GetMap", "layers": ",".join((RADAR,) + GRUND),
          "styles": "", "crs": "EPSG:4326", "bbox": a.wms_bbox, "width": str(breite), "height": str(hoehe),
-         "format": "image/png"}
+         "format": "image/png", "transparent": "true"}
     return DIENST + "?" + urllib.parse.urlencode(q)
 
 
@@ -80,7 +94,7 @@ def _holen(url: str) -> bytes:
 
 
 def karte(a: Ausschnitt, breite: int = 900, hoehe: int = 700) -> bytes:
-    """PNG des Radarbilds mit Grenzen und Orten."""
+    """PNG des Radarbilds mit Grenzen (durchsichtig, wo kein Regen fällt)."""
     return _holen(karten_url(a, breite, hoehe))
 
 

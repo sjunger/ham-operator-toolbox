@@ -19,7 +19,8 @@ from hamtoolbox.dienste import regenradar
 from hamtoolbox.dienste.standort import latlon_to_maidenhead, parse_location
 from hamtoolbox.modi import regenscatter as rs
 
-EIGEN, GEGEN, ZELLE = "#ff6b6b", "#ffc94a", "#00b0ff"
+EIGEN, GEGEN, ZELLE = "#ff6b6b", "#ffc94a", "#00e5ff"
+HINTERGRUND, RASTER, RASTER_TEXT, ORT = "#0e2238", "#2a4a6b", "#6f93b8", "#d6e4f0"
 
 
 def _zahl(minimum, maximum, wert, suffix, dezimalen=1) -> QDoubleSpinBox:
@@ -60,37 +61,97 @@ class RegenKarte(pg.PlotWidget):
     geklickt = Signal(float, float)              # lat, lon
 
     def __init__(self, parent=None):
-        super().__init__(parent, background="#1b1b1b")
+        super().__init__(parent, background=HINTERGRUND)
         self.setMenuEnabled(False)
         self.getPlotItem().hideButtons()
         for achse in ("left", "bottom"):
-            self.getAxis(achse).setTextPen("#aaaaaa")
+            self.getAxis(achse).setTextPen(RASTER_TEXT)
+            self.getAxis(achse).setPen(RASTER)
+        self.raster = pg.PlotDataItem(pen=pg.mkPen(RASTER, width=1), connect="finite")
+        self.addItem(self.raster)
+        from hamtoolbox.ui.karte import kuestenlinien
+        x, y = kuestenlinien()
+        self.addItem(pg.PlotDataItem(x, y, pen=pg.mkPen("#7fa7c9", width=1), connect="finite"))
         self.bild = pg.ImageItem(axisOrder="row-major")
         self.addItem(self.bild)
-        self.strahlen = pg.PlotDataItem(pen=pg.mkPen(ZELLE, width=1.5, style=Qt.PenStyle.DashLine), connect="finite")
+        self._texte: list[pg.TextItem] = []
+        self._orte = pg.ScatterPlotItem(size=5, brush=ORT, pen=None)
+        self.addItem(self._orte)
+        self.strahlen = pg.PlotDataItem(pen=pg.mkPen(ZELLE, width=2, style=Qt.PenStyle.DashLine), connect="finite")
         self.addItem(self.strahlen)
         self.punkte = pg.ScatterPlotItem(size=12, pen=pg.mkPen("k", width=1))
         self.addItem(self.punkte)
         self.ausschnitt: regenradar.Ausschnitt | None = None
+        self._beschriftung: list[pg.TextItem] = []
         self.scene().sigMouseClicked.connect(self._klick)
 
     def zeige_bild(self, feld: np.ndarray, a: regenradar.Ausschnitt) -> None:
         self.bild.setImage(feld[::-1], levels=(0, 255))            # Zeile 0 unten (Breite wächst nach oben)
         self.bild.setRect(QRectF(a.lon_min, a.lat_min, a.lon_max - a.lon_min, a.lat_max - a.lat_min))
 
+    def _text(self, liste, text, x, y, farbe, anker=(0, 1), fett=False) -> None:
+        t = pg.TextItem(text, color=farbe, anchor=anker)
+        if fett:
+            f = t.textItem.font()
+            f.setBold(True)
+            t.setFont(f)
+        t.setPos(x, y)
+        self.addItem(t)
+        liste.append(t)
+
+    def grundkarte(self, a: regenradar.Ausschnitt) -> None:
+        """Maidenhead-Großfelder (2° × 1°) mit Bezeichnung und Städte mit Namen im Ausschnitt."""
+        for t in self._texte:
+            self.removeItem(t)
+        self._texte = []
+        gx, gy = [], []
+        for lon in range(int(math.floor(a.lon_min / 2) * 2), int(a.lon_max) + 2, 2):
+            gx += [lon, lon, np.nan]
+            gy += [a.lat_min, a.lat_max, np.nan]
+        for lat in range(int(math.floor(a.lat_min)), int(a.lat_max) + 2):
+            gx += [a.lon_min, a.lon_max, np.nan]
+            gy += [lat, lat, np.nan]
+        self.raster.setData(gx, gy)
+        for lon in range(int(math.floor(a.lon_min / 2) * 2), int(a.lon_max) + 1, 2):
+            for lat in range(int(math.floor(a.lat_min)), int(a.lat_max) + 1):
+                if a.lon_min <= lon + 1 <= a.lon_max and a.lat_min <= lat + 0.5 <= a.lat_max:
+                    self._text(self._texte, latlon_to_maidenhead(lat + 0.5, lon + 1, 4), lon + 0.05, lat + 0.97,
+                               RASTER_TEXT, (0, 0))
+        from hamtoolbox.dienste.staedte import load_cities
+        gezeigt: list[tuple[float, float]] = []
+        abstand = max(0.25, (a.lat_max - a.lat_min) / 14)       # keine überlappenden Namen
+        xs, ys = [], []
+        for c in load_cities():
+            if not (a.lat_min < c.latitude < a.lat_max and a.lon_min < c.longitude < a.lon_max):
+                continue
+            if any(abs(c.latitude - p) < abstand and abs(c.longitude - q) < abstand * 2 for p, q in gezeigt):
+                continue
+            gezeigt.append((c.latitude, c.longitude))
+            xs.append(c.longitude)
+            ys.append(c.latitude)
+            self._text(self._texte, c.name.split(" (")[0], c.longitude, c.latitude, ORT, (-0.05, 1.0))
+        self._orte.setData(xs, ys)
+
     def einpassen(self, a: regenradar.Ausschnitt) -> None:
         self.ausschnitt = a
+        self.grundkarte(a)
         mitte = (a.lat_min + a.lat_max) / 2
         self.setAspectLocked(True, ratio=math.cos(math.radians(mitte)))
         self.getPlotItem().getViewBox().setRange(xRange=(a.lon_min, a.lon_max), yRange=(a.lat_min, a.lat_max),
                                                  padding=0)
 
-    def zeige_punkte(self, eigen, gegen, zelle) -> None:
+    def zeige_punkte(self, eigen, gegen, zelle, namen=("", "", "Zelle")) -> None:
+        for t in self._beschriftung:
+            self.removeItem(t)
+        self._beschriftung = []
         punkte, xs, ys = [], [], []
-        for p, farbe, symbol in ((eigen, EIGEN, "t1"), (gegen, GEGEN, "t1"), (zelle, ZELLE, "x")):
+        for p, farbe, symbol, name in ((eigen, EIGEN, "t1", namen[0]), (gegen, GEGEN, "t1", namen[1]),
+                                       (zelle, ZELLE, "x", namen[2])):
             if p is not None:
-                punkte.append({"pos": (p[1], p[0]), "brush": farbe, "symbol": symbol,
-                               "size": 16 if symbol == "x" else 12})
+                punkte.append({"pos": (p[1], p[0]), "brush": farbe, "pen": pg.mkPen(farbe if symbol == "x" else "k"),
+                               "symbol": symbol, "size": 18 if symbol == "x" else 14})
+                if name:
+                    self._text(self._beschriftung, name, p[1], p[0], farbe, (-0.15, 0.5), fett=True)
         for p in (eigen, gegen):
             if p is not None and zelle is not None:
                 xs += [p[1], zelle[1], np.nan]
@@ -171,8 +232,8 @@ class RegenscatterAnsicht(QWidget):
         rl.addWidget(self.karte, 1)
         legende = QLabel(f"<span style='color:{EIGEN}'>▲</span> eigene Station · "
                          f"<span style='color:{GEGEN}'>▲</span> Gegenstation · "
-                         f"<span style='color:{ZELLE}'>✕</span> Regenzelle · Radar: Deutscher Wetterdienst "
-                         "(Deutschland und Grenzgebiete)")
+                         f"<span style='color:{ZELLE}'>✕</span> Regenzelle · Raster: Locator-Großfelder · "
+                         "Radar (farbig, nur wo es regnet): Deutscher Wetterdienst, Deutschland und Grenzgebiete")
         legende.setWordWrap(True)
         legende.setStyleSheet("color: gray")
         rl.addWidget(legende)
@@ -237,11 +298,13 @@ class RegenscatterAnsicht(QWidget):
         if self._laedt:
             return
         self._laedt = True
+        vb = self.karte.getPlotItem().getViewBox()          # Bild in Kartengröße: dünne Grenzen bleiben sichtbar
+        faktor = self.karte.devicePixelRatioF()
+        breite = int(min(1800, max(300, vb.width() * faktor)))
+        hoehe = int(min(1400, max(240, vb.height() * faktor)))
+        a = regenradar.passend(a, breite, hoehe)
         self.karte.einpassen(a)
         self.zeichnen()
-        breite = 900
-        hoehe = max(200, min(1200, int(breite * (a.lat_max - a.lat_min) /
-                                      ((a.lon_max - a.lon_min) * math.cos(math.radians((a.lat_min + a.lat_max) / 2))))))
         self.radar_text.setText("Regenradar (DWD): wird geladen …")
         self._holer.starten("karte", lambda: (a, regenradar.karte(a, breite, hoehe)))
 
@@ -278,7 +341,7 @@ class RegenscatterAnsicht(QWidget):
 
     def zeichnen(self) -> None:
         eigen, gegen, zelle = self._orte()
-        self.karte.zeige_punkte(eigen, gegen, zelle)
+        self.karte.zeige_punkte(eigen, gegen, zelle, (self.eigen.text().strip(), self.gegen.text().strip(), "Zelle"))
 
     # --- Rechnung ---------------------------------------------------------------------------------------------
     def rechnen(self) -> None:
