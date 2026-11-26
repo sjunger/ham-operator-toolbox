@@ -15,8 +15,12 @@ gelöscht, bis es im Changelog steht.
 - [ ] Filterleiste (gearbeitet, Blacklist, Wish-List) auch in den Klartext-Arbeitsplätzen (PSK, RTTY, …)? – prüfen
 
 ## Als Nächstes (vom Nutzer genannt)
-- [ ] **Profile** (Nutzer 26.11.): Ausrüstungsprofile (Anlage/Rig, Antenne, Leistung …) und Stations-/Benutzerprofile
+- [x] **Profile** (Nutzer 26.11.): Ausrüstungsprofile (Anlage/Rig, Antenne, Leistung …) und Stations-/Benutzerprofile
       für mehrere Rufzeichen (Rufzeichen, Locator, Klasse, DOK, Logdatei) – umschaltbar wie bei WSJT-X
+      – Entscheidung: eigenes Log und eigene Logserver-Zugänge je Rufzeichen; Umschalten nur über das Menü
+- [x] **Einstellungen „Dienste“ neu ordnen** (Nutzer): PSK Reporter gut sichtbar, dazu Auswahl „Logeinträge live
+      übertragen“ je Dienst (QRZ, Club Log, eQSL, LoTW, DCL, UDP) – alles einzeln wählbar
+- [x] Wichtige Angaben der aktiven Konfiguration in der Fußleiste (Station, Locator, Klasse, Region, Ausrüstung, Log)
 - [x] **Knopf „Log“** (FT8, FT4, Q65, JT65, JT4, MSK144): QSO von Hand loggen, auch ohne 73 (FT2 mit FT2)
 - [x] **FT2 (Decodium)**: FT4-Tonfolge mit halber Symboldauer (3,75 s, 167 Hz), Dekodierung über FT4 (gedehnt),
       Frequenzen aus Decodium; Empfindlichkeit mit diesem Decoder ≈ −12,5 dB (FT4 −15); live geprüft (V18, 15/15)

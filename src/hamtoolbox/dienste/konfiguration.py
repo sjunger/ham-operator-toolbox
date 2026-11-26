@@ -102,6 +102,10 @@ class Einstellungen:
     cabrillo: CabrilloVorgabe = field(default_factory=CabrilloVorgabe)
     js8: Js8Einstellung = field(default_factory=Js8Einstellung)
     contest: ContestEinstellung = field(default_factory=ContestEinstellung)
+    stationsprofile: list = field(default_factory=list)       # profile.Stationsprofil
+    station_aktiv: str = ""
+    ausruestungsprofile: list = field(default_factory=list)   # profile.Ausruestungsprofil
+    ausruestung_aktiv: str = ""
 
     def geraet(self, kennung: str) -> Geraet | None:
         return next((g for g in self.geraete if g.kennung == kennung), None)
@@ -131,6 +135,13 @@ def aus_dict(daten: dict) -> Einstellungen:
         e.eme = _fuellen(EmeStation, daten["eme"])
     if isinstance(daten.get("cabrillo"), dict):
         e.cabrillo = _fuellen(CabrilloVorgabe, daten["cabrillo"])
+    from hamtoolbox.dienste.profile import Ausruestungsprofil, Stationsprofil
+    e.stationsprofile = [_fuellen(Stationsprofil, p) for p in daten.get("stationsprofile", []) if isinstance(p, dict)
+                         and p.get("name")]
+    e.ausruestungsprofile = [_fuellen(Ausruestungsprofil, p) for p in daten.get("ausruestungsprofile", [])
+                             if isinstance(p, dict) and p.get("name")]
+    e.station_aktiv = str(daten.get("station_aktiv", ""))
+    e.ausruestung_aktiv = str(daten.get("ausruestung_aktiv", ""))
     if isinstance(daten.get("contest"), dict):
         e.contest = _fuellen(ContestEinstellung, daten["contest"])
     if isinstance(daten.get("js8"), dict):
@@ -160,6 +171,9 @@ def lade(pfad: Path | None = None) -> Einstellungen:
 
 
 def speichere(e: Einstellungen, pfad: Path | None = None) -> None:
+    if e.stationsprofile:
+        from hamtoolbox.dienste import profile
+        profile.sichern(e)                 # aktives Stationsprofil auf den Stand der Einstellungen bringen
     pfad = pfad or datei()
     tmp = pfad.with_suffix(".tmp")
     tmp.write_text(tomli_w.dumps(asdict(e)), encoding="utf-8")

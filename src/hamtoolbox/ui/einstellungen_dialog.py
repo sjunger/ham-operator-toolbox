@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
                                QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
-                               QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
+                               QPushButton, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from hamtoolbox import geraete
 from hamtoolbox.dienste.konfiguration import Einstellungen, Geraet
@@ -36,8 +36,17 @@ class EinstellungenDialog(QDialog):
         self.resize(820, 520)
         self.e = e
         lay = QVBoxLayout(self)
+        self.reiter = QTabWidget()
+        lay.addWidget(self.reiter, 1)
 
-        station = QGroupBox("Station")
+        def seite(titel: str) -> QVBoxLayout:
+            w = QWidget()
+            self.reiter.addTab(w, titel)
+            return QVBoxLayout(w)
+
+        s_station, s_geraete, s_dienste = seite("Station"), seite("Geräte"), seite("Dienste")
+        profil = getattr(e, "station_aktiv", "")
+        station = QGroupBox(f"Station – Profil „{profil}“" if profil else "Station")
         f = QFormLayout(station)
         self.ruf = QLineEdit(e.station.rufzeichen)
         f.addRow("Rufzeichen", self.ruf)
@@ -72,7 +81,15 @@ class EinstellungenDialog(QDialog):
         f.addRow("Antenne", self.antenne)
         self.standort.textChanged.connect(self._standort_pruefen)
         self._standort_pruefen()
-        lay.addWidget(station)
+        s_station.addWidget(station)
+        zeile = QHBoxLayout()
+        baender_knopf = QPushButton("Bänder und Betriebsarten …")
+        baender_knopf.setToolTip("Einträge der Bandauswahl hinzufügen, ändern oder entfernen")
+        baender_knopf.clicked.connect(self._baender)
+        zeile.addWidget(baender_knopf)
+        zeile.addStretch(1)
+        s_station.addLayout(zeile)
+        s_station.addStretch(1)
 
         gb = QGroupBox("Geräte")
         gl = QVBoxLayout(gb)
@@ -96,29 +113,56 @@ class EinstellungenDialog(QDialog):
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         gl.addWidget(hinweis)
-        lay.addWidget(gb, 1)
+        s_geraete.addWidget(gb, 1)
         for g in e.geraete:
             self._zeile(g)
         if not e.geraete:
             self._suchen()
 
-        dienste = QGroupBox("Dienste")
-        df = QFormLayout(dienste)
+        zeit = QGroupBox("Zeit")
+        df = QFormLayout(zeit)
         self.ntp = QLineEdit(e.dienste.ntp_server)
         df.addRow("NTP-Server", self.ntp)
-        self.psk = QCheckBox("Empfangsmeldungen an PSK Reporter senden")
+        s_dienste.addWidget(zeit)
+
+        psk = QGroupBox("PSK Reporter")
+        pl = QVBoxLayout(psk)
+        self.psk = QCheckBox("Empfangsmeldungen an PSK Reporter senden (pskreporter.info)")
         self.psk.setChecked(e.dienste.pskreporter)
-        self.psk.setToolTip("Veröffentlicht Rufzeichen, Locator und gehörte Stationen auf pskreporter.info. "
-                            "Nur echte Empfänger, keine I/Q-Dateien. Standardmäßig aus.")
-        df.addRow("PSK Reporter", self.psk)
-        lay.addWidget(dienste)
-        zeile = QHBoxLayout()
-        baender_knopf = QPushButton("Bänder und Betriebsarten …")
-        baender_knopf.setToolTip("Einträge der Bandauswahl hinzufügen, ändern oder entfernen")
-        baender_knopf.clicked.connect(self._baender)
-        zeile.addWidget(baender_knopf)
-        zeile.addStretch(1)
-        lay.addLayout(zeile)
+        pl.addWidget(self.psk)
+        t = QLabel("Veröffentlicht Rufzeichen, Locator und gehörte Stationen. Nur echte Empfänger, keine I/Q-Dateien. "
+                   "Standardmäßig aus.")
+        t.setWordWrap(True)
+        t.setStyleSheet("color: gray")
+        pl.addWidget(t)
+        s_dienste.addWidget(psk)
+
+        live = QGroupBox("Logeinträge live übertragen")
+        ll = QVBoxLayout(live)
+        from hamtoolbox.dienste import logserver
+        z = e.logserver
+        self.live: dict[str, QCheckBox] = {}
+        for dienst, feld, text in (("qrz", "qrz_auto", "QRZ.com Logbook"), ("clublog", "clublog_auto", "Club Log"),
+                                   ("eqsl", "eqsl_auto", "eQSL"), ("lotw", "lotw_auto", "LoTW (über TQSL)"),
+                                   ("udp_wsjtx", "udp_wsjtx", "Lokale Programme (WSJT-X-Protokoll, UDP)"),
+                                   ("udp_adif", "udp_adif", "Lokale Programme (ADIF über UDP, z. B. HRD)")):
+            k = QCheckBox(text)
+            k.setChecked(bool(getattr(z, feld)))
+            bereit = dienst.startswith("udp") or logserver.eingerichtet(dienst, z)
+            if not bereit:
+                k.setText(text + " – Zugang fehlt (Logbuch → Zugänge)")
+            if dienst in z.gesperrt:
+                k.setText(text + " – nach Anmeldefehler abgeschaltet")
+            self.live[feld] = k
+            ll.addWidget(k)
+        t = QLabel("Jedes neue QSO geht sofort an die gewählten Dienste. Die Zugangsdaten stehen unter Logbuch → "
+                   "Zugänge; sie gelten für das aktive Stationsprofil. DCL (DARC) hat keine Upload-Schnittstelle – "
+                   "dort die ADIF-Datei hochladen.")
+        t.setWordWrap(True)
+        t.setStyleSheet("color: gray")
+        ll.addWidget(t)
+        s_dienste.addWidget(live)
+        s_dienste.addStretch(1)
 
         from hamtoolbox.ui import formulare_ausrichten
         formulare_ausrichten(self)               # macOS: Formulare links statt zentriert
@@ -198,4 +242,9 @@ class EinstellungenDialog(QDialog):
         e.geraete = neu
         e.dienste.ntp_server = self.ntp.text().strip() or "pool.ntp.org"
         e.dienste.pskreporter = self.psk.isChecked()
+        for feld, k in self.live.items():
+            setattr(e.logserver, feld, k.isChecked())
+            dienst = {"qrz_auto": "qrz", "clublog_auto": "clublog", "eqsl_auto": "eqsl", "lotw_auto": "lotw"}.get(feld, feld)
+            if k.isChecked() and dienst in e.logserver.gesperrt:
+                e.logserver.gesperrt.remove(dienst)          # bewusst wieder eingeschaltet
         self.accept()

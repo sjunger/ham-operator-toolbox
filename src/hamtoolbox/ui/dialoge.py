@@ -30,6 +30,7 @@ class LogVorgaben:
     ant_el: float | None = None
     anlage: str = ""
     antenne: str = ""
+    leistung_w: float = 0.0
     laender: object | None = None         # dienste.laender.Laender für DXCC-Angaben
 
 
@@ -65,6 +66,7 @@ class LogDialog(QDialog):
         self.leistung = QDoubleSpinBox()
         self.leistung.setRange(0, 1000)
         self.leistung.setSuffix(" W")
+        self.leistung.setValue(v.leistung_w or 0.0)
         self.kommentar = QLineEdit("")
         self.beginn = qso.beginn or time.time()
         self.ende = time.time()

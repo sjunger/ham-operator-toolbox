@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QMainW
 
 from hamtoolbox.ui import Teiler
 from hamtoolbox import __version__, geraete
-from hamtoolbox.dienste import alltxt, baender, konfiguration, pskreporter, zeit
+from hamtoolbox.dienste import adif, alltxt, baender, konfiguration, pskreporter, zeit
 from hamtoolbox.dienste.standort import parse_location
 from hamtoolbox.empfang import Empfang
 from hamtoolbox.modi.ablauf import Dekodierer, SlotErgebnis, SlotSammler
@@ -75,6 +75,8 @@ class Hauptfenster(QMainWindow):
         # Nur Einstellungen aus der Datei beim Schließen zurückschreiben – mit übergebenen Einstellungen
         # (Tests, Messskripte, Prüfungen) bleibt die Datei des Nutzers unangetastet.
         self._sitzung_speichern = e is None
+        from hamtoolbox.dienste import profile as profilmodul
+        profilmodul.einrichten(self.e)               # Stations- und Ausrüstungsprofile, Logdatei des Profils
         self.setWindowTitle(f"HAM Operator Toolbox {__version__}")
         sicherheit.FREIGABE.klasse = self.e.station.klasse or "A"
         sicherheit.FREIGABE.labor = False                # Labor-Modus gilt nur, bis die App beendet wird
@@ -168,6 +170,11 @@ class Hauptfenster(QMainWindow):
         self.setCentralWidget(zentral)
 
         menue = self.menuBar().addMenu("HAM Operator Toolbox")
+        self.profil_menue = self.menuBar().addMenu("Profile")
+        self.profil_menue.aboutToShow.connect(self._profil_menue_fuellen)
+        self._profil_anzeige = QLabel("")
+        self._profil_anzeige.setStyleSheet("padding: 0 6px")
+        self.statusBar().addPermanentWidget(self._profil_anzeige)
         einst = QAction("Einstellungen …", self)
         einst.setMenuRole(QAction.MenuRole.PreferencesRole)
         einst.triggered.connect(self.einstellungen)
@@ -307,6 +314,7 @@ class Hauptfenster(QMainWindow):
         self.bedienung.contest.currentIndexChanged.connect(lambda _i: self._contest_art(True))
         self.bedienung.nummer.valueChanged.connect(lambda _v: self._contest_art(True))
         self._contest_art(False)
+        self._profil_zeigen()
         self.cwa.starten.connect(self._bake_starten)
         self.cwa.stopp.connect(self.halt_tx)
         self.meteor.periode_gewaehlt.connect(lambda erste: (self.bedienung.gerade if erste
@@ -728,6 +736,119 @@ class Hauptfenster(QMainWindow):
             self._geraete_liste()
             sicherheit.FREIGABE.klasse = self.e.station.klasse
             self._baender_anbieten()             # Klasse oder Rufzeichen (Land) können sich geändert haben
+            self._profil_zeigen()
+
+    # --- Profile ----------------------------------------------------------------------------
+    def _profil_menue_fuellen(self) -> None:
+        """Menü Profile: Station (Rufzeichen, eigenes Log) und Ausrüstung umschalten, neu, umbenennen, löschen."""
+        m = self.profil_menue
+        m.clear()
+        m.addSection("Station (Rufzeichen, Log, Logserver)")
+        for p in self.e.stationsprofile:
+            ruf = p.station.get("rufzeichen", "") if p.station else ""
+            a = m.addAction(f"{p.name}" + (f"  ({ruf})" if ruf and ruf != p.name else ""))
+            a.setCheckable(True)
+            a.setChecked(p.name == self.e.station_aktiv)
+            a.triggered.connect(lambda _c=False, n=p.name: self._station_profil(n))
+        m.addAction("Neues Stationsprofil …", lambda: self._profil_neu("station"))
+        m.addSection("Ausrüstung (Anlage, Antenne, Leistung, Sender)")
+        for p in self.e.ausruestungsprofile:
+            a = m.addAction(p.name)
+            a.setCheckable(True)
+            a.setChecked(p.name == self.e.ausruestung_aktiv)
+            a.triggered.connect(lambda _c=False, n=p.name: self._ausruestung_profil(n))
+        m.addAction("Neues Ausrüstungsprofil …", lambda: self._profil_neu("ausruestung"))
+        m.addSeparator()
+        m.addAction("Profile verwalten …", self._profile_verwalten)
+
+    def _station_profil(self, name: str) -> None:
+        from hamtoolbox.dienste import profile as pm
+        if name == self.e.station_aktiv:
+            return
+        if self.aussendung and self.aussendung.laeuft:
+            QMessageBox.information(self, "Profile", "Während einer Aussendung wird das Profil nicht gewechselt.")
+            return
+        self.halt_tx()
+        pm.station_wechseln(self.e, name)
+        self._profil_uebernehmen()
+        self.statusBar().showMessage(f"Stationsprofil „{name}“: {self.e.station.rufzeichen or 'ohne Rufzeichen'}, "
+                                     f"Log {adif.datei().name}")
+
+    def _ausruestung_profil(self, name: str) -> None:
+        from hamtoolbox.dienste import profile as pm
+        pm.ausruestung_wechseln(self.e, name)
+        self._geraete_liste()
+        self._profil_uebernehmen()
+
+    def _profil_uebernehmen(self) -> None:
+        """Nach einem Profilwechsel: Station, Klasse, Region, Bänder, Contest und Anzeige neu setzen."""
+        sicherheit.FREIGABE.klasse = self.e.station.klasse or "A"
+        self._station_uebernehmen()
+        self._angebot_stand = None
+        self._baender_anbieten()
+        self.bedienung.contest.blockSignals(True)
+        self.bedienung.contest.setCurrentIndex(max(0, self.bedienung.contest.findData(self.e.contest.art)))
+        self.bedienung.contest.blockSignals(False)
+        self.bedienung.nummer.blockSignals(True)
+        self.bedienung.nummer.setValue(max(1, self.e.contest.naechste_nr))
+        self.bedienung.nummer.blockSignals(False)
+        self._contest_art(False)
+        if self._log_fenster is not None:
+            self._log_fenster.close()
+            self._log_fenster = None
+        self._einstellungen_merken_js8()
+        self._profil_zeigen()
+
+    def _profil_zeigen(self) -> None:
+        """Fußleiste: wichtige Angaben der aktiven Konfiguration."""
+        from hamtoolbox.geraete import bandplan as bp
+        st = self.e.station
+        teile = [f"Station: {self.e.station_aktiv}" + (f" – {st.rufzeichen}" if st.rufzeichen else " – ohne Rufzeichen")]
+        if st.locator:
+            teile.append(st.locator)
+        teile.append(f"Klasse {st.klasse}")
+        teile.append(f"Region {bp.ORT.region}" + (f", Gastland {bp.ORT.land}" if bp.ORT.land != "DL" else ""))
+        teile.append(f"Ausrüstung: {self.e.ausruestung_aktiv}")
+        teile.append(f"Log: {adif.datei().name}")
+        if self.e.contest.art:
+            teile.append(f"Contest {self.e.contest.contest_id or self.e.contest.art} Nr. {self.e.contest.naechste_nr}")
+        self._profil_anzeige.setText(" · ".join(teile))
+
+    def _profil_neu(self, art: str) -> None:
+        from PySide6.QtWidgets import QInputDialog
+
+        from hamtoolbox.dienste import profile as pm
+        titel = "Neues Stationsprofil" if art == "station" else "Neues Ausrüstungsprofil"
+        name, ok = QInputDialog.getText(self, titel, "Name (z. B. Rufzeichen oder Standort):")
+        name = name.strip()
+        if not ok or not name:
+            return
+        try:
+            if art == "station":
+                pm.station_neu(self.e, name, kopie_von=self.e.station_aktiv)
+                self._station_profil(name)
+                QMessageBox.information(self, titel, f"Profil „{name}“ ist eine Kopie des bisherigen und hat ein eigenes "
+                                        f"Log ({pm.station_profil(self.e).logdatei}). Rufzeichen, Standort und "
+                                        "Zugänge jetzt unter Einstellungen bzw. Logbuch → Zugänge anpassen.")
+                self.einstellungen()
+            else:
+                alt = pm.ausruestung_profil(self.e)
+                self.e.ausruestungsprofile.append(pm.Ausruestungsprofil(name, alt.anlage, alt.antenne, alt.leistung_w,
+                                                                        alt.sender))
+                self._ausruestung_profil(name)
+                self._profile_verwalten()
+        except ValueError as exc:
+            QMessageBox.warning(self, titel, str(exc))
+
+    def _profile_verwalten(self) -> None:
+        from hamtoolbox.ui.profil_dialog import ProfilDialog
+        d = ProfilDialog(self.e, [(g.kennung, g.name or g.kennung) for g in self.e.geraete if "senden" in g.rolle], self)
+        if d.exec():
+            from hamtoolbox.dienste import profile as pm
+            if pm.ausruestung_profil(self.e) is not None:
+                pm.ausruestung_wechseln(self.e, self.e.ausruestung_aktiv, mitnehmen=False)
+            self._geraete_liste()
+            self._profil_uebernehmen()
 
     def baender_bearbeiten(self) -> None:
         """Bandtabelle bearbeiten (Hinzufügen, Ändern, Entfernen mit Prüfung gegen Bandplan und Klasse)."""
@@ -768,6 +889,8 @@ class Hauptfenster(QMainWindow):
         if text and getattr(self, "_ort_text", "") != text:
             self.statusBar().showMessage(text, 15000)
         self._ort_text = text
+        if hasattr(self, "_profil_anzeige"):
+            self._profil_zeigen()
 
     def _baender_anbieten(self) -> None:
         """Bandliste nach Land (Rufzeichen), Bandplan und Genehmigungsklasse; im Labor-Modus alle Einträge
@@ -2047,8 +2170,11 @@ class Hauptfenster(QMainWindow):
         """Vorschläge für den Logdialog: Contest, eigener DOK und Anlage, Ausbreitung nach Reiter und Band
         (EME, Airplane Scatter, Sporadic-E, Meteor Scatter, Satellit QO-100), Antennenrichtung, Länderdaten."""
         st = self.e.station
+        from hamtoolbox.dienste import profile as pm
+        ap = pm.ausruestung_profil(self.e)
         v = LogVorgaben(contest_id=self.e.contest.contest_id if self.e.contest.art else "",
                         eigener_dok=st.dok, anlage=st.anlage, antenne=st.antenne,
+                        leistung_w=ap.leistung_w if ap else 0.0,
                         laender=getattr(self, "_laender", None) or getattr(self, "_laender_lokal", None))
         b = self.kopf.aktuelles_band
         aktuell = self.reiter.currentWidget() if hasattr(self, "reiter") else None

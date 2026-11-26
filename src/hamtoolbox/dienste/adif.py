@@ -138,8 +138,12 @@ def datensatz(q: Qso) -> str:
     return "".join(teile) + "<EOR>\n"
 
 
+#: Logdatei des aktiven Stationsprofils (Dateiname im Konfigurationsordner; "" = DATEINAME)
+LOGDATEI = ""
+
+
 def datei() -> Path:
-    return pfade.config_dir() / DATEINAME
+    return pfade.config_dir() / (LOGDATEI or DATEINAME)
 
 
 def eintragen(q: Qso, pfad: Path | None = None) -> Path:

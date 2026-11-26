@@ -17,6 +17,15 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   NR_BURSTS, NR_PINGS) und Weitere (NAME, QTH, MY_RIG, MY_ANTENNA, NOTES, freie Zusatzfelder). Automatisch DISTANCE
   aus den Locatoren und COUNTRY/CONT/CQZ/ITUZ aus cty.dat. ADIF-Version 3.1.7.
 - Cabrillo: Austausch „RST + DOK“ für DARC-Contests.
+- **Profile** (Menü Profile, wie die Konfigurationen von WSJT-X): Stationsprofile für mehrere Rufzeichen mit
+  eigenem Log (`hamtoolbox_log_<Name>.adi`), eigenen Logserver-Zugängen, PSK-Reporter-Schalter und Contest-Zähler;
+  Ausrüstungsprofile mit Anlage, Antenne, Leistung (vorbelegt im Logdialog) und Sendegerät. Neu (als Kopie),
+  umbenennen, löschen unter „Profile verwalten …“. Die Fußleiste zeigt Profil, Rufzeichen, Locator, Klasse, Region
+  bzw. Gastland, Ausrüstung, Logdatei und Contest-Nummer.
+
+### Geändert
+- Einstellungen in Reitern Station, Geräte und Dienste. „Dienste“ mit NTP, PSK Reporter und „Logeinträge live
+  übertragen“ je Dienst (QRZ.com, Club Log, eQSL, LoTW, lokale Programme über UDP), jeweils einzeln wählbar.
 
 ## [0.11.0] – 2026-11-26 – JS8, FT2, Regionen und Gastland, APRS, Airplane Scatter, Cabrillo
 
