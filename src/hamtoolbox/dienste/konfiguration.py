@@ -35,6 +35,8 @@ class Station:
     dok: str = ""             # eigener DOK (DARC, ADIF MY_DARC_DOK)
     anlage: str = ""          # eigenes Gerät (ADIF MY_RIG), z. B. „HackRF One + PA 10 W“
     antenne: str = ""         # eigene Antenne (ADIF MY_ANTENNA)
+    operator: str = ""        # Rufzeichen des Benutzers (ADIF OPERATOR), z. B. an einer Clubstation
+    operator_name: str = ""
 
 
 @dataclass
@@ -102,10 +104,14 @@ class Einstellungen:
     cabrillo: CabrilloVorgabe = field(default_factory=CabrilloVorgabe)
     js8: Js8Einstellung = field(default_factory=Js8Einstellung)
     contest: ContestEinstellung = field(default_factory=ContestEinstellung)
-    stationsprofile: list = field(default_factory=list)       # profile.Stationsprofil
-    station_aktiv: str = ""
+    benutzer: list = field(default_factory=list)              # profile.Benutzer
+    stationen: list = field(default_factory=list)             # profile.Station
     ausruestungsprofile: list = field(default_factory=list)   # profile.Ausruestungsprofil
+    konfigurationen: list = field(default_factory=list)       # profile.Konfiguration
+    konfig_aktiv: str = ""
+    station_aktiv: str = ""                                   # Anzeige; folgt der Konfiguration
     ausruestung_aktiv: str = ""
+    stationsprofile: list = field(default_factory=list)       # nur Übernahme aus 0.11/0.12 (wird geleert)
 
     def geraet(self, kennung: str) -> Geraet | None:
         return next((g for g in self.geraete if g.kennung == kennung), None)
@@ -135,13 +141,13 @@ def aus_dict(daten: dict) -> Einstellungen:
         e.eme = _fuellen(EmeStation, daten["eme"])
     if isinstance(daten.get("cabrillo"), dict):
         e.cabrillo = _fuellen(CabrilloVorgabe, daten["cabrillo"])
-    from hamtoolbox.dienste.profile import Ausruestungsprofil, Stationsprofil
-    e.stationsprofile = [_fuellen(Stationsprofil, p) for p in daten.get("stationsprofile", []) if isinstance(p, dict)
-                         and p.get("name")]
-    e.ausruestungsprofile = [_fuellen(Ausruestungsprofil, p) for p in daten.get("ausruestungsprofile", [])
-                             if isinstance(p, dict) and p.get("name")]
-    e.station_aktiv = str(daten.get("station_aktiv", ""))
-    e.ausruestung_aktiv = str(daten.get("ausruestung_aktiv", ""))
+    from hamtoolbox.dienste import profile as pm
+    for feld, klasse in (("benutzer", pm.Benutzer), ("stationen", pm.Station),
+                         ("ausruestungsprofile", pm.Ausruestungsprofil), ("konfigurationen", pm.Konfiguration)):
+        setattr(e, feld, [_fuellen(klasse, p) for p in daten.get(feld, []) if isinstance(p, dict) and p.get("name")])
+    e.stationsprofile = [p for p in daten.get("stationsprofile", []) if isinstance(p, dict) and p.get("name")]
+    for k in ("konfig_aktiv", "station_aktiv", "ausruestung_aktiv"):
+        setattr(e, k, str(daten.get(k, "")))
     if isinstance(daten.get("contest"), dict):
         e.contest = _fuellen(ContestEinstellung, daten["contest"])
     if isinstance(daten.get("js8"), dict):
@@ -171,9 +177,9 @@ def lade(pfad: Path | None = None) -> Einstellungen:
 
 
 def speichere(e: Einstellungen, pfad: Path | None = None) -> None:
-    if e.stationsprofile:
+    if e.stationen:
         from hamtoolbox.dienste import profile
-        profile.sichern(e)                 # aktives Stationsprofil auf den Stand der Einstellungen bringen
+        profile.sichern(e)                 # Zugänge, Contest-Zähler, PSK Reporter in die aktive Station
     pfad = pfad or datei()
     tmp = pfad.with_suffix(".tmp")
     tmp.write_text(tomli_w.dumps(asdict(e)), encoding="utf-8")

@@ -1,4 +1,5 @@
-"""Profile: Stationsprofile mit eigenem Log und Logserver-Zugängen, Ausrüstungsprofile, Speichern und Laden."""
+"""Profile: Benutzer, Stationen (eigenes Log, Zugänge), Ausrüstungen, Konfigurationen; Übernahme alter Stände,
+Clubstation mit OPERATOR, Menü, Fußleiste, Editor und Einstellungen."""
 
 import pytest
 
@@ -12,6 +13,11 @@ def heim(tmp_path, monkeypatch):
     adif.LOGDATEI = ""
 
 
+def _app():
+    from PySide6.QtWidgets import QApplication
+    return QApplication.instance() or QApplication([])
+
+
 def _einstellungen():
     e = konfiguration.Einstellungen()
     e.station.rufzeichen, e.station.locator, e.station.klasse = "DO6SJR", "JO31JF", "E"
@@ -21,85 +27,183 @@ def _einstellungen():
     return e
 
 
-def test_einrichten_und_wechsel_mit_eigenem_log():
+def _club(e):
+    """Clubstation DL0ABC (Klasse A) mit Operator DO6SJR (Klasse E) und eigener Ausrüstung."""
+    st = pm.neue_station(e, "Club", pm.station(e))
+    st.rufzeichen, st.klasse, st.locator, st.dok, st.logserver = "DL0ABC", "A", "JO30AA", "R01", {}
+    e.ausruestungsprofile.append(pm.Ausruestungsprofil("Club-Anlage", "IC-9700", "Yagi", 50.0))
+    e.konfigurationen.append(pm.Konfiguration("Club", pm.benutzer(e).name, "Club", "Club-Anlage"))
+
+
+def test_einrichten_aus_station():
     e = _einstellungen()
-    assert [p.name for p in e.stationsprofile] == ["Standard"] and adif.datei().name == "hamtoolbox_log.adi"
-    pm.station_neu(e, "ON/DO6SJR", kopie_von="Standard")
-    pm.station_wechseln(e, "ON/DO6SJR")
+    assert [k.name for k in e.konfigurationen] == ["Standard"] and e.konfig_aktiv == "Standard"
+    b, st, a = pm.benutzer(e), pm.station(e), pm.ausruestung_profil(e)
+    assert (b.rufzeichen, b.klasse, st.rufzeichen, st.locator) == ("DO6SJR", "E", "DO6SJR", "JO31JF")
+    assert (a.anlage, a.antenne) == ("HackRF + PA", "Dipol") and adif.datei().name == "hamtoolbox_log.adi"
+    assert e.station.operator == "DO6SJR" and e.logserver.qrz_schluessel == "geheim1"
+
+
+def test_uebernahme_alter_stationsprofile():
+    e = konfiguration.Einstellungen()
+    e.stationsprofile = [
+        {"name": "Standard", "station": {"rufzeichen": "DO6SJR", "locator": "JO31JF", "klasse": "E"},
+         "logserver": {"qrz_schluessel": "a"}, "contest": {}, "pskreporter": True, "logdatei": ""},
+        {"name": "ON/DO6SJR", "station": {"rufzeichen": "ON/DO6SJR", "klasse": "E"}, "logserver": {},
+         "contest": {"naechste_nr": 7}, "pskreporter": False, "logdatei": "hamtoolbox_log_ON_DO6SJR.adi"}]
+    e.station_aktiv = "ON/DO6SJR"
+    pm.einrichten(e)
+    assert [s.name for s in e.stationen] == ["Standard", "ON/DO6SJR"] and not e.stationsprofile
+    assert e.konfig_aktiv == "ON/DO6SJR" and e.station.rufzeichen == "ON/DO6SJR" and e.contest.naechste_nr == 7
     assert adif.datei().name == "hamtoolbox_log_ON_DO6SJR.adi"
-    assert e.station.rufzeichen == "DO6SJR" and e.logserver.qrz_schluessel == "geheim1"   # Kopie
-    e.station.rufzeichen = "ON/DO6SJR"
-    e.logserver.qrz_schluessel, e.logserver.qrz_auto = "geheim2", False
-    e.contest.naechste_nr = 99
-    pm.station_wechseln(e, "Standard")
-    assert (e.station.rufzeichen, e.logserver.qrz_schluessel, e.logserver.qrz_auto) == ("DO6SJR", "geheim1", True)
-    assert e.contest.naechste_nr == 1 and adif.datei().name == "hamtoolbox_log.adi"
-    assert e.station.anlage == "HackRF + PA"                     # Anlage gehört zur Ausrüstung, bleibt
-    pm.station_wechseln(e, "ON/DO6SJR")
-    assert (e.station.rufzeichen, e.logserver.qrz_schluessel, e.contest.naechste_nr) == ("ON/DO6SJR", "geheim2", 99)
-    with pytest.raises(ValueError):
-        pm.station_loeschen(e, "ON/DO6SJR")                       # aktiv
-    pm.station_loeschen(e, "Standard")
-    with pytest.raises(ValueError):
-        pm.station_loeschen(e, "ON/DO6SJR")                       # letztes
+    pm.wechseln(e, "Standard")
+    assert e.logserver.qrz_schluessel == "a" and e.dienste.pskreporter and adif.datei().name == "hamtoolbox_log.adi"
 
 
-def test_ausruestung():
+def test_clubstation_engere_klasse_und_operator():
     e = _einstellungen()
-    e.ausruestungsprofile.append(pm.Ausruestungsprofil("Portabel", "HackRF", "Vertikal", 5.0, "hackrf:abc"))
-    pm.ausruestung_wechseln(e, "Portabel")
-    assert (e.station.anlage, e.station.antenne, e.sitzung.sender) == ("HackRF", "Vertikal", "hackrf:abc")
-    e.station.antenne = "Vertikal 2"                             # in den Einstellungen geändert
-    pm.ausruestung_wechseln(e, "Standard")
-    assert e.station.antenne == "Dipol" and pm.ausruestung_profil(e, "Portabel").antenne == "Vertikal 2"
+    _club(e)
+    pm.wechseln(e, "Club")
+    s = e.station
+    assert (s.rufzeichen, s.operator, s.klasse, s.locator, s.dok) == ("DL0ABC", "DO6SJR", "E", "JO30AA", "R01")
+    assert (s.anlage, s.antenne) == ("IC-9700", "Yagi") and adif.datei().name == "hamtoolbox_log_Club.adi"
+    assert e.logserver.qrz_schluessel == ""                      # Zugänge gehören zur Station
+    q = adif.Qso("PA3XYZ", "FT8", 14.074e6, 0, 60, eigen_rufzeichen="DL0ABC", operator="DO6SJR")
+    r = adif.lesen_text(adif.kopf() + adif.datensatz(q))[0]
+    assert (r["STATION_CALLSIGN"], r["OPERATOR"]) == ("DL0ABC", "DO6SJR")
+    q.operator = "DL0ABC"
+    assert "OPERATOR" not in adif.lesen_text(adif.kopf() + adif.datensatz(q))[0]
+    # Benutzer mit Klasse A an derselben Station: Klasse der Station gilt
+    e.benutzer.append(pm.Benutzer("Gast", "DL1AAA", "", "A"))
+    e.konfigurationen.append(pm.Konfiguration("Club Gast", "Gast", "Club", "Club-Anlage"))
+    pm.wechseln(e, "Club Gast")
+    assert (e.station.klasse, e.station.operator) == ("A", "DL1AAA")
+    pm.station(e).klasse = "E"
+    pm.anwenden(e)
+    assert e.station.klasse == "E"
 
 
-def test_speichern_und_laden(heim):
+def test_wechsel_behaelt_zaehler_und_zugaenge():
     e = _einstellungen()
-    pm.station_neu(e, "DL0ABC")
-    pm.station_wechseln(e, "DL0ABC")
-    e.station.rufzeichen = "DL0ABC"
+    _club(e)
+    pm.wechseln(e, "Club")
+    e.logserver.qrz_schluessel, e.contest.naechste_nr = "club", 99
+    pm.wechseln(e, "Standard")
+    assert (e.logserver.qrz_schluessel, e.contest.naechste_nr, e.station.rufzeichen) == ("geheim1", 1, "DO6SJR")
+    pm.wechseln(e, "Club")
+    assert (e.logserver.qrz_schluessel, e.contest.naechste_nr) == ("club", 99)
+
+
+def test_loeschen_und_umbenennen():
+    e = _einstellungen()
+    _club(e)
+    with pytest.raises(ValueError):
+        pm.loeschen(e, "konfiguration", "Standard")               # aktiv
+    with pytest.raises(ValueError):
+        pm.loeschen(e, "station", "Club")                         # benutzt
+    with pytest.raises(ValueError):
+        pm.loeschen(e, "benutzer", pm.benutzer(e).name)           # letzter
+    pm.umbenennen(e, "station", "Club", "DL0ABC")
+    assert pm.konfiguration(e, "Club").station == "DL0ABC"
+    pm.umbenennen(e, "konfiguration", "Standard", "Zuhause")
+    assert e.konfig_aktiv == "Zuhause"
+    pm.loeschen(e, "konfiguration", "Club")
+    pm.loeschen(e, "station", "DL0ABC")
+    assert [s.name for s in e.stationen] == ["Standard"]
+
+
+def test_speichern_und_laden():
+    e = _einstellungen()
+    _club(e)
+    pm.wechseln(e, "Club")
+    e.logserver.qrz_schluessel = "club"
     konfiguration.speichere(e)
     g = konfiguration.lade()
     pm.einrichten(g)
-    assert g.station_aktiv == "DL0ABC" and [p.name for p in g.stationsprofile] == ["Standard", "DL0ABC"]
-    assert pm.station_profil(g, "DL0ABC").station["rufzeichen"] == "DL0ABC"
-    assert adif.datei().name == "hamtoolbox_log_DL0ABC.adi"
+    assert g.konfig_aktiv == "Club" and [k.name for k in g.konfigurationen] == ["Standard", "Club"]
+    assert (g.station.rufzeichen, g.station.operator, g.logserver.qrz_schluessel) == ("DL0ABC", "DO6SJR", "club")
+    assert adif.datei().name == "hamtoolbox_log_Club.adi"
 
 
-def test_menue_und_fussleiste(heim, monkeypatch):
-    from PySide6.QtWidgets import QApplication
-
+def test_menue_und_fussleiste():
+    _app()
     from hamtoolbox.ui.hauptfenster import Hauptfenster
-    QApplication.instance() or QApplication([])
     e = _einstellungen()
+    _club(e)
     e.sitzung.band = "20 m|FT8"
     f = Hauptfenster(e, ntp_pruefen=False)
     text = f._profil_anzeige.text()
-    assert "Station: Standard – DO6SJR" in text and "Klasse E" in text and "hamtoolbox_log.adi" in text
-    pm.station_neu(e, "PA/DO6SJR", kopie_von="Standard")
-    f._station_profil("PA/DO6SJR")
-    e.station.rufzeichen = "PA/DO6SJR"
-    f._profil_uebernehmen()
-    text = f._profil_anzeige.text()
-    assert "PA/DO6SJR" in text and "Gastland PA" in text and "hamtoolbox_log_PA_DO6SJR.adi" in text
+    assert "Standard: DO6SJR" in text and "Klasse E" in text and "hamtoolbox_log.adi" in text
     f._profil_menue_fuellen()
     namen = [a.text() for a in f.profil_menue.actions()]
-    assert any(t.startswith("PA/DO6SJR") for t in namen) and "Profile verwalten …" in namen
+    assert any(t.startswith("Club  (DL0ABC, OP DO6SJR)") for t in namen) and "Profile bearbeiten …" in namen
+    f._konfig_menue(f._fuss_menue)
+    assert any(a.text().startswith("Club") for a in f._fuss_menue.actions())
+    f._konfig_wechseln("Club")
+    text = f._profil_anzeige.text()
+    assert "DL0ABC (OP DO6SJR)" in text and "Klasse E" in text and "hamtoolbox_log_Club.adi" in text
+    assert f._log_vorgaben("FT8").operator == "DO6SJR"
     f.close()
 
 
-def test_einstellungen_dienste_reiter():
-    from PySide6.QtWidgets import QApplication
+def test_editor_bearbeitet_kopie():
+    _app()
+    from hamtoolbox.ui.profil_dialog import ProfilDialog
+    e = _einstellungen()
+    _club(e)
+    d = ProfilDialog(e, [("hackrf:1", "HackRF")])
+    benutzer = d.seiten[1]
+    benutzer.liste.setCurrentRow(0)
+    benutzer.person.setText("Stefan")
+    benutzer.klasse.setCurrentIndex(benutzer.klasse.findData("A"))
+    stationen = d.seiten[2]
+    stationen.liste.setCurrentRow(1)
+    assert stationen.ruf.text() == "DL0ABC" and stationen.log.text() == "hamtoolbox_log_Club.adi"
+    stationen.standort.setText("JO40AB")
+    konf = d.seiten[0]
+    konf.liste.setCurrentRow(1)
+    konf._aktivieren()
+    d._ok()
+    assert pm.benutzer(e).person == ""                           # Original unverändert bis zur Übernahme
+    assert pm.benutzer(d.e).person == "Stefan" and pm.station(d.e, "Club").locator == "JO40ab"
+    assert d.aktivieren == "Club"
 
+
+def test_editor_im_hauptfenster(monkeypatch):
+    _app()
+    from hamtoolbox.ui import profil_dialog
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    e = _einstellungen()
+    _club(e)
+    e.sitzung.band = "20 m|FT8"
+    f = Hauptfenster(e, ntp_pruefen=False)
+
+    def ausfuehren(self):
+        pm.station(self.e, "Club").rufzeichen = "DL0XYZ"
+        self.aktivieren = "Club"
+        return 1
+    monkeypatch.setattr(profil_dialog.ProfilDialog, "exec", ausfuehren)
+    f._profile_verwalten()
+    assert e.konfig_aktiv == "Club" and e.station.rufzeichen == "DL0XYZ" and "DL0XYZ" in f._profil_anzeige.text()
+    f.close()
+
+
+def test_einstellungen_aendern_aktive_profile():
+    _app()
     from hamtoolbox.ui.einstellungen_dialog import EinstellungenDialog
-    QApplication.instance() or QApplication([])
     e = _einstellungen()
     e.geraete.append(konfiguration.Geraet("senke:/tmp/x", "senden", "Senke"))
     d = EinstellungenDialog(e)
     assert [d.reiter.tabText(i) for i in range(d.reiter.count())] == ["Station", "Geräte", "Dienste"]
     assert d.live["qrz_auto"].isChecked() and not d.live["lotw_auto"].isChecked()
+    assert (d.op_ruf.text(), d.ruf.text(), d.anlage.text()) == ("DO6SJR", "DO6SJR", "HackRF + PA")
     d.live["udp_adif"].setChecked(True)
     d.psk.setChecked(True)
+    d.ruf.setText("dl0abc")
+    d.op_klasse.setCurrentIndex(d.op_klasse.findData("A"))
+    d.klasse.setCurrentIndex(d.klasse.findData("A"))
+    d.leistung.setValue(10)
     d._ok()
-    assert e.logserver.udp_adif and e.dienste.pskreporter
+    assert e.logserver.udp_adif and e.dienste.pskreporter and pm.station(e).pskreporter
+    assert (pm.station(e).rufzeichen, pm.benutzer(e).rufzeichen, e.station.rufzeichen) == ("DL0ABC", "DO6SJR", "DL0ABC")
+    assert e.station.klasse == "A" and pm.ausruestung_profil(e).leistung_w == 10

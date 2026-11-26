@@ -1,186 +1,357 @@
-"""Profile verwalten: Stationsprofile (Rufzeichen, eigenes Log) umbenennen und löschen; Ausrüstungsprofile (Anlage,
-Antenne, Leistung, Sendegerät) bearbeiten, umbenennen und löschen. Gewechselt wird im Menü Profile."""
+"""Profile bearbeiten: Konfigurationen (Benutzer + Station + Ausrüstung), Benutzer, Stationen und Ausrüstungen – jede
+Liste mit Neu, Kopieren, Umbenennen, Löschen und allen Feldern zum Bearbeiten. Änderungen gelten mit „OK“."""
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QGroupBox, QHBoxLayout,
-                               QInputDialog, QLineEdit, QListWidget, QMessageBox, QPushButton, QVBoxLayout, QFormLayout,
-                               QLabel)
+import copy
+from dataclasses import replace
+
+from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QHBoxLayout,
+                               QInputDialog, QLabel, QLineEdit, QListWidget, QMessageBox, QPushButton, QTabWidget,
+                               QVBoxLayout, QWidget)
 
 from hamtoolbox.dienste import profile as pm
 
+KLASSEN = [("A", "Klasse A"), ("E", "Klasse E"), ("N", "Klasse N")]
+REGIONEN = [(0, "Automatisch (aus dem Rufzeichen)"), (1, "Region 1"), (2, "Region 2"), (3, "Region 3")]
 
-class ProfilDialog(QDialog):
-    def __init__(self, e, sender: list[tuple[str, str]], parent=None):
-        super().__init__(parent)
-        self.e = e
-        self.setWindowTitle("Profile verwalten")
-        self.resize(760, 520)
+
+class _Seite(QWidget):
+    """Liste links, Formular rechts; Knöpfe Neu, Kopieren, Umbenennen, Löschen."""
+
+    def __init__(self, dialog: "ProfilDialog", art: str, titel: str):
+        super().__init__()
+        self.d, self.art = dialog, art
         lay = QHBoxLayout(self)
-
-        g1 = QGroupBox("Stationsprofile (Rufzeichen, eigenes Log)")
-        l1 = QVBoxLayout(g1)
-        self.stationen = QListWidget()
-        l1.addWidget(self.stationen)
-        self.station_info = QLabel("")
-        self.station_info.setWordWrap(True)
-        self.station_info.setStyleSheet("color: gray")
-        l1.addWidget(self.station_info)
-        k1 = QHBoxLayout()
-        for text, fn in (("Umbenennen …", self._station_umbenennen), ("Löschen", self._station_loeschen)):
+        links = QVBoxLayout()
+        self.liste = QListWidget()
+        links.addWidget(QLabel(titel))
+        links.addWidget(self.liste, 1)
+        k = QHBoxLayout()
+        for text, fn in (("Neu", self._neu), ("Kopieren", self._kopieren), ("Umbenennen …", self._umbenennen),
+                         ("Löschen", self._loeschen)):
             b = QPushButton(text)
             b.clicked.connect(fn)
-            k1.addWidget(b)
-        l1.addLayout(k1)
-        lay.addWidget(g1, 1)
+            k.addWidget(b)
+        links.addLayout(k)
+        lay.addLayout(links, 2)
+        self.form = QFormLayout()
+        rechts = QWidget()
+        rechts.setLayout(self.form)
+        lay.addWidget(rechts, 3)
+        self._aktuell = None
+        self.liste.currentRowChanged.connect(self._zeigen)
 
-        g2 = QGroupBox("Ausrüstungsprofile")
-        l2 = QVBoxLayout(g2)
-        self.ausruestung = QListWidget()
-        l2.addWidget(self.ausruestung)
-        f = QFormLayout()
-        self.anlage = QLineEdit()
-        self.antenne = QLineEdit()
-        self.leistung = QDoubleSpinBox()
-        self.leistung.setRange(0, 1500)
-        self.leistung.setSuffix(" W")
-        self.sender = QComboBox()
-        self.sender.addItem("– unverändert –", "")
-        for kennung, name in sender:
-            self.sender.addItem(name, kennung)
-        f.addRow("Anlage (MY_RIG)", self.anlage)
-        f.addRow("Antenne (MY_ANTENNA)", self.antenne)
-        f.addRow("Leistung (TX_PWR)", self.leistung)
-        f.addRow("Sendegerät", self.sender)
-        l2.addLayout(f)
-        k2 = QHBoxLayout()
-        for text, fn in (("Neu", self._ausruestung_neu), ("Umbenennen …", self._ausruestung_umbenennen),
-                         ("Löschen", self._ausruestung_loeschen)):
-            b = QPushButton(text)
-            b.clicked.connect(fn)
-            k2.addWidget(b)
-        l2.addLayout(k2)
-        lay.addWidget(g2, 1)
+    # von den Unterklassen
+    def eintraege(self) -> list:
+        raise NotImplementedError
 
-        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        bb.accepted.connect(self._ok)
-        bb.rejected.connect(self.reject)
-        rechts = QVBoxLayout()
-        rechts.addStretch(1)
-        rechts.addWidget(bb)
-        lay.addLayout(rechts)
+    def neu_eintrag(self, name: str):
+        raise NotImplementedError
 
-        self._gewaehlt = None
-        self.stationen.currentRowChanged.connect(self._station_zeigen)
-        self.ausruestung.currentRowChanged.connect(self._ausruestung_zeigen)
-        self._fuellen()
-        from hamtoolbox.ui import formulare_ausrichten
-        formulare_ausrichten(self)
+    def laden(self, p) -> None:
+        raise NotImplementedError
 
-    def _fuellen(self) -> None:
-        self.stationen.clear()
-        for p in self.e.stationsprofile:
-            ruf = p.station.get("rufzeichen", "") if p.station else ""
-            self.stationen.addItem(p.name + (f" – {ruf}" if ruf else "") + ("  (aktiv)" if p.name == self.e.station_aktiv
-                                                                             else ""))
-        self.ausruestung.clear()
-        for p in self.e.ausruestungsprofile:
-            self.ausruestung.addItem(p.name + ("  (aktiv)" if p.name == self.e.ausruestung_aktiv else ""))
-        self.stationen.setCurrentRow(0)
-        self.ausruestung.setCurrentRow(0)
+    def speichern(self, p) -> None:
+        raise NotImplementedError
 
-    def _station_zeigen(self, i: int) -> None:
-        if not 0 <= i < len(self.e.stationsprofile):
-            return
-        p = self.e.stationsprofile[i]
-        st = p.station or {}
-        self.station_info.setText(f"Rufzeichen {st.get('rufzeichen') or '–'}, Locator {st.get('locator') or '–'}, "
-                                  f"Klasse {st.get('klasse') or 'A'}, Log {p.logdatei or 'hamtoolbox_log.adi'}")
+    def fuellen(self, waehlen: str | None = None) -> None:
+        self.uebernehmen()
+        self._aktuell = None
+        self.liste.blockSignals(True)
+        self.liste.clear()
+        for p in self.eintraege():
+            self.liste.addItem(p.name)
+        self.liste.blockSignals(False)
+        namen = [p.name for p in self.eintraege()]
+        i = namen.index(waehlen) if waehlen in namen else 0
+        self.liste.setCurrentRow(i)
+        self._zeigen(i)
 
-    def _uebernehmen(self) -> None:
-        """Felder ins zuletzt angezeigte Ausrüstungsprofil schreiben."""
-        p = self._gewaehlt
-        if p is None:
-            return
-        p.anlage, p.antenne = self.anlage.text().strip(), self.antenne.text().strip()
-        p.leistung_w, p.sender = self.leistung.value(), self.sender.currentData() or ""
+    def uebernehmen(self) -> None:
+        if self._aktuell is not None:
+            self.speichern(self._aktuell)
 
-    def _ausruestung_zeigen(self, i: int) -> None:
-        self._uebernehmen()
-        if not 0 <= i < len(self.e.ausruestungsprofile):
-            self._gewaehlt = None
-            return
-        p = self._gewaehlt = self.e.ausruestungsprofile[i]
-        self.anlage.setText(p.anlage)
-        self.antenne.setText(p.antenne)
-        self.leistung.setValue(p.leistung_w)
-        self.sender.setCurrentIndex(max(0, self.sender.findData(p.sender)))
+    def _zeigen(self, i: int) -> None:
+        self.uebernehmen()
+        e = self.eintraege()
+        self._aktuell = e[i] if 0 <= i < len(e) else None
+        if self._aktuell is not None:
+            self.laden(self._aktuell)
 
     def _name(self, titel: str, alt: str = "") -> str:
         name, ok = QInputDialog.getText(self, titel, "Name:", text=alt)
         return name.strip() if ok else ""
 
-    def _station_umbenennen(self) -> None:
-        i = self.stationen.currentRow()
-        alt = self.e.stationsprofile[i].name
-        neu = self._name("Stationsprofil umbenennen", alt)
-        if neu and neu != alt:
-            try:
-                pm.umbenennen(self.e.stationsprofile, alt, neu)
-                if self.e.station_aktiv == alt:
-                    self.e.station_aktiv = neu
-            except ValueError as exc:
-                QMessageBox.warning(self, "Profile", str(exc))
-            self._fuellen()
-
-    def _station_loeschen(self) -> None:
-        p = self.e.stationsprofile[self.stationen.currentRow()]
-        if QMessageBox.question(self, "Profile", f"Stationsprofil „{p.name}“ löschen? Die Logdatei "
-                                f"{p.logdatei or 'hamtoolbox_log.adi'} bleibt erhalten.") != QMessageBox.StandardButton.Yes:
-            return
-        try:
-            pm.station_loeschen(self.e, p.name)
-        except ValueError as exc:
-            QMessageBox.warning(self, "Profile", str(exc))
-        self._fuellen()
-
-    def _ausruestung_neu(self) -> None:
-        self._uebernehmen()
-        name = self._name("Neues Ausrüstungsprofil")
+    def _neu(self, vorlage=None) -> None:
+        self.uebernehmen()
+        name = self._name("Neu" if vorlage is None else "Kopieren", "" if vorlage is None else vorlage.name + " (Kopie)")
         if not name:
             return
-        if pm.ausruestung_profil(self.e, name) is not None:
-            QMessageBox.warning(self, "Profile", f"Profil „{name}“ gibt es schon")
+        if any(p.name == name for p in self.eintraege()):
+            QMessageBox.warning(self, "Profile", f"„{name}“ gibt es schon")
             return
-        self.e.ausruestungsprofile.append(pm.Ausruestungsprofil(name))
-        self._gewaehlt = None
-        self._fuellen()
-        self.ausruestung.setCurrentRow(len(self.e.ausruestungsprofile) - 1)
+        self.neu_eintrag(name, vorlage)
+        self.d.alle_fuellen()
+        self.fuellen(name)
 
-    def _ausruestung_umbenennen(self) -> None:
-        self._uebernehmen()
-        i = self.ausruestung.currentRow()
-        alt = self.e.ausruestungsprofile[i].name
-        neu = self._name("Ausrüstungsprofil umbenennen", alt)
+    def _kopieren(self) -> None:
+        if self._aktuell is not None:
+            self._neu(self._aktuell)
+
+    def _umbenennen(self) -> None:
+        if self._aktuell is None:
+            return
+        self.uebernehmen()
+        alt = self._aktuell.name
+        neu = self._name("Umbenennen", alt)
         if neu and neu != alt:
             try:
-                pm.umbenennen(self.e.ausruestungsprofile, alt, neu)
-                if self.e.ausruestung_aktiv == alt:
-                    self.e.ausruestung_aktiv = neu
+                pm.umbenennen(self.d.e, self.art, alt, neu)
             except ValueError as exc:
                 QMessageBox.warning(self, "Profile", str(exc))
-            self._gewaehlt = None
-            self._fuellen()
+            self._aktuell = None
+            self.d.alle_fuellen()
+            self.fuellen(neu)
 
-    def _ausruestung_loeschen(self) -> None:
-        p = self.e.ausruestungsprofile[self.ausruestung.currentRow()]
+    def _loeschen(self) -> None:
+        if self._aktuell is None:
+            return
         try:
-            pm.ausruestung_loeschen(self.e, p.name)
+            pm.loeschen(self.d.e, self.art, self._aktuell.name)
         except ValueError as exc:
             QMessageBox.warning(self, "Profile", str(exc))
-        self._gewaehlt = None
-        self._fuellen()
+            return
+        self._aktuell = None
+        self.d.alle_fuellen()
+
+
+class _Konfigurationen(_Seite):
+    def __init__(self, d):
+        super().__init__(d, "konfiguration", "Konfigurationen (Benutzer + Station + Ausrüstung)")
+        self.benutzer, self.station, self.ausruestung = QComboBox(), QComboBox(), QComboBox()
+        self.form.addRow("Benutzer (Operator)", self.benutzer)
+        self.form.addRow("Station", self.station)
+        self.form.addRow("Ausrüstung", self.ausruestung)
+        self.info = QLabel("")
+        self.info.setWordWrap(True)
+        self.info.setStyleSheet("color: gray")
+        self.form.addRow(self.info)
+        aktiv = QPushButton("Diese Konfiguration verwenden")
+        aktiv.clicked.connect(self._aktivieren)
+        self.form.addRow(aktiv)
+        for c in (self.benutzer, self.station, self.ausruestung):
+            c.currentIndexChanged.connect(self._info)
+
+    def eintraege(self):
+        return self.d.e.konfigurationen
+
+    def combos_fuellen(self) -> None:
+        for c, liste in ((self.benutzer, self.d.e.benutzer), (self.station, self.d.e.stationen),
+                         (self.ausruestung, self.d.e.ausruestungsprofile)):
+            alt = c.currentText()
+            c.blockSignals(True)
+            c.clear()
+            c.addItems([p.name for p in liste])
+            c.setCurrentText(alt)
+            c.blockSignals(False)
+
+    def neu_eintrag(self, name, vorlage=None):
+        e = self.d.e
+        v = vorlage or pm.Konfiguration(name, e.benutzer[0].name, e.stationen[0].name, e.ausruestungsprofile[0].name)
+        e.konfigurationen.append(replace(v, name=name))
+
+    def laden(self, p):
+        self.combos_fuellen()
+        self.benutzer.setCurrentText(p.benutzer)
+        self.station.setCurrentText(p.station)
+        self.ausruestung.setCurrentText(p.ausruestung)
+        self._info()
+
+    def speichern(self, p):
+        p.benutzer, p.station, p.ausruestung = (self.benutzer.currentText(), self.station.currentText(),
+                                                self.ausruestung.currentText())
+
+    def _info(self) -> None:
+        e = self.d.e
+        b, st = pm.benutzer(e, self.benutzer.currentText()), pm.station(e, self.station.currentText())
+        if b is None or st is None:
+            return
+        kl = pm.engere_klasse(b.klasse, st.klasse)
+        self.info.setText(f"Sendet als {st.rufzeichen or '–'}" + (f", Operator {b.rufzeichen}" if b.rufzeichen and
+                                                                   b.rufzeichen != st.rufzeichen else "")
+                          + f"; Sendeprüfung mit Klasse {kl} (engere von Benutzer {b.klasse} und Station "
+                            f"{st.klasse}); Log {st.logdatei or 'hamtoolbox_log.adi'}"
+                          + (" – aktiv" if self._aktuell is not None and self._aktuell.name == e.konfig_aktiv else ""))
+
+    def _aktivieren(self) -> None:
+        if self._aktuell is not None:
+            self.uebernehmen()
+            self.d.aktivieren = self._aktuell.name
+            self._info()
+            self.info.setText(self.info.text() + " – wird mit OK aktiviert")
+
+
+class _Benutzer(_Seite):
+    def __init__(self, d):
+        super().__init__(d, "benutzer", "Benutzer (Operator)")
+        self.ruf, self.person, self.dok = QLineEdit(), QLineEdit(), QLineEdit()
+        self.klasse = QComboBox()
+        for k, t in KLASSEN:
+            self.klasse.addItem(t, k)
+        self.form.addRow("Rufzeichen", self.ruf)
+        self.form.addRow("Name", self.person)
+        self.form.addRow("Klasse", self.klasse)
+        self.form.addRow("DOK", self.dok)
+
+    def eintraege(self):
+        return self.d.e.benutzer
+
+    def neu_eintrag(self, name, vorlage=None):
+        self.d.e.benutzer.append(replace(vorlage, name=name) if vorlage else pm.Benutzer(name))
+
+    def laden(self, p):
+        self.ruf.setText(p.rufzeichen)
+        self.person.setText(p.person)
+        self.dok.setText(p.dok)
+        self.klasse.setCurrentIndex(max(0, self.klasse.findData(p.klasse)))
+
+    def speichern(self, p):
+        p.rufzeichen, p.person = self.ruf.text().strip().upper(), self.person.text().strip()
+        p.dok, p.klasse = self.dok.text().strip().upper(), self.klasse.currentData()
+
+
+class _Stationen(_Seite):
+    def __init__(self, d):
+        super().__init__(d, "station", "Stationen (eigene oder Club)")
+        self.ruf, self.standort, self.dok = QLineEdit(), QLineEdit(), QLineEdit()
+        self.standort.setPlaceholderText("Locator, Koordinaten oder Stadt")
+        self.standort_info = QLabel("")
+        self.klasse, self.region = QComboBox(), QComboBox()
+        for k, t in KLASSEN:
+            self.klasse.addItem(t, k)
+        for r, t in REGIONEN:
+            self.region.addItem(t, r)
+        self.log = QLabel("")
+        self.form.addRow("Stationsrufzeichen", self.ruf)
+        self.form.addRow("Standort", self.standort)
+        self.form.addRow("", self.standort_info)
+        self.form.addRow("Klasse der Station", self.klasse)
+        self.form.addRow("IARU-Region", self.region)
+        self.form.addRow("DOK der Station", self.dok)
+        self.form.addRow("Logdatei", self.log)
+        hinweis = QLabel("Logserver-Zugänge (QRZ, LoTW …) dieser Station: Logbuch → Zugänge, wenn die Station aktiv "
+                         "ist.")
+        hinweis.setWordWrap(True)
+        hinweis.setStyleSheet("color: gray")
+        self.form.addRow(hinweis)
+        self.standort.textChanged.connect(self._standort)
+
+    def eintraege(self):
+        return self.d.e.stationen
+
+    def neu_eintrag(self, name, vorlage=None):
+        pm.neue_station(self.d.e, name, vorlage)
+
+    def _standort(self) -> None:
+        from hamtoolbox.dienste.standort import parse_location
+        try:
+            ort = parse_location(self.standort.text())
+            self.standort_info.setText(f"Locator {ort.locator}")
+            self.standort_info.setStyleSheet("")
+        except ValueError as exc:
+            self.standort_info.setText(str(exc) if self.standort.text().strip() else "")
+            self.standort_info.setStyleSheet("color: #b00020")
+
+    def laden(self, p):
+        self.ruf.setText(p.rufzeichen)
+        self.standort.setText(p.standort_text or p.locator)
+        self.dok.setText(p.dok)
+        self.klasse.setCurrentIndex(max(0, self.klasse.findData(p.klasse)))
+        self.region.setCurrentIndex(max(0, self.region.findData(p.region)))
+        self.log.setText(p.logdatei or "hamtoolbox_log.adi")
+
+    def speichern(self, p):
+        from hamtoolbox.dienste.standort import parse_location
+        p.rufzeichen, p.standort_text = self.ruf.text().strip().upper(), self.standort.text().strip()
+        try:
+            p.locator = parse_location(p.standort_text).locator
+        except ValueError:
+            pass
+        p.dok, p.klasse, p.region = self.dok.text().strip().upper(), self.klasse.currentData(), \
+            int(self.region.currentData())
+
+
+class _Ausruestung(_Seite):
+    def __init__(self, d):
+        super().__init__(d, "ausruestung", "Ausrüstung")
+        self.anlage, self.antenne = QLineEdit(), QLineEdit()
+        self.leistung = QDoubleSpinBox()
+        self.leistung.setRange(0, 1500)
+        self.leistung.setSuffix(" W")
+        self.sender = QComboBox()
+        self.sender.addItem("– unverändert –", "")
+        for kennung, name in d.sender:
+            self.sender.addItem(name, kennung)
+        self.form.addRow("Anlage (MY_RIG)", self.anlage)
+        self.form.addRow("Antenne (MY_ANTENNA)", self.antenne)
+        self.form.addRow("Leistung (TX_PWR)", self.leistung)
+        self.form.addRow("Sendegerät", self.sender)
+
+    def eintraege(self):
+        return self.d.e.ausruestungsprofile
+
+    def neu_eintrag(self, name, vorlage=None):
+        self.d.e.ausruestungsprofile.append(replace(vorlage, name=name) if vorlage else pm.Ausruestungsprofil(name))
+
+    def laden(self, p):
+        self.anlage.setText(p.anlage)
+        self.antenne.setText(p.antenne)
+        self.leistung.setValue(p.leistung_w)
+        self.sender.setCurrentIndex(max(0, self.sender.findData(p.sender)))
+
+    def speichern(self, p):
+        p.anlage, p.antenne = self.anlage.text().strip(), self.antenne.text().strip()
+        p.leistung_w, p.sender = self.leistung.value(), self.sender.currentData() or ""
+
+
+class ProfilDialog(QDialog):
+    """Bearbeitet eine Kopie der Profile; mit OK übernimmt das Hauptfenster sie (und aktiviert ggf.)."""
+
+    def __init__(self, e, sender: list[tuple[str, str]], parent=None, reiter: int = 0):
+        super().__init__(parent)
+        self.setWindowTitle("Profile")
+        self.resize(900, 520)
+        pm.sichern(e)
+        self.e = copy.deepcopy(e)
+        self.sender = sender
+        self.aktivieren: str | None = None
+        lay = QVBoxLayout(self)
+        self.reiter = QTabWidget()
+        self.seiten = [_Konfigurationen(self), _Benutzer(self), _Stationen(self), _Ausruestung(self)]
+        for s, t in zip(self.seiten, ("Konfigurationen", "Benutzer", "Stationen", "Ausrüstung")):
+            self.reiter.addTab(s, t)
+        lay.addWidget(self.reiter, 1)
+        self.reiter.currentChanged.connect(lambda _i: self.alle_fuellen())
+        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        bb.accepted.connect(self._ok)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+        self.alle_fuellen()
+        self.reiter.setCurrentIndex(reiter)
+        from hamtoolbox.ui import formulare_ausrichten
+        formulare_ausrichten(self)
+
+    def alle_fuellen(self) -> None:
+        for s in self.seiten:
+            s.uebernehmen()
+        for s in self.seiten:
+            waehlen = s._aktuell.name if s._aktuell is not None else (self.e.konfig_aktiv if s.art == "konfiguration"
+                                                                      else None)
+            s._aktuell = None
+            s.fuellen(waehlen)
 
     def _ok(self) -> None:
-        self._uebernehmen()
+        for s in self.seiten:
+            s.uebernehmen()
         self.accept()

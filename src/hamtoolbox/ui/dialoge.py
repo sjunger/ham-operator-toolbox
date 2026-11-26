@@ -31,6 +31,7 @@ class LogVorgaben:
     anlage: str = ""
     antenne: str = ""
     leistung_w: float = 0.0
+    operator: str = ""                    # Rufzeichen des Operators (Clubstation)
     laender: object | None = None         # dienste.laender.Laender für DXCC-Angaben
 
 
@@ -135,9 +136,12 @@ class LogDialog(QDialog):
         self.name = QLineEdit("")
         self.qth = QLineEdit("")
         self.anlage = QLineEdit(v.anlage)
+        self.operator = QLineEdit(v.operator)
+        self.operator.setPlaceholderText("nur wenn anders als das Stationsrufzeichen")
         self.antenne = QLineEdit(v.antenne)
         self.notizen = QLineEdit("")
-        for name, w in (("Name", self.name), ("QTH", self.qth), ("Eigene Anlage (MY_RIG)", self.anlage),
+        for name, w in (("Name", self.name), ("QTH", self.qth), ("Operator (OPERATOR)", self.operator),
+                        ("Eigene Anlage (MY_RIG)", self.anlage),
                         ("Eigene Antenne (MY_ANTENNA)", self.antenne), ("Notizen (NOTES)", self.notizen)):
             w_.addRow(name, w)
         self.felder = QTableWidget(4, 2)
@@ -205,7 +209,8 @@ class LogDialog(QDialog):
                         srx_string=self.srx_string.text().strip(), darc_dok=self.dok.text().strip(),
                         my_darc_dok=self.eigener_dok.text().strip(), prop_mode=self.prop.currentData() or "",
                         sat_name=self.sat_name.text().strip(), sat_mode=self.sat_mode.text().strip(),
-                        freq_rx_hz=self.freq_rx.value() * 1e6 if self.freq_rx.value() else None, extra=extra)
+                        freq_rx_hz=self.freq_rx.value() * 1e6 if self.freq_rx.value() else None,
+                        operator=self.operator.text().strip().upper(), extra=extra)
 
 
 class BakeDialog(QDialog):

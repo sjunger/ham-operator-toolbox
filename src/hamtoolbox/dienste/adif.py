@@ -62,6 +62,7 @@ class Qso:
     srx_string: str = ""           # freier Austausch empfangen
     darc_dok: str = ""             # DOK der Gegenstation
     my_darc_dok: str = ""          # eigener DOK
+    operator: str = ""             # Rufzeichen des Operators (nur wenn ≠ Stationsrufzeichen, z. B. an Clubstationen)
     # Ausbreitung und Satellit
     prop_mode: str = ""            # ADIF Propagation Mode: SAT, EME, MS, AS, ES, TR, F2 …
     sat_name: str = ""             # z. B. QO-100
@@ -121,7 +122,9 @@ def datensatz(q: Qso) -> str:
         _feld("QSO_DATE_OFF", time.strftime("%Y%m%d", time.gmtime(q.ende))),
         _feld("TIME_OFF", time.strftime("%H%M%S", time.gmtime(q.ende))),
         _feld("BAND", band(q.freq_hz)), _feld("FREQ", f"{q.freq_hz / 1e6:.6f}"),
-        _feld("STATION_CALLSIGN", q.eigen_rufzeichen.upper()), _feld("MY_GRIDSQUARE", q.eigen_locator),
+        _feld("STATION_CALLSIGN", q.eigen_rufzeichen.upper()),
+        _feld("OPERATOR", q.operator.upper() if q.operator.upper() != q.eigen_rufzeichen.upper() else ""),
+        _feld("MY_GRIDSQUARE", q.eigen_locator),
         _feld("TX_PWR", f"{q.leistung_w:g}" if q.leistung_w else ""), _feld("COMMENT", q.kommentar),
         _feld("CONTEST_ID", q.contest_id), _feld("STX", q.stx), _feld("SRX", q.srx),
         _feld("STX_STRING", q.stx_string), _feld("SRX_STRING", q.srx_string),
@@ -131,7 +134,7 @@ def datensatz(q: Qso) -> str:
         _feld("BAND_RX", band(q.freq_rx_hz) if q.freq_rx_hz else ""),
     ]
     bekannt = {"CALL", "GRIDSQUARE", "MODE", "SUBMODE", "RST_SENT", "RST_RCVD", "QSO_DATE", "TIME_ON", "QSO_DATE_OFF",
-               "TIME_OFF", "BAND", "FREQ", "STATION_CALLSIGN", "MY_GRIDSQUARE", "TX_PWR", "COMMENT", "CONTEST_ID",
+               "TIME_OFF", "BAND", "FREQ", "STATION_CALLSIGN", "OPERATOR", "MY_GRIDSQUARE", "TX_PWR", "COMMENT", "CONTEST_ID",
                "STX", "SRX", "STX_STRING", "SRX_STRING", "DARC_DOK", "MY_DARC_DOK", "PROP_MODE", "SAT_NAME",
                "SAT_MODE", "FREQ_RX", "BAND_RX"}
     teile += [_feld(k.upper(), str(v)) for k, v in q.extra.items() if k.upper() not in bekannt and str(v)]

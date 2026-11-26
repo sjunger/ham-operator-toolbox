@@ -54,7 +54,7 @@ Geräte-Schicht  geraete/basis    RxQuelle · TxSenke · IqBlock (Sample-Index, 
                 geraete/sicherheit  Sendefreigabe (Amateurbänder der Region; Spiegel und Filterbereich im Band; Labor-Modus),
                                  Empfangsmitte im Band, Kabeltest-Freigabe (Messskripte, Labor-Modus)
                 geraete/bandplan Genehmigungsklasse (AFuV Anlage 1; Gastland CEPT), Ort (Land, Region), IARU-R1-Bandplan
-                dienste/profile    Stations- und Ausrüstungsprofile (Rufzeichen, eigenes Log, Zugänge; Anlage)
+                dienste/profile    Benutzer, Stationen (Log, Zugänge), Ausrüstungen → Konfigurationen
                 geraete/bandplan_regionen  IARU-Bandpläne und Bandgrenzen der Regionen 2 und 3
 Dienste         dienste/         alltxt, adif, pskreporter (optional, aus), konfiguration (TOML), baender (Tabelle mit „experimentell“),
                                  makros (makros.toml), zeit (SNTP,

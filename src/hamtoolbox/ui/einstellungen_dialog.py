@@ -1,4 +1,5 @@
-"""Einstellungen: Station (Rufzeichen, Standort) und Geräte (Rolle, Kalibrierung, Verstärkung)."""
+"""Einstellungen: Benutzer, Station und Ausrüstung der aktiven Konfiguration, Geräte (Rolle, Kalibrierung,
+Verstärkung), Dienste."""
 
 from __future__ import annotations
 
@@ -45,50 +46,79 @@ class EinstellungenDialog(QDialog):
             return QVBoxLayout(w)
 
         s_station, s_geraete, s_dienste = seite("Station"), seite("Geräte"), seite("Dienste")
-        profil = getattr(e, "station_aktiv", "")
-        station = QGroupBox(f"Station – Profil „{profil}“" if profil else "Station")
-        f = QFormLayout(station)
-        self.ruf = QLineEdit(e.station.rufzeichen)
+        from hamtoolbox.dienste import profile as pm
+        if not e.konfigurationen:
+            pm.einrichten(e)
+        self.konfig_text = QLabel("")
+        self.konfig_text.setWordWrap(True)
+        s_station.addWidget(self.konfig_text)
+
+        def klassen() -> QComboBox:
+            c = QComboBox()
+            for k, text in (("A", "Klasse A"), ("E", "Klasse E"), ("N", "Klasse N")):
+                c.addItem(text, k)
+            c.setToolTip("Genehmigungsklasse: Senden nur auf den Bändern dieser Klasse (AFuV Anlage 1); Empfang bleibt "
+                         "überall möglich. Es gilt die engere Klasse von Benutzer und Station.")
+            return c
+
+        self.gb_benutzer = QGroupBox("Benutzer (Operator)")
+        f = QFormLayout(self.gb_benutzer)
+        self.op_ruf, self.op_name, self.op_dok, self.op_klasse = QLineEdit(), QLineEdit(), QLineEdit(), klassen()
+        self.op_ruf.setPlaceholderText("eigenes Rufzeichen (ADIF OPERATOR)")
+        f.addRow("Rufzeichen", self.op_ruf)
+        f.addRow("Name", self.op_name)
+        f.addRow("Genehmigung", self.op_klasse)
+        f.addRow("DOK", self.op_dok)
+        self.gb_station = QGroupBox("Station")
+        f = QFormLayout(self.gb_station)
+        self.ruf = QLineEdit()
+        self.ruf.setPlaceholderText("Stationsrufzeichen, eigenes oder Club (ADIF STATION_CALLSIGN)")
         f.addRow("Rufzeichen", self.ruf)
-        self.standort = QLineEdit(e.station.standort_text or e.station.locator)
+        self.standort = QLineEdit()
         self.standort.setPlaceholderText("Locator (JO31jf), Koordinaten (51.2, 6.8) oder Stadt")
         f.addRow("Standort", self.standort)
         self.standort_info = QLabel("")
         f.addRow("", self.standort_info)
-        self.klasse = QComboBox()
-        for k, text in (("A", "Klasse A"), ("E", "Klasse E"), ("N", "Klasse N")):
-            self.klasse.addItem(text, k)
-        self.klasse.setCurrentIndex(max(0, self.klasse.findData(e.station.klasse)))
-        self.klasse.setToolTip("Genehmigungsklasse: Senden nur auf den Bändern dieser Klasse (AFuV Anlage 1); "
-                               "Empfang bleibt überall möglich")
+        self.klasse = klassen()
         f.addRow("Genehmigung", self.klasse)
         self.region = QComboBox()
         for r, text in ((0, "Automatisch (aus dem Rufzeichen)"), (1, "Region 1 (Europa, Afrika, Nahost, Nordasien)"),
                         (2, "Region 2 (Amerika)"), (3, "Region 3 (Asien, Ozeanien)")):
             self.region.addItem(text, r)
-        self.region.setCurrentIndex(max(0, self.region.findData(getattr(e.station, "region", 0))))
         self.region.setToolTip("IARU-Region: Bandgrenzen und Bandplan. Mit Präfix eines Gastlands (ON/…, PD/…) gilt "
                                "CEPT nach den Regeln des Gastlands; die Region folgt dann dem Gastland.")
         f.addRow("IARU-Region", self.region)
-        self.dok = QLineEdit(getattr(e.station, "dok", ""))
+        self.dok = QLineEdit()
         self.dok.setPlaceholderText("z. B. R19 (DARC-Ortsverband; ADIF MY_DARC_DOK)")
-        f.addRow("Eigener DOK", self.dok)
-        self.anlage = QLineEdit(getattr(e.station, "anlage", ""))
+        f.addRow("DOK", self.dok)
+        self.gb_ausruestung = QGroupBox("Ausrüstung")
+        f = QFormLayout(self.gb_ausruestung)
+        self.anlage = QLineEdit()
         self.anlage.setPlaceholderText("Gerät für das Log (ADIF MY_RIG)")
         f.addRow("Anlage", self.anlage)
-        self.antenne = QLineEdit(getattr(e.station, "antenne", ""))
+        self.antenne = QLineEdit()
         self.antenne.setPlaceholderText("Antenne für das Log (ADIF MY_ANTENNA)")
         f.addRow("Antenne", self.antenne)
+        self.leistung = QDoubleSpinBox()
+        self.leistung.setRange(0, 1500)
+        self.leistung.setSuffix(" W")
+        f.addRow("Leistung", self.leistung)
+        zeile_gb = QHBoxLayout()
+        zeile_gb.addWidget(self.gb_benutzer, 1)
+        zeile_gb.addWidget(self.gb_station, 1)
+        s_station.addLayout(zeile_gb)
+        s_station.addWidget(self.gb_ausruestung)
+        self._profile_laden()
         self.standort.textChanged.connect(self._standort_pruefen)
         self._standort_pruefen()
-        s_station.addWidget(station)
         zeile = QHBoxLayout()
         baender_knopf = QPushButton("Bänder und Betriebsarten …")
         baender_knopf.setToolTip("Einträge der Bandauswahl hinzufügen, ändern oder entfernen")
         baender_knopf.clicked.connect(self._baender)
         zeile.addWidget(baender_knopf)
-        profile_knopf = QPushButton("Profile verwalten …")
-        profile_knopf.setToolTip("Stations- und Ausrüstungsprofile anlegen, umbenennen, löschen (auch im Menü Profile)")
+        profile_knopf = QPushButton("Profile bearbeiten …")
+        profile_knopf.setToolTip("Konfigurationen, Benutzer, Stationen und Ausrüstungen anlegen, kombinieren, ändern "
+                                 "(auch im Menü Profile und in der Fußleiste)")
         profile_knopf.clicked.connect(self._profile)
         zeile.addWidget(profile_knopf)
         zeile.addStretch(1)
@@ -160,7 +190,7 @@ class EinstellungenDialog(QDialog):
             self.live[feld] = k
             ll.addWidget(k)
         t = QLabel("Jedes neue QSO geht sofort an die gewählten Dienste. Die Zugangsdaten stehen unter Logbuch → "
-                   "Zugänge; sie gelten für das aktive Stationsprofil. DCL (DARC) hat keine Upload-Schnittstelle – "
+                   "Zugänge; sie gelten für die Station der aktiven Konfiguration. DCL (DARC) hat keine Upload-Schnittstelle – "
                    "dort die ADIF-Datei hochladen.")
         t.setWordWrap(True)
         t.setStyleSheet("color: gray")
@@ -178,7 +208,57 @@ class EinstellungenDialog(QDialog):
     def _profile(self) -> None:
         fenster = self.parent()
         if fenster is not None and hasattr(fenster, "_profile_verwalten"):
+            self._profile_schreiben()
             fenster._profile_verwalten()
+            self._profile_laden()
+
+    def _profile_laden(self) -> None:
+        """Felder aus Benutzer, Station und Ausrüstung der aktiven Konfiguration."""
+        from hamtoolbox.dienste import profile as pm
+        e = self.e
+        k, b, st, a = pm.konfiguration(e), pm.benutzer(e), pm.station(e), pm.ausruestung_profil(e)
+        self.konfig_text.setText(f"Aktive Konfiguration „{k.name if k else '–'}“ – die Felder ändern deren Benutzer, "
+                                 "Station und Ausrüstung. Umschalten im Menü Profile oder in der Fußleiste; anlegen und "
+                                 "kombinieren unter „Profile bearbeiten …“.")
+        self.gb_benutzer.setTitle(f"Benutzer (Operator) „{b.name}“" if b else "Benutzer (Operator)")
+        self.gb_station.setTitle(f"Station „{st.name}“" if st else "Station")
+        self.gb_ausruestung.setTitle(f"Ausrüstung „{a.name}“" if a else "Ausrüstung")
+        if b is not None:
+            self.op_ruf.setText(b.rufzeichen)
+            self.op_name.setText(b.person)
+            self.op_dok.setText(b.dok)
+            self.op_klasse.setCurrentIndex(max(0, self.op_klasse.findData(b.klasse)))
+        if st is not None:
+            self.ruf.setText(st.rufzeichen)
+            self.standort.setText(st.standort_text or st.locator)
+            self.klasse.setCurrentIndex(max(0, self.klasse.findData(st.klasse)))
+            self.region.setCurrentIndex(max(0, self.region.findData(st.region)))
+            self.dok.setText(st.dok)
+        if a is not None:
+            self.anlage.setText(a.anlage)
+            self.antenne.setText(a.antenne)
+            self.leistung.setValue(a.leistung_w)
+
+    def _profile_schreiben(self) -> None:
+        from hamtoolbox.dienste import profile as pm
+        e = self.e
+        pm.sichern(e)                                        # laufende Zugänge und Zähler nicht verlieren
+        b, st, a = pm.benutzer(e), pm.station(e), pm.ausruestung_profil(e)
+        if b is not None:
+            b.rufzeichen, b.person = self.op_ruf.text().strip().upper(), self.op_name.text().strip()
+            b.dok, b.klasse = self.op_dok.text().strip().upper(), self.op_klasse.currentData()
+        if st is not None:
+            st.rufzeichen, st.standort_text = self.ruf.text().strip().upper(), self.standort.text().strip()
+            st.klasse, st.region = self.klasse.currentData(), int(self.region.currentData())
+            st.dok = self.dok.text().strip().upper()
+            try:
+                st.locator = parse_location(st.standort_text).locator
+            except ValueError:
+                pass
+        if a is not None:
+            a.anlage, a.antenne, a.leistung_w = self.anlage.text().strip(), self.antenne.text().strip(), \
+                self.leistung.value()
+        pm.anwenden(e)
 
     def _baender(self) -> None:
         fenster = self.parent()
@@ -232,17 +312,7 @@ class EinstellungenDialog(QDialog):
 
     def _ok(self) -> None:
         e = self.e
-        e.station.rufzeichen = self.ruf.text().strip().upper()
-        e.station.standort_text = self.standort.text().strip()
-        e.station.klasse = self.klasse.currentData()
-        e.station.region = int(self.region.currentData())
-        e.station.dok = self.dok.text().strip().upper()
-        e.station.anlage = self.anlage.text().strip()
-        e.station.antenne = self.antenne.text().strip()
-        try:
-            e.station.locator = parse_location(e.station.standort_text).locator
-        except ValueError:
-            pass
+        self._profile_schreiben()
         neu = []
         for r in range(self.tabelle.rowCount()):
             neu.append(Geraet(kennung=self.tabelle.item(r, 1).text(), rolle=self.tabelle.cellWidget(r, 2).currentData(),
@@ -256,4 +326,6 @@ class EinstellungenDialog(QDialog):
             dienst = {"qrz_auto": "qrz", "clublog_auto": "clublog", "eqsl_auto": "eqsl", "lotw_auto": "lotw"}.get(feld, feld)
             if k.isChecked() and dienst in e.logserver.gesperrt:
                 e.logserver.gesperrt.remove(dienst)          # bewusst wieder eingeschaltet
+        from hamtoolbox.dienste import profile as pm
+        pm.sichern(e)                                        # PSK Reporter und Live-Upload gehören zur Station
         self.accept()

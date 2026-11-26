@@ -19,6 +19,10 @@ gelöscht, bis es im Changelog steht.
 - [x] **Profile** (Nutzer 26.11.): Ausrüstungsprofile (Anlage/Rig, Antenne, Leistung …) und Stations-/Benutzerprofile
       für mehrere Rufzeichen (Rufzeichen, Locator, Klasse, DOK, Logdatei) – umschaltbar wie bei WSJT-X
       – Entscheidung: eigenes Log und eigene Logserver-Zugänge je Rufzeichen; Umschalten nur über das Menü
+- [x] **Profile neu** (Nutzer 26.11.: „nicht inhaltlich änderbar, Benutzer und Ausrüstung nicht kombinierbar –
+      für Clubstationen unbrauchbar“): Benutzer (Operator) + Station (eigen/Club, Log, Zugänge) + Ausrüstung,
+      kombiniert zu Konfigurationen; Editor mit allen Feldern; Umschalten im Menü und in der Fußleiste; engere
+      Klasse von Benutzer und Station; ADIF OPERATOR neben STATION_CALLSIGN
 - [x] **Einstellungen „Dienste“ neu ordnen** (Nutzer): PSK Reporter gut sichtbar, dazu Auswahl „Logeinträge live
       übertragen“ je Dienst (QRZ, Club Log, eQSL, LoTW, DCL, UDP) – alles einzeln wählbar
 - [x] Wichtige Angaben der aktiven Konfiguration in der Fußleiste (Station, Locator, Klasse, Region, Ausrüstung, Log)

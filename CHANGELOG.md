@@ -17,11 +17,16 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   NR_BURSTS, NR_PINGS) und Weitere (NAME, QTH, MY_RIG, MY_ANTENNA, NOTES, freie Zusatzfelder). Automatisch DISTANCE
   aus den Locatoren und COUNTRY/CONT/CQZ/ITUZ aus cty.dat. ADIF-Version 3.1.7.
 - Cabrillo: Austausch „RST + DOK“ für DARC-Contests.
-- **Profile** (Menü Profile, wie die Konfigurationen von WSJT-X): Stationsprofile für mehrere Rufzeichen mit
-  eigenem Log (`hamtoolbox_log_<Name>.adi`), eigenen Logserver-Zugängen, PSK-Reporter-Schalter und Contest-Zähler;
-  Ausrüstungsprofile mit Anlage, Antenne, Leistung (vorbelegt im Logdialog) und Sendegerät. Neu (als Kopie),
-  umbenennen, löschen unter „Profile verwalten …“. Die Fußleiste zeigt Profil, Rufzeichen, Locator, Klasse, Region
-  bzw. Gastland, Ausrüstung, Logdatei und Contest-Nummer.
+- **Profile** (wie die Konfigurationen von WSJT-X, auch für Clubstationen): drei frei kombinierbare Bausteine –
+  **Benutzer** (Operator: Rufzeichen, Name, Klasse, DOK → ADIF OPERATOR), **Station** (eigenes oder Club-Rufzeichen,
+  Standort, Klasse, Region, DOK, eigenes Log `hamtoolbox_log_<Name>.adi`, eigene Logserver-Zugänge, PSK Reporter,
+  Contest-Zähler → STATION_CALLSIGN) und **Ausrüstung** (Anlage, Antenne, Leistung, Sendegerät → MY_RIG,
+  MY_ANTENNA, TX_PWR). Eine **Konfiguration** verbindet Benutzer + Station + Ausrüstung; umschalten im Menü Profile
+  oder per Klick in der Fußleiste. Für die Sendeprüfung gilt die engere Klasse von Benutzer und Station. Editor
+  „Profile bearbeiten …“ mit Reitern Konfigurationen, Benutzer, Stationen, Ausrüstung (neu, kopieren, umbenennen,
+  löschen, alle Felder); Einstellungen → Station ändert Benutzer, Station und Ausrüstung der aktiven Konfiguration.
+  Ältere Stationsprofile werden übernommen. Die Fußleiste zeigt Konfiguration, Rufzeichen (mit OP), Locator,
+  Klasse, Region bzw. Gastland, Ausrüstung, Logdatei und Contest-Nummer.
 
 - **Landesregeln im Gastland**: Rechte der deutschen Klassen nach CEPT T/R 61-01 (Klasse A) und ECC/REC (05)06
   (Klasse E, nur in den dort genannten Ländern; Klasse N nie), Bänder je Klasse aus der tagesaktuellen
