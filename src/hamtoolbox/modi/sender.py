@@ -231,7 +231,7 @@ def spaetester_einstieg(jetzt: float, modus: str, gerade: bool) -> float | None:
     Liefert den laufenden Slotbeginn, wenn höchstens 2 s (FT8) bzw. 1 s (FT4) vergangen sind."""
     periode = ba.periode(modus)
     n = int(jetzt // periode)
-    grenze = 1.0 if modus == "FT4" else 2.0
+    grenze = {"FT4": 1.0, "FT2": 0.5}.get(modus, 2.0)
     if (n % 2 == 0) == gerade and jetzt - n * periode <= grenze:
         return n * periode
     return None

@@ -62,8 +62,8 @@ def _adif_modus(m: str) -> tuple[str, str]:
     """ADIF 3.1.4: FT4 und Q65 sind Untermodi von MFSK; JT65A–C bzw. JT4A–G Untermodi von JT65 bzw. JT4;
     PSK31/63/125 Untermodi von PSK."""
     m = m.upper()
-    if m == "FT4" or m.startswith("Q65"):
-        return "MFSK", "FT4" if m == "FT4" else "Q65"
+    if m in ("FT4", "FT2") or m.startswith("Q65"):
+        return "MFSK", m if m in ("FT4", "FT2") else "Q65"      # FT2: Untermodus seit ADIF 3.1.7
     if m in ("PSK31", "PSK63", "PSK125"):
         return "PSK", m
     if m.startswith("RTTY"):

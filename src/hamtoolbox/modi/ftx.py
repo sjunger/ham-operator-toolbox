@@ -1,4 +1,10 @@
-"""FT8/FT4-Dekodierung über libftx (C++, aus Minimal-FTx, Port von FTx-Decoder) per ctypes.
+"""FT8/FT4-Dekodierung über libftx (C++, aus Minimal-FTx, Port von FTx-Decoder) per ctypes; FT2 (Decodium) über FT4.
+
+FT2 (Decodium, IU8LMC, GPL-3.0) ist FT4 mit halber Symboldauer: dieselbe Tonabbildung (`map_ft2_ft4_tones`,
+103 Symbole, 4-GFSK, Costas wie FT4), dieselbe GFSK-Pulsform, 288 statt 576 Abtastwerte je Symbol bei 12 kS/s
+(41,67 Hz Tonabstand, 167 Hz Bandbreite, 2,47 s Signal), Periode 3,75 s. Gesendet wird daher die FT4-Phase mit
+doppeltem Takt; empfangen, indem das Audio auf doppelte Länge gedehnt wird (dann ist es ein FT4-Signal bei halber
+Frequenz) und der FT4-Decoder läuft. Die Rauschdichte verdoppelt sich dabei: S/N + 3 dB.
 
 Die Bibliothek liegt nach `native/bauen.sh` unter `hamtoolbox/_native/libftxc.*`. Ein `FtxDecoder` hält
 die Rufzeichen-Streuwerte über die Slots hinweg (für <…>-Rufzeichen).
@@ -16,10 +22,12 @@ from pathlib import Path
 import numpy as np
 
 RATE = 12_000
-PERIODE_S = {"FT8": 15.0, "FT4": 7.5}
-#: Länge einer Aussendung (79 bzw. 105 Symbole)
-DAUER_S = {"FT8": 12.64, "FT4": 5.04}
-TONABSTAND_HZ = {"FT8": 6.25, "FT4": 20.833}
+PERIODE_S = {"FT8": 15.0, "FT4": 7.5, "FT2": 3.75}
+#: Länge einer Aussendung (79 bzw. 105 Symbole, FT2 105 Symbole zu 24 ms)
+DAUER_S = {"FT8": 12.64, "FT4": 5.04, "FT2": 2.52}
+TONABSTAND_HZ = {"FT8": 6.25, "FT4": 20.833, "FT2": 41.667}
+#: FT2: Startversatz der Aussendung im Slot (Decodium macOS 300 ms, Linux 0 ms)
+FT2_START_S = 0.3
 _PUFFER = 1 << 20
 
 
@@ -91,6 +99,15 @@ class FtxDecoder:
     def dekodiere(self, audio: np.ndarray, modus: str = "FT8", eigen: str = "", gegen: str = "",
                   zeitbudget_s: float = 0.0, f_min: float = 200.0, f_max: float = 3000.0) -> list[Dekodierung]:
         """`audio`: reell, 12 kS/s, ab Slotbeginn."""
+        if modus == "FT2":
+            from dataclasses import replace
+            from scipy.signal import resample_poly
+            gedehnt = resample_poly(np.asarray(audio, np.float64), 2, 1)      # doppelte Länge = FT4 bei f/2
+            aus = []
+            for d in self.dekodiere(gedehnt, "FT4", eigen, gegen, zeitbudget_s, f_min / 2, f_max / 2):
+                aus.append(replace(d, snr_db=d.snr_db + 3, freq_hz=d.freq_hz * 2,
+                                   dt=round((d.dt + 0.5) / 2 - FT2_START_S, 2)))
+            return aus
         x = np.ascontiguousarray(audio, dtype=np.float64)
         with self._lock:
             n = self._lib.ftx_decode(self._h, x.ctypes.data_as(ctypes.POINTER(ctypes.c_double)), len(x), RATE,
@@ -114,6 +131,8 @@ class FtxDecoder:
 def toene(text: str, modus: str = "FT8") -> np.ndarray:
     """Nachricht → Kanalsymbole (FT8: 79, FT4: 105). Wirft ValueError, wenn nicht kodierbar."""
     puffer = (ctypes.c_int * 256)()
+    if modus == "FT2":
+        modus = "FT4"                      # gleiche Tonfolge (Decodium map_ft2_ft4_tones)
     n = bibliothek().ftx_encode_tones(modus.encode(), text.upper().encode(), puffer, 256)
     if n <= 0:
         raise ValueError(f"Nachricht nicht kodierbar: {text!r}")
@@ -122,6 +141,9 @@ def toene(text: str, modus: str = "FT8") -> np.ndarray:
 
 def gfsk_phase(symbole: np.ndarray, modus: str = "FT8", ton0_hz: float = 1500.0, rate: int = RATE) -> np.ndarray:
     """Phasenverlauf (rad) des GFSK-Signals bei `rate`, Ton 0 bei `ton0_hz`."""
+    if modus == "FT2":
+        # FT4 mit halber Symboldauer: FT4-Phase bei halber Rate und halber Frequenz, Abtastwert für Abtastwert
+        return gfsk_phase(symbole, "FT4", ton0_hz / 2, rate // 2)
     s = np.ascontiguousarray(symbole, dtype=np.int32)
     maximal = int(DAUER_S[modus] * rate) + 2 * rate
     phase = np.zeros(maximal, np.float64)

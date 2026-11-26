@@ -173,6 +173,8 @@ def startversatz(modus: str) -> float:
         return _js8(modus).start_ms / 1000.0
     if ist_msk(modus):
         return msk144.STARTVERSATZ_S
+    if modus == "FT2":
+        return ftx.FT2_START_S
     return q65.modus_aus_name(modus).startversatz if ist_q65(modus) else 0.5
 
 

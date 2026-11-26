@@ -131,7 +131,7 @@ class TestgeneratorDialog(QDialog):
         f = QFormLayout()
         self.text = QLineEdit(f"CQ {eigen} {locator[:4]}".strip())
         self.modus = QComboBox()
-        self.modus.addItems(["FT8", "FT4", "Q65-15A", "Q65-30A", "Q65-30B", "Q65-30C", "Q65-60C", "Q65-60D",
+        self.modus.addItems(["FT8", "FT4", "FT2", "Q65-15A", "Q65-30A", "Q65-30B", "Q65-30C", "Q65-60C", "Q65-60D",
                              "JT65B", "JT65C", "JT4F", "JT4G", "MSK144", "MSK144-30"])
         if self.modus.findText(modus) < 0:
             self.modus.addItem(modus)

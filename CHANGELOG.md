@@ -7,6 +7,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **FT2** (Decodium, IU8LMC): 3,75 s T/R, 4-GFSK mit 41,67 Hz Tonabstand (167 Hz), 77-Bit-Nachrichten wie FT8/FT4.
+  Laut Decodium-Quelltext ist FT2 die FT4-Tonfolge mit halber Symboldauer; gesendet wird die FT4-Phase mit doppeltem
+  Takt, dekodiert über den FT4-Decoder auf zeitlich gedehntem Audio (S/N, Frequenz und DT umgerechnet). Frequenzen
+  aus Decodium 160 m bis 23 cm (1,25 m nur Region 2), ADIF MFSK/FT2, Log-Knopf und Auto Seq wie FT4.
 - **IARU-Region** in den Einstellungen (automatisch aus dem Rufzeichen oder Region 1/2/3) und **Gastland**: mit Präfix
   (ON/DO6SJR, PD/…) gilt CEPT statt AFuV – Klasse A nach T/R 61-01, Klasse E nach ECC/REC (05)06 mit den
   Bändern und dem Bandplan der Region, Klasse N nur Empfang. Bandpläne Region 2 (IARU R2, September 2020) und

@@ -865,10 +865,10 @@ class Hauptfenster(QMainWindow):
         # Meteor-Scatter-Planung nur bei MSK144 (Reiter links im Arbeitsplatz FT8 & Co.)
         ms = fam == "MSK144"
         # Sporadic-E (abschaltbar im Menü) bei FT8/FT4/Q65 auf den Es-Bändern
-        es = self.e.sitzung.es_reiter and fam in ("FT8", "FT4", "Q65") and band in self.ES_BAENDER
+        es = self.e.sitzung.es_reiter and fam in ("FT8", "FT4", "FT2", "Q65") and band in self.ES_BAENDER
         from hamtoolbox.himmel import eme as ememodell
         em = self.e.sitzung.eme_reiter and fam in ("Q65", "JT65", "JT4") and band in ememodell.BAND_INDEX
-        fl = self.e.sitzung.as_reiter and fam in ("FT8", "FT4", "Q65", "MSK144", "JT65", "JT4") and \
+        fl = self.e.sitzung.as_reiter and fam in ("FT8", "FT4", "FT2", "Q65", "MSK144", "JT65", "JT4") and \
             band in self.AS_BAENDER
         for seite, an in ((self.meteor, ms), (self.es, es), (self.eme, em), (self.flug, fl)):
             if not an and self.reiter.currentWidget() is seite:

@@ -117,7 +117,10 @@ def test_bandtabelle_vollstaendig_und_ergaenzbar():
     b = baender.lade_text(v)
     for x in b:
         if x.lo_hz == 0 and "QO-100" not in x.name:
-            assert sicherheit.amateurband(x.dial_hz), x.schluessel
+            # in einem Amateurfunkband irgendeiner Region (1,25 m nur Region 2)
+            from hamtoolbox.geraete import bandplan_regionen
+            assert sicherheit.amateurband(x.dial_hz) or any(
+                a <= x.dial_hz <= b for r in (2, 3) for a, b, _ in bandplan_regionen.BAENDER[r]), x.schluessel
     modi = {x.modus for x in b}
     assert {"FT8", "FT4", "JT65A", "JT65B", "JT65C", "JT4F", "JT4G", "Q65-60A", "Q65-60D", "MSK144", "JTTY"} <= modi
     assert {x.name for x in b} >= {"160 m", "80 m", "40 m", "20 m", "10 m", "6 m", "2 m", "70 cm", "23 cm", "13 cm"}

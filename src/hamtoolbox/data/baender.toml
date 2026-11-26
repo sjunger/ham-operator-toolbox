@@ -9,7 +9,7 @@
 #
 # Felder:
 #   name          Anzeige, z. B. "13 cm"
-#   modus         FT8, FT4, Q65-60D, JT65B, JT4F, MSK144 (15 s), MSK144-30, JTTY, PSK31/63/125, RTTY,
+#   modus         FT8, FT4, FT2 (Decodium, 3,75 s), Q65-60D, JT65B, JT4F, MSK144 (15 s), MSK144-30, JTTY, PSK31/63/125, RTTY,
 #                 RTTY-50, RTTY-75, OLIVIA-8-250 (Töne-Bandbreite), HELL (Feld-Hell),
 #                 JS8 (JS8Call; Geschwindigkeit Normal/Fast/Turbo/Slow im Reiter), KG-STV, FREEDV (Modus im Reiter: 700D, 700E, 1600), FREEDATA (codec2-Daten, ARQ, bis 2,5 kHz um 1500 Hz), PACKET (AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte), PACKET-300 (APRS Kurzwelle, 300 Bd über SSB), CW (Bake), SSTV …
 #   dial_mhz      Dial-Frequenz in MHz (Signal liegt 200 … 3000 Hz darüber)
@@ -25,7 +25,7 @@
 # Feld-Hell: Signalmitte bei der TX-Audiofrequenz über Dial; Dial so, dass bei 1500 Hz die Frequenz des
 # Feld Hell Club bzw. des DARC-Hell-Contests (80 m 3,580–3,600, 40 m 7,040–7,050 MHz) getroffen wird.
 
-version = 19
+version = 20
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -1372,6 +1372,89 @@ name = "10 m"
 modus = "PACKET"
 dial_mhz = 29.25
 hinweis = "APRS 10 m: AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte"
+
+# --- FT2 (Decodium) ----------------------------------------------------------------------------------
+# Frequenzen aus Decodium (models/FrequencyList.cpp, IU8LMC). 3,75 s T/R, 167 Hz breit.
+
+[[band]]
+name = "160 m"
+modus = "FT2"
+dial_mhz = 1.843
+
+[[band]]
+name = "80 m"
+modus = "FT2"
+dial_mhz = 3.568
+
+[[band]]
+name = "60 m"
+modus = "FT2"
+dial_mhz = 5.36
+
+[[band]]
+name = "40 m"
+modus = "FT2"
+dial_mhz = 7.062
+
+[[band]]
+name = "30 m"
+modus = "FT2"
+dial_mhz = 10.144
+
+[[band]]
+name = "20 m"
+modus = "FT2"
+dial_mhz = 14.084
+
+[[band]]
+name = "17 m"
+modus = "FT2"
+dial_mhz = 18.108
+
+[[band]]
+name = "15 m"
+modus = "FT2"
+dial_mhz = 21.144
+
+[[band]]
+name = "12 m"
+modus = "FT2"
+dial_mhz = 24.923
+
+[[band]]
+name = "10 m"
+modus = "FT2"
+dial_mhz = 28.184
+
+[[band]]
+name = "6 m"
+modus = "FT2"
+dial_mhz = 50.316
+
+[[band]]
+name = "4 m"
+modus = "FT2"
+dial_mhz = 70.157
+
+[[band]]
+name = "2 m"
+modus = "FT2"
+dial_mhz = 144.177
+
+[[band]]
+name = "1,25 m"
+modus = "FT2"
+dial_mhz = 222.177
+
+[[band]]
+name = "70 cm"
+modus = "FT2"
+dial_mhz = 432.177
+
+[[band]]
+name = "23 cm"
+modus = "FT2"
+dial_mhz = 1296.177
 
 # --- JS8 (JS8Call) ----------------------------------------------------------------------------------
 # Standardfrequenzen von JS8Call (Dial USB). Signale 500 … 2500 Hz über Dial, Heartbeats 500 … 1000 Hz.

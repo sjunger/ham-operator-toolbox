@@ -16,9 +16,8 @@ gelöscht, bis es im Changelog steht.
 
 ## Als Nächstes (vom Nutzer genannt)
 - [x] **Knopf „Log“** (FT8, FT4, Q65, JT65, JT4, MSK144): QSO von Hand loggen, auch ohne 73 (FT2 mit FT2)
-- [ ] **FT2 (Decodium)** als Betriebsart fehlt – Quelle: github.com/iu8lmc/Decodium-4.0-Core-Shannon (GPL-3.0,
-      IU8LMC); laut ft2.it: 3,8 s T/R, 4-GFSK, 167 Hz, 77 Bit wie FT8/FT4, LDPC(174,91), ADIF SUBMODE=FT2; Töne,
-      Symbole und Frequenzen noch aus dem Quelltext bestimmen
+- [x] **FT2 (Decodium)**: FT4-Tonfolge mit halber Symboldauer (3,75 s, 167 Hz), Dekodierung über FT4 (gedehnt),
+      Frequenzen aus Decodium; Empfindlichkeit mit diesem Decoder ≈ −12,5 dB (FT4 −15) – Live-Test offen
 - [x] **APRS-Frequenzen vollständig** (Wikipedia): 10 m 29,250 FM; Kurzwelle 300 Bd SSB 40/30/20 m; 70 cm 432,500
       sendefähig (Kanal im DARC-Bandplan) – in Arbeit 26.11.; LoRa-APRS 433,775 MHz (eigene Modulation) später
 - [x] **Bandauswahl aufsteigend nach Frequenz** sortieren – in Arbeit 26.11.

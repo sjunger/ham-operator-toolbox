@@ -3,7 +3,7 @@
 Software für digitale Amateurfunk-Betriebsarten mit Schwerpunkt 13 cm und 6 cm, von 160 m bis 3 cm (DO6SJR, JO31jf).
 Ein Fenster, angelehnt an WSJT-X; Geräte: ESP32-C5 (experimentell), HackRF One, CAT-Transceiver.
 
-**Stand: Version 0.10.0.** Betriebsarten: FT8, FT4, JT65, JT4, Q65, MSK144, JTTY, PSK31/63/125, RTTY, Olivia, Feld-Hell,
+**Stand: Version 0.10.0.** Betriebsarten: FT8, FT4, FT2, JT65, JT4, Q65, MSK144, JTTY, PSK31/63/125, RTTY, Olivia, Feld-Hell,
 CW (Bake mit Pegelverlauf zum Antennenausrichten) und Tune, SSTV, KG-STV, Packet Radio (AX.25/APRS, 1200 Bd), FreeDV
 (700D/700E/1600), FreeDATA (Chat mit Zustell- und Lesehaken, Dateien, Bilder; kompatibel mit FreeDATA 0.18), JS8 (wie JS8Call:
 Chat, gerichtete Nachrichten, Relais, Postfach),
