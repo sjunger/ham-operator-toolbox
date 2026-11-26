@@ -329,3 +329,30 @@ def test_uebernahme_benutzer_ohne_praefix():
     e.station.rufzeichen = "ON/DO6SJR"
     pm.einrichten(e)
     assert pm.benutzer(e).rufzeichen == "DO6SJR" and e.station.rufzeichen == "ON/DO6SJR"
+
+
+def test_speichern_und_abbrechen_je_reiter():
+    """Benutzer, Stationen, Ausrüstung: „Abbrechen“ verwirft Eingaben, „Speichern“ speichert dauerhaft."""
+    _app()
+    from hamtoolbox.ui.einstellungen_dialog import EinstellungenDialog
+    e = _einstellungen()
+    d = EinstellungenDialog(e)
+    p = d.profile
+    assert not hasattr(p.seiten[0], "speichern_knopf")          # Konfigurationen ohne
+    b = p.seiten[1]
+    p.reiter.setCurrentWidget(b)
+    _tippen(b.person, "Falsch")
+    b.abbrechen_knopf.click()
+    assert b.person.text() == "" and pm.benutzer(p.e).person == ""
+    _tippen(b.person, "Stefan Junger")
+    b.speichern_knopf.click()
+    assert pm.benutzer(e).person == "Stefan Junger"              # sofort im echten Profil
+    assert pm.benutzer(konfiguration.lade()).person == "Stefan Junger"     # und auf der Platte
+    _tippen(b.person, "Noch falscher")
+    b.abbrechen_knopf.click()
+    assert b.person.text() == "Stefan Junger"
+    a = p.seiten[3]
+    p.reiter.setCurrentWidget(a)
+    a.leistung.setValue(80)
+    a.speichern_knopf.click()
+    assert pm.ausruestung_profil(e).leistung_w == 80

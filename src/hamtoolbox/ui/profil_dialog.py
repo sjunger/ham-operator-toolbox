@@ -42,9 +42,25 @@ class _Seite(QWidget):
         lay.addLayout(links, 2)
         self.form = QFormLayout()
         rechts = QWidget()
-        rechts.setLayout(self.form)
+        rl = QVBoxLayout(rechts)
+        rl.setContentsMargins(0, 0, 0, 0)
+        rl.addLayout(self.form)
+        rl.addStretch(1)
+        if art != "konfiguration":                                 # Eintrag speichern bzw. verwerfen
+            unten = QHBoxLayout()
+            unten.addStretch(1)
+            self.abbrechen_knopf = QPushButton("Abbrechen")
+            self.abbrechen_knopf.setToolTip("Eingaben verwerfen (zurück zum zuletzt gespeicherten Stand)")
+            self.speichern_knopf = QPushButton("Speichern")
+            self.speichern_knopf.setToolTip("Eingaben dieses Eintrags dauerhaft speichern")
+            self.abbrechen_knopf.clicked.connect(lambda _c=False: self.verwerfen())
+            self.speichern_knopf.clicked.connect(lambda _c=False: self.sichern())
+            unten.addWidget(self.abbrechen_knopf)
+            unten.addWidget(self.speichern_knopf)
+            rl.addLayout(unten)
         lay.addWidget(rechts, 3)
         self._aktuell = None
+        self._stand = None
         self._laedt = False
         self.liste.currentRowChanged.connect(self._zeigen)
 
@@ -96,12 +112,37 @@ class _Seite(QWidget):
         self.uebernehmen()
         e = self.eintraege()
         self._aktuell = e[i] if 0 <= i < len(e) else None
+        self._stand = copy.deepcopy(self._aktuell)
         if self._aktuell is not None:
             self._laedt = True
             try:
                 self.laden(self._aktuell)
             finally:
                 self._laedt = False
+
+    def _neu_laden(self) -> None:
+        self._laedt = True
+        try:
+            self.laden(self._aktuell)
+        finally:
+            self._laedt = False
+
+    def sichern(self) -> None:
+        """Knopf „Speichern“: Eintrag übernehmen und dauerhaft speichern."""
+        if self._aktuell is None:
+            return
+        self.uebernehmen()
+        self._stand = copy.deepcopy(self._aktuell)
+        self.d.speichern_eintrag()
+
+    def verwerfen(self) -> None:
+        """Knopf „Abbrechen“: Eingaben verwerfen, zuletzt gespeicherten Stand des Eintrags wieder zeigen."""
+        if self._aktuell is None or self._stand is None:
+            return
+        for feld, wert in vars(self._stand).items():
+            if feld != "name":
+                setattr(self._aktuell, feld, copy.deepcopy(wert))
+        self._neu_laden()
 
     def _name(self, titel: str, alt: str = "") -> str:
         name, ok = QInputDialog.getText(self, titel, "Name:", text=alt)
@@ -376,8 +417,9 @@ class ProfilEditor(QWidget):
     (`self.e`). Wird im Profile-Dialog und in Einstellungen → Station verwendet; `geaendert` meldet die erste
     Änderung."""
 
-    def __init__(self, e, sender: list[tuple[str, str]], reiter: int = 0, geaendert=None):
+    def __init__(self, e, sender: list[tuple[str, str]], reiter: int = 0, geaendert=None, speichern=None):
         super().__init__()
+        self._speichern_fn = speichern
         pm.sichern(e)
         self.e = copy.deepcopy(e)
         self.start_station = pm.station(self.e)      # beim Öffnen aktiv (bleibt dasselbe Objekt beim Umbenennen)
@@ -427,6 +469,11 @@ class ProfilEditor(QWidget):
             self.markieren()
         self.alle_fuellen()
 
+    def speichern_eintrag(self) -> None:
+        """„Speichern“ in Benutzer, Stationen, Ausrüstung: alle Profile dauerhaft übernehmen."""
+        if self._speichern_fn is not None:
+            self._speichern_fn()
+
     def ergebnis(self):
         """Bearbeitete Profile (Kopie) zum Übernehmen."""
         self.alle_uebernehmen()
@@ -442,7 +489,7 @@ class ProfilDialog(QDialog):
         self.resize(980, 540)
         self._speichern_fn = speichern
         lay = QVBoxLayout(self)
-        self.editor = ProfilEditor(e, sender, reiter, geaendert=self._zustand)
+        self.editor = ProfilEditor(e, sender, reiter, geaendert=self._zustand, speichern=self.speichern)
         lay.addWidget(self.editor, 1)
         hinweis = QLabel("„Speichern“ übernimmt die Änderungen, „Abbrechen“ verwirft sie. Doppelklick auf eine "
                          "Konfiguration aktiviert sie.")

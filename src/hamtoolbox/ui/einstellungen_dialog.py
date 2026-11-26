@@ -49,7 +49,8 @@ class EinstellungenDialog(QDialog):
         if not e.konfigurationen:
             pm.einrichten(e)
         from hamtoolbox.ui.profil_dialog import ProfilEditor
-        self.profile = ProfilEditor(e, [(g.kennung, g.name or g.kennung) for g in e.geraete if "senden" in g.rolle])
+        self.profile = ProfilEditor(e, [(g.kennung, g.name or g.kennung) for g in e.geraete if "senden" in g.rolle],
+                                    speichern=self._profile_speichern)
         s_station.addWidget(self.profile, 1)
         hinweis = QLabel("Doppelklick auf eine Konfiguration aktiviert sie. „Speichern“ übernimmt die Änderungen, "
                          "„Abbrechen“ verwirft sie.")
@@ -144,6 +145,18 @@ class EinstellungenDialog(QDialog):
         bb.accepted.connect(self._ok)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
+
+    def _profile_speichern(self) -> None:
+        """„Speichern“ in Benutzer, Stationen, Ausrüstung: Profile sofort dauerhaft übernehmen."""
+        neu = self.profile.ergebnis()
+        fenster = self.parent()
+        if fenster is not None and hasattr(fenster, "_profile_speichern"):
+            fenster._profile_speichern(neu)
+        else:
+            from hamtoolbox.dienste import konfiguration, profile as pm
+            pm.uebernehmen(self.e, neu)
+            konfiguration.speichere(self.e)
+        self.profile.geaendert = False
 
     def _baender(self) -> None:
         fenster = self.parent()
