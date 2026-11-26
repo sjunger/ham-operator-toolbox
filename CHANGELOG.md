@@ -9,7 +9,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ### Hinzugefügt
 - **M17** (offene digitale Sprache über FM): Kanalkodierung mit der Referenzbibliothek libm17 (LSF mit Rufzeichen,
   Stream-Rahmen, LICH, Faltungscode/Viterbi, Golay), eigenes 4FSK-Modem mit 4800 Bd (RRC, ±2,4 kHz, Pegel- und
-  Frequenzablage am Sync-Wort, Rahmenbestätigung gegen Fehltreffer im Rauschen), Sprache mit Codec2 3200. Arbeitsplatz
+  Frequenzablage am Sync-Wort, Rahmenbestätigung und Viterbi-Fehlermaß gegen Fehltreffer im Rauschen), Sprache mit Codec2 3200. Arbeitsplatz
   mit Rufzeichen der Gegenstation, gehörten Stationen, Lautstärke, Ziel (@ALL, Rufzeichen), Quelle Mikrofon oder
   Datei und Sprechtaste (beim Loslassen Ende-Rahmen und EOT). Empfang über einen Breitkanal mit 48 kS/s.
   Bandeinträge: DV-Anruffrequenzen 145,375 MHz und 433,450 MHz.

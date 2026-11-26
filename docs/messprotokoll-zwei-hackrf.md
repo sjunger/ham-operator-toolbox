@@ -884,3 +884,19 @@ App-Kette (`Aussendung`, Phase aus `betriebsarten.phase12`), Empfang über Kanal
 | FST4-15 | 1,8366 | 800 | CQ DO6SJR JO31 | ✓ | +33 | +0,04 | 808,0 (Ton 0) |
 
 4 von 4 dekodiert. Die Ablage von 7–9 Hz ist die Restablage der beiden HackRF (V18: −23 … +16 Hz je Band).
+
+## V23 – M17 über Kabel (26.11.2026)
+
+Aufbau wie V19 (Kabel mit 10-dB-Glied, TX-VGA 40, RX LNA 24 / VGA 20, ppm wie K4).
+`werkzeuge/messung/m17_live.py --sekunden 5`: Sender wie in der App (`M17Quelle`: Präambel, LSF DO6SJR → @ALL,
+125 Sprachrahmen Codec2 3200 aus einem Testsignal, Ende-Rahmen, EOT), Empfang über den Breitkanal der App
+(48 kS/s) und `M17Empfaenger`.
+
+| Frequenz | Rahmen | Sprachrahmen bitgenau | Rufzeichen | Ende-Kennung | Fehlermaß höchstens |
+|---|---|---|---|---|---|
+| 145,375 MHz | 126 von 126 | 125 von 125 | DO6SJR → @ALL | ✓ | 3,3 |
+| 433,450 MHz | 126 von 126 | 125 von 125 | DO6SJR → @ALL | ✓ | 6,8 |
+
+Erster Lauf: alle Sprachrahmen richtig, aber vor dem LSF und nach dem EOT einige aus Rauschen „dekodierte“ Rahmen
+(Fehlermaß um 45, echte Rahmen < 7). Seither verwirft der Empfänger Rahmen mit einem Fehlermaß über 30 und gibt nach
+zwei solchen die Synchronisation auf.

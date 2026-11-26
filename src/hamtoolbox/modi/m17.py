@@ -24,6 +24,9 @@ RATE = 48_000
 SPS = 10                                   # Abtastwerte je Symbol
 BAUD = 4_800
 HZ_JE_SYMBOL = 800.0                       # ±3 → ±2400 Hz
+#: Viterbi-Fehlermaß (normiert), ab dem ein Rahmen als Rauschen gilt (echte Rahmen live < 2, bei 6 dB S/N < 30;
+#: dekodiertes Rauschen um 45)
+GRENZE_FEHLERMASS = 30.0
 BANDBREITE_HZ = 9_000.0                    # belegt etwa ±4,5 kHz um die Kanalmitte
 SYM_FRAME, SYM_PLD, SYM_SYNC = 192, 184, 8
 TYP_STROM_SPRACHE = 0x0005                 # Stream, Sprache, unverschlüsselt, CAN 0
@@ -195,6 +198,8 @@ class M17Empfaenger:
         self._muster = {w: sync_symbole(w) for w in (SYNC_LSF, SYNC_STR, EOT)}
         self._erwartet: int | None = None          # Position des nächsten Rahmens im Puffer
         self._warten: int | None = None
+        self._schlecht = 0
+        self.nutzdaten: deque[bytes] = deque(maxlen=2000)   # angenommene Stream-Nutzdaten (Messung, Tests)
         self._skala, self._gleich = 1.0, 0.0
         self._ton: deque[np.ndarray] = deque()
         self._lock = threading.Lock()
@@ -340,7 +345,22 @@ class M17Empfaenger:
                 cnt = ctypes.c_uint8(0)
                 with _lock:
                     m = lib.decode_str_frame(daten, lich, ctypes.byref(fn), ctypes.byref(cnt), p)
+                if m / 0xFFFF > GRENZE_FEHLERMASS:                 # Rauschen statt Rahmen
+                    self._schlecht += 1
+                    if self._schlecht >= 2 or not self.stand.sync:
+                        self._erwartet = None
+                        self._schlecht = 0
+                        if self.stand.sync:
+                            self.stand.sync = False
+                            self.melden(self.stand)
+                        ab = pos + SYM_SYNC * SPS
+                        self._puffer = self._puffer[ab:]
+                        continue
+                    self._erwartet = pos + SYM_FRAME * SPS
+                    continue
+                self._schlecht = 0
                 d = bytes(daten)
+                self.nutzdaten.append(d)
                 ton = np.concatenate([self.c2.dekodieren(d[:8]), self.c2.dekodieren(d[8:])])
                 with self._lock:
                     self._ton.append(ton)

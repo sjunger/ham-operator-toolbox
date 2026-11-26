@@ -74,7 +74,7 @@ gelöscht, bis es im Changelog steht.
 - [x] JS8: Spots an PSK Reporter (wie JS8Call, mit eingeschaltetem PSK Reporter)
 - [ ] JS8: @APRSIS-Meldungen an APRS-IS weiterleiten (Gateway, braucht Opt-in und Passcode)
 - [x] **WSPR, FST4W, FST4** (Nutzer 26.11.) – live V22 4/4
-- [x] **M17** (Nutzer 26.11.) – Livetest über Kabel steht aus
+- [x] **M17** (Nutzer 26.11.) – live V23 (2 m und 70 cm, alle Sprachrahmen bitgenau)
 - [ ] **CAT-Transceiver** – ausdrücklich zuletzt
 - [x] **Rain Scatter 3 cm** – experimentell: Reiter bei Q65/CW auf 3 cm (Nutzer 26.11.: „sofort einbauen“), PROP_MODE RS;
       Richtungen beider

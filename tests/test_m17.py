@@ -25,23 +25,11 @@ def test_rahmen_bitgenau_mit_rauschen_und_ablage(ablage, snr):
     x = x + n * (rng.standard_normal(len(x)) + 1j * rng.standard_normal(len(x))) / np.sqrt(2)
     rausch = n * (rng.standard_normal(20000) + 1j * rng.standard_normal(20000)) / np.sqrt(2)
     x = np.concatenate([rausch, x, rausch]).astype(np.complex64)
-    lib = m17._lib()
-    echt = lib.decode_str_frame
-    empfangen = []
-
-    def mitlesen(d, l, fn, c, p):
-        r = echt(d, l, fn, c, p)
-        empfangen.append(bytes(d))
-        return r
-    lib.decode_str_frame = mitlesen
-    try:
-        staende = []
-        e = m17.M17Empfaenger(lambda s: staende.append((s.quelle, s.ziel, s.ende)))
-        for i in range(0, len(x), 4800):
-            e.zufuehren(x[i:i + 4800])
-    finally:
-        lib.decode_str_frame = echt
-    assert empfangen == rahmen                                   # alle Rahmen, keiner zu viel, bitgenau
+    staende = []
+    e = m17.M17Empfaenger(lambda s: staende.append((s.quelle, s.ziel, s.ende)))
+    for i in range(0, len(x), 4800):
+        e.zufuehren(x[i:i + 4800])
+    assert list(e.nutzdaten) == rahmen                                   # alle Rahmen, keiner zu viel, bitgenau
     assert staende[0][:2] == ("DO6SJR", "@ALL") and staende[-1][2]
 
 

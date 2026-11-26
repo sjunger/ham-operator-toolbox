@@ -35,20 +35,11 @@ def main() -> int:
     ap.add_argument("--vga", type=int, default=20)
     ap.add_argument("--dial", type=float, default=145_375_000.0)
     ap.add_argument("--sekunden", type=float, default=5.0)
+    ap.add_argument("--aufnahme", default="", help="Kanal (48 kS/s komplex) als .npy speichern")
     a = ap.parse_args()
     t = np.arange(int(8000 * a.sekunden)) / 8000
     sprache = (0.3 * np.sin(2 * np.pi * 300 * t) * (1 + np.sin(2 * np.pi * 3 * t)) * 16000).astype(np.int16)
     soll = m17.sprache_in_rahmen(sprache)
-    lib = m17._lib()
-    echt = lib.decode_str_frame
-    empfangen: list[bytes] = []
-
-    def mitlesen(d, l, fn, c, p):
-        r = echt(d, l, fn, c, p)
-        empfangen.append(bytes(d))
-        return r
-    lib.decode_str_frame = mitlesen
-
     rate_rx, abstand = ABSTIMMUNG["hackrf"]
     rx = geraete.erzeuge(a.rx, a.rx_ppm, {"lna": a.lna, "vga": a.vga})
     kanal = Kanal(a.dial, 48_000, 12_000)
@@ -56,10 +47,13 @@ def main() -> int:
     emp = m17.M17Empfaenger(lambda s: staende.append((time.time(), s.quelle, s.ziel, s.rahmen, round(s.fehler, 2),
                                                       s.ende)))
     stop = threading.Event()
+    aufnahme: list = []
 
     def foerdern():
         while not stop.is_set():
             for _t, y in kanal.abholen_mit_zeit():
+                if a.aufnahme:
+                    aufnahme.append(y)
                 emp.zufuehren(y)
             time.sleep(0.05)
     rx.starte_empfang(sicherheit.empfangsmitte(a.dial, abstand), rate_rx, kanal.verarbeite)
@@ -85,6 +79,9 @@ def main() -> int:
         rx.stoppe_empfang()
         rx.schliessen()
     dauer = time.time() - t0
+    empfangen = list(emp.nutzdaten)
+    if a.aufnahme and aufnahme:
+        np.save(a.aufnahme, np.concatenate(aufnahme))
     ok = sum(1 for x, y in zip(empfangen, soll) if x == y)
     lsf = next((s for s in staende if s[1]), None)
     ende = any(s[5] for s in staende)
