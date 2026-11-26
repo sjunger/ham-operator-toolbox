@@ -36,7 +36,8 @@ gelöscht, bis es im Changelog steht.
 - [x] **MSK144: Auswahl 15 s / 30 s** – vorhanden („T/R 30 s“ neben Band, seit 4b58493); App neu starten
 - [x] **Rufzeichen mit Präfix (ON/, PD/ …)**: Gastland → CEPT (A: T/R 61-01, E: ECC/REC (05)06, N: nur Empfang),
       Bänder und Bandplan der Region statt AFuV; Suffix (/P, /M) ändert nichts
-- [ ] Landesregeln einzelner Gastländer (Bandgrenzen, Einsteigerbänder) – heute Näherung über die Region
+- [x] Landesregeln der Gastländer: Rechte nach T/R 61-01 / ECC/REC (05)06, Bänder je Klasse aus der DARC-CEPT-Länderliste
+      (66 Länder, Stand 26.11.2026; `werkzeuge/gastland_daten.py`) – bei neuer Liste neu erzeugen
 - [x] **Betriebsart „Packet“ umbenennen in „APRS/Packet“**
 - [x] **Bestätigungsabfrage beim Schließen der App**
 - [ ] SSTV- und DATV-Dateisenken-Test wackeln (auch ohne Änderungen, ca. 1 von 4) – Ursache suchen

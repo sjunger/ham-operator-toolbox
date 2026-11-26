@@ -296,15 +296,25 @@ def genehmigung(klasse: str, von: float, bis: float, bandbreite_hz: float, art: 
     if ORT.region not in REGIONEN_MIT_BANDPLAN:
         return f"Bandplan der IARU-Region {ORT.region} ist noch nicht hinterlegt – nur Empfang"
     if (ORT.land and ORT.land != "DL") or ORT.region != 1:
-        if klasse == "N":
-            return "Klasse N hat keine CEPT-Entsprechung – im Gastland nur Empfang"
-        if ORT.region in (2, 3):
+        from hamtoolbox.geraete import gastland
+        erlaubt, grund = gastland.recht(ORT.land, klasse)
+        if not erlaubt:
+            return grund
+        verifiziert = gastland.baender(ORT.land, klasse)
+        g = gastland.land(ORT.land)
+        if verifiziert:
+            baender = [Bereich(a, b, "AE", 0) for a, b in verifiziert]
+        elif klasse == "E" and g is not None:
+            # Einsteigerbänder des Gastlands nicht hinterlegt: deutsche Klasse-E-Bänder als Näherung
+            baender = [z for z in AFUV if "E" in z.klassen]
+        elif ORT.region in (2, 3):
             from hamtoolbox.geraete import bandplan_regionen
             baender = [Bereich(a, b, "AE", 0) for a, b, _ in bandplan_regionen.BAENDER[ORT.region]]
         else:
             baender = AFUV
         if _abdeckung(baender, von, bis) is None:
-            return f"{von / 1e6:.6f} MHz liegt in keinem Amateurfunkband der Region {ORT.region}"
+            return (f"{von / 1e6:.6f} MHz ist im Gastland {ORT.land} für Klasse {klasse} nicht freigegeben"
+                    if g is not None else f"{von / 1e6:.6f} MHz liegt in keinem Amateurfunkband der Region {ORT.region}")
         return None          # CEPT: Bänder des Gastlands; Bandbreite prüft der Bandplan
     zeilen = _abdeckung(AFUV, von, bis)
     if zeilen is None:

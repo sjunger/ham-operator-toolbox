@@ -881,13 +881,14 @@ class Hauptfenster(QMainWindow):
         from hamtoolbox.geraete import bandplan as bp
         text = ""
         if bp.ORT.land != "DL":
-            text = f"Gastland {bp.ORT.land} (CEPT, Bestimmungen des Gastlands beachten)"
+            from hamtoolbox.geraete import gastland
+            text = gastland.recht(bp.ORT.land, self.e.station.klasse or "A")[1] + " (Bestimmungen des Gastlands gehen vor)"
         if bp.ORT.region != 1:
             text += (" – " if text else "") + f"IARU-Region {bp.ORT.region}"
             if bp.ORT.region not in bp.REGIONEN_MIT_BANDPLAN:
                 text += ": Bandplan noch nicht hinterlegt, nur Empfang"
         if text and getattr(self, "_ort_text", "") != text:
-            self.statusBar().showMessage(text, 15000)
+            self.statusBar().showMessage(text, 30000)
         self._ort_text = text
         if hasattr(self, "_profil_anzeige"):
             self._profil_zeigen()

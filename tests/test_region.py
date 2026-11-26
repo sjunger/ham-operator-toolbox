@@ -22,11 +22,13 @@ def test_region_aus_land():
 def test_gastland_cept_und_klassen():
     b = Band("40 m", "FT8", 7_074_000)
     assert sender.sendebewertung(b, "E") == (True, "Klasse E darf hier nicht senden")      # DL: AFuV
-    bp.ORT.land = "ON"                                                                  # ON/DO6SJR
-    assert sender.sendebewertung(b, "E") == (True, "")                                  # CEPT im Gastland
+    bp.ORT.land = "OE"                                                                  # OE/DO6SJR
+    assert sender.sendebewertung(Band("80 m", "FT8", 3_573_000), "E") == (True, "")     # ÖVSV: 3,5–3,8
+    assert sender.sendebewertung(b, "E")[1]                                             # 40 m nicht für Novizen
+    bp.ORT.land = "ON"
     assert sender.sendebewertung(b, "N")[1]                                             # N: keine CEPT-Entsprechung
-    assert bp.pruefen("E", 7_074_000, 7_077_000, 2_700, "digital") is None
-    assert bp.pruefen("E", 7_000_000, 7_003_000, 2_700, "digital")                      # Bandplan gilt weiter
+    assert bp.pruefen("A", 7_074_000, 7_077_000, 2_700, "digital") is None
+    assert bp.pruefen("A", 7_000_000, 7_003_000, 2_700, "digital")                      # Bandplan gilt weiter
 
 
 def test_bandplaene_region_2_und_3():
@@ -37,7 +39,7 @@ def test_bandplaene_region_2_und_3():
     assert bp.pruefen("A", 432_174_000, 432_177_000, 50, "digital")                      # 432,1–432,3: CW, SSB
     assert sicherheit.amateurband(7_250_000) and sicherheit.amateurband(447_000_000)
     assert bp.pruefen("N", 14_074_000, 14_077_000, 50, "digital")                        # N: keine CEPT
-    bp.ORT.land, bp.ORT.region = "JA", 3
+    bp.ORT.land, bp.ORT.region = "VK", 3
     assert bp.pruefen("A", 7_250_000, 7_252_700, 2_700, "sprache")                       # Region 3: bis 7,2 MHz
     assert bp.pruefen("A", 14_200_000, 14_202_700, 2_700, "digital")                     # 14,112–14,35: CW, Phone
     assert bp.pruefen("A", 14_074_000, 14_077_000, 50, "digital") is None

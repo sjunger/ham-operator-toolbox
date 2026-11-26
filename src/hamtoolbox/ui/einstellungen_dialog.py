@@ -87,6 +87,10 @@ class EinstellungenDialog(QDialog):
         baender_knopf.setToolTip("Einträge der Bandauswahl hinzufügen, ändern oder entfernen")
         baender_knopf.clicked.connect(self._baender)
         zeile.addWidget(baender_knopf)
+        profile_knopf = QPushButton("Profile verwalten …")
+        profile_knopf.setToolTip("Stations- und Ausrüstungsprofile anlegen, umbenennen, löschen (auch im Menü Profile)")
+        profile_knopf.clicked.connect(self._profile)
+        zeile.addWidget(profile_knopf)
         zeile.addStretch(1)
         s_station.addLayout(zeile)
         s_station.addStretch(1)
@@ -170,6 +174,11 @@ class EinstellungenDialog(QDialog):
         bb.accepted.connect(self._ok)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
+
+    def _profile(self) -> None:
+        fenster = self.parent()
+        if fenster is not None and hasattr(fenster, "_profile_verwalten"):
+            fenster._profile_verwalten()
 
     def _baender(self) -> None:
         fenster = self.parent()

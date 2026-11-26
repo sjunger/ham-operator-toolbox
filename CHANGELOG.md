@@ -23,6 +23,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   umbenennen, löschen unter „Profile verwalten …“. Die Fußleiste zeigt Profil, Rufzeichen, Locator, Klasse, Region
   bzw. Gastland, Ausrüstung, Logdatei und Contest-Nummer.
 
+- **Landesregeln im Gastland**: Rechte der deutschen Klassen nach CEPT T/R 61-01 (Klasse A) und ECC/REC (05)06
+  (Klasse E, nur in den dort genannten Ländern; Klasse N nie), Bänder je Klasse aus der tagesaktuellen
+  CEPT-Länderliste des DARC (DK5JI; 66 Länder, Stand 26.11.2026). Beispiele: Belgien mit Klasse E als ON/ auf
+  160–10 m, 6 m, 2 m und 70 cm; Frankreich, Italien, Spanien, Norwegen, Schweden, Großbritannien, Irland für Klasse E
+  nur Empfang; Japan ohne Gastgenehmigung nur Empfang. Hinweis mit Quelle in der Statuszeile.
+
 ### Geändert
 - Einstellungen in Reitern Station, Geräte und Dienste. „Dienste“ mit NTP, PSK Reporter und „Logeinträge live
   übertragen“ je Dienst (QRZ.com, Club Log, eQSL, LoTW, lokale Programme über UDP), jeweils einzeln wählbar.
