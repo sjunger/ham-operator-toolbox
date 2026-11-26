@@ -142,3 +142,37 @@ def test_karte_ohne_netz():
         import time
         time.sleep(0.01)
     assert "nicht erreichbar" in d.radar_text.text() and "Azimut" not in d.ergebnis.text()
+
+
+def test_rainviewer_kacheln(monkeypatch):
+    """Außerhalb des DWD-Gebiets: RainViewer-Kacheln (ohne Netz: Ersatzkacheln), Klick ohne dBZ-Abfrage."""
+    from PySide6.QtCore import QBuffer, QByteArray, QIODevice
+    from PySide6.QtGui import QColor, QImage
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    from hamtoolbox.dienste import regenradar as rr
+    from hamtoolbox.ui import regenscatter_ansicht as ra
+    assert rr.im_dwd_gebiet([(51.2, 6.8), (49.4, 8.7)]) and not rr.im_dwd_gebiet([(51.2, 6.8), (50.85, 4.35)])
+    z, liste = rr.kacheln_fuer(rr.Ausschnitt(50.0, 3.0, 52.0, 7.0))
+    assert z == 7 and len(liste) <= 16
+    r = rr.kachel_rand(*liste[0], z)
+    assert r.lat_min < r.lat_max and r.lon_max - r.lon_min == 360 / 2 ** 7
+    bild = QImage(256, 256, QImage.Format.Format_RGBA8888)
+    bild.fill(QColor(0, 0, 0, 0))
+    puffer = QByteArray()
+    io = QBuffer(puffer)
+    io.open(QIODevice.OpenModeFlag.WriteOnly)
+    bild.save(io, "PNG")
+    monkeypatch.setattr(rr, "rainviewer", lambda a: ([(rr.kachel_rand(64, 42, 7), bytes(puffer))] * 2, "16:50"))
+    d = ra.RegenscatterAnsicht("JO31JF")
+    d.gegen.setText("JO20ft")                                  # Brüssel: außerhalb des DWD-Gebiets
+    d.radar_laden()
+    for _ in range(200):
+        app.processEvents()
+        if d._radar_stand is not None:
+            break
+        import time
+        time.sleep(0.01)
+    assert d._radar_quelle == "rainviewer" and len(d.karte._kacheln) == 2 and "RainViewer" in d.radar_text.text()
+    d._karte_geklickt(50.9, 5.0)
+    assert d.zelle.text() and "von Hand" in d.radar_text.text()

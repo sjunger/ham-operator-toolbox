@@ -12,7 +12,7 @@ import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import QObject, QRectF, Qt, Signal
 from PySide6.QtGui import QImage
-from PySide6.QtWidgets import (QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSplitter,
+from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSplitter,
                                QVBoxLayout, QWidget)
 
 from hamtoolbox.dienste import regenradar
@@ -74,6 +74,7 @@ class RegenKarte(pg.PlotWidget):
         self.addItem(pg.PlotDataItem(x, y, pen=pg.mkPen("#7fa7c9", width=1), connect="finite"))
         self.bild = pg.ImageItem(axisOrder="row-major")
         self.addItem(self.bild)
+        self._kacheln: list[pg.ImageItem] = []
         self._texte: list[pg.TextItem] = []
         self._orte = pg.ScatterPlotItem(size=5, brush=ORT, pen=None)
         self.addItem(self._orte)
@@ -86,8 +87,29 @@ class RegenKarte(pg.PlotWidget):
         self.scene().sigMouseClicked.connect(self._klick)
 
     def zeige_bild(self, feld: np.ndarray, a: regenradar.Ausschnitt) -> None:
+        self.zeige_kacheln([])
         self.bild.setImage(feld[::-1], levels=(0, 255))            # Zeile 0 unten (Breite wächst nach oben)
         self.bild.setRect(QRectF(a.lon_min, a.lat_min, a.lon_max - a.lon_min, a.lat_max - a.lat_min))
+        self.bild.show()
+
+    def zeige_kacheln(self, kacheln: list[tuple[np.ndarray, regenradar.Ausschnitt]], grenzen=None) -> None:
+        """RainViewer: Kacheln (Mercator, innerhalb einer Kachel linear genähert), darüber die Grenzen."""
+        for k in self._kacheln:
+            self.removeItem(k)
+        self._kacheln = []
+        for feld, a in kacheln:
+            k = pg.ImageItem(feld[::-1], axisOrder="row-major", levels=(0, 255))
+            k.setRect(QRectF(a.lon_min, a.lat_min, a.lon_max - a.lon_min, a.lat_max - a.lat_min))
+            k.setZValue(self.bild.zValue() - 1)
+            self.addItem(k)
+            self._kacheln.append(k)
+        if grenzen is not None:
+            feld, a = grenzen
+            self.bild.setImage(feld[::-1], levels=(0, 255))
+            self.bild.setRect(QRectF(a.lon_min, a.lat_min, a.lon_max - a.lon_min, a.lat_max - a.lat_min))
+            self.bild.show()
+        elif kacheln:
+            self.bild.hide()
 
     def _text(self, liste, text, x, y, farbe, anker=(0, 1), fett=False) -> None:
         t = pg.TextItem(text, color=farbe, anchor=anker)
@@ -221,6 +243,14 @@ class RegenscatterAnsicht(QWidget):
         self.radar_text = QLabel("Regenradar (DWD): noch nicht geladen")
         self.radar_text.setStyleSheet("color: gray")
         oben.addWidget(self.radar_text, 1)
+        self.quelle = QComboBox()
+        for daten, text in (("auto", "Automatisch"), ("dwd", "DWD (Deutschland, mit dBZ)"),
+                            ("rainviewer", "RainViewer (weltweit)")):
+            self.quelle.addItem(text, daten)
+        self.quelle.setToolTip("Automatisch: DWD, wenn beide Stationen im deutschen Radargebiet liegen, sonst "
+                               "RainViewer (ohne dBZ-Werte, Reflektivität dann von Hand)")
+        self.quelle.currentIndexChanged.connect(lambda _i: self.radar_laden())
+        oben.addWidget(self.quelle)
         laden = QPushButton("Radar aktualisieren")
         laden.setToolTip("Aktuelles Radarbild des Deutschen Wetterdienstes laden (alle 5 Minuten neu)")
         laden.clicked.connect(lambda _c=False: self.radar_laden())
@@ -233,7 +263,8 @@ class RegenscatterAnsicht(QWidget):
         legende = QLabel(f"<span style='color:{EIGEN}'>▲</span> eigene Station · "
                          f"<span style='color:{GEGEN}'>▲</span> Gegenstation · "
                          f"<span style='color:{ZELLE}'>✕</span> Regenzelle · Raster: Locator-Großfelder · "
-                         "Radar (farbig, nur wo es regnet): Deutscher Wetterdienst, Deutschland und Grenzgebiete")
+                         "Radar (farbig, nur wo es regnet): Deutscher Wetterdienst (Deutschland und Grenzgebiete) "
+                         "bzw. RainViewer (weltweit)")
         legende.setWordWrap(True)
         legende.setStyleSheet("color: gray")
         rl.addWidget(legende)
@@ -244,6 +275,7 @@ class RegenscatterAnsicht(QWidget):
         self._holer = _Holer(self)
         self._holer.fertig.connect(self._angekommen)
         self._radar_stand = None              # (Ausschnitt, Zeit) des geladenen Bilds
+        self._radar_quelle = "dwd"            # Quelle des angezeigten Bilds
         self._laedt = False
         for w in (self.eigen, self.gegen, self.zelle):
             w.textChanged.connect(self.rechnen)
@@ -305,15 +337,46 @@ class RegenscatterAnsicht(QWidget):
         a = regenradar.passend(a, breite, hoehe)
         self.karte.einpassen(a)
         self.zeichnen()
+        quelle = self.quelle.currentData()
+        if quelle == "auto":
+            quelle = "dwd" if regenradar.im_dwd_gebiet([p for p in self._orte()[:2] if p is not None]) else "rainviewer"
+        if quelle == "rainviewer":
+            self.radar_text.setText("Regenradar (RainViewer): wird geladen …")
+            def holen():
+                try:
+                    linien = regenradar.grenzen(a, breite, hoehe)
+                except OSError:
+                    linien = None                                   # Karte auch ohne Grenzen
+                return a, regenradar.rainviewer(a), linien
+            self._holer.starten("kacheln", holen)
+            return
         self.radar_text.setText("Regenradar (DWD): wird geladen …")
         self._holer.starten("karte", lambda: (a, regenradar.karte(a, breite, hoehe)))
 
     def _karte_geklickt(self, lat: float, lon: float) -> None:
         self.zelle.setText(latlon_to_maidenhead(lat, lon))
+        if self._radar_quelle == "rainviewer":
+            self.radar_text.setText("Zelle gewählt – RainViewer liefert keine dBZ-Werte, Reflektivität von Hand")
+            return
         self.radar_text.setText("Reflektivität an der Zelle wird abgefragt …")
         self._holer.starten("wert", lambda: regenradar.reflektivitaet(lat, lon))
 
     def _angekommen(self, art: str, erg) -> None:
+        if art == "kacheln":
+            self._laedt = False
+            if isinstance(erg, Exception):
+                self.radar_text.setText(f"Regenradar (RainViewer) nicht erreichbar: {erg}")
+                return
+            a, (kacheln, zeit), linien = erg
+            try:
+                self.karte.zeige_kacheln([(png_zu_feld(png), rand) for rand, png in kacheln],
+                                         (png_zu_feld(linien), a) if linien else None)
+            except OSError as exc:
+                self.radar_text.setText(f"Regenradar (RainViewer): {exc}")
+                return
+            self._radar_stand, self._radar_quelle = (a, time.time()), "rainviewer"
+            self.radar_text.setText(f"Regenradar (RainViewer), Stand {zeit} UTC – Klick wählt die Zelle")
+            return
         if art == "karte":
             self._laedt = False
             if isinstance(erg, Exception):
@@ -325,7 +388,7 @@ class RegenscatterAnsicht(QWidget):
             except OSError as exc:
                 self.radar_text.setText(f"Regenradar (DWD): {exc}")
                 return
-            self._radar_stand = (a, time.time())
+            self._radar_stand, self._radar_quelle = (a, time.time()), "dwd"
             self.radar_text.setText(time.strftime("Regenradar (DWD), geladen %H:%M UTC – Klick wählt die Zelle",
                                                   time.gmtime()))
         elif art == "wert":

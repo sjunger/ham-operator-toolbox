@@ -61,8 +61,9 @@ def passend(a: Ausschnitt, breite: int, hoehe: int) -> Ausschnitt:
     return Ausschnitt(mlat - hlat, mlon - hlon, mlat + hlat, mlon + hlon)
 
 
-def karten_url(a: Ausschnitt, breite: int, hoehe: int) -> str:
-    q = {"service": "WMS", "version": "1.3.0", "request": "GetMap", "layers": ",".join((RADAR,) + GRUND),
+def karten_url(a: Ausschnitt, breite: int, hoehe: int, nur_grenzen: bool = False) -> str:
+    q = {"service": "WMS", "version": "1.3.0", "request": "GetMap",
+         "layers": ",".join(GRUND if nur_grenzen else (RADAR,) + GRUND),
          "styles": "", "crs": "EPSG:4326", "bbox": a.wms_bbox, "width": str(breite), "height": str(hoehe),
          "format": "image/png", "transparent": "true"}
     return DIENST + "?" + urllib.parse.urlencode(q)
@@ -109,3 +110,61 @@ def reflektivitaet(lat: float, lon: float) -> tuple[float | None, str]:
             return None, zeit
         return (float(wert) if float(wert) >= KEIN_REGEN_DBZ else None), zeit
     return None, ""
+
+
+# --- RainViewer (weltweit, Kacheln bis Zoomstufe 7, ohne dBZ-Werte) ------------------------------------------------
+RAINVIEWER_INDEX = "https://api.rainviewer.com/public/weather-maps.json"
+RAINVIEWER_QUELLE = "Radar: RainViewer (rainviewer.com)"
+RAINVIEWER_ZOOM_MAX = 7
+
+#: grob die Reichweite der deutschen Radare (DWD-Komposit); außerhalb: RainViewer
+DWD_GEBIET = Ausschnitt(47.2, 5.6, 55.2, 15.2)
+
+
+def im_dwd_gebiet(punkte: list[tuple[float, float]]) -> bool:
+    g = DWD_GEBIET
+    return all(g.lat_min <= p[0] <= g.lat_max and g.lon_min <= p[1] <= g.lon_max for p in punkte)
+
+
+def _kachel(lat: float, lon: float, z: int) -> tuple[int, int]:
+    n = 2 ** z
+    lat = max(-85.0, min(85.0, lat))
+    x = int((lon + 180.0) / 360.0 * n)
+    y = int((1 - math.log(math.tan(math.radians(lat)) + 1 / math.cos(math.radians(lat))) / math.pi) / 2 * n)
+    return max(0, min(n - 1, x)), max(0, min(n - 1, y))
+
+
+def kachel_rand(x: int, y: int, z: int) -> Ausschnitt:
+    n = 2 ** z
+    def breite(yy):
+        return math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * yy / n))))
+    return Ausschnitt(breite(y + 1), x / n * 360.0 - 180.0, breite(y), (x + 1) / n * 360.0 - 180.0)
+
+
+def kacheln_fuer(a: Ausschnitt, hoechstens: int = 16) -> tuple[int, list[tuple[int, int]]]:
+    """Zoomstufe (≤ 7) und Kacheln, die den Ausschnitt abdecken (höchstens `hoechstens`)."""
+    for z in range(RAINVIEWER_ZOOM_MAX, 1, -1):
+        x0, y0 = _kachel(a.lat_max, a.lon_min, z)
+        x1, y1 = _kachel(a.lat_min, a.lon_max, z)
+        liste = [(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]
+        if len(liste) <= hoechstens:
+            return z, liste
+    return 2, [(0, 0)]
+
+
+def grenzen(a: Ausschnitt, breite: int = 900, hoehe: int = 700) -> bytes:
+    """Nur die Grenzlinien (DWD-Kartendienst, Europa) als durchsichtiges PNG."""
+    return _holen(karten_url(a, breite, hoehe, nur_grenzen=True))
+
+
+def rainviewer(a: Ausschnitt) -> tuple[list[tuple[Ausschnitt, bytes]], str]:
+    """Radarkacheln (Rand, PNG) für den Ausschnitt und Zeitpunkt UTC als Text."""
+    index = json.loads(_holen(RAINVIEWER_INDEX).decode("utf-8"))
+    letzte = index["radar"]["past"][-1]
+    z, liste = kacheln_fuer(a)
+    aus = []
+    for x, y in liste:
+        url = f"{index['host']}{letzte['path']}/256/{z}/{x}/{y}/2/1_0.png"     # Farben „Universal Blue“, geglättet
+        aus.append((kachel_rand(x, y, z), _holen(url)))
+    import time as _t
+    return aus, _t.strftime("%H:%M", _t.gmtime(int(letzte["time"])))
