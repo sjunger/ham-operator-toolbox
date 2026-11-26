@@ -1,6 +1,7 @@
 """Profile bearbeiten: Konfigurationen (Benutzer + Station + Ausrüstung), Benutzer, Stationen und Ausrüstungen – jede
-Liste mit Neu, Kopieren, Umbenennen, Löschen und allen Feldern zum Bearbeiten. Bearbeitet wird eine Kopie:
-„Speichern“ übernimmt alles (der Dialog bleibt offen), „Abbrechen“ verwirft alles seit dem letzten Speichern."""
+Liste mit Neu, Kopieren, Umbenennen, Löschen und allen Feldern zum Bearbeiten. Jeder Reiter hat unter dem Formular
+„Abbrechen“ (Eingaben verwerfen) und „Speichern“ (Eintrag dauerhaft speichern); Neu, Kopieren, Umbenennen, Löschen
+und das Aktivieren einer Konfiguration gelten sofort. Ungespeicherte Eingaben werden vor dem Wechsel erfragt."""
 
 from __future__ import annotations
 
@@ -46,21 +47,21 @@ class _Seite(QWidget):
         rl.setContentsMargins(0, 0, 0, 0)
         rl.addLayout(self.form)
         rl.addStretch(1)
-        if art != "konfiguration":                                 # Eintrag speichern bzw. verwerfen
-            unten = QHBoxLayout()
-            unten.addStretch(1)
-            self.abbrechen_knopf = QPushButton("Abbrechen")
-            self.abbrechen_knopf.setToolTip("Eingaben verwerfen (zurück zum zuletzt gespeicherten Stand)")
-            self.speichern_knopf = QPushButton("Speichern")
-            self.speichern_knopf.setToolTip("Eingaben dieses Eintrags dauerhaft speichern")
-            self.abbrechen_knopf.clicked.connect(lambda _c=False: self.verwerfen())
-            self.speichern_knopf.clicked.connect(lambda _c=False: self.sichern())
-            unten.addWidget(self.abbrechen_knopf)
-            unten.addWidget(self.speichern_knopf)
-            rl.addLayout(unten)
+        unten = QHBoxLayout()                                      # Eintrag speichern bzw. verwerfen
+        unten.addStretch(1)
+        self.abbrechen_knopf = QPushButton("Abbrechen")
+        self.abbrechen_knopf.setToolTip("Eingaben verwerfen (zurück zum zuletzt gespeicherten Stand)")
+        self.speichern_knopf = QPushButton("Speichern")
+        self.speichern_knopf.setToolTip("Eingaben dieses Eintrags dauerhaft speichern")
+        self.abbrechen_knopf.clicked.connect(lambda _c=False: self.verwerfen())
+        self.speichern_knopf.clicked.connect(lambda _c=False: self.sichern())
+        unten.addWidget(self.abbrechen_knopf)
+        unten.addWidget(self.speichern_knopf)
+        rl.addLayout(unten)
         lay.addWidget(rechts, 3)
         self._aktuell = None
         self._stand = None
+        self.offen = False                                         # ungespeicherte Eingaben im Formular
         self._laedt = False
         self.liste.currentRowChanged.connect(self._zeigen)
 
@@ -76,7 +77,27 @@ class _Seite(QWidget):
 
     def _geaendert(self) -> None:
         if not self._laedt and self._aktuell is not None:
-            self.d.markieren()
+            self.offen = True
+            self._knoepfe()
+
+    def _knoepfe(self) -> None:
+        self.abbrechen_knopf.setEnabled(self.offen)
+        self.speichern_knopf.setEnabled(self.offen)
+
+    def pruefen(self) -> bool:
+        """Vor einem Wechsel: ungespeicherte Eingaben speichern oder verwerfen (False: Wechsel abbrechen)."""
+        if not self.offen or self._aktuell is None:
+            return True
+        k = QMessageBox.question(self, "Profile", f"Änderungen an „{self._aktuell.name}“ speichern?",
+                                 QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard
+                                 | QMessageBox.StandardButton.Cancel, QMessageBox.StandardButton.Save)
+        if k == QMessageBox.StandardButton.Save:
+            self.sichern()
+        elif k == QMessageBox.StandardButton.Discard:
+            self.verwerfen()
+        else:
+            return False
+        return True
 
     # von den Unterklassen
     def eintraege(self) -> list:
@@ -92,9 +113,9 @@ class _Seite(QWidget):
         raise NotImplementedError
 
     def fuellen(self, waehlen: str | None = None) -> None:
-        """Liste und Formular neu aus den Daten laden – ohne das Formular vorher zurückzuschreiben (das macht
-        `ProfilDialog.alle_uebernehmen` vor jeder Änderung an den Daten)."""
+        """Liste und Formular neu aus den (gespeicherten) Daten laden; vorher `pruefen`."""
         self._aktuell = None
+        self.offen = False
         namen = [p.name for p in self.eintraege()]
         i = namen.index(waehlen) if waehlen in namen else 0
         self.liste.blockSignals(True)
@@ -109,16 +130,19 @@ class _Seite(QWidget):
             self.speichern(self._aktuell)
 
     def _zeigen(self, i: int) -> None:
-        self.uebernehmen()
+        if not self.pruefen():                                     # Wechsel abgebrochen: Auswahl zurück
+            alt = self.eintraege().index(self._aktuell) if self._aktuell in self.eintraege() else 0
+            self.liste.blockSignals(True)
+            self.liste.setCurrentRow(alt)
+            self.liste.blockSignals(False)
+            return
         e = self.eintraege()
         self._aktuell = e[i] if 0 <= i < len(e) else None
         self._stand = copy.deepcopy(self._aktuell)
+        self.offen = False
         if self._aktuell is not None:
-            self._laedt = True
-            try:
-                self.laden(self._aktuell)
-            finally:
-                self._laedt = False
+            self._neu_laden()
+        self._knoepfe()
 
     def _neu_laden(self) -> None:
         self._laedt = True
@@ -133,6 +157,8 @@ class _Seite(QWidget):
             return
         self.uebernehmen()
         self._stand = copy.deepcopy(self._aktuell)
+        self.offen = False
+        self._knoepfe()
         self.d.speichern_eintrag()
 
     def verwerfen(self) -> None:
@@ -142,14 +168,17 @@ class _Seite(QWidget):
         for feld, wert in vars(self._stand).items():
             if feld != "name":
                 setattr(self._aktuell, feld, copy.deepcopy(wert))
+        self.offen = False
         self._neu_laden()
+        self._knoepfe()
 
     def _name(self, titel: str, alt: str = "") -> str:
         name, ok = QInputDialog.getText(self, titel, "Name:", text=alt)
         return name.strip() if ok else ""
 
     def _neu(self, vorlage=None) -> None:
-        self.d.alle_uebernehmen()
+        if not self.d.alle_pruefen():
+            return
         name = self._name("Neu" if vorlage is None else "Kopieren", "" if vorlage is None else vorlage.name + " (Kopie)")
         if not name:
             return
@@ -158,16 +187,15 @@ class _Seite(QWidget):
             return
         self.neu_eintrag(name, vorlage)
         self.d.alle_fuellen({self.art: name})
-        self.d.markieren()
+        self.d.speichern_eintrag()
 
     def _kopieren(self) -> None:
         if self._aktuell is not None:
             self._neu(self._aktuell)
 
     def _umbenennen(self) -> None:
-        if self._aktuell is None:
+        if self._aktuell is None or not self.d.alle_pruefen():
             return
-        self.d.alle_uebernehmen()
         alt = self._aktuell.name
         neu = self._name("Umbenennen", alt)
         if neu and neu != alt:
@@ -177,12 +205,11 @@ class _Seite(QWidget):
                 QMessageBox.warning(self, "Profile", str(exc))
                 return
             self.d.alle_fuellen({self.art: neu})
-            self.d.markieren()
+            self.d.speichern_eintrag()
 
     def _loeschen(self) -> None:
-        if self._aktuell is None:
+        if self._aktuell is None or not self.d.alle_pruefen():
             return
-        self.d.alle_uebernehmen()
         name = self._aktuell.name
         if QMessageBox.question(self, "Profile", f"„{name}“ löschen?") != QMessageBox.StandardButton.Yes:
             return
@@ -192,7 +219,7 @@ class _Seite(QWidget):
             QMessageBox.warning(self, "Profile", str(exc))
             return
         self.d.alle_fuellen({self.art: ""})
-        self.d.markieren()
+        self.d.speichern_eintrag()
 
 
 class _Konfigurationen(_Seite):
@@ -214,12 +241,13 @@ class _Konfigurationen(_Seite):
         self.beobachten(self.benutzer, self.station, self.ausruestung)
         self.liste.itemDoubleClicked.connect(self._doppelklick)
 
-    def _doppelklick(self, eintrag) -> None:
-        self.liste.setCurrentItem(eintrag)                         # immer die doppelt angeklickte Konfiguration
-        self._aktivieren()
-
         for c in (self.benutzer, self.station, self.ausruestung):
             c.activated.connect(lambda _i: self._info())
+
+    def _doppelklick(self, eintrag) -> None:
+        self.liste.setCurrentItem(eintrag)                         # immer die doppelt angeklickte Konfiguration
+        if self.liste.currentItem() is eintrag:
+            self._aktivieren()
 
     def fuellen(self, waehlen=None) -> None:
         super().fuellen(waehlen)
@@ -277,8 +305,10 @@ class _Konfigurationen(_Seite):
                           + (" – aktiv" if self._aktuell is not None and self._aktuell.name == e.konfig_aktiv else
                              " – nicht aktiv (Doppelklick oder „Diese Konfiguration verwenden“)"))
 
+
     def _aktivieren(self) -> None:
-        if self._aktuell is not None:
+        """Aktivieren und sofort speichern (offene Auswahl vorher speichern oder verwerfen)."""
+        if self._aktuell is not None and self.pruefen():
             self.d.aktivieren(self._aktuell.name)
 
 
@@ -414,18 +444,16 @@ class _Ausruestung(_Seite):
 
 class ProfilEditor(QWidget):
     """Profilansicht mit den Reitern Konfigurationen, Benutzer, Stationen, Ausrüstung auf einer Kopie der Profile
-    (`self.e`). Wird im Profile-Dialog und in Einstellungen → Station verwendet; `geaendert` meldet die erste
-    Änderung."""
+    (`self.e`, nur gespeicherte Stände). Wird im Profile-Dialog und in Einstellungen → Station verwendet; jedes
+    Speichern gibt die Kopie an `speichern`."""
 
-    def __init__(self, e, sender: list[tuple[str, str]], reiter: int = 0, geaendert=None, speichern=None):
+    def __init__(self, e, sender: list[tuple[str, str]], reiter: int = 0, speichern=None):
         super().__init__()
         self._speichern_fn = speichern
         pm.sichern(e)
         self.e = copy.deepcopy(e)
         self.start_station = pm.station(self.e)      # beim Öffnen aktiv (bleibt dasselbe Objekt beim Umbenennen)
         self.sender = sender
-        self._geaendert_fn = geaendert
-        self.geaendert = False
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         self.reiter = QTabWidget()
@@ -433,14 +461,18 @@ class ProfilEditor(QWidget):
         for s, t in zip(self.seiten, ("Konfigurationen", "Benutzer", "Stationen", "Ausrüstung")):
             self.reiter.addTab(s, t)
         lay.addWidget(self.reiter, 1)
-        self.reiter.currentChanged.connect(lambda _i: self._reiter_gewechselt())
         self.alle_fuellen()
         self.reiter.setCurrentIndex(reiter)
+        self._reiter_vorher = reiter
+        self.reiter.currentChanged.connect(self._reiter_gewechselt)
 
-    def alle_uebernehmen(self) -> None:
-        """Alle Formulare in ihre Einträge zurückschreiben – vor jeder Änderung an den Listen."""
-        for s in self.seiten:
-            s.uebernehmen()
+    @property
+    def offen(self) -> bool:
+        return any(s.offen for s in self.seiten)
+
+    def alle_pruefen(self) -> bool:
+        """Ungespeicherte Eingaben aller Reiter erfragen (False: abgebrochen)."""
+        return all(s.pruefen() for s in self.seiten)
 
     def alle_fuellen(self, waehlen: dict[str, str] | None = None) -> None:
         """Alle Reiter neu laden (Auswahl bleibt, außer `waehlen` gibt je Art einen Namen vor)."""
@@ -451,64 +483,50 @@ class ProfilEditor(QWidget):
                 name = waehlen[s.art]
             s.fuellen(name)
 
-    def _reiter_gewechselt(self) -> None:
-        self.alle_uebernehmen()
+    def _reiter_gewechselt(self, i: int) -> None:
+        if not self.seiten[self._reiter_vorher].pruefen():
+            self.reiter.blockSignals(True)
+            self.reiter.setCurrentIndex(self._reiter_vorher)
+            self.reiter.blockSignals(False)
+            return
+        self._reiter_vorher = i
         self.alle_fuellen()
-
-    def markieren(self) -> None:
-        if not self.geaendert:
-            self.geaendert = True
-            if self._geaendert_fn is not None:
-                self._geaendert_fn()
 
     def aktivieren(self, name: str) -> None:
-        """Konfiguration in der Kopie aktivieren; gilt mit „Speichern“ bzw. „OK“."""
-        self.alle_uebernehmen()
+        """Konfiguration aktivieren und sofort speichern."""
+        if not self.alle_pruefen():
+            return
         if name != self.e.konfig_aktiv:
             pm.wechseln(self.e, name)
-            self.markieren()
         self.alle_fuellen()
+        self.speichern_eintrag()
 
     def speichern_eintrag(self) -> None:
-        """„Speichern“ in Benutzer, Stationen, Ausrüstung: alle Profile dauerhaft übernehmen."""
         if self._speichern_fn is not None:
-            self._speichern_fn()
+            self._speichern_fn(self.ergebnis())
 
     def ergebnis(self):
-        """Bearbeitete Profile (Kopie) zum Übernehmen."""
-        self.alle_uebernehmen()
+        """Gespeicherte Profile (Kopie) zum Übernehmen."""
         return copy.deepcopy(self.e)
 
 
 class ProfilDialog(QDialog):
-    """Profilansicht als eigenes Fenster. „Speichern“ gibt die Kopie an `speichern` (Hauptfenster: anwenden und
-    dauerhaft speichern) und lässt den Dialog offen; „Abbrechen“ verwirft alles seit dem letzten Speichern."""
+    """Profilansicht als eigenes Fenster; gespeichert wird in den Reitern, unten nur „Schließen“."""
 
     def __init__(self, e, sender: list[tuple[str, str]], parent=None, reiter: int = 0, speichern=None):
         super().__init__(parent)
+        self.setWindowTitle("Profile")
         self.resize(980, 540)
-        self._speichern_fn = speichern
         lay = QVBoxLayout(self)
-        self.editor = ProfilEditor(e, sender, reiter, geaendert=self._zustand, speichern=self.speichern)
+        self.editor = ProfilEditor(e, sender, reiter, speichern=speichern)
         lay.addWidget(self.editor, 1)
-        hinweis = QLabel("„Speichern“ übernimmt die Änderungen, „Abbrechen“ verwirft sie. Doppelklick auf eine "
-                         "Konfiguration aktiviert sie.")
-        hinweis.setStyleSheet("color: gray")
-        self.knoepfe = QDialogButtonBox()
-        self.abbrechen = self.knoepfe.addButton("Schließen", QDialogButtonBox.ButtonRole.RejectRole)
-        self.speichern_knopf = self.knoepfe.addButton("Speichern", QDialogButtonBox.ButtonRole.ApplyRole)
-        self.speichern_knopf.setDefault(True)
-        self.abbrechen.clicked.connect(lambda _c=False: self.reject())
-        self.speichern_knopf.clicked.connect(lambda _c=False: self.speichern())
-        unten = QHBoxLayout()
-        unten.addWidget(hinweis, 1)
-        unten.addWidget(self.knoepfe)
-        lay.addLayout(unten)
-        self._zustand()
+        knoepfe = QDialogButtonBox()
+        self.schliessen = knoepfe.addButton("Schließen", QDialogButtonBox.ButtonRole.RejectRole)
+        self.schliessen.clicked.connect(lambda _c=False: self.reject())
+        lay.addWidget(knoepfe)
         from hamtoolbox.ui import formulare_ausrichten
         formulare_ausrichten(self)
 
-    # Zugriff wie auf den Editor
     @property
     def e(self):
         return self.editor.e
@@ -521,37 +539,15 @@ class ProfilDialog(QDialog):
     def reiter(self):
         return self.editor.reiter
 
-    @property
-    def geaendert(self) -> bool:
-        return self.editor.geaendert
-
     def aktivieren(self, name: str) -> None:
         self.editor.aktivieren(name)
 
-    def _zustand(self) -> None:
-        g = self.editor.geaendert
-        self.setWindowTitle("Profile – nicht gespeichert" if g else "Profile")
-        self.abbrechen.setText("Abbrechen" if g else "Schließen")
-        self.speichern_knopf.setEnabled(g)
-
-    def speichern(self) -> None:
-        neu = self.editor.ergebnis()
-        if self._speichern_fn is not None:
-            self._speichern_fn(neu)
-        self.editor.geaendert = False
-        self._zustand()
-        self.editor.alle_fuellen()
+    def reject(self) -> None:
+        if self.editor.alle_pruefen():
+            super().reject()
 
     def closeEvent(self, ereignis) -> None:
-        """Fenster per Schließfeld: bei ungespeicherten Änderungen nachfragen."""
-        self.editor.alle_uebernehmen()
-        if self.editor.geaendert:
-            k = QMessageBox.question(self, "Profile", "Änderungen speichern?",
-                                     QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard
-                                     | QMessageBox.StandardButton.Cancel)
-            if k == QMessageBox.StandardButton.Cancel:
-                ereignis.ignore()
-                return
-            if k == QMessageBox.StandardButton.Save:
-                self.speichern()
+        if not self.editor.alle_pruefen():
+            ereignis.ignore()
+            return
         super().closeEvent(ereignis)

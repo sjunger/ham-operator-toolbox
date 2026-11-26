@@ -52,10 +52,6 @@ class EinstellungenDialog(QDialog):
         self.profile = ProfilEditor(e, [(g.kennung, g.name or g.kennung) for g in e.geraete if "senden" in g.rolle],
                                     speichern=self._profile_speichern)
         s_station.addWidget(self.profile, 1)
-        hinweis = QLabel("Doppelklick auf eine Konfiguration aktiviert sie. „Speichern“ übernimmt die Änderungen, "
-                         "„Abbrechen“ verwirft sie.")
-        hinweis.setStyleSheet("color: gray")
-        s_station.addWidget(hinweis)
         zeile = QHBoxLayout()
         baender_knopf = QPushButton("Bänder und Betriebsarten …")
         baender_knopf.setToolTip("Einträge der Bandauswahl hinzufügen, ändern oder entfernen")
@@ -140,15 +136,30 @@ class EinstellungenDialog(QDialog):
         from hamtoolbox.ui import formulare_ausrichten
         formulare_ausrichten(self)               # macOS: Formulare links statt zentriert
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
-        bb.button(QDialogButtonBox.StandardButton.Save).setText("Speichern")
-        bb.button(QDialogButtonBox.StandardButton.Cancel).setText("Abbrechen")
+        self.knopf_speichern = bb.button(QDialogButtonBox.StandardButton.Save)
+        self.knopf_abbrechen = bb.button(QDialogButtonBox.StandardButton.Cancel)
+        self.knopf_speichern.setText("Speichern")
+        self.knopf_abbrechen.setText("Abbrechen")
+        self.knopf_schliessen = bb.addButton("Schließen", QDialogButtonBox.ButtonRole.RejectRole)
+        self.reiter.currentChanged.connect(lambda _i: self._unten())
+        self._unten()
         bb.accepted.connect(self._ok)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
 
-    def _profile_speichern(self) -> None:
-        """„Speichern“ in Benutzer, Stationen, Ausrüstung: Profile sofort dauerhaft übernehmen."""
-        neu = self.profile.ergebnis()
+    def _unten(self) -> None:
+        """Reiter Station speichert in seinen eigenen Reitern – dort unten nur „Schließen“."""
+        station = self.reiter.currentIndex() == 0
+        self.knopf_speichern.setVisible(not station)
+        self.knopf_abbrechen.setVisible(not station)
+        self.knopf_schliessen.setVisible(station)
+
+    def reject(self) -> None:
+        if self.profile.alle_pruefen():
+            super().reject()
+
+    def _profile_speichern(self, neu) -> None:
+        """Speichern in den Profil-Reitern: Profile sofort dauerhaft übernehmen."""
         fenster = self.parent()
         if fenster is not None and hasattr(fenster, "_profile_speichern"):
             fenster._profile_speichern(neu)
@@ -156,7 +167,6 @@ class EinstellungenDialog(QDialog):
             from hamtoolbox.dienste import konfiguration, profile as pm
             pm.uebernehmen(self.e, neu)
             konfiguration.speichere(self.e)
-        self.profile.geaendert = False
 
     def _baender(self) -> None:
         fenster = self.parent()
@@ -201,6 +211,8 @@ class EinstellungenDialog(QDialog):
 
     def _ok(self) -> None:
         e = self.e
+        if not self.profile.alle_pruefen():
+            return
         neu = []
         for r in range(self.tabelle.rowCount()):
             neu.append(Geraet(kennung=self.tabelle.item(r, 1).text(), rolle=self.tabelle.cellWidget(r, 2).currentData(),
