@@ -187,6 +187,8 @@ class Kopfleiste(QWidget):
         """Teil der Betriebsart, der über die Familie hinausgeht (Q65-60A → 60A, JT65B → B, PACKET → "")."""
         fam = familie(b.modus).upper()
         m = b.modus.upper()
+        if m.startswith("PACKET"):                       # Packet: Baudrate statt des internen Namens
+            return {"PACKET": "1200 Bd", "PACKET-300": "300 Bd", "PACKET-9600": "9600 Bd"}.get(m, b.modus)
         return b.modus[len(fam):].lstrip("-") if m.startswith(fam) else b.modus
 
     def _bandliste(self, aktiv: str = "") -> None:
