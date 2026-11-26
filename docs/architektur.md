@@ -51,9 +51,10 @@ Geräte-Schicht  geraete/basis    RxQuelle · TxSenke · IqBlock (Sample-Index, 
                 geraete/rotor    Hamlib rotctld (Azimut, Elevation)
                 geraete/esp32c5  eigenes Protokoll zur osmosdr_serial-Firmware, Empfang/Senden
                 geraete/datei    Datei-Quelle (SigMF, npy, cs8, I/Q-WAV) und Datei-Senke (SigMF)
-                geraete/sicherheit  Sendefreigabe (Amateurbänder DE; Spiegel und Filterbereich im Band; Labor-Modus),
+                geraete/sicherheit  Sendefreigabe (Amateurbänder der Region; Spiegel und Filterbereich im Band; Labor-Modus),
                                  Empfangsmitte im Band, Kabeltest-Freigabe (Messskripte, Labor-Modus)
-                geraete/bandplan Genehmigungsklasse (AFuV Anlage 1) und IARU-R1-Bandplan je Aussendung
+                geraete/bandplan Genehmigungsklasse (AFuV Anlage 1; Gastland CEPT), Ort (Land, Region), IARU-R1-Bandplan
+                geraete/bandplan_regionen  IARU-Bandpläne und Bandgrenzen der Regionen 2 und 3
 Dienste         dienste/         alltxt, adif, pskreporter (optional, aus), konfiguration (TOML), baender (Tabelle mit „experimentell“),
                                  makros (makros.toml), zeit (SNTP,
                                  Zeitraster), standort/staedte (Locator, Koordinaten, Stadt), pfade,

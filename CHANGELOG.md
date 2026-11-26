@@ -6,31 +6,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
-### Hinzugefügt
-- **FT2** (Decodium, IU8LMC): 3,75 s T/R, 4-GFSK mit 41,67 Hz Tonabstand (167 Hz), 77-Bit-Nachrichten wie FT8/FT4.
-  Laut Decodium-Quelltext ist FT2 die FT4-Tonfolge mit halber Symboldauer; gesendet wird die FT4-Phase mit doppeltem
-  Takt, dekodiert über den FT4-Decoder auf zeitlich gedehntem Audio (S/N, Frequenz und DT umgerechnet). Frequenzen
-  aus Decodium 160 m bis 23 cm (1,25 m nur Region 2), ADIF MFSK/FT2, Log-Knopf und Auto Seq wie FT4.
-- **IARU-Region** in den Einstellungen (automatisch aus dem Rufzeichen oder Region 1/2/3) und **Gastland**: mit Präfix
-  (ON/DO6SJR, PD/…) gilt CEPT statt AFuV – Klasse A nach T/R 61-01, Klasse E nach ECC/REC (05)06 mit den
-  Bändern und dem Bandplan der Region, Klasse N nur Empfang. Bandpläne Region 2 (IARU R2, September 2020) und
-  Region 3 (Interim-Plan R3-004, 3.9.2019) mit Bandgrenzen der Regionen (z. B. 40 m bis 7,3 MHz, 70 cm 420–450 MHz
-  in Region 2).
-- Knopf **„Log“** im Arbeitsplatz FT8/FT4/Q65/JT65/JT4/MSK144: QSO von Hand loggen, auch ohne 73 (automatisch
-  fragt HAM Operator Toolbox weiter erst nach dem 73).
-- Abfrage beim Schließen von HAM Operator Toolbox (Hinweis, wenn gerade gesendet wird).
-- APRS: 10 m 29,250 MHz, Kurzwelle 300 Bd AFSK über SSB (40/30/20 m), 70 cm 432,500 MHz sendefähig (APRS-Kanal im
-  DARC-Bandplan); länderspezifische Frequenzen (USA, Japan, Australien, Thailand, Tests OE/PA) nur im eigenen Land
-  laut Rufzeichen, mit Präfix des Gastlands (ON/…, PD/…); Bandtabelle-Feld `laender`.
+## [0.11.0] – 2026-11-26 – JS8, FT2, Regionen und Gastland, APRS, Airplane Scatter, Cabrillo
 
-### Geändert
-- Bandauswahl aufsteigend nach Frequenz; Betriebsarten nach Ähnlichkeit (JS8 hinter FT8/FT4); „Packet“ heißt
-  „APRS/Packet“; PSK Reporter mit eigener Zeile in den Einstellungen.
-- **Bänder und Betriebsarten bearbeiten** (Menü HAM Operator Toolbox bzw. Einstellungen): Einträge der Bandauswahl
-  hinzufügen, ändern, kopieren, entfernen; Filter nach Betriebsart. Jeder Eintrag wird geprüft: Betriebsart bekannt,
-  Dial und Audiobereich ganz in einem Amateurfunkband (sonst nicht speicherbar), Bandplan und Genehmigungsklasse
-  („nicht angeboten“, „nur Empfang“). Gespeichert in die eigene `baender.toml` (Sicherung `.bak`); gelöschte
-  Vorlage-Einträge werden gemerkt (`entfernt`) und kommen mit neuen Vorlagen nicht zurück; Vorlage wiederherstellen.
+### Hinzugefügt
 - **JS8 (JS8Call)**: eigener Arbeitsplatz mit Bandaktivität je Frequenz, Anrufliste, Verlauf und Eingabe mit
   Vorschau der Rahmen; Geschwindigkeiten Normal (15 s), Fast (10 s), Turbo (6 s) und Slow (30 s). Decoder und Encoder
   sind das Original `JS8.cpp` aus JS8Call (GPL-3.0) als `libjs8c`. Die Nachrichtenschicht (Varicode,
@@ -38,41 +16,51 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   das Original geprüft (alle 408 Bau- und 868 Entpackfälle gleich). Protokoll wie JS8Call: mehrteilige
   Nachrichten mit Prüfsumme, HB/CQ, @ALLCALL und Gruppen, Abfragen SNR?, GRID?, INFO?, STATUS?, HEARING?, AGN?, QUERY
   CALL mit AUTO-Antwort (ohne AUTO als Vorschlag im Eingabefeld), Heartbeat-Quittungen im Unterkanal 500 … 1000 Hz,
-  Relais (>, *DE*), Postfach (MSG, MSG TO:, QUERY MSGS, QUERY MSG), Sperr- und Nur-Liste für die Automatik. Gesendet
-  wird erst nach „Senden freigeben“. Alle JS8-Standardfrequenzen von 160 m bis 2 m (Bandtabelle Version 17).
+  Relais (>, *DE*), Postfach (MSG, MSG TO:, QUERY MSGS, QUERY MSG), Sperr- und Nur-Liste für die Automatik, Loggen.
+  Gesendet wird erst nach „Senden freigeben“. JS8-Standardfrequenzen 160 m bis 2 m. Live geprüft (V17: 16/16).
   Bauen: `native/bauen.sh` (holt Eigen über `tools/js8_quellen.sh`; braucht FFTW und Boost).
-- **Cabrillo-Export** (Logbuch → Cabrillo …): Cabrillo 3.0 für Contest-Logs aus Zeitraum (UTC) oder markierten
-  QSOs. Austausch wählbar: Locator (z. B. WW-DIGI), RST + laufende Nummer, RST + Nummer + Locator (UKW-Contests),
-  RST + Locator, frei (ADIF STX_STRING/SRX_STRING). Frequenz in kHz bzw. Bandkennung ab 6 m (144, 432, 1.2G …),
-  Betriebsart CW/PH/FM/RY/DG, Kategorie-Band und -Betriebsart automatisch; eigene Nummern aus STX oder fortlaufend,
-  dB-Rapporte wahlweise als 599; Vorschau und Hinweise auf fehlende Angaben. Kopfangaben werden gemerkt.
-- **Blacklist und Wish-List direkt an der Station**: Rechtsklick auf eine Station in Band Activity, RX Frequency
-  oder im Wasserfall → anrufen, auf die Blacklist (ausblenden), auf die Wish-List, von der Liste nehmen. Dazu Menü
-  HAM Operator Toolbox → Blacklist und Wish-List … (⌘B); der Knopf der Filterleiste heißt jetzt so. Änderungen werden sofort
-  gespeichert.
-- **MSK144: Periode 15 s oder 30 s frei wählbar** (T/R in der Kopfleiste, 30 s Standard, gilt auf jedem Band).
-- **APRS**: 2 m ISS (145,825 MHz) und 70 cm (432,500 MHz, nur Empfang – das FM-Signal reicht 5 kHz ins
-  Bakensegment; Bandeintrag-Feld `bandplan_ausnahme`).
-
-### Geändert
-- Bandauswahl ohne doppelte Betriebsart („2 m“ statt „2 m PACKET“); Varianten nur, wenn es auf dem Band mehrere
-  gibt, und dann kurz („23 cm 60C“); Einträge eines Bands stehen zusammen.
-
-### Hinzugefügt (Fortsetzung)
-- **Airplane Scatter** (Reiter auf 2 m, 70 cm, 23 cm und 13 cm bei FT8, FT4, Q65, MSK144, JT65, JT4;
+- **FT2** (Decodium, IU8LMC): 3,75 s T/R, 4-GFSK mit 41,67 Hz Tonabstand (167 Hz), 77-Bit-Nachrichten wie FT8/FT4.
+  Laut Decodium-Quelltext ist FT2 die FT4-Tonfolge mit halber Symboldauer; gesendet wird die FT4-Phase mit doppeltem
+  Takt, dekodiert über den FT4-Decoder auf zeitlich gedehntem Audio (S/N, Frequenz und DT umgerechnet). Frequenzen
+  aus Decodium 160 m bis 23 cm (1,25 m nur Region 2), ADIF MFSK/FT2, Log-Knopf und Auto Seq wie FT4. Live geprüft
+  (V18: 15/15 Bänder).
+- **IARU-Region** in den Einstellungen (automatisch aus dem Rufzeichen oder Region 1/2/3) und **Gastland**: mit Präfix
+  (ON/DO6SJR, PD/…) gilt CEPT statt AFuV – Klasse A nach T/R 61-01, Klasse E nach ECC/REC (05)06 mit den
+  Bändern und dem Bandplan der Region, Klasse N nur Empfang. Bandpläne Region 2 (IARU R2, September 2020) und
+  Region 3 (Interim-Plan R3-004, 3.9.2019) mit Bandgrenzen der Regionen (z. B. 40 m bis 7,3 MHz, 70 cm 420–450 MHz
+  in Region 2).
+- **Bänder und Betriebsarten bearbeiten** (Menü HAM Operator Toolbox bzw. Einstellungen): Einträge der Bandauswahl
+  hinzufügen, ändern, kopieren, entfernen; Filter nach Betriebsart. Jeder Eintrag wird geprüft: Betriebsart bekannt,
+  Dial und Audiobereich ganz in einem Amateurfunkband (sonst nicht speicherbar), Bandplan und Genehmigungsklasse
+  („nicht angeboten“, „nur Empfang“). Gespeichert in die eigene `baender.toml` (Sicherung `.bak`); gelöschte
+  Vorlage-Einträge werden gemerkt (`entfernt`) und kommen mit neuen Vorlagen nicht zurück; Vorlage wiederherstellen.
+- **APRS**: 2 m ISS (145,825 MHz), 10 m 29,250 MHz, Kurzwelle 300 Bd AFSK über SSB (40/30/20 m), 70 cm 432,500 MHz
+  sendefähig (APRS-Kanal im DARC-Bandplan); länderspezifische Frequenzen (USA, Japan, Australien, Thailand, Tests
+  OE/PA) nur im eigenen Land laut Rufzeichen, auch mit Präfix des Gastlands; Bandtabelle-Felder `laender` und
+  `bandplan_ausnahme`.
+- **Airplane Scatter** (Reiter auf 2 m, 70 cm, 23 cm und 13 cm bei FT8, FT4, FT2, Q65, MSK144, JT65, JT4;
   abschaltbar im Menü HAM Operator Toolbox), nach der Idee von AirScout: Flugzeuge aus ADS-B (freie Netzquelle adsb.lol, Umkreis
   um den Mittelpunkt der Strecke, und/oder eigener Empfänger über dump1090/readsb, SBS-Port 30003), Sichtbarkeit
   von beiden Stationen (4/3-Erdradius), Abstand zum Pfad, bistatischer Doppler, Vorhersage der Durchgänge für
-  30 min mit Güte (Pfadabstand, Lage zur Mitte, Größe, Höhe). Karte mit Strecke, Korridor und Flugzeugen, Liste
-  der nächsten Durchgänge, Hinweiston 30 s vorher, Richtung zur Mitte und zum gewählten Flugzeug, Rotor folgt der
-  Mitte oder dem Flugzeug (rotctld, Az/El). Einstellungen werden gespeichert.
-- **23 cm: Q65-15A, Q65-30A und MSK144** für kurze Reflexionen (Bandtabelle Version 15; Frequenzen als Vorschlag).
-  Live geprüft (V16).
-- **EME-Echotest** (Reiter EME → Echo, wie WSJT-X „Echo“): Ton senden, auf Empfang schalten und das eigene
-  Echo nach der Laufzeit aus dem EME-Modell aufnehmen, Spektren über die Zyklen mitteln. Anzeige je Zyklus und
-  gemittelt: S/N in 2500 Hz, Ablage gegen Ton + Echo-Doppler, −3-dB-Breite gegen die erwartete Libration,
-  Spektrum. Bei Halbduplex an einem Gerät wird die Sendedauer um die Umschaltzeit gekürzt; Prüfbetrieb über Kabel
-  (Laufzeit 0, getrennte Geräte). Halt Tx beendet ihn. Live geprüft (V15: 5/5 Zyklen, +35 dB).
+  30 min mit Güte. Karte mit Strecke, Korridor und Flugzeugen, Liste der nächsten Durchgänge, Hinweiston 30 s vorher,
+  Rotor folgt der Mitte oder dem Flugzeug (rotctld, Az/El).
+- **23 cm: Q65-15A, Q65-30A und MSK144** für kurze Reflexionen. Live geprüft (V16).
+- **EME-Echotest** (Reiter EME → Echo, wie WSJT-X „Echo“): Ton senden, eigenes Echo nach der Laufzeit aufnehmen,
+  Spektren mitteln; S/N in 2500 Hz, Ablage, −3-dB-Breite gegen die Libration. Live geprüft (V15: 5/5 Zyklen).
+- **Cabrillo-Export** (Logbuch → Cabrillo …): Cabrillo 3.0 für Contest-Logs aus Zeitraum (UTC) oder markierten
+  QSOs; Austausch Locator, RST + Nummer, RST + Nummer + Locator, RST + Locator oder frei; Vorschau und Hinweise auf
+  fehlende Angaben.
+- **Blacklist und Wish-List direkt an der Station**: Rechtsklick in Band Activity, RX Frequency oder im Wasserfall
+  → anrufen, Blacklist, Wish-List; Menü HAM Operator Toolbox → Blacklist und Wish-List … (⌘B).
+- **MSK144: Periode 15 s oder 30 s frei wählbar** (T/R in der Kopfleiste, 30 s Standard).
+- Knopf **„Log“** im Arbeitsplatz FT8/FT4/FT2/Q65/JT65/JT4/MSK144: QSO von Hand loggen, auch ohne 73.
+- Abfrage beim Schließen von HAM Operator Toolbox (Hinweis, wenn gerade gesendet wird).
+
+### Geändert
+- Bandauswahl aufsteigend nach Frequenz, ohne doppelte Betriebsart („2 m“ statt „2 m PACKET“; Varianten nur bei
+  mehreren Einträgen eines Bands).
+- Betriebsarten nach Ähnlichkeit (FT2 und JS8 hinter FT8/FT4); „Packet“ heißt „APRS/Packet“.
+- Einstellungen linksbündig; PSK Reporter mit eigener Zeile.
 
 ## [0.10.0] – 2026-11-25 – FreeDATA, FreeDV, Packet, Halbduplex, EME, Arbeitsplätze, Logbuch
 

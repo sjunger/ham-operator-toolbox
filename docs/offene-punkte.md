@@ -50,7 +50,7 @@ gelöscht, bis es im Changelog steht.
 - [ ] **Rain Scatter 3 cm** mit Wetterkarte/Regenradar – nur experimentell vorbereiten (keine 3-cm-Hardware)
 - [ ] Packet Radio: 9600 Bd, verbindungsorientierter Betrieb, automatische APRS-Bestätigungen
 - [ ] QSO-Bereich mit Logbuch in den Klartext-Arbeitsplätzen (PSK, RTTY, Olivia, HELL)
-- [ ] Veröffentlichung auf GitHub → erst dann Version 1.0.0 (bis dahin 0.x, zuletzt 0.10.0)
+- [ ] Veröffentlichung auf GitHub → erst dann Version 1.0.0 (bis dahin 0.x, zuletzt 0.11.0)
 
 ## Tests, die noch ausstehen
 - [ ] FreeDV live über die HackRF-Kabelstrecke
