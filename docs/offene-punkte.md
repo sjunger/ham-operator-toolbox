@@ -75,7 +75,8 @@ gelöscht, bis es im Changelog steht.
 - [x] **Rain Scatter 3 cm** – experimentell: Reiter bei Q65/CW auf 3 cm (Nutzer 26.11.: „sofort einbauen“), PROP_MODE RS;
       Richtungen beider
       Stationen zur Regenzelle (4/3-Erde), Streuwinkel, Pegel und S/N grob (bistatische Radargleichung); Zelle liest
-      man selbst aus dem Regenradar ab. Offen: Radardaten automatisch einlesen, 3-cm-Hardware
+      man aus der DWD-Radarkarte im Reiter (Klick: Zelle und dBZ) oder gibt sie ein (Nutzer 26.11.: Regenkarte zur
+      Orientierung). Offen: Radar außerhalb Deutschlands (DWD deckt nur DE und Grenzgebiete), 3-cm-Hardware
 - [ ] Packet Radio: 9600 Bd, verbindungsorientierter Betrieb, automatische APRS-Bestätigungen
 - [x] QSO-Bereich mit Logbuch in den Klartext-Arbeitsplätzen (PSK, RTTY, Olivia, HELL): Gegenstation, Name, QTH,
       Locator, Rapporte, Beginn, Loggen/Neu, frühere QSOs („bereits gearbeitet“), Name/QTH aus dem Log vorgeschlagen

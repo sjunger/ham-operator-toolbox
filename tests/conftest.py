@@ -10,3 +10,13 @@ def eigenes_home(tmp_path, monkeypatch):
     """Jeder Test bekommt eigene Konfigurations- und Datenordner."""
     monkeypatch.setenv("HAMTOOLBOX_HOME", str(tmp_path / "home"))
     yield
+
+
+@pytest.fixture(autouse=True)
+def kein_regenradar(monkeypatch):
+    """Tests rufen den DWD-Kartendienst nie ab (Regenradar der Rain-Scatter-Ansicht)."""
+    from hamtoolbox.dienste import regenradar
+
+    def _gesperrt(url):
+        raise OSError("kein Netz im Test")
+    monkeypatch.setattr(regenradar, "_holen", _gesperrt)

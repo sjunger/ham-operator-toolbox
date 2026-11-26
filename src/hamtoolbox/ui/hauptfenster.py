@@ -1035,6 +1035,7 @@ class Hauptfenster(QMainWindow):
         ziel = self._regen_platz_cw if self._rs_cw else self._regen_seite
         if self.regen.parent() is not ziel:
             ziel.layout().addWidget(self.regen)
+            self.regen.setze_ausrichtung(self._rs_cw)          # rechts im CW-Arbeitsplatz: Karte unten
         self._regen_platz_cw.setVisible(self._rs_cw)
         for seite, an in ((self.meteor, ms), (self.es, es), (self.eme, em), (self.flug, fl),
                           (self._regen_seite, rs and not self._rs_cw)):

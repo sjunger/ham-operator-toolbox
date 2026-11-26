@@ -79,3 +79,66 @@ def test_reiter_im_arbeitsplatz(tmp_path, monkeypatch, band, modus, reiter, cw):
         assert not f.reiter.isTabVisible(i) and not f._regen_platz_cw.isVisibleTo(f._ap["cw"])
     finally:
         f.close()
+
+
+def test_regenradar_adressen():
+    from hamtoolbox.dienste import regenradar as rr
+    a = rr.ausschnitt_um([(51.2, 6.8), (49.4, 8.7)])
+    assert a.lat_min < 49.4 and a.lat_max > 51.2 and a.lon_min < 6.8 and a.lon_max > 8.7
+    u = rr.karten_url(a, 900, 700)
+    assert "request=GetMap" in u and "crs=EPSG%3A4326" in u and "Radar_wn-product" in u
+    assert f"bbox={a.lat_min:.4f}%2C{a.lon_min:.4f}" in u                     # WMS 1.3.0: Breite zuerst
+    assert "GetFeatureInfo" in rr.wert_url(50.0, 7.0)
+
+
+def test_karte_klick_und_bild(monkeypatch):
+    """Radarbild (ohne Netz: Ersatzbild) anzeigen, Klick wählt die Zelle und übernimmt die dBZ."""
+    from PySide6.QtCore import QBuffer, QByteArray, QIODevice
+    from PySide6.QtGui import QColor, QImage
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    from hamtoolbox.dienste import regenradar as rr
+    from hamtoolbox.ui import regenscatter_ansicht as ra
+    bild = QImage(90, 70, QImage.Format.Format_RGBA8888)
+    bild.fill(QColor("#00c000"))
+    puffer = QByteArray()
+    io = QBuffer(puffer)
+    io.open(QIODevice.OpenModeFlag.WriteOnly)
+    bild.save(io, "PNG")
+    monkeypatch.setattr(rr, "karte", lambda a, b, h: bytes(puffer))
+    monkeypatch.setattr(rr, "reflektivitaet", lambda lat, lon: (41.6, "16:40"))
+    d = ra.RegenscatterAnsicht("JO31JF")
+    d.gegen.setText("JN49EK")
+    d.radar_laden()
+    for _ in range(200):                                       # Hintergrund-Thread abwarten
+        app.processEvents()
+        if d._radar_stand is not None:
+            break
+        import time
+        time.sleep(0.01)
+    assert d._radar_stand is not None and d.karte.bild.image.shape[:2] == (70, 90)
+    assert "geladen" in d.radar_text.text()
+    d._karte_geklickt(50.3, 7.7)
+    for _ in range(200):
+        app.processEvents()
+        if d.dbz.value() == 42:
+            break
+        import time
+        time.sleep(0.01)
+    assert d.dbz.value() == 42 and d.zelle.text() == ra.latlon_to_maidenhead(50.3, 7.7) and "42 dBZ" in d.radar_text.text()
+    assert len(d.karte.punkte.data) == 3                       # eigen, Gegenstation, Zelle
+
+
+def test_karte_ohne_netz():
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    from hamtoolbox.ui.regenscatter_ansicht import RegenscatterAnsicht
+    d = RegenscatterAnsicht("JO31JF")
+    d.radar_laden()
+    for _ in range(200):
+        app.processEvents()
+        if "nicht erreichbar" in d.radar_text.text():
+            break
+        import time
+        time.sleep(0.01)
+    assert "nicht erreichbar" in d.radar_text.text() and "Azimut" not in d.ergebnis.text()

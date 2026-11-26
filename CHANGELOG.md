@@ -11,7 +11,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Locator, Rapport gesendet/empfangen, Beginn (UTC), „Loggen …“ und „Neu“; darunter die früheren QSOs mit der
   Station aus dem Logbuch („bereits 2× gearbeitet“), Name, QTH und Locator werden aus dem letzten QSO vorgeschlagen.
 - **Rain Scatter 3 cm (experimentell)** als Reiter bei Q65 auf 3 cm und rechts im CW-Arbeitsplatz auf 3 cm
-  (abschaltbar im Menü HAM Operator Toolbox, Gegenstation aus DX Grid, Logeintrag mit PROP_MODE RS): Azimut und Erhebung beider Stationen zur Regenzelle
+  (abschaltbar im Menü HAM Operator Toolbox, Gegenstation aus DX Grid, Logeintrag mit PROP_MODE RS). Regenradarkarte des
+  Deutschen Wetterdienstes (Reflektivität, Grenzen, Orte) mit beiden Stationen und Strahlen zur Zelle; Klick wählt
+  die Zelle und übernimmt die dBZ. Werte auch von Hand: Azimut und Erhebung beider Stationen zur Regenzelle
   (4/3-Erde), Streuwinkel und eine grobe Pegel- und S/N-Abschätzung (bistatische Radargleichung, Rayleigh-Streuung).
   3-cm-Betrieb über Transverter; noch keine eigene 3-cm-Hardware getestet.
 - **Contest-Austausch beim QSO** (FT8, FT4, FT2): Auswahl „Contest aus / EU VHF / WW Digi“ und laufende Nummer in

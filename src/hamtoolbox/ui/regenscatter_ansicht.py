@@ -1,14 +1,25 @@
-"""Rain Scatter 3 cm (experimentell): Antennenrichtungen beider Stationen zu einer Regenzelle und grobe Pegelabschätzung.
-Die Zelle liest man selbst aus einem Regenradar ab (Kern mit hoher Reflektivität, z. B. ≥ 40 dBZ). Als Reiter im
-Arbeitsplatz bei Q65 und CW auf 3 cm."""
+"""Rain Scatter 3 cm (experimentell): Regenradarkarte (DWD) zur Orientierung, Antennenrichtungen beider Stationen zu
+einer Regenzelle und grobe Pegelabschätzung. Klick in die Karte wählt die Zelle und übernimmt die Reflektivität;
+alle Werte lassen sich auch von Hand eingeben. Als Reiter im Arbeitsplatz bei Q65 und CW auf 3 cm."""
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import (QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout,
-                               QWidget)
+import math
+import threading
+import time
 
+import numpy as np
+import pyqtgraph as pg
+from PySide6.QtCore import QObject, QRectF, Qt, Signal
+from PySide6.QtGui import QImage
+from PySide6.QtWidgets import (QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSplitter,
+                               QVBoxLayout, QWidget)
+
+from hamtoolbox.dienste import regenradar
 from hamtoolbox.dienste.standort import latlon_to_maidenhead, parse_location
 from hamtoolbox.modi import regenscatter as rs
+
+EIGEN, GEGEN, ZELLE = "#ff6b6b", "#ffc94a", "#00b0ff"
 
 
 def _zahl(minimum, maximum, wert, suffix, dezimalen=1) -> QDoubleSpinBox:
@@ -20,12 +31,94 @@ def _zahl(minimum, maximum, wert, suffix, dezimalen=1) -> QDoubleSpinBox:
     return w
 
 
+def png_zu_feld(daten: bytes) -> np.ndarray:
+    """PNG → RGBA-Feld (Zeile 0 oben)."""
+    bild = QImage.fromData(daten).convertToFormat(QImage.Format.Format_RGBA8888)
+    if bild.isNull():
+        raise OSError("Radarbild nicht lesbar")
+    b, h = bild.width(), bild.height()
+    roh = np.frombuffer(bild.constBits(), np.uint8, count=bild.bytesPerLine() * h)
+    return roh.reshape(h, bild.bytesPerLine())[:, :b * 4].reshape(h, b, 4).copy()
+
+
+class _Holer(QObject):
+    """Netzabfragen im Hintergrund; Ergebnis kommt im GUI-Thread an."""
+    fertig = Signal(str, object)                 # Art, Ergebnis (oder Exception)
+
+    def starten(self, art: str, fn) -> None:
+        def lauf():
+            try:
+                erg = fn()
+            except Exception as exc:  # Netz, Dienst: als Meldung anzeigen
+                erg = exc
+            self.fertig.emit(art, erg)
+        threading.Thread(target=lauf, daemon=True).start()
+
+
+class RegenKarte(pg.PlotWidget):
+    """Radarbild in geographischen Koordinaten (x = Länge, y = Breite) mit Stationen, Zelle und Strahlen."""
+    geklickt = Signal(float, float)              # lat, lon
+
+    def __init__(self, parent=None):
+        super().__init__(parent, background="#1b1b1b")
+        self.setMenuEnabled(False)
+        self.getPlotItem().hideButtons()
+        for achse in ("left", "bottom"):
+            self.getAxis(achse).setTextPen("#aaaaaa")
+        self.bild = pg.ImageItem(axisOrder="row-major")
+        self.addItem(self.bild)
+        self.strahlen = pg.PlotDataItem(pen=pg.mkPen(ZELLE, width=1.5, style=Qt.PenStyle.DashLine), connect="finite")
+        self.addItem(self.strahlen)
+        self.punkte = pg.ScatterPlotItem(size=12, pen=pg.mkPen("k", width=1))
+        self.addItem(self.punkte)
+        self.ausschnitt: regenradar.Ausschnitt | None = None
+        self.scene().sigMouseClicked.connect(self._klick)
+
+    def zeige_bild(self, feld: np.ndarray, a: regenradar.Ausschnitt) -> None:
+        self.bild.setImage(feld[::-1], levels=(0, 255))            # Zeile 0 unten (Breite wächst nach oben)
+        self.bild.setRect(QRectF(a.lon_min, a.lat_min, a.lon_max - a.lon_min, a.lat_max - a.lat_min))
+
+    def einpassen(self, a: regenradar.Ausschnitt) -> None:
+        self.ausschnitt = a
+        mitte = (a.lat_min + a.lat_max) / 2
+        self.setAspectLocked(True, ratio=math.cos(math.radians(mitte)))
+        self.getPlotItem().getViewBox().setRange(xRange=(a.lon_min, a.lon_max), yRange=(a.lat_min, a.lat_max),
+                                                 padding=0)
+
+    def zeige_punkte(self, eigen, gegen, zelle) -> None:
+        punkte, xs, ys = [], [], []
+        for p, farbe, symbol in ((eigen, EIGEN, "t1"), (gegen, GEGEN, "t1"), (zelle, ZELLE, "x")):
+            if p is not None:
+                punkte.append({"pos": (p[1], p[0]), "brush": farbe, "symbol": symbol,
+                               "size": 16 if symbol == "x" else 12})
+        for p in (eigen, gegen):
+            if p is not None and zelle is not None:
+                xs += [p[1], zelle[1], np.nan]
+                ys += [p[0], zelle[0], np.nan]
+        self.punkte.setData(punkte)
+        self.strahlen.setData(xs, ys)
+
+    def _klick(self, ereignis) -> None:
+        if ereignis.button() != Qt.MouseButton.LeftButton or ereignis.double():
+            return
+        vb = self.getPlotItem().getViewBox()
+        if not vb.sceneBoundingRect().contains(ereignis.scenePos()):
+            return
+        p = vb.mapSceneToView(ereignis.scenePos())
+        self.geklickt.emit(float(p.y()), float(p.x()))
+
+
 class RegenscatterAnsicht(QWidget):
     def __init__(self, eigen_locator: str = "", parent=None):
         super().__init__(parent)
-        lay = QVBoxLayout(self)
-        hinweis = QLabel("Rain Scatter (experimentell). Regenzelle aus einem Regenradar ablesen "
-                         "(Kern mit hoher Reflektivität) und als Locator, Koordinaten oder Ort eingeben.")
+        aussen = QVBoxLayout(self)
+        aussen.setContentsMargins(0, 0, 0, 0)
+        self.teiler = QSplitter(Qt.Orientation.Horizontal)
+        aussen.addWidget(self.teiler)
+        links = QWidget()
+        lay = QVBoxLayout(links)
+        hinweis = QLabel("Rain Scatter (experimentell). Regenzelle in der Karte anklicken oder als Locator, "
+                         "Koordinaten oder Ort eingeben.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         lay.addWidget(hinweis)
@@ -59,6 +152,38 @@ class RegenscatterAnsicht(QWidget):
         self.ergebnis = QLabel("")
         self.ergebnis.setWordWrap(True)
         lay.addWidget(self.ergebnis, 1)
+        self.teiler.addWidget(links)
+
+        rechts = QWidget()
+        rl = QVBoxLayout(rechts)
+        oben = QHBoxLayout()
+        self.radar_text = QLabel("Regenradar (DWD): noch nicht geladen")
+        self.radar_text.setStyleSheet("color: gray")
+        oben.addWidget(self.radar_text, 1)
+        laden = QPushButton("Radar aktualisieren")
+        laden.setToolTip("Aktuelles Radarbild des Deutschen Wetterdienstes laden (alle 5 Minuten neu)")
+        laden.clicked.connect(lambda _c=False: self.radar_laden())
+        oben.addWidget(laden)
+        rl.addLayout(oben)
+        self.karte = RegenKarte()
+        self.karte.setMinimumSize(260, 220)
+        self.karte.geklickt.connect(self._karte_geklickt)
+        rl.addWidget(self.karte, 1)
+        legende = QLabel(f"<span style='color:{EIGEN}'>▲</span> eigene Station · "
+                         f"<span style='color:{GEGEN}'>▲</span> Gegenstation · "
+                         f"<span style='color:{ZELLE}'>✕</span> Regenzelle · Radar: Deutscher Wetterdienst "
+                         "(Deutschland und Grenzgebiete)")
+        legende.setWordWrap(True)
+        legende.setStyleSheet("color: gray")
+        rl.addWidget(legende)
+        self.teiler.addWidget(rechts)
+        self.teiler.setStretchFactor(0, 2)
+        self.teiler.setStretchFactor(1, 3)
+
+        self._holer = _Holer(self)
+        self._holer.fertig.connect(self._angekommen)
+        self._radar_stand = None              # (Ausschnitt, Zeit) des geladenen Bilds
+        self._laedt = False
         for w in (self.eigen, self.gegen, self.zelle):
             w.textChanged.connect(self.rechnen)
         for w in (self.hoehe, self.durchmesser, self.dbz, self.leistung, self.gewinn_a, self.gewinn_b,
@@ -68,10 +193,23 @@ class RegenscatterAnsicht(QWidget):
         formulare_ausrichten(self)
         self.rechnen()
 
+    def setze_ausrichtung(self, senkrecht: bool) -> None:
+        """Schmal (rechts im CW-Arbeitsplatz): Karte unter den Eingaben."""
+        self.teiler.setOrientation(Qt.Orientation.Vertical if senkrecht else Qt.Orientation.Horizontal)
+
     @staticmethod
     def _ort(text: str) -> tuple[float, float]:
         o = parse_location(text)
         return o.latitude, o.longitude
+
+    def _orte(self):
+        aus = []
+        for w in (self.eigen, self.gegen, self.zelle):
+            try:
+                aus.append(self._ort(w.text()))
+            except ValueError:
+                aus.append(None)
+        return aus
 
     def _mitte(self) -> None:
         try:
@@ -81,7 +219,70 @@ class RegenscatterAnsicht(QWidget):
             return
         self.zelle.setText(latlon_to_maidenhead(lat, lon))
 
+    # --- Radar ------------------------------------------------------------------------------------------------
+    def _gewuenschter_ausschnitt(self) -> regenradar.Ausschnitt | None:
+        punkte = [p for p in self._orte()[:2] if p is not None]
+        return regenradar.ausschnitt_um(punkte) if punkte else None
+
+    def showEvent(self, e) -> None:  # noqa: N802 (Qt-API)
+        super().showEvent(e)
+        if self._radar_stand is None or time.time() - self._radar_stand[1] > 300:
+            self.radar_laden()
+
+    def radar_laden(self) -> None:
+        a = self._gewuenschter_ausschnitt()
+        if a is None:
+            self.radar_text.setText("Regenradar (DWD): eigenen Locator eingeben")
+            return
+        if self._laedt:
+            return
+        self._laedt = True
+        self.karte.einpassen(a)
+        self.zeichnen()
+        breite = 900
+        hoehe = max(200, min(1200, int(breite * (a.lat_max - a.lat_min) /
+                                      ((a.lon_max - a.lon_min) * math.cos(math.radians((a.lat_min + a.lat_max) / 2))))))
+        self.radar_text.setText("Regenradar (DWD): wird geladen …")
+        self._holer.starten("karte", lambda: (a, regenradar.karte(a, breite, hoehe)))
+
+    def _karte_geklickt(self, lat: float, lon: float) -> None:
+        self.zelle.setText(latlon_to_maidenhead(lat, lon))
+        self.radar_text.setText("Reflektivität an der Zelle wird abgefragt …")
+        self._holer.starten("wert", lambda: regenradar.reflektivitaet(lat, lon))
+
+    def _angekommen(self, art: str, erg) -> None:
+        if art == "karte":
+            self._laedt = False
+            if isinstance(erg, Exception):
+                self.radar_text.setText(f"Regenradar (DWD) nicht erreichbar: {erg}")
+                return
+            a, png = erg
+            try:
+                self.karte.zeige_bild(png_zu_feld(png), a)
+            except OSError as exc:
+                self.radar_text.setText(f"Regenradar (DWD): {exc}")
+                return
+            self._radar_stand = (a, time.time())
+            self.radar_text.setText(time.strftime("Regenradar (DWD), geladen %H:%M UTC – Klick wählt die Zelle",
+                                                  time.gmtime()))
+        elif art == "wert":
+            if isinstance(erg, Exception):
+                self.radar_text.setText(f"Reflektivität nicht abrufbar: {erg}")
+                return
+            dbz, zeit = erg
+            if dbz is None:
+                self.radar_text.setText(f"Kein Niederschlag an dieser Stelle ({zeit} UTC) – Reflektivität von Hand")
+            else:
+                self.dbz.setValue(round(dbz))
+                self.radar_text.setText(f"Reflektivität an der Zelle: {dbz:.0f} dBZ ({zeit} UTC)")
+
+    def zeichnen(self) -> None:
+        eigen, gegen, zelle = self._orte()
+        self.karte.zeige_punkte(eigen, gegen, zelle)
+
+    # --- Rechnung ---------------------------------------------------------------------------------------------
     def rechnen(self) -> None:
+        self.zeichnen()
         try:
             a, b, z = (self._ort(w.text()) for w in (self.eigen, self.gegen, self.zelle))
         except ValueError:
