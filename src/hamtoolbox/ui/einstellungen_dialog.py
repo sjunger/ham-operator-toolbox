@@ -61,6 +61,15 @@ class EinstellungenDialog(QDialog):
         self.region.setToolTip("IARU-Region: Bandgrenzen und Bandplan. Mit Präfix eines Gastlands (ON/…, PD/…) gilt "
                                "CEPT nach den Regeln des Gastlands; die Region folgt dann dem Gastland.")
         f.addRow("IARU-Region", self.region)
+        self.dok = QLineEdit(getattr(e.station, "dok", ""))
+        self.dok.setPlaceholderText("z. B. R19 (DARC-Ortsverband; ADIF MY_DARC_DOK)")
+        f.addRow("Eigener DOK", self.dok)
+        self.anlage = QLineEdit(getattr(e.station, "anlage", ""))
+        self.anlage.setPlaceholderText("Gerät für das Log (ADIF MY_RIG)")
+        f.addRow("Anlage", self.anlage)
+        self.antenne = QLineEdit(getattr(e.station, "antenne", ""))
+        self.antenne.setPlaceholderText("Antenne für das Log (ADIF MY_ANTENNA)")
+        f.addRow("Antenne", self.antenne)
         self.standort.textChanged.connect(self._standort_pruefen)
         self._standort_pruefen()
         lay.addWidget(station)
@@ -174,6 +183,9 @@ class EinstellungenDialog(QDialog):
         e.station.standort_text = self.standort.text().strip()
         e.station.klasse = self.klasse.currentData()
         e.station.region = int(self.region.currentData())
+        e.station.dok = self.dok.text().strip().upper()
+        e.station.anlage = self.anlage.text().strip()
+        e.station.antenne = self.antenne.text().strip()
         try:
             e.station.locator = parse_location(e.station.standort_text).locator
         except ValueError:

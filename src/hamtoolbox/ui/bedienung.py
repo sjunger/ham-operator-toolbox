@@ -317,12 +317,24 @@ class Bedienung(QWidget):
         self.tune.setToolTip("Dauerträger 500 Hz unter der Dial-Frequenz (außerhalb des Digimode-Bereichs), "
                              "höchstens 20 s; erneut drücken oder Halt Tx beendet ihn.")
         self.tune.setStyleSheet("QPushButton:checked { background:#b00020; color:white; }")
+        self.contest = QComboBox()
+        for art, text in (("", "Contest aus"), ("eu_vhf", "EU VHF (Nr. + Loc6)"), ("ww_digi", "WW Digi (Locator)")):
+            self.contest.addItem(text, art)
+        self.contest.setToolTip("Contest-Nachrichten wie WSJT-X: EU VHF mit Rapport, laufender Nummer und 6-stelligem "
+                                "Locator; WW Digi mit Locator als Austausch. Auto Seq übernimmt die empfangene Nummer.")
+        self.nummer = QSpinBox()
+        self.nummer.setRange(1, 9999)
+        self.nummer.setPrefix("Nr. ")
+        self.nummer.setToolTip("Eigene laufende Nummer für das nächste Contest-QSO (STX)")
+        self.contest_art = ""
         self.log_qso = QPushButton("Log")
         self.log_qso.setToolTip("QSO von Hand ins Logbuch (auch ohne 73): Logdialog mit DX Call, Grid und Rapporten "
                                 "zum Prüfen. Automatisch fragt HAM Operator Toolbox erst nach dem 73.")
         for w in (self.enable_tx, self.gerade, self.ungerade, self.auto_seq):
             knoepfe.addWidget(w)
         knoepfe.addStretch(1)
+        knoepfe.addWidget(self.contest)
+        knoepfe.addWidget(self.nummer)
         knoepfe.addWidget(self.log_qso)
         lay.addLayout(knoepfe)
         self.txvga = QSpinBox()
@@ -371,6 +383,9 @@ class Bedienung(QWidget):
         self.tx_wahl.button(i).setChecked(True)
 
     def nachrichten_erneuern(self) -> None:
-        for feld, text in zip(self.tx_text, standard(self.eigen_ruf, self.eigen_loc, self.dx_ruf.text(),
-                                                      self.rapport.value())):
+        from hamtoolbox.modi.nachrichten import contest
+        nr = int(self.nr_qso) if getattr(self, "nr_qso", "").isdigit() else self.nummer.value()
+        texte = contest(self.contest_art, self.eigen_ruf, self.eigen_loc, self.dx_ruf.text(), self.rapport.value(), nr) \
+            if self.contest_art else standard(self.eigen_ruf, self.eigen_loc, self.dx_ruf.text(), self.rapport.value())
+        for feld, text in zip(self.tx_text, texte):
             feld.setText(text)

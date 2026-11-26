@@ -3,22 +3,55 @@
 from __future__ import annotations
 
 import time
+from dataclasses import dataclass
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
-                               QLabel, QLineEdit, QSpinBox, QVBoxLayout)
+                               QLabel, QLineEdit, QSpinBox, QTableWidget, QTabWidget, QVBoxLayout, QWidget)
 
 from hamtoolbox.dienste import adif
 from hamtoolbox.modi.qso import QsoDaten
 
 
-class LogDialog(QDialog):
-    """„Log QSO“ wie bei WSJT-X: Angaben prüfen und ins ADIF-Log schreiben."""
+@dataclass
+class LogVorgaben:
+    """Vorschläge für den Logdialog aus dem Zusammenhang (Reiter, Band, Contest, Rotor)."""
+    contest_id: str = ""
+    stx: str = ""
+    srx: str = ""
+    eigener_dok: str = ""
+    prop_mode: str = ""          # SAT, EME, MS, AS, ES …
+    sat_name: str = ""
+    sat_mode: str = ""
+    freq_tx_hz: float | None = None       # Satellit: eigene Sendefrequenz (Uplink)
+    freq_rx_hz: float | None = None       # Satellit: Empfangsfrequenz (Downlink)
+    ms_shower: str = ""
+    ant_az: float | None = None
+    ant_el: float | None = None
+    anlage: str = ""
+    antenne: str = ""
+    laender: object | None = None         # dienste.laender.Laender für DXCC-Angaben
 
-    def __init__(self, qso: QsoDaten, modus: str, eigen: str, eigen_loc: str, parent=None):
+
+class LogDialog(QDialog):
+    """„Log QSO“ wie bei WSJT-X: Angaben prüfen und ins ADIF-Log schreiben. Reiter QSO, Contest, Ausbreitung
+    (Satellit, EME, Scatter, Antenne) und Weitere (Station, freie ADIF-Felder)."""
+
+    def __init__(self, qso: QsoDaten, modus: str, eigen: str, eigen_loc: str, parent=None,
+                 vorgaben: LogVorgaben | None = None):
         super().__init__(parent)
+        v = vorgaben or LogVorgaben()
         self.setWindowTitle("QSO ins Log eintragen")
-        f = QFormLayout(self)
+        lay = QVBoxLayout(self)
+        reiter = QTabWidget()
+        lay.addWidget(reiter)
+
+        def seite(titel: str) -> QFormLayout:
+            w = QWidget()
+            reiter.addTab(w, titel)
+            return QFormLayout(w)
+
+        f = seite("QSO")
         self.ruf = QLineEdit(qso.dx)
         self.loc = QLineEdit(qso.dx_locator)
         self.gesendet = QLineEdit(qso.rst_gesendet)
@@ -28,7 +61,7 @@ class LogDialog(QDialog):
         self.freq.setDecimals(6)
         self.freq.setRange(0.1, 30000)
         self.freq.setSuffix(" MHz")
-        self.freq.setValue(qso.freq_hz / 1e6)
+        self.freq.setValue((v.freq_tx_hz or qso.freq_hz) / 1e6)
         self.leistung = QDoubleSpinBox()
         self.leistung.setRange(0, 1000)
         self.leistung.setSuffix(" W")
@@ -36,23 +69,141 @@ class LogDialog(QDialog):
         self.beginn = qso.beginn or time.time()
         self.ende = time.time()
         for name, w in (("Rufzeichen", self.ruf), ("Locator", self.loc), ("Rapport gesendet", self.gesendet),
-                        ("Rapport empfangen", self.empfangen), ("Betriebsart", self.modus), ("Frequenz", self.freq),
-                        ("Leistung", self.leistung), ("Kommentar", self.kommentar)):
+                        ("Rapport empfangen", self.empfangen), ("Betriebsart", self.modus),
+                        ("Frequenz (Senden)", self.freq), ("Leistung", self.leistung), ("Kommentar", self.kommentar)):
             f.addRow(name, w)
         f.addRow("Zeit (UTC)", QLabel(time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(self.beginn)) + " – "
                                       + time.strftime("%H:%M:%S", time.gmtime(self.ende))))
         f.addRow("Logdatei", QLabel(str(adif.datei())))
+
+        c = seite("Contest")
+        self.contest_id = QLineEdit(v.contest_id)
+        self.contest_id.setPlaceholderText("ADIF CONTEST_ID, z. B. EU-VHF, WW-DIGI, DARC-WAG")
+        self.stx = QLineEdit(qso.stx or v.stx)
+        self.srx = QLineEdit(qso.srx or v.srx)
+        self.stx_string = QLineEdit("")
+        self.srx_string = QLineEdit("")
+        self.dok = QLineEdit("")
+        self.dok.setPlaceholderText("DOK der Gegenstation (DARC_DOK)")
+        self.eigener_dok = QLineEdit(v.eigener_dok)
+        for name, w in (("Contest", self.contest_id), ("Nr. gesendet (STX)", self.stx), ("Nr. empfangen (SRX)", self.srx),
+                        ("Austausch gesendet (frei)", self.stx_string), ("Austausch empfangen (frei)", self.srx_string),
+                        ("DOK Gegenstation", self.dok), ("Eigener DOK", self.eigener_dok)):
+            c.addRow(name, w)
+
+        a = seite("Ausbreitung")
+        self.prop = QComboBox()
+        for k, t in adif.AUSBREITUNG.items():
+            self.prop.addItem(f"{k} – {t}" if k else t, k)
+        self.prop.setCurrentIndex(max(0, self.prop.findData(v.prop_mode)))
+        self.sat_name = QLineEdit(v.sat_name)
+        self.sat_mode = QLineEdit(v.sat_mode)
+        self.freq_rx = QDoubleSpinBox()
+        self.freq_rx.setDecimals(6)
+        self.freq_rx.setRange(0.0, 30000)
+        self.freq_rx.setSuffix(" MHz")
+        self.freq_rx.setSpecialValueText("–")
+        self.freq_rx.setValue((v.freq_rx_hz or 0.0) / 1e6)
+        self.ms_shower = QLineEdit(v.ms_shower)
+        self.ms_shower.setPlaceholderText("Meteorstrom, z. B. Geminiden")
+        self.bursts = QSpinBox()
+        self.bursts.setRange(0, 9999)
+        self.bursts.setSpecialValueText("–")
+        self.pings = QSpinBox()
+        self.pings.setRange(0, 9999)
+        self.pings.setSpecialValueText("–")
+        self.ant_az = QDoubleSpinBox()
+        self.ant_az.setRange(-1, 360)
+        self.ant_az.setDecimals(1)
+        self.ant_az.setSpecialValueText("–")
+        self.ant_az.setValue(v.ant_az if v.ant_az is not None else -1)
+        self.ant_el = QDoubleSpinBox()
+        self.ant_el.setRange(-91, 90)
+        self.ant_el.setDecimals(1)
+        self.ant_el.setSpecialValueText("–")
+        self.ant_el.setValue(v.ant_el if v.ant_el is not None else -91)
+        for name, w in (("Ausbreitung (PROP_MODE)", self.prop), ("Satellit (SAT_NAME)", self.sat_name),
+                        ("Satellitenbetriebsart (SAT_MODE)", self.sat_mode), ("Empfangsfrequenz (FREQ_RX)", self.freq_rx),
+                        ("Meteorstrom (MS_SHOWER)", self.ms_shower), ("Bursts (NR_BURSTS)", self.bursts),
+                        ("Pings (NR_PINGS)", self.pings), ("Antenne Azimut (ANT_AZ)", self.ant_az),
+                        ("Antenne Elevation (ANT_EL)", self.ant_el)):
+            a.addRow(name, w)
+
+        w_ = seite("Weitere")
+        self.name = QLineEdit("")
+        self.qth = QLineEdit("")
+        self.anlage = QLineEdit(v.anlage)
+        self.antenne = QLineEdit(v.antenne)
+        self.notizen = QLineEdit("")
+        for name, w in (("Name", self.name), ("QTH", self.qth), ("Eigene Anlage (MY_RIG)", self.anlage),
+                        ("Eigene Antenne (MY_ANTENNA)", self.antenne), ("Notizen (NOTES)", self.notizen)):
+            w_.addRow(name, w)
+        self.felder = QTableWidget(4, 2)
+        self.felder.setHorizontalHeaderLabels(["ADIF-Feld", "Wert"])
+        self.felder.horizontalHeader().setStretchLastSection(True)
+        self.felder.verticalHeader().hide()
+        w_.addRow("Weitere Felder", self.felder)
+        self.automatisch = QLabel("")
+        self.automatisch.setWordWrap(True)
+        self.automatisch.setStyleSheet("color: gray")
+        w_.addRow(self.automatisch)
+
         self.eigen, self.eigen_loc = eigen, eigen_loc
+        self.laender = v.laender
+        self._auto_anzeigen()
+        self.loc.textChanged.connect(self._auto_anzeigen)
+        self.ruf.textChanged.connect(self._auto_anzeigen)
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
-        f.addRow(bb)
+        lay.addWidget(bb)
+        from hamtoolbox.ui import formulare_ausrichten
+        formulare_ausrichten(self)
+
+    def automatische_felder(self) -> dict[str, str]:
+        """DISTANCE aus den Locatoren, Land (COUNTRY, CONT, CQZ, ITUZ) aus cty.dat."""
+        aus: dict[str, str] = {}
+        from hamtoolbox.dienste.standort import entfernung_richtung, maidenhead_to_latlon
+        try:
+            a = maidenhead_to_latlon(self.eigen_loc)
+            b = maidenhead_to_latlon(self.loc.text().strip())
+            aus["DISTANCE"] = f"{entfernung_richtung(a[0], a[1], b[0], b[1])[0]:.0f}"
+        except (ValueError, TypeError, IndexError):
+            pass
+        g = self.laender.gebiet(self.ruf.text().strip()) if self.laender is not None and self.ruf.text().strip() else None
+        if g is not None:
+            aus.update({"COUNTRY": g.name, "CONT": g.kontinent, "CQZ": str(g.cq), "ITUZ": str(g.itu)})
+        return aus
+
+    def _auto_anzeigen(self) -> None:
+        a = self.automatische_felder()
+        self.automatisch.setText("Automatisch: " + ", ".join(f"{k} {v}" for k, v in a.items()) if a else "")
 
     def qso(self) -> adif.Qso:
+        extra = dict(self.automatische_felder())
+        for k, v in (("NAME", self.name.text()), ("QTH", self.qth.text()), ("MY_RIG", self.anlage.text()),
+                     ("MY_ANTENNA", self.antenne.text()), ("NOTES", self.notizen.text()),
+                     ("MS_SHOWER", self.ms_shower.text()),
+                     ("NR_BURSTS", str(self.bursts.value()) if self.bursts.value() else ""),
+                     ("NR_PINGS", str(self.pings.value()) if self.pings.value() else ""),
+                     ("ANT_AZ", f"{self.ant_az.value():g}" if self.ant_az.value() >= 0 else ""),
+                     ("ANT_EL", f"{self.ant_el.value():g}" if self.ant_el.value() > -91 else "")):
+            if v.strip():
+                extra[k] = v.strip()
+        for r in range(self.felder.rowCount()):
+            k, v = self.felder.item(r, 0), self.felder.item(r, 1)
+            if k and v and k.text().strip() and v.text().strip():
+                extra[k.text().strip().upper()] = v.text().strip()
         return adif.Qso(self.ruf.text().strip().upper(), self.modus.text().strip().upper(), self.freq.value() * 1e6,
                         self.beginn, self.ende, self.gesendet.text().strip(), self.empfangen.text().strip(),
                         self.loc.text().strip(), self.eigen, self.eigen_loc, self.kommentar.text().strip(),
-                        self.leistung.value() or None)
+                        self.leistung.value() or None,
+                        contest_id=self.contest_id.text().strip().upper(), stx=self.stx.text().strip(),
+                        srx=self.srx.text().strip(), stx_string=self.stx_string.text().strip(),
+                        srx_string=self.srx_string.text().strip(), darc_dok=self.dok.text().strip(),
+                        my_darc_dok=self.eigener_dok.text().strip(), prop_mode=self.prop.currentData() or "",
+                        sat_name=self.sat_name.text().strip(), sat_mode=self.sat_mode.text().strip(),
+                        freq_rx_hz=self.freq_rx.value() * 1e6 if self.freq_rx.value() else None, extra=extra)
 
 
 class BakeDialog(QDialog):

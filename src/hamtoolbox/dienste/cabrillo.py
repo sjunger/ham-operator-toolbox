@@ -23,6 +23,7 @@ AUSTAUSCH = {
     "rst_nr": "RST + laufende Nummer",
     "rst_nr_loc": "RST + laufende Nummer + Locator (UKW-Contests)",
     "rst_loc": "RST + Locator",
+    "rst_dok": "RST + DOK (DARC-Contests; DARC_DOK, eigener DOK)",
     "frei": "frei (ADIF STX_STRING / SRX_STRING)",
 }
 KAT_OPERATOR = ["SINGLE-OP", "MULTI-OP", "CHECKLOG"]
@@ -99,7 +100,7 @@ class Ergebnis:
 
 
 def erzeugen(saetze: list[dict], rufzeichen: str, locator: str, v: CabrilloVorgabe,
-             erstellt: dt.datetime | None = None) -> Ergebnis:
+             erstellt: dt.datetime | None = None, eigener_dok: str = "") -> Ergebnis:
     """Cabrillo-Text aus ADIF-Sätzen (zeitlich sortiert)."""
     saetze = sorted(saetze, key=lambda s: (s.get("QSO_DATE", ""), s.get("TIME_ON", "")))
     ruf = (rufzeichen or "").upper()
@@ -139,6 +140,14 @@ def erzeugen(saetze: list[dict], rufzeichen: str, locator: str, v: CabrilloVorga
                 empfangen.append(ihr_loc[:6])
                 if not ihr_loc:
                     warn.append(f"{gegen} {datum} {zeit}: Locator der Gegenstation fehlt")
+        elif a == "rst_dok":
+            mein_dok = (s.get("MY_DARC_DOK") or eigener_dok or "").upper()
+            ihr_dok = (s.get("DARC_DOK") or "").upper()
+            gesendet, empfangen = [rst_s, mein_dok], [rst_r, ihr_dok]
+            if not ihr_dok:
+                warn.append(f"{gegen} {datum} {zeit}: DOK der Gegenstation fehlt (ADIF DARC_DOK)")
+            if not mein_dok:
+                warn.append(f"{gegen} {datum} {zeit}: eigener DOK fehlt (Einstellungen → Station)")
         elif a == "rst_loc":
             gesendet, empfangen = [rst_s, mein_loc[:6]], [rst_r, ihr_loc[:6]]
             if not ihr_loc:

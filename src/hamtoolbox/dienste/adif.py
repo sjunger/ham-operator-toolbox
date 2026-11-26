@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from hamtoolbox import __version__
@@ -25,6 +25,14 @@ BAENDER = (
     ("23cm", 1240.0, 1300.0), ("13cm", 2300.0, 2450.0), ("9cm", 3300.0, 3500.0), ("6cm", 5650.0, 5925.0),
     ("3cm", 10000.0, 10500.0), ("1.25cm", 24000.0, 24250.0),
 )
+
+
+#: ADIF-Aufzählung „Propagation Mode“ (Auswahl im Logdialog)
+AUSBREITUNG = {"": "–", "AS": "Aircraft Scatter", "AUE": "Aurora-E", "AUR": "Aurora", "BS": "Back Scatter",
+               "ECH": "EchoLink", "EME": "Erde–Mond–Erde", "ES": "Sporadic-E", "F2": "F2-Reflexion",
+               "FAI": "Field Aligned Irregularities", "GWAVE": "Bodenwelle", "INTERNET": "Internet",
+               "ION": "Ionosphäre (sonst)", "IRL": "IRLP", "LOS": "Sichtverbindung", "MS": "Meteor Scatter",
+               "RPT": "Relais", "RS": "Rain Scatter", "SAT": "Satellit", "TEP": "Transäquatorial", "TR": "Troposphäre"}
 
 
 def band(freq_hz: float) -> str:
@@ -46,6 +54,21 @@ class Qso:
     eigen_locator: str = ""
     kommentar: str = ""
     leistung_w: float | None = None
+    # Contest
+    contest_id: str = ""
+    stx: str = ""                  # eigene laufende Nummer
+    srx: str = ""                  # empfangene laufende Nummer
+    stx_string: str = ""           # freier Austausch gesendet
+    srx_string: str = ""           # freier Austausch empfangen
+    darc_dok: str = ""             # DOK der Gegenstation
+    my_darc_dok: str = ""          # eigener DOK
+    # Ausbreitung und Satellit
+    prop_mode: str = ""            # ADIF Propagation Mode: SAT, EME, MS, AS, ES, TR, F2 …
+    sat_name: str = ""             # z. B. QO-100
+    sat_mode: str = ""             # z. B. SX (S-Band hoch, X-Band runter)
+    freq_rx_hz: float | None = None
+    #: weitere ADIF-Felder (Name in Großbuchstaben → Wert), unverändert geschrieben
+    extra: dict = field(default_factory=dict)
 
 
 def _feld(name: str, wert: str) -> str:
@@ -54,7 +77,7 @@ def _feld(name: str, wert: str) -> str:
 
 def kopf() -> str:
     jetzt = time.strftime("%Y%m%d %H%M%S", time.gmtime())
-    return (f"HAM Operator Toolbox ADIF-Export\n{_feld('ADIF_VER', '3.1.4')}{_feld('PROGRAMID', 'HAM Operator Toolbox')}"
+    return (f"HAM Operator Toolbox ADIF-Export\n{_feld('ADIF_VER', '3.1.7')}{_feld('PROGRAMID', 'HAM Operator Toolbox')}"
             f"{_feld('PROGRAMVERSION', __version__)}{_feld('CREATED_TIMESTAMP', jetzt)}<EOH>\n")
 
 
@@ -100,7 +123,18 @@ def datensatz(q: Qso) -> str:
         _feld("BAND", band(q.freq_hz)), _feld("FREQ", f"{q.freq_hz / 1e6:.6f}"),
         _feld("STATION_CALLSIGN", q.eigen_rufzeichen.upper()), _feld("MY_GRIDSQUARE", q.eigen_locator),
         _feld("TX_PWR", f"{q.leistung_w:g}" if q.leistung_w else ""), _feld("COMMENT", q.kommentar),
+        _feld("CONTEST_ID", q.contest_id), _feld("STX", q.stx), _feld("SRX", q.srx),
+        _feld("STX_STRING", q.stx_string), _feld("SRX_STRING", q.srx_string),
+        _feld("DARC_DOK", q.darc_dok.upper()), _feld("MY_DARC_DOK", q.my_darc_dok.upper()),
+        _feld("PROP_MODE", q.prop_mode), _feld("SAT_NAME", q.sat_name), _feld("SAT_MODE", q.sat_mode),
+        _feld("FREQ_RX", f"{q.freq_rx_hz / 1e6:.6f}" if q.freq_rx_hz else ""),
+        _feld("BAND_RX", band(q.freq_rx_hz) if q.freq_rx_hz else ""),
     ]
+    bekannt = {"CALL", "GRIDSQUARE", "MODE", "SUBMODE", "RST_SENT", "RST_RCVD", "QSO_DATE", "TIME_ON", "QSO_DATE_OFF",
+               "TIME_OFF", "BAND", "FREQ", "STATION_CALLSIGN", "MY_GRIDSQUARE", "TX_PWR", "COMMENT", "CONTEST_ID",
+               "STX", "SRX", "STX_STRING", "SRX_STRING", "DARC_DOK", "MY_DARC_DOK", "PROP_MODE", "SAT_NAME",
+               "SAT_MODE", "FREQ_RX", "BAND_RX"}
+    teile += [_feld(k.upper(), str(v)) for k, v in q.extra.items() if k.upper() not in bekannt and str(v)]
     return "".join(teile) + "<EOR>\n"
 
 

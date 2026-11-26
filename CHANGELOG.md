@@ -6,6 +6,18 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- **Contest-Austausch beim QSO** (FT8, FT4, FT2): Auswahl „Contest aus / EU VHF / WW Digi“ und laufende Nummer in
+  der Bedienung. EU VHF mit den WSJT-X-Nachrichten Typ 5 (Rufzeichen-Hash, RS + Nummer + 6-stelliger Locator), WW
+  Digi mit Locator als Austausch; CQ TEST bzw. CQ WW. Auto Seq übernimmt Nummer, RS und Locator der Gegenstation;
+  die eigene Nummer zählt nach dem Logeintrag weiter. Eigener DOK, Anlage und Antenne in Einstellungen → Station.
+- **Logdialog mit allen wichtigen ADIF-Feldern**: Reiter Contest (CONTEST_ID, STX/SRX, freier Austausch, DARC_DOK,
+  MY_DARC_DOK), Ausbreitung (PROP_MODE nach Reiter/Band vorgeschlagen: SAT bei QO-100 mit SAT_NAME, SAT_MODE,
+  FREQ_RX/BAND_RX und Uplink als FREQ; EME mit Mondrichtung als ANT_AZ/ANT_EL; MS bei MSK144 mit MS_SHOWER; AS; ES;
+  NR_BURSTS, NR_PINGS) und Weitere (NAME, QTH, MY_RIG, MY_ANTENNA, NOTES, freie Zusatzfelder). Automatisch DISTANCE
+  aus den Locatoren und COUNTRY/CONT/CQZ/ITUZ aus cty.dat. ADIF-Version 3.1.7.
+- Cabrillo: Austausch „RST + DOK“ für DARC-Contests.
+
 ## [0.11.0] – 2026-11-26 – JS8, FT2, Regionen und Gastland, APRS, Airplane Scatter, Cabrillo
 
 ### Hinzugefügt

@@ -32,6 +32,17 @@ class Station:
     standort_text: str = ""   # freie Eingabe (Locator, Koordinaten oder Stadt)
     klasse: str = "A"         # Genehmigungsklasse A, E oder N (Sendefreigabe je Band, AFuV Anlage 1)
     region: int = 0           # IARU-Region 1, 2, 3; 0 = automatisch aus dem Land des Rufzeichens
+    dok: str = ""             # eigener DOK (DARC, ADIF MY_DARC_DOK)
+    anlage: str = ""          # eigenes Gerät (ADIF MY_RIG), z. B. „HackRF One + PA 10 W“
+    antenne: str = ""         # eigene Antenne (ADIF MY_ANTENNA)
+
+
+@dataclass
+class ContestEinstellung:
+    """Contest-Betrieb: Art der Nachrichten (FT8/FT4/FT2) und laufende Nummer."""
+    art: str = ""             # "" aus, "eu_vhf" (Rapport + Nr. + Locator 6), "ww_digi" (Locator), "frei"
+    contest_id: str = ""      # ADIF CONTEST_ID, z. B. "EU-VHF", "WW-DIGI", "DARC-WAG"
+    naechste_nr: int = 1      # nächste eigene laufende Nummer (STX)
 
 
 @dataclass
@@ -90,6 +101,7 @@ class Einstellungen:
     flugscatter: FlugscatterEinstellung = field(default_factory=FlugscatterEinstellung)
     cabrillo: CabrilloVorgabe = field(default_factory=CabrilloVorgabe)
     js8: Js8Einstellung = field(default_factory=Js8Einstellung)
+    contest: ContestEinstellung = field(default_factory=ContestEinstellung)
 
     def geraet(self, kennung: str) -> Geraet | None:
         return next((g for g in self.geraete if g.kennung == kennung), None)
@@ -119,6 +131,8 @@ def aus_dict(daten: dict) -> Einstellungen:
         e.eme = _fuellen(EmeStation, daten["eme"])
     if isinstance(daten.get("cabrillo"), dict):
         e.cabrillo = _fuellen(CabrilloVorgabe, daten["cabrillo"])
+    if isinstance(daten.get("contest"), dict):
+        e.contest = _fuellen(ContestEinstellung, daten["contest"])
     if isinstance(daten.get("js8"), dict):
         e.js8 = _fuellen(Js8Einstellung, daten["js8"])
     if isinstance(daten.get("flugscatter"), dict):

@@ -17,3 +17,30 @@ def standard(eigen: str, locator: str, gegen: str = "", rapport: int = -10) -> l
         f"{dx} {eigen} 73",
         f"CQ {eigen} {loc4}".strip(),
     ]
+
+
+def contest(art: str, eigen: str, locator: str, gegen: str = "", rapport: int = -10, nummer: int = 1,
+            rs: int = 59) -> list[str]:
+    """Tx1–Tx6 im Contest-Betrieb wie WSJT-X.
+
+    * „eu_vhf“ (EU VHF Contest, 77-Bit-Typ 5): Tx2/Tx3 mit Rufzeichen-Hashes, RS + laufende Nummer (4 Stellen) und
+      6-stelligem Locator: „<DX> <EIGEN> 590012 JO31JF“ / „<DX> <EIGEN> R 590012 JO31JF“; CQ TEST.
+    * „ww_digi“ (WW Digi u. ä.): Austausch ist der 4-stellige Locator: „DX EIGEN JO31“ / „DX EIGEN R JO31“; CQ WW.
+    Sonst die Standardnachrichten."""
+    if art not in ("eu_vhf", "ww_digi"):
+        return standard(eigen, locator, gegen, rapport)
+    eigen_u = eigen.strip().upper() or "<RUF>"
+    dx = gegen.strip().upper() or "<DX>"
+    loc4 = locator.strip()[:4].upper()
+    t = standard(eigen, locator, gegen, rapport)
+    if art == "ww_digi":
+        t[1] = f"{dx} {eigen_u} {loc4}".strip()
+        t[2] = f"{dx} {eigen_u} R {loc4}".strip()
+        t[5] = f"CQ WW {eigen_u} {loc4}".strip()
+    else:
+        loc6 = (locator.strip()[:4].upper() + locator.strip()[4:6].upper()) if len(locator.strip()) >= 6 else ""
+        aus = f"{rs:02d}{nummer % 10000:04d} {loc6}".strip()
+        t[1] = f"<{dx}> <{eigen_u}> {aus}"
+        t[2] = f"<{dx}> <{eigen_u}> R {aus}"
+        t[5] = f"CQ TEST {eigen_u} {loc4}".strip()
+    return t

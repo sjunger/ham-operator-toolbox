@@ -25,7 +25,7 @@ from hamtoolbox.modi import sender as sendemodul
 from hamtoolbox.modi import betriebsarten as ba
 from hamtoolbox.modi import cw
 from hamtoolbox.modi.qso import QsoAblauf, QsoDaten
-from hamtoolbox.ui.dialoge import BakeDialog, LogDialog, TestgeneratorDialog
+from hamtoolbox.ui.dialoge import BakeDialog, LogDialog, LogVorgaben, TestgeneratorDialog
 from hamtoolbox.ui.bedienung import BandActivity, Bedienung
 from hamtoolbox.ui.einstellungen_dialog import EinstellungenDialog
 from hamtoolbox.dsp.bake import BakenNachfuehrung
@@ -302,6 +302,11 @@ class Hauptfenster(QMainWindow):
         self._js8_dekodiert.connect(self._js8_ergebnis)
         self.js8.loggen.connect(self._js8_loggen)
         self.bedienung.log_qso.clicked.connect(self._loggen_von_hand)
+        self.bedienung.contest.setCurrentIndex(max(0, self.bedienung.contest.findData(self.e.contest.art)))
+        self.bedienung.nummer.setValue(max(1, self.e.contest.naechste_nr))
+        self.bedienung.contest.currentIndexChanged.connect(lambda _i: self._contest_art(True))
+        self.bedienung.nummer.valueChanged.connect(lambda _v: self._contest_art(True))
+        self._contest_art(False)
         self.cwa.starten.connect(self._bake_starten)
         self.cwa.stopp.connect(self.halt_tx)
         self.meteor.periode_gewaehlt.connect(lambda erste: (self.bedienung.gerade if erste
@@ -1437,8 +1442,23 @@ class Hauptfenster(QMainWindow):
             self._qso_anzeigen()
 
     # --- Senden --------------------------------------------------------------------------------
+    def _contest_art(self, speichern: bool = False) -> None:
+        """Contest-Betrieb (FT8/FT4/FT2): Nachrichtenart und nächste laufende Nummer übernehmen und merken."""
+        art = self.bedienung.contest.currentData() or ""
+        self.e.contest.art = art if art in ("eu_vhf", "ww_digi") else ""
+        self.e.contest.naechste_nr = self.bedienung.nummer.value()
+        if self.e.contest.art and not self.e.contest.contest_id:
+            self.e.contest.contest_id = {"eu_vhf": "EU-VHF", "ww_digi": "WW-DIGI"}[self.e.contest.art]
+        self.qso.contest, self.qso.naechste_nr = self.e.contest.art, self.e.contest.naechste_nr
+        self.bedienung.contest_art = self.e.contest.art
+        self.bedienung.nummer.setVisible(bool(self.e.contest.art))
+        self.bedienung.nachrichten_erneuern()
+        if speichern:
+            self._einstellungen_merken_js8()
+
     def _qso_anzeigen(self) -> None:
         q = self.qso.qso
+        self.bedienung.nr_qso = q.stx
         self.bedienung.dx_ruf.setText(q.dx)
         self.bedienung.dx_loc.setText(q.dx_locator)
         if q.rst_gesendet:
@@ -2023,6 +2043,41 @@ class Hauptfenster(QMainWindow):
         if self._log_fenster is not None:
             self._log_fenster.neu_laden()
 
+    def _log_vorgaben(self, modus: str, q=None) -> LogVorgaben:
+        """Vorschläge für den Logdialog: Contest, eigener DOK und Anlage, Ausbreitung nach Reiter und Band
+        (EME, Airplane Scatter, Sporadic-E, Meteor Scatter, Satellit QO-100), Antennenrichtung, Länderdaten."""
+        st = self.e.station
+        v = LogVorgaben(contest_id=self.e.contest.contest_id if self.e.contest.art else "",
+                        eigener_dok=st.dok, anlage=st.anlage, antenne=st.antenne,
+                        laender=getattr(self, "_laender", None) or getattr(self, "_laender_lokal", None))
+        b = self.kopf.aktuelles_band
+        aktuell = self.reiter.currentWidget() if hasattr(self, "reiter") else None
+        sichtbar = lambda w: self.reiter.isTabVisible(self.reiter.indexOf(w))   # noqa: E731
+        if b is not None and (b.sende_versatz_hz or "QO-100" in b.name):
+            audio = q.freq_hz - b.dial_hz if q is not None and q.freq_hz else float(self.bedienung.tx_hz.value())
+            v.prop_mode, v.sat_name, v.sat_mode = "SAT", "QO-100", "SX"
+            v.freq_rx_hz = b.dial_hz + audio if not (q is not None and q.freq_hz) else q.freq_hz
+            v.freq_tx_hz = b.sende_dial_hz(b.dial_hz) + audio
+        elif sichtbar(self.eme) and (aktuell is self.eme or self.e.eme.doppler != "aus"):
+            v.prop_mode = "EME"
+            z = getattr(self.eme, "z", None)
+            if z is not None:
+                v.ant_az, v.ant_el = round(z.mond.az, 1), round(z.mond.alt, 1)
+        elif sichtbar(self.flug) and aktuell is self.flug:
+            v.prop_mode = "AS"
+        elif sichtbar(self.es) and aktuell is self.es:
+            v.prop_mode = "ES"
+        elif ba.ist_msk(modus) or (sichtbar(self.meteor) and aktuell is self.meteor):
+            v.prop_mode = "MS"
+            if self.meteor.strom_liste.rowCount() and self.meteor.strom_liste.item(0, 1):
+                v.ms_shower = self.meteor.strom_liste.item(0, 1).text()
+        return v
+
+    def _contest_nummer_weiter(self, q) -> None:
+        """Nach dem Logeintrag: verwendete eigene Nummer verbraucht → nächste."""
+        if self.e.contest.art and str(getattr(q, "stx", "")).isdigit() and int(q.stx) >= self.e.contest.naechste_nr:
+            self.bedienung.nummer.setValue(int(q.stx) + 1)        # speichert über _contest_art
+
     def _loggen_von_hand(self) -> None:
         """Knopf „Log“ (FT8, FT4, Q65, JT65, JT4, MSK144): QSO auch ohne 73 loggen – nur auf Wunsch. Fehlt der
         laufende QSO-Stand, kommen DX Call, Grid und Rapport aus der Bedienung."""
@@ -2032,23 +2087,31 @@ class Hauptfenster(QMainWindow):
         if dx and dx != q.dx:
             q = QsoDaten(dx=dx, dx_locator=self.bedienung.dx_loc.text().strip(),
                          rst_gesendet=f"{self.bedienung.rapport.value():+03d}", beginn=time.time(),
-                         freq_hz=self.kopf.dial.value() * 1e6 + self.bedienung.tx_hz.value())
+                         freq_hz=self.kopf.dial.value() * 1e6 + self.bedienung.tx_hz.value(),
+                         stx=f"{self.e.contest.naechste_nr:03d}" if self.e.contest.art else "")
         elif not q.dx:
             self.statusBar().showMessage("Log: kein DX Call – erst eine Station anrufen oder DX Call eintragen")
             return
         else:
             q = _ersetzen(q)
         b = self.kopf.aktuelles_band
-        d = LogDialog(q, b.modus if b else "FT8", self.e.station.rufzeichen, self.e.station.locator, self)
+        m = b.modus if b else "FT8"
+        d = LogDialog(q, m, self.e.station.rufzeichen, self.e.station.locator, self, self._log_vorgaben(m, q))
         if d.exec():
-            self._qso_eintragen(d.qso())
+            eintrag = d.qso()
+            self._qso_eintragen(eintrag)
+            self._contest_nummer_weiter(eintrag)
             self.qso.log_erledigt()
 
     def _loggen(self) -> None:
         b = self.kopf.aktuelles_band
-        d = LogDialog(self.qso.qso, b.modus if b else "FT8", self.e.station.rufzeichen, self.e.station.locator, self)
+        m = b.modus if b else "FT8"
+        d = LogDialog(self.qso.qso, m, self.e.station.rufzeichen, self.e.station.locator, self,
+                      self._log_vorgaben(m, self.qso.qso))
         if d.exec():
-            self._qso_eintragen(d.qso())
+            eintrag = d.qso()
+            self._qso_eintragen(eintrag)
+            self._contest_nummer_weiter(eintrag)
         self.qso.log_erledigt()
 
     # --- JTTY ---------------------------------------------------------------------------------
@@ -2141,7 +2204,8 @@ class Hauptfenster(QMainWindow):
         b = self.kopf.aktuelles_band
         q = QsoDaten(dx=self.klartext.gegen.text().strip().upper(), rst_gesendet=self.klartext.rapport.text(),
                      freq_hz=self.kopf.dial.value() * 1e6 + self.bedienung.rx_hz.value())
-        d = LogDialog(q, b.modus if b else "PSK31", self.e.station.rufzeichen, self.e.station.locator, self)
+        m = b.modus if b else "PSK31"
+        d = LogDialog(q, m, self.e.station.rufzeichen, self.e.station.locator, self, self._log_vorgaben(m, q))
         if d.exec():
             self._qso_eintragen(d.qso())
 
@@ -2480,7 +2544,7 @@ class Hauptfenster(QMainWindow):
         q = QsoDaten(dx=ruf, dx_locator=c.grid if c else "", beginn=c.zeit if c else time.time(),
                      rst_gesendet=f"{c.snr:+03d}" if c and c.snr > -60 else "",
                      freq_hz=self.kopf.dial.value() * 1e6 + (c.offset if c else self.bedienung.tx_hz.value()))
-        d = LogDialog(q, "JS8", self.e.station.rufzeichen, self.e.station.locator, self)
+        d = LogDialog(q, "JS8", self.e.station.rufzeichen, self.e.station.locator, self, self._log_vorgaben("JS8", q))
         if d.exec():
             self._qso_eintragen(d.qso())
 

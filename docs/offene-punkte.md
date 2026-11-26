@@ -15,6 +15,8 @@ gelöscht, bis es im Changelog steht.
 - [ ] Filterleiste (gearbeitet, Blacklist, Wish-List) auch in den Klartext-Arbeitsplätzen (PSK, RTTY, …)? – prüfen
 
 ## Als Nächstes (vom Nutzer genannt)
+- [ ] **Profile** (Nutzer 26.11.): Ausrüstungsprofile (Anlage/Rig, Antenne, Leistung …) und Stations-/Benutzerprofile
+      für mehrere Rufzeichen (Rufzeichen, Locator, Klasse, DOK, Logdatei) – umschaltbar wie bei WSJT-X
 - [x] **Knopf „Log“** (FT8, FT4, Q65, JT65, JT4, MSK144): QSO von Hand loggen, auch ohne 73 (FT2 mit FT2)
 - [x] **FT2 (Decodium)**: FT4-Tonfolge mit halber Symboldauer (3,75 s, 167 Hz), Dekodierung über FT4 (gedehnt),
       Frequenzen aus Decodium; Empfindlichkeit mit diesem Decoder ≈ −12,5 dB (FT4 −15); live geprüft (V18, 15/15)
@@ -35,7 +37,13 @@ gelöscht, bis es im Changelog steht.
 - [x] **Bestätigungsabfrage beim Schließen der App**
 - [ ] SSTV- und DATV-Dateisenken-Test wackeln (auch ohne Änderungen, ca. 1 von 4) – Ursache suchen
 - [x] **Cabrillo-Export** für Contest-Logs (Logbuch → Cabrillo …, Cabrillo 3.0, Austauschformate, Vorschau)
-- [ ] Contest-Austausch beim QSO erfassen (laufende Nummern STX/SRX, DOK) – heute nur über ADIF-Import oder frei
+- [x] **Contest-Austausch beim QSO erfassen** – erledigt 26.11.: Logdialog STX/SRX/DOK/frei, laufende Nummer,
+      eigener DOK (MY_DARC_DOK) in den Einstellungen; Contestnachrichten EU VHF und WW Digi mit Auto Seq
+- [x] **ADIF vollständiger** (Nutzer): Ausbreitung (PROP_MODE: SAT, EME, MS, AS, ES …), Satellit (SAT_NAME,
+      SAT_MODE, FREQ_RX/BAND_RX; QO-100 automatisch), weitere Felder erhalten statt verwerfen – erledigt 26.11.;
+      Nutzer: „auch weitere relevante Felder, auch für EME und Scatter“ → PROP_MODE nach Reiter (EME, MS, AS, ES, SAT),
+      MS_SHOWER/NR_BURSTS/NR_PINGS, ANT_AZ/ANT_EL, DISTANCE, DXCC/COUNTRY/CONT/CQZ/ITUZ, MY_RIG/MY_ANTENNA,
+      NAME/QTH/NOTES, freie Zusatzfelder
 - [x] **JS8** (JS8Call) als neue Betriebsart (live geprüft, V17: 16/16) – Entscheidungen 25.11.: Original-Decoder JS8.cpp (JS8Call, GPL-3) nativ
       als libjs8c, Nachrichtenschicht (varicode) nach Python; Submodi Normal, Fast, Turbo, Slow; Umfang vollständig
       (HB/CQ, Gerichtete, @ALLCALL, Abfragen mit Auto-Antwort, Relais, MSG-Postfach, Gruppen); alle JS8-Standard-
