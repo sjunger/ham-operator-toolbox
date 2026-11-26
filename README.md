@@ -3,14 +3,15 @@
 Software für digitale Amateurfunk-Betriebsarten mit Schwerpunkt 13 cm und 6 cm, von 160 m bis 3 cm (DO6SJR, JO31jf).
 Ein Fenster, angelehnt an WSJT-X; Geräte: ESP32-C5 (experimentell), HackRF One, CAT-Transceiver.
 
-**Stand: Version 0.11.0.** Betriebsarten: FT8, FT4, FT2 (Decodium), JT65, JT4, Q65, MSK144, JTTY, PSK31/63/125, RTTY, Olivia, Feld-Hell,
-CW (Bake mit Pegelverlauf zum Antennenausrichten) und Tune, SSTV, KG-STV, Packet Radio (AX.25/APRS, 1200 Bd), FreeDV
+**Stand: Version 0.12.0.** Betriebsarten: FT8, FT4, FT2 (Decodium), JT65, JT4, Q65, MSK144, JTTY, PSK31/63/125, RTTY, Olivia, Feld-Hell,
+CW (Bake mit Pegelverlauf zum Antennenausrichten) und Tune, SSTV, KG-STV, Packet Radio (AX.25/APRS mit Bestätigungen, 300/1200/9600 Bd, Verbindungen mit Terminal), FreeDV
 (700D/700E/1600), FreeDATA (Chat mit Zustell- und Lesehaken, Dateien, Bilder; kompatibel mit FreeDATA 0.18), JS8 (wie JS8Call:
-Chat, gerichtete Nachrichten, Relais, Postfach),
+Chat, gerichtete Nachrichten, Relais, Postfach, alle Geschwindigkeiten gleichzeitig),
 DATV (DVB-S, DVB-S2, DVB-T senden und empfangen mit Bild) und ATV (AM-ATV und FM-ATV in Farbe mit Ton). Ein
 Arbeitsplatz je Betriebsart; Halbduplex an einem Gerät (ein HackRF sendet und empfängt abwechselnd). Sendefreigabe
 nach Genehmigungsklasse (A/E/N, AFuV; im Gastland CEPT) und IARU-Bandplan der Region 1, 2 oder 3, mit Contest- und Labor-Modus (Senden über Kabel);
-bearbeitbare Makros und CQ-Schleife. Bandtabelle mit allen Betriebsarten von 160 m bis 3 cm, QO-100 mit
+bearbeitbare Makros und CQ-Schleife. Profile wie in WSJT-X (Benutzer, Station mit eigenem Log, Ausrüstung),
+auch für Clubstationen. Rain Scatter 3 cm mit Regenradarkarte (experimentell). Bandtabelle mit allen Betriebsarten von 160 m bis 3 cm, QO-100 mit
 Bakennachführung. Empfang über ESP32-C5, HackRF One oder I/Q-Datei mit Driftsuche, Band Activity mit Filtern
 (gearbeitet, Blacklist, Wish-List, neues DXCC, DXpeditionen), Karte, ALL.TXT und PSK Reporter (optional, aus). Logbuch
 mit ADIF und Logservern (QRZ.com, Club Log, eQSL, LoTW, DCL, lokal per UDP), DXpeditionskalender (NG3K, DX-World),

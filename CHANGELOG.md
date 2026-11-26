@@ -6,67 +6,67 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.12.0] – 2026-11-26 – Profile, Packet 9600 und Verbindungen, Rain Scatter, JS8 Multi-Decode, Gastland
+
 ### Hinzugefügt
-- **Packet Radio verbindungsorientiert** (AX.25 2.0, Modulo 8): Terminal im Packet-Arbeitsplatz mit „Verbinden mit …
-  über …“, Trennen und „Anrufe annehmen“; SABM/UA/DISC/DM, nummerierte Daten mit RR/REJ, Fenster 4, Wiederholung
-  nach T1 (an 300/1200/9600 Bd angepasst), gesammelte Quittungen. Rahmen, die während einer Aussendung anfallen,
-  gehen danach gemeinsam hinaus. Monitor zeigt Steuerrahmen (SABM P, I N(S)/N(R), RR …).
-- **Packet Radio 9600 Bd (G3RUH)** über FM auf 70 cm („PACKET-9600“, 430,675 MHz, experimentell): Verwürfler
-  x¹⁷+x¹²+1, geformtes Basisband, Empfang über einen eigenen Breitkanal mit 48 kS/s; APRS und UI-Rahmen wie bei 1200 Bd.
-- **JS8-Spots an PSK Reporter**: gehörte Stationen mit SNR und Locator (wie JS8Call), wenn PSK Reporter eingeschaltet ist.
-- **JS8: alle Geschwindigkeiten gleichzeitig dekodieren** (Normal, Fast, Turbo, Slow, jede mit eigener Periode; Haken
-  „alle dekodieren“, Standard an). Gesendet wird in der gewählten Geschwindigkeit.
-- **APRS-Bestätigungen** (Haken im Packet-Arbeitsplatz): Nachrichten an die eigene SSID mit Nummer werden mit ack
-  bestätigt, eigene Nachrichten nach 30, 60 und 120 s wiederholt, bis die Bestätigung kommt.
-- Rain Scatter: außerhalb des DWD-Gebiets Radar von RainViewer (weltweit, ohne dBZ-Werte) mit Grenzlinien.
-- **QSO-Bereich in den Klartext-Arbeitsplätzen** (PSK, RTTY, Olivia und neu auch HELL): Gegenstation, Name, QTH,
-  Locator, Rapport gesendet/empfangen, Beginn (UTC), „Loggen …“ und „Neu“; darunter die früheren QSOs mit der
-  Station aus dem Logbuch („bereits 2× gearbeitet“), Name, QTH und Locator werden aus dem letzten QSO vorgeschlagen.
-- **Rain Scatter 3 cm (experimentell)** als Reiter bei Q65 auf 3 cm und rechts im CW-Arbeitsplatz auf 3 cm
-  (abschaltbar im Menü HAM Operator Toolbox, Gegenstation aus DX Grid, Logeintrag mit PROP_MODE RS). Regenradarkarte des
-  Deutschen Wetterdienstes (Reflektivität, Grenzen) mit Städtenamen, Locator-Großfeldern, beiden Stationen und
-  Strahlen zur Zelle; Klick wählt
-  die Zelle und übernimmt die dBZ. Werte auch von Hand: Azimut und Erhebung beider Stationen zur Regenzelle
-  (4/3-Erde), Streuwinkel und eine grobe Pegel- und S/N-Abschätzung (bistatische Radargleichung, Rayleigh-Streuung).
-  3-cm-Betrieb über Transverter; noch keine eigene 3-cm-Hardware getestet.
-- **Contest-Austausch beim QSO** (FT8, FT4, FT2): Auswahl „Contest aus / EU VHF / WW Digi“ und laufende Nummer in
-  der Bedienung. EU VHF mit den WSJT-X-Nachrichten Typ 5 (Rufzeichen-Hash, RS + Nummer + 6-stelliger Locator), WW
-  Digi mit Locator als Austausch; CQ TEST bzw. CQ WW. Auto Seq übernimmt Nummer, RS und Locator der Gegenstation;
-  die eigene Nummer zählt nach dem Logeintrag weiter. Eigener DOK, Anlage und Antenne in Einstellungen → Station.
-- **Logdialog mit allen wichtigen ADIF-Feldern**: Reiter Contest (CONTEST_ID, STX/SRX, freier Austausch, DARC_DOK,
-  MY_DARC_DOK), Ausbreitung (PROP_MODE nach Reiter/Band vorgeschlagen: SAT bei QO-100 mit SAT_NAME, SAT_MODE,
-  FREQ_RX/BAND_RX und Uplink als FREQ; EME mit Mondrichtung als ANT_AZ/ANT_EL; MS bei MSK144 mit MS_SHOWER; AS; ES;
-  NR_BURSTS, NR_PINGS) und Weitere (NAME, QTH, MY_RIG, MY_ANTENNA, NOTES, freie Zusatzfelder). Automatisch DISTANCE
-  aus den Locatoren und COUNTRY/CONT/CQZ/ITUZ aus cty.dat. ADIF-Version 3.1.7.
-- Cabrillo: Austausch „RST + DOK“ für DARC-Contests.
 - **Profile** (wie die Konfigurationen von WSJT-X, auch für Clubstationen): drei frei kombinierbare Bausteine –
   **Benutzer** (Operator: Rufzeichen, Name, Klasse, DOK → ADIF OPERATOR), **Station** (eigenes oder Club-Rufzeichen,
   Standort, Klasse, Region, DOK, eigenes Log `hamtoolbox_log_<Name>.adi`, eigene Logserver-Zugänge, PSK Reporter,
   Contest-Zähler → STATION_CALLSIGN) und **Ausrüstung** (Anlage, Antenne, Leistung, Sendegerät → MY_RIG,
-  MY_ANTENNA, TX_PWR). Eine **Konfiguration** verbindet Benutzer + Station + Ausrüstung; umschalten im Menü Profile
-  oder per Klick in der Fußleiste. Für die Sendeprüfung gilt die engere Klasse von Benutzer und Station. Editor
-  „Profile bearbeiten …“ mit Reitern Konfigurationen, Benutzer, Stationen, Ausrüstung (neu, kopieren, umbenennen,
-  löschen, alle Felder; „Speichern“ übernimmt und lässt den Dialog offen,
-  „Abbrechen“ verwirft, Doppelklick aktiviert eine Konfiguration); Einstellungen → Station zeigt dieselbe Profilansicht; jeder Reiter hat Abbrechen und Speichern.
-  Ältere Stationsprofile werden übernommen. Die Fußleiste zeigt Konfiguration, Rufzeichen (mit OP), Locator,
-  Klasse, Region bzw. Gastland, Ausrüstung, Logdatei und Contest-Nummer.
-
+  MY_ANTENNA, TX_PWR). Eine **Konfiguration** verbindet Benutzer + Station + Ausrüstung; für die Sendeprüfung gilt
+  die engere Klasse von Benutzer und Station. Profilansicht in Einstellungen → Station und unter „Profile
+  bearbeiten …“ mit den Reitern Konfigurationen, Benutzer, Stationen, Ausrüstung (Neu, Kopieren, Umbenennen,
+  Löschen); jeder Reiter mit Abbrechen und Speichern, „Speichern“ bei Konfigurationen aktiviert sie zugleich,
+  Doppelklick ebenso. Umschalten auch im Menü Profile und per Klick in der Fußleiste, die Konfiguration,
+  Rufzeichen (mit OP), Locator, Klasse, Region bzw. Gastland, Ausrüstung, Logdatei und Contest-Nummer zeigt.
+  Ältere Stationsprofile werden übernommen.
 - **Landesregeln im Gastland**: Rechte der deutschen Klassen nach CEPT T/R 61-01 (Klasse A) und ECC/REC (05)06
-  (Klasse E, nur in den dort genannten Ländern; Klasse N nie), Bänder je Klasse aus der tagesaktuellen
-  CEPT-Länderliste des DARC (DK5JI; 66 Länder, Stand 26.11.2026). Beispiele: Belgien mit Klasse E als ON/ auf
-  160–10 m, 6 m, 2 m und 70 cm; Frankreich, Italien, Spanien, Norwegen, Schweden, Großbritannien, Irland für Klasse E
-  nur Empfang; Japan ohne Gastgenehmigung nur Empfang. Hinweis mit Quelle in der Statuszeile.
+  (Klasse E, nur in den dort genannten Ländern; Klasse N nie), Bänder je Klasse aus der CEPT-Länderliste des DARC
+  (DK5JI; 66 Länder, Stand 26.11.2026). Beispiele: Belgien mit Klasse E als ON/ auf 160–10 m, 6 m, 2 m und 70 cm;
+  Frankreich, Italien, Spanien, Norwegen, Schweden, Großbritannien, Irland für Klasse E nur Empfang; Japan ohne
+  Gastgenehmigung nur Empfang. Hinweis mit Quelle in der Statuszeile.
+- **Contest-Austausch beim QSO** (FT8, FT4, FT2): „Contest aus / EU VHF / WW Digi“ und laufende Nummer in der
+  Bedienung. EU VHF mit den WSJT-X-Nachrichten Typ 5 (Rufzeichen-Hash, RS + Nummer + 6-stelliger Locator), WW Digi
+  mit Locator; CQ TEST bzw. CQ WW. Auto Seq übernimmt Nummer, RS und Locator; die eigene Nummer zählt weiter.
+- **Logdialog mit allen wichtigen ADIF-Feldern**: Reiter Contest (CONTEST_ID, STX/SRX, freier Austausch, DARC_DOK,
+  MY_DARC_DOK), Ausbreitung (PROP_MODE nach Reiter/Band vorgeschlagen: SAT bei QO-100 mit SAT_NAME, SAT_MODE,
+  FREQ_RX/BAND_RX und Uplink als FREQ; EME mit Mondrichtung als ANT_AZ/ANT_EL; MS mit MS_SHOWER; AS; ES; RS) und
+  Weitere (NAME, QTH, OPERATOR, MY_RIG, MY_ANTENNA, NOTES, freie Zusatzfelder). Automatisch DISTANCE sowie
+  COUNTRY/CONT/CQZ/ITUZ aus cty.dat. ADIF 3.1.7. Cabrillo: Austausch „RST + DOK“ für DARC-Contests.
+- **QSO-Bereich in den Klartext-Arbeitsplätzen** (PSK, RTTY, Olivia und neu auch HELL): Gegenstation, Name, QTH,
+  Locator, Rapporte, Beginn (UTC), „Loggen …“ und „Neu“; darunter die früheren QSOs mit der Station („bereits 2×
+  gearbeitet“), Name, QTH und Locator aus dem letzten QSO vorgeschlagen. Rufzeichen im Empfangstext markiert (heute
+  gearbeitet grau, Blacklist durchgestrichen, Wish-List grün), Rechtsklick für die Listen.
+- **Packet Radio 9600 Bd (G3RUH)** über FM auf 70 cm („PACKET-9600“, 430,675 MHz, experimentell): Verwürfler
+  x¹⁷+x¹²+1, geformtes Basisband, Sendephase mit 48 kS/s, Empfang über einen eigenen Breitkanal mit 48 kS/s.
+- **Packet Radio verbindungsorientiert** (AX.25 2.0, Modulo 8): Terminal im Packet-Arbeitsplatz mit „Verbinden mit …
+  über …“, Trennen und „Anrufe annehmen“; SABM/UA/DISC/DM, nummerierte Daten mit RR/REJ, Fenster 4, Wiederholung
+  nach T1 (an 300/1200/9600 Bd angepasst), gesammelte Quittungen. Rahmen, die während einer Aussendung anfallen,
+  gehen danach gemeinsam hinaus. Monitor zeigt Steuerrahmen (SABM P, I N(S)/N(R), RR …).
+- **APRS-Bestätigungen** (Haken im Packet-Arbeitsplatz): Nachrichten an die eigene SSID mit Nummer werden mit ack
+  bestätigt, eigene Nachrichten nach 30, 60 und 120 s wiederholt, bis die Bestätigung kommt.
+- **JS8: alle Geschwindigkeiten gleichzeitig dekodieren** (Normal, Fast, Turbo, Slow, jede mit eigener Periode; Haken
+  „alle dekodieren“, Standard an); **JS8-Spots an PSK Reporter** (gehörte Stationen mit SNR und Locator).
+- **Rain Scatter 3 cm (experimentell)** als Reiter bei Q65 auf 3 cm und rechts im CW-Arbeitsplatz auf 3 cm
+  (abschaltbar im Menü HAM Operator Toolbox, Gegenstation aus DX Grid, Logeintrag mit PROP_MODE RS): Regenradarkarte des
+  Deutschen Wetterdienstes (Reflektivität, Grenzen) mit Städtenamen, Locator-Großfeldern, beiden Stationen und
+  Strahlen zur Zelle; Klick wählt die Zelle und übernimmt die dBZ. Außerhalb des DWD-Gebiets Radar von RainViewer
+  (weltweit, ohne dBZ). Werte auch von Hand: Azimut und Erhebung beider Stationen zur Zelle (4/3-Erde), Streuwinkel,
+  grobe Pegel- und S/N-Abschätzung (bistatische Radargleichung, Rayleigh-Streuung). 3 cm nur über Transverter.
+- Messwerkzeuge und Livetests über Kabel mit zwei HackRF: Packet 9600 Bd (V19, 10/10, Gegenprobe mit Direwolf),
+  AX.25-Verbindung im Halbduplex mit 1200 und 9600 Bd (V20), FreeDV 700D/700E/1600 ohne Bitfehler (V21).
 
-- PSK, RTTY, Olivia: Rufzeichen im Empfangstext markiert (heute gearbeitet grau, Blacklist durchgestrichen,
-  Wish-List grün); Rechtsklick übernimmt die Station oder setzt sie auf Blacklist bzw. Wish-List.
+### Geändert
+- Einstellungen in Reitern Station, Geräte und Dienste; unten „Speichern“ und „Abbrechen“ (Station: „Schließen“).
+  „Dienste“ mit NTP, PSK Reporter und „Logeinträge live übertragen“ je Dienst (QRZ.com, Club Log, eQSL, LoTW, lokale
+  Programme über UDP), jeweils einzeln wählbar.
+- Qt-eigene Texte auf Deutsch („Abbrechen“ statt „Cancel“, Ja/Nein, Dateidialoge).
+- Bandauswahl: Packet-Varianten als Baudrate (1200/300/9600 Bd).
 
 ### Behoben
 - SSTV: VIS-Kopf wurde übersehen, wenn die Flanke vom Vorspann zum Startbit zwischen zwei Millisekunden-Fenster
   fiel (traf je nach Startversatz etwa jeden vierten Empfang).
-
-### Geändert
-- Einstellungen in Reitern Station, Geräte und Dienste. „Dienste“ mit NTP, PSK Reporter und „Logeinträge live
-  übertragen“ je Dienst (QRZ.com, Club Log, eQSL, LoTW, lokale Programme über UDP), jeweils einzeln wählbar.
+- DATV-Test wartete nicht auf die Anzeige (wackelnder Test).
 
 ## [0.11.0] – 2026-11-26 – JS8, FT2, Regionen und Gastland, APRS, Airplane Scatter, Cabrillo
 
