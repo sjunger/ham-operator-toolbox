@@ -1,12 +1,13 @@
 """Profile bearbeiten: Konfigurationen (Benutzer + Station + Ausrüstung), Benutzer, Stationen und Ausrüstungen – jede
-Liste mit Neu, Kopieren, Umbenennen, Löschen und allen Feldern zum Bearbeiten. Jede Änderung gilt sofort und wird
-gespeichert; der Dialog bleibt offen. Doppelklick auf eine Konfiguration aktiviert sie."""
+Liste mit Neu, Kopieren, Umbenennen, Löschen und allen Feldern zum Bearbeiten. Bearbeitet wird eine Kopie:
+„Speichern“ übernimmt alles (der Dialog bleibt offen), „Abbrechen“ verwirft alles seit dem letzten Speichern."""
 
 from __future__ import annotations
 
+import copy
 from dataclasses import replace
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QHBoxLayout,
                                QInputDialog, QLabel, QLineEdit, QListWidget, QMessageBox, QPushButton, QTabWidget,
@@ -27,6 +28,8 @@ class _Seite(QWidget):
         lay = QHBoxLayout(self)
         links = QVBoxLayout()
         self.liste = QListWidget()
+        self.liste.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.liste.setTextElideMode(Qt.TextElideMode.ElideRight)
         links.addWidget(QLabel(titel))
         links.addWidget(self.liste, 1)
         k = QHBoxLayout()
@@ -56,10 +59,8 @@ class _Seite(QWidget):
                 w.valueChanged.connect(lambda _v: self._geaendert())
 
     def _geaendert(self) -> None:
-        if self._laedt or self._aktuell is None:
-            return
-        self.uebernehmen()
-        self.d.melden()
+        if not self._laedt and self._aktuell is not None:
+            self.d.markieren()
 
     # von den Unterklassen
     def eintraege(self) -> list:
@@ -82,7 +83,10 @@ class _Seite(QWidget):
         i = namen.index(waehlen) if waehlen in namen else 0
         self.liste.blockSignals(True)
         self.liste.clear()
-        self.liste.addItems(namen)
+        for p in self.eintraege():
+            ruf = getattr(p, "rufzeichen", "")
+            self.liste.addItem(f"{p.name}  –  {ruf}" if ruf and ruf != p.name else p.name)
+            self.liste.item(self.liste.count() - 1).setToolTip(self.liste.item(self.liste.count() - 1).text())
         self.liste.setCurrentRow(i)
         self.liste.blockSignals(False)
         self._zeigen(i)
@@ -116,7 +120,7 @@ class _Seite(QWidget):
             return
         self.neu_eintrag(name, vorlage)
         self.d.alle_fuellen({self.art: name})
-        self.d.melden()
+        self.d.markieren()
 
     def _kopieren(self) -> None:
         if self._aktuell is not None:
@@ -135,7 +139,7 @@ class _Seite(QWidget):
                 QMessageBox.warning(self, "Profile", str(exc))
                 return
             self.d.alle_fuellen({self.art: neu})
-            self.d.melden()
+            self.d.markieren()
 
     def _loeschen(self) -> None:
         if self._aktuell is None:
@@ -150,7 +154,7 @@ class _Seite(QWidget):
             QMessageBox.warning(self, "Profile", str(exc))
             return
         self.d.alle_fuellen({self.art: ""})
-        self.d.melden()
+        self.d.markieren()
 
 
 class _Konfigurationen(_Seite):
@@ -172,12 +176,23 @@ class _Konfigurationen(_Seite):
         self.beobachten(self.benutzer, self.station, self.ausruestung)
         self.liste.itemDoubleClicked.connect(lambda _i: self._aktivieren())
 
+        for c in (self.benutzer, self.station, self.ausruestung):
+            c.activated.connect(lambda _i: self._info())
+
     def fuellen(self, waehlen=None) -> None:
         super().fuellen(waehlen)
-        for i in range(self.liste.count()):                       # aktive Konfiguration fett
+        e = self.d.e
+        for i, k in enumerate(e.konfigurationen):                 # Zusammenstellung neben dem Namen, aktive fett
             it = self.liste.item(i)
+            b, st = pm.benutzer(e, k.benutzer), pm.station(e, k.station)
+            teile = [st.rufzeichen if st and st.rufzeichen else k.station]
+            if b and b.rufzeichen and st and b.rufzeichen != st.rufzeichen:
+                teile[0] += f" (OP {b.rufzeichen})"
+            teile.append(k.ausruestung)
+            it.setText(f"{k.name}  –  {', '.join(teile)}" + ("  ✓ aktiv" if k.name == e.konfig_aktiv else ""))
+            it.setToolTip(it.text())
             f = QFont(it.font())
-            f.setBold(it.text() == self.d.e.konfig_aktiv)
+            f.setBold(k.name == e.konfig_aktiv)
             it.setFont(f)
 
     def eintraege(self):
@@ -186,12 +201,19 @@ class _Konfigurationen(_Seite):
     def combos_fuellen(self) -> None:
         for c, liste in ((self.benutzer, self.d.e.benutzer), (self.station, self.d.e.stationen),
                          (self.ausruestung, self.d.e.ausruestungsprofile)):
-            alt = c.currentText()
+            alt = c.currentData()
             c.blockSignals(True)
             c.clear()
-            c.addItems([p.name for p in liste])
-            c.setCurrentText(alt)
+            for p in liste:
+                ruf = getattr(p, "rufzeichen", "")
+                zusatz = ruf or getattr(p, "antenne", "")
+                c.addItem(f"{p.name}  –  {zusatz}" if zusatz and zusatz != p.name else p.name, p.name)
+            c.setCurrentIndex(max(0, c.findData(alt)))
             c.blockSignals(False)
+
+    @staticmethod
+    def _setze(c, name) -> None:
+        c.setCurrentIndex(max(0, c.findData(name)))
 
     def neu_eintrag(self, name, vorlage=None):
         e = self.d.e
@@ -200,18 +222,18 @@ class _Konfigurationen(_Seite):
 
     def laden(self, p):
         self.combos_fuellen()
-        self.benutzer.setCurrentText(p.benutzer)
-        self.station.setCurrentText(p.station)
-        self.ausruestung.setCurrentText(p.ausruestung)
+        self._setze(self.benutzer, p.benutzer)
+        self._setze(self.station, p.station)
+        self._setze(self.ausruestung, p.ausruestung)
         self._info()
 
     def speichern(self, p):
-        p.benutzer, p.station, p.ausruestung = (self.benutzer.currentText(), self.station.currentText(),
-                                                self.ausruestung.currentText())
+        p.benutzer, p.station, p.ausruestung = (self.benutzer.currentData(), self.station.currentData(),
+                                                self.ausruestung.currentData())
 
     def _info(self) -> None:
         e = self.d.e
-        b, st = pm.benutzer(e, self.benutzer.currentText()), pm.station(e, self.station.currentText())
+        b, st = pm.benutzer(e, self.benutzer.currentData()), pm.station(e, self.station.currentData())
         if b is None or st is None:
             return
         kl = pm.engere_klasse(b.klasse, st.klasse)
@@ -219,7 +241,8 @@ class _Konfigurationen(_Seite):
                                                                    b.rufzeichen != st.rufzeichen else "")
                           + f"; Sendeprüfung mit Klasse {kl} (engere von Benutzer {b.klasse} und Station "
                             f"{st.klasse}); Log {st.logdatei or 'hamtoolbox_log.adi'}"
-                          + (" – aktiv" if self._aktuell is not None and self._aktuell.name == e.konfig_aktiv else ""))
+                          + (" – aktiv" if self._aktuell is not None and self._aktuell.name == e.konfig_aktiv else
+                             " – nicht aktiv (Doppelklick oder „Diese Konfiguration verwenden“)"))
 
     def _aktivieren(self) -> None:
         if self._aktuell is not None:
@@ -280,7 +303,7 @@ class _Stationen(_Seite):
         self.form.addRow("DOK der Station", self.dok)
         self.form.addRow("Logdatei", self.log)
         hinweis = QLabel("Logserver-Zugänge (QRZ, LoTW …) dieser Station: Logbuch → Zugänge, wenn die Station aktiv "
-                         "ist.")
+                         "ist. Beim Umbenennen bleibt die Logdatei.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         self.form.addRow(hinweis)
@@ -357,22 +380,17 @@ class _Ausruestung(_Seite):
 
 
 class ProfilDialog(QDialog):
-    """Bearbeitet die Profile direkt; jede Änderung meldet `geaendert` (kurz verzögert, beim Schließen sofort),
-    damit das Hauptfenster sie anwendet und speichert."""
+    """Bearbeitet eine Kopie der Profile. „Speichern“ gibt die Kopie an `speichern` (Hauptfenster: anwenden und
+    dauerhaft speichern) und lässt den Dialog offen; „Abbrechen“ verwirft alles seit dem letzten Speichern."""
 
-    def __init__(self, e, sender: list[tuple[str, str]], parent=None, reiter: int = 0, geaendert=None):
+    def __init__(self, e, sender: list[tuple[str, str]], parent=None, reiter: int = 0, speichern=None):
         super().__init__(parent)
-        self.setWindowTitle("Profile")
-        self.resize(900, 520)
+        self.resize(980, 540)
         pm.sichern(e)
-        self.e = e
+        self.e = copy.deepcopy(e)
         self.sender = sender
-        self._geaendert_fn = geaendert
-        self._offen = False
-        self._zeitgeber = QTimer(self)
-        self._zeitgeber.setSingleShot(True)
-        self._zeitgeber.setInterval(400)
-        self._zeitgeber.timeout.connect(self.jetzt_melden)
+        self._speichern_fn = speichern
+        self.geaendert = False
         lay = QVBoxLayout(self)
         self.reiter = QTabWidget()
         self.seiten = [_Konfigurationen(self), _Benutzer(self), _Stationen(self), _Ausruestung(self)]
@@ -380,17 +398,16 @@ class ProfilDialog(QDialog):
             self.reiter.addTab(s, t)
         lay.addWidget(self.reiter, 1)
         self.reiter.currentChanged.connect(lambda _i: self._reiter_gewechselt())
-        hinweis = QLabel("Änderungen gelten sofort und werden gespeichert. Doppelklick auf eine Konfiguration "
-                         "aktiviert sie.")
-        hinweis.setStyleSheet("color: gray")
-        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        bb.rejected.connect(self.reject)
-        unten = QHBoxLayout()
-        unten.addWidget(hinweis, 1)
-        unten.addWidget(bb)
-        lay.addLayout(unten)
+        self.knoepfe = QDialogButtonBox()
+        self.abbrechen = self.knoepfe.addButton("Schließen", QDialogButtonBox.ButtonRole.RejectRole)
+        self.speichern_knopf = self.knoepfe.addButton("Speichern", QDialogButtonBox.ButtonRole.ApplyRole)
+        self.speichern_knopf.setDefault(True)
+        self.abbrechen.clicked.connect(lambda _c=False: self.reject())
+        self.speichern_knopf.clicked.connect(lambda _c=False: self.speichern())
+        lay.addWidget(self.knoepfe)
         self.alle_fuellen()
         self.reiter.setCurrentIndex(reiter)
+        self._zustand()
         from hamtoolbox.ui import formulare_ausrichten
         formulare_ausrichten(self)
 
@@ -412,27 +429,42 @@ class ProfilDialog(QDialog):
         self.alle_uebernehmen()
         self.alle_fuellen()
 
-    def melden(self) -> None:
-        self._offen = True
-        self._zeitgeber.start()
+    def markieren(self) -> None:
+        if not self.geaendert:
+            self.geaendert = True
+            self._zustand()
 
-    def jetzt_melden(self) -> None:
-        self._zeitgeber.stop()
-        if self._offen:
-            self._offen = False
-            if self._geaendert_fn is not None:
-                self._geaendert_fn()
+    def _zustand(self) -> None:
+        self.setWindowTitle("Profile – nicht gespeichert" if self.geaendert else "Profile")
+        self.abbrechen.setText("Abbrechen" if self.geaendert else "Schließen")
+        self.speichern_knopf.setEnabled(self.geaendert)
 
     def aktivieren(self, name: str) -> None:
-        """Konfiguration sofort aktivieren (Zugänge und Zähler der bisherigen Station bleiben erhalten)."""
+        """Konfiguration in der Kopie aktivieren; gilt mit „Speichern“."""
         self.alle_uebernehmen()
         if name != self.e.konfig_aktiv:
             pm.wechseln(self.e, name)
-        self._offen = True
-        self.jetzt_melden()
+            self.markieren()
         self.alle_fuellen()
 
-    def done(self, r: int) -> None:
+    def speichern(self) -> None:
         self.alle_uebernehmen()
-        self.jetzt_melden()
-        super().done(r)
+        if self._speichern_fn is not None:
+            self._speichern_fn(copy.deepcopy(self.e))
+        self.geaendert = False
+        self._zustand()
+        self.alle_fuellen()
+
+    def closeEvent(self, ereignis) -> None:
+        """Fenster per Schließfeld: bei ungespeicherten Änderungen nachfragen."""
+        self.alle_uebernehmen()
+        if self.geaendert:
+            k = QMessageBox.question(self, "Profile", "Änderungen speichern?",
+                                     QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard
+                                     | QMessageBox.StandardButton.Cancel)
+            if k == QMessageBox.StandardButton.Cancel:
+                ereignis.ignore()
+                return
+            if k == QMessageBox.StandardButton.Save:
+                self.speichern()
+        super().closeEvent(ereignis)

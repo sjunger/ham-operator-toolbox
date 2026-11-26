@@ -837,15 +837,19 @@ class Hauptfenster(QMainWindow):
         self._profil_anzeige.setText(" · ".join(teile) + " ▾")
 
     def _profile_verwalten(self, reiter: int = 0) -> None:
-        """Profile bearbeiten; jede Änderung gilt sofort (anwenden, speichern, Anzeige)."""
+        """Profile bearbeiten (Kopie); „Speichern“ übernimmt, der Dialog bleibt offen."""
         from hamtoolbox.ui.profil_dialog import ProfilDialog
         d = ProfilDialog(self.e, [(g.kennung, g.name or g.kennung) for g in self.e.geraete if "senden" in g.rolle],
-                         self, reiter, geaendert=self._profile_geaendert)
+                         self, reiter, speichern=self._profile_speichern)
         d.exec()
 
-    def _profile_geaendert(self) -> None:
+    def _profile_speichern(self, neu) -> None:
+        """Gespeicherte Profile aus dem Editor übernehmen, aktive Konfiguration anwenden, dauerhaft speichern."""
         from hamtoolbox.dienste import profile as pm
         vorher = (self.e.station.rufzeichen, self.e.station.klasse, self.e.konfig_aktiv)
+        self.e.benutzer, self.e.stationen = neu.benutzer, neu.stationen
+        self.e.ausruestungsprofile, self.e.konfigurationen = neu.ausruestungsprofile, neu.konfigurationen
+        self.e.konfig_aktiv = neu.konfig_aktiv
         if pm.konfiguration(self.e) is None:
             self.e.konfig_aktiv = self.e.konfigurationen[0].name
         pm.anwenden(self.e)
@@ -855,6 +859,7 @@ class Hauptfenster(QMainWindow):
         konfiguration.speichere(self.e)
         self._geraete_liste()
         self._profil_uebernehmen()
+        self.statusBar().showMessage(f"Profile gespeichert – aktiv: {pm.beschreibung(self.e)}")
 
     def baender_bearbeiten(self) -> None:
         """Bandtabelle bearbeiten (Hinzufügen, Ändern, Entfernen mit Prüfung gegen Bandplan und Klasse)."""

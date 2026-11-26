@@ -26,6 +26,8 @@ gelöscht, bis es im Changelog steht.
       – Nutzer 26.11.: „Neu anlegen geht nicht, es wird alles kaputt geändert“ → behoben: Knopf „Neu“ brach ab;
         Umbenennen/Löschen schrieb alte Formularwerte zurück; Löschen fragt nach; Benutzer ohne Gastland-Präfix
       – Nutzer 26.11.: „OK schließt den Dialog – klicke mich tot“ → Änderungen gelten sofort, Dialog bleibt offen
+      – Nutzer 26.11.: „Eingabe hängt, kein Cancel, Zusammenstellung falsch angezeigt“ → Kopie mit „Speichern“
+        (bleibt offen) und „Abbrechen“; kein Anwenden beim Tippen; Listen und Auswahl mit Name und Rufzeichen
 - [x] **Einstellungen „Dienste“ neu ordnen** (Nutzer): PSK Reporter gut sichtbar, dazu Auswahl „Logeinträge live
       übertragen“ je Dienst (QRZ, Club Log, eQSL, LoTW, DCL, UDP) – alles einzeln wählbar
 - [x] Wichtige Angaben der aktiven Konfiguration in der Fußleiste (Station, Locator, Klasse, Region, Ausrüstung, Log)

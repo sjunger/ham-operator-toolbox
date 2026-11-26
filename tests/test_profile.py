@@ -153,42 +153,57 @@ def _tippen(feld, text):
 
 
 def _waehlen(combo, text=None, daten=None):
-    i = combo.findText(text) if text is not None else combo.findData(daten)
+    i = combo.findData(text if text is not None else daten)
     combo.setCurrentIndex(i)
     combo.activated.emit(i)
 
 
-def test_editor_speichert_sofort():
-    """Tippen und Auswählen gilt sofort – ohne OK; Doppelklick bzw. Knopf aktiviert die Konfiguration."""
+def test_editor_speichern_und_abbrechen(monkeypatch):
+    """Bearbeitet wird eine Kopie: „Speichern“ übernimmt (Dialog bleibt offen), „Abbrechen“ verwirft den Rest."""
     _app()
+    from PySide6.QtWidgets import QMessageBox
+
     from hamtoolbox.ui.profil_dialog import ProfilDialog
     e = _einstellungen()
     _club(e)
-    meldungen = []
-    d = ProfilDialog(e, [("hackrf:1", "HackRF")], geaendert=lambda: meldungen.append(1))
+    gespeichert = []
+    d = ProfilDialog(e, [("hackrf:1", "HackRF")], speichern=gespeichert.append)
     konf, benutzer, stationen, ausr = d.seiten
+    assert d.abbrechen.text() == "Schließen" and not d.speichern_knopf.isEnabled()
+    assert konf.liste.item(0).text() == "Standard  –  DO6SJR, Standard  ✓ aktiv"
+    assert konf.liste.item(1).text() == "Club  –  DL0ABC (OP DO6SJR), Club-Anlage"
     d.reiter.setCurrentWidget(benutzer)
     _tippen(benutzer.person, "Stefan Junger")
     _waehlen(benutzer.klasse, daten="A")
-    assert (pm.benutzer(e).person, pm.benutzer(e).klasse) == ("Stefan Junger", "A")       # sofort im Profil
-    d.jetzt_melden()
-    assert meldungen == [1]
+    assert d.abbrechen.text() == "Abbrechen" and d.speichern_knopf.isEnabled() and "nicht gespeichert" in d.windowTitle()
+    assert pm.benutzer(e).person == ""                           # Original unberührt bis „Speichern“
     d.reiter.setCurrentWidget(stationen)
     stationen.liste.setCurrentRow(1)
     assert stationen.ruf.text() == "DL0ABC" and stationen.log.text() == "hamtoolbox_log_Club.adi"
     _tippen(stationen.standort, "JO40AB")
-    assert pm.station(e, "Club").locator == "JO40ab" and pm.station(e, "Standard").locator.upper() == "JO31JF"
-    d.reiter.setCurrentWidget(ausr)
-    ausr.leistung.setValue(75)
-    assert pm.ausruestung_profil(e, "Standard").leistung_w == 75
     d.reiter.setCurrentWidget(konf)
+    assert konf.station.itemText(1) == "Club  –  DL0ABC"         # Name und Rufzeichen
     konf.liste.setCurrentRow(1)
     _waehlen(konf.ausruestung, "Standard")
-    assert pm.konfiguration(e, "Club").ausruestung == "Standard"
     konf.liste.itemDoubleClicked.emit(konf.liste.item(1))
-    assert e.konfig_aktiv == "Club" and e.station.rufzeichen == "DL0ABC" and konf.liste.item(1).font().bold()
-    d.done(0)
-    assert len(meldungen) >= 2
+    assert konf.liste.item(1).font().bold() and e.konfig_aktiv == "Standard"
+    d.speichern_knopf.click()
+    neu = gespeichert[-1]
+    assert (pm.benutzer(neu).person, pm.benutzer(neu).klasse, neu.konfig_aktiv) == ("Stefan Junger", "A", "Club")
+    assert pm.station(neu, "Club").locator == "JO40ab" and pm.konfiguration(neu, "Club").ausruestung == "Standard"
+    assert d.abbrechen.text() == "Schließen" and not d.speichern_knopf.isEnabled()
+    # weitere Änderung, dann Abbrechen: verworfen
+    d.reiter.setCurrentWidget(benutzer)
+    _tippen(benutzer.person, "Falsch")
+    d.abbrechen.click()
+    assert len(gespeichert) == 1 and pm.benutzer(gespeichert[0]).person == "Stefan Junger"
+    # Schließfeld mit offenen Änderungen fragt nach
+    d2 = ProfilDialog(e, [], speichern=gespeichert.append)
+    d2.reiter.setCurrentWidget(d2.seiten[1])
+    _tippen(d2.seiten[1].person, "Neu")
+    monkeypatch.setattr(QMessageBox, "question", staticmethod(lambda *a, **k: QMessageBox.StandardButton.Save))
+    d2.close()
+    assert pm.benutzer(gespeichert[-1]).person == "Neu"
 
 
 def test_editor_im_hauptfenster(monkeypatch):
@@ -204,16 +219,15 @@ def test_editor_im_hauptfenster(monkeypatch):
         self.reiter.setCurrentWidget(self.seiten[2])
         self.seiten[2].liste.setCurrentRow(1)
         _tippen(self.seiten[2].ruf, "DL0XYZ")
-        self.jetzt_melden()
-        assert "DL0XYZ" not in f._profil_anzeige.text()          # Club ist (noch) nicht aktiv
         self.aktivieren("Club")
-        assert "DL0XYZ" in f._profil_anzeige.text()              # sofort, Dialog noch offen
+        assert "DL0XYZ" not in f._profil_anzeige.text()          # erst mit „Speichern“
+        self.speichern_knopf.click()
+        assert "DL0XYZ" in f._profil_anzeige.text()              # Dialog noch offen
         return 0
     monkeypatch.setattr(profil_dialog.ProfilDialog, "exec", ausfuehren)
     f._profile_verwalten()
     assert e.konfig_aktiv == "Club" and e.station.rufzeichen == "DL0XYZ"
-    g = konfiguration.lade()
-    assert g.konfig_aktiv == "Club"                              # gespeichert
+    assert konfiguration.lade().konfig_aktiv == "Club"           # dauerhaft gespeichert
     f.close()
 
 
@@ -255,13 +269,13 @@ def test_editor_knoepfe_neu_kopieren_umbenennen_loeschen(monkeypatch):
     warnungen = []
     monkeypatch.setattr(QMessageBox, "warning", staticmethod(lambda *a, **k: warnungen.append(a[2])))
     monkeypatch.setattr(QMessageBox, "question", staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes))
-    d = profil_dialog.ProfilDialog(e, [])
+    gespeichert = []
+    d = profil_dialog.ProfilDialog(e, [], speichern=gespeichert.append)
     konf, benutzer, stationen, ausr = d.seiten
-    d.e = e
     for seite in (stationen, benutzer, ausr, konf):
         d.reiter.setCurrentWidget(seite)
         _knopf(seite, "Neu").click()
-        assert seite._aktuell.name == seite.liste.currentItem().text() and seite.liste.count() == 2
+        assert seite.liste.currentItem().text().startswith(seite._aktuell.name) and seite.liste.count() == 2
     assert pm.station(d.e, "Standard").rufzeichen == "DO6SJR" and pm.station(d.e, "Club").rufzeichen == ""
     assert pm.station(d.e, "Club").logdatei == "hamtoolbox_log_Club.adi" and not pm.station(d.e, "Club").logserver
     assert pm.benutzer(d.e, "DO6SJR").rufzeichen == "DO6SJR" and pm.benutzer(d.e, "Gast").rufzeichen == ""
@@ -291,9 +305,12 @@ def test_editor_knoepfe_neu_kopieren_umbenennen_loeschen(monkeypatch):
     _knopf(stationen, "Umbenennen").click()                   # → „DL0ABC“
     assert pm.konfiguration(d.e, "Club-Konfig").station == "DL0ABC"
     assert pm.station(d.e, "DL0ABC").logdatei == "hamtoolbox_log_Club.adi"     # Log bleibt beim Umbenennen
-    d.done(0)
-    assert e.konfig_aktiv == "Club-Konfig" and pm.station(e, "Standard").rufzeichen == "DO6SJR"
-    assert (e.station.rufzeichen, e.station.operator) == ("DL0ABC", "DL1AAA")
+    d.speichern_knopf.click()
+    neu = gespeichert[-1]
+    pm.anwenden(neu)
+    assert neu.konfig_aktiv == "Club-Konfig" and pm.station(neu, "Standard").rufzeichen == "DO6SJR"
+    assert (neu.station.rufzeichen, neu.station.operator) == ("DL0ABC", "DL1AAA")
+    assert [s.name for s in e.stationen] == ["Standard"]           # Original nur über „Speichern“
 
 
 def test_uebernahme_benutzer_ohne_praefix():
