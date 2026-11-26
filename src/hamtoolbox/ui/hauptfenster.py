@@ -144,6 +144,9 @@ class Hauptfenster(QMainWindow):
         self.kgstv = KgstvAnsicht()
         self.packet = PacketAnsicht()
         self.freedv = FreedvAnsicht()
+        from hamtoolbox.ui.m17_ansicht import M17Ansicht
+        self.m17a = M17Ansicht()
+        self._m17_tx = None
         from hamtoolbox.ui.freedata_ansicht import FreedataAnsicht
         self.freedata = FreedataAnsicht()
         self._fd = None                     # (Station, Empfänger) solange ein FreeDATA-Band gewählt ist
@@ -332,6 +335,7 @@ class Hauptfenster(QMainWindow):
         self.kgstv.stopp.connect(self.halt_tx)
         self.packet.senden.connect(self._packet_senden)
         self.freedv.ptt.connect(self._freedv_ptt)
+        self.m17a.ptt.connect(self._m17_ptt)
         self.freedata.freigabe_geaendert.connect(self._fd_freigabe)
         self.js8.freigabe_geaendert.connect(self._js8_freigabe)
         self.js8.senden.connect(self._js8_text_senden)
@@ -566,6 +570,7 @@ class Hauptfenster(QMainWindow):
         self._ap["sstv"] = mit_wf("sstv", self.sstv, 1, 4)
         self._ap["kgstv"] = mit_wf("kgstv", self.kgstv, 1, 4)
         self._ap["freedv"] = mit_wf("freedv", self.freedv, 1, 0)    # Zuwachs an den Wasserfall
+        self._ap["m17"] = mit_wf("m17", self.m17a, 1, 1)
         cw_mit_regen = QWidget()                     # CW-Ansicht, rechts daneben Rain Scatter (nur 3 cm)
         zeile = QHBoxLayout(cw_mit_regen)
         zeile.setContentsMargins(0, 0, 0, 0)
@@ -1026,7 +1031,7 @@ class Hauptfenster(QMainWindow):
         fam = familie(betriebsart)
         zuordnung = {"JTTY": "jtty", "PSK31": "klartext", "PSK63": "klartext", "PSK125": "klartext",
                      "RTTY": "klartext", "Olivia": "klartext", "HELL": "hell", "SSTV": "sstv", "KG-STV": "kgstv",
-                     "APRS/Packet": "packet", "FreeDV": "freedv", "DATV": "datv", "ATV": "atv", "CW": "cw",
+                     "APRS/Packet": "packet", "FreeDV": "freedv", "M17": "m17", "DATV": "datv", "ATV": "atv", "CW": "cw",
                      "FreeDATA": "freedata", "JS8": "js8"}
         name = zuordnung.get(fam, "slot")
         # Meteor-Scatter-Planung nur bei MSK144 (Reiter links im Arbeitsplatz FT8 & Co.)
@@ -1339,6 +1344,11 @@ class Hauptfenster(QMainWindow):
                 breit.setze_dial(self.empfang.kanal.dial_hz)       # folgt Dial und Korrektur
             for _t, y in breit.abholen_mit_zeit():
                 self._breit_empf.zufuehren(y)
+            if hasattr(self._breit_empf, "ton_holen_48k"):             # M17: Anzeige und Sprache
+                self.m17a.zeige_stand(self._breit_empf.stand)
+                a = self._breit_empf.ton_holen_48k()
+                if len(a) and self._freedv_ton is not None and not self._m17_tx:
+                    self._freedv_ton.schreiben(a, self.m17a.lautstaerke.value() / 100)
         for t, y in neu:
             if self._echo_sammler is not None:
                 self._echo_sammler.fuettern(t, y)
@@ -1410,6 +1420,25 @@ class Hauptfenster(QMainWindow):
             self.sammler = None
             return
         self.sstv_dek = None
+        if b and ba.ist_m17(b.modus):
+            from hamtoolbox.dsp.kanal import Kanal
+            from hamtoolbox.modi import m17 as m17modul
+            self.sammler = None
+            self.klartext_empf = None
+            if not m17modul.verfuegbar():
+                self.m17a.kopf.setText("libm17c oder libcodec2 fehlt (native/bauen.sh, brew install codec2)")
+                return
+            self._breit_empf = m17modul.M17Empfaenger()          # 4FSK 4800 Bd: Breitkanal mit 48 kS/s
+            self._breit = Kanal(self.empfang.kanal.dial_hz, 48_000, 12_000)
+            self.empfang.beobachter.append(self._breit.verarbeite)
+            if self._freedv_ton is None:
+                from hamtoolbox.ui.tonausgabe import TonAusgabe
+                try:
+                    self._freedv_ton = TonAusgabe()
+                except Exception as exc:  # kein Audioausgang: Anzeige trotzdem
+                    log.warning("M17: Tonausgabe nicht möglich: %s", exc)
+            self.m17a.kopf.setText(f"M17 – FM, Kanal {b.dial_hz / 1e6:.4f} MHz (4FSK 4800 Bd, Codec2 3200)")
+            return
         if not (b and freedvmodul.ist_freedv(b.modus)):
             self._freedv_ton_stoppen()
         if b and freedvmodul.ist_freedv(b.modus):
@@ -2075,6 +2104,8 @@ class Hauptfenster(QMainWindow):
         self._echo_stoppen()
         if getattr(self, "_js8", None) is not None:
             self._js8[1].abbrechen()
+        if getattr(self, "_m17_tx", None):
+            self._m17_stoppen(sofort=True)
         if getattr(self, "_freedv_tx", None):
             self._freedv_stoppen()
         if hasattr(self, "klartext"):
@@ -2906,6 +2937,98 @@ class Hauptfenster(QMainWindow):
             pr.letzte_aussendung = sf.text_gesendet
             if auftrag_js8 and auftrag_js8.nach_senden:
                 auftrag_js8.nach_senden()
+
+    def _m17_ptt(self, an: bool) -> None:
+        if not an:
+            self._m17_stoppen()
+            return
+        try:
+            self._m17_starten()
+        except Exception as exc:  # Gerät, Freigabe, Rufzeichen oder Datei verständlich melden
+            log.exception("M17: Senden lässt sich nicht starten")
+            QMessageBox.warning(self, "M17", str(exc))
+            self.m17a.ptt_loesen()
+            self._m17_stoppen(sofort=True)
+
+    def _m17_starten(self) -> None:
+        from hamtoolbox.modi import m17 as m17modul
+        from hamtoolbox.modi.datv.empfaenger import ffmpeg_pfad
+        self.m17a.ptt_loesen()                         # erst nach erfolgreichem Start wieder eindrücken
+        b = self.kopf.aktuelles_band
+        if not b or not ba.ist_m17(b.modus):
+            self.m17a.zustand.setText("Band mit Betriebsart M17 wählen")
+            return
+        if not m17modul.verfuegbar():
+            raise OSError("libm17c oder libcodec2 fehlt")
+        if not self.e.station.rufzeichen:
+            raise ValueError("Ohne Rufzeichen wird nicht gesendet (Einstellungen → Station)")
+        if not self._sendefreigabe():
+            return
+        geraet = self._sendegeraet()
+        if geraet is None:
+            return
+        dial = self._tx_dial_hz()
+        von, bis = dial - m17modul.BANDBREITE_HZ / 2, dial + m17modul.BANDBREITE_HZ / 2
+        labor = sicherheit.FREIGABE.labor
+        if not labor:
+            sicherheit.betrieb(von, bis, m17modul.BANDBREITE_HZ, "fmdv")
+        art = geraet[1]
+        rate = sendemodul.RATE_SENDEN.get(art, 2_000_000.0)
+        durchlass = sendemodul.DURCHLASS_HZ.get(art, 1_750_000.0)
+        mitte = sicherheit.sendemitte(von, bis, dial - sendemodul.ABLAGE_HZ.get(art, -100_000.0), durchlass,
+                                      kabeltest=labor)
+        sicherheit.pruefe(mitte, von, bis, durchlass, kabeltest=labor)
+        datei = None
+        if self.m17a.quelle.currentIndex() == 1:
+            if not self.m17a.datei:
+                raise ValueError("Keine Audiodatei gewählt")
+            from hamtoolbox.modi import freedv as freedvmodul2
+            datei = freedvmodul2.sprache_aus_datei(self.m17a.datei, ffmpeg_pfad() or "ffmpeg")
+        ziel = self.m17a.ziel.text().strip().upper() or "@ALL"
+        quelle = m17modul.M17Quelle(self.e.station.rufzeichen, ziel, rate, dial - mitte, datei_sprache=datei)
+        mikro = self._mikrofon_starten(quelle) if datei is None else None
+        geraet[0].starte_senden(mitte, rate, quelle, belegt_hz=(von, bis), kabeltest=labor)
+        zeit = QTimer(self)
+        zeit.setSingleShot(True)
+        zeit.timeout.connect(lambda: (self.m17a.zustand.setText("Nach 10 Minuten automatisch beendet"),
+                                      self._m17_stoppen()))
+        zeit.start(10 * 60 * 1000)
+        self._m17_tx = (geraet[0], quelle, mikro, zeit)
+        self.m17a.senden.blockSignals(True)
+        self.m17a.senden.setChecked(True)
+        self.m17a.senden.blockSignals(False)
+        self.m17a.zustand.setText(f"Sendet M17 {self.e.station.rufzeichen} → {ziel} auf {dial / 1e6:.4f} MHz "
+                                  f"({'Datei' if datei is not None else 'Mikrofon'}) …")
+        self.bedienung.sendezustand.setStyleSheet("color:#b00020")
+        self.bedienung.sendezustand.setText("M17 sendet")
+
+    def _m17_stoppen(self, sofort: bool = False) -> None:
+        """Sprechtaste los: Ende-Rahmen und EOT senden, dann das Gerät stoppen."""
+        if not self._m17_tx:
+            self.m17a.ptt_loesen()
+            return
+        geraet, quelle, mikro, zeit = self._m17_tx
+        self._m17_tx = None
+        zeit.stop()
+        if mikro:
+            mikro[1].stop()
+            mikro[0].stop()
+        quelle.ende_anfordern()
+
+        def aus() -> None:
+            try:
+                geraet.stoppe_senden()
+            except Exception:
+                log.exception("M17: Stoppen fehlgeschlagen")
+            quelle.beenden()
+            self.m17a.zustand.setText("Empfang")
+            self.bedienung.sendezustand.setStyleSheet("")
+            self.bedienung.sendezustand.setText("M17 gestoppt")
+        if sofort:
+            aus()
+        else:
+            QTimer.singleShot(500, aus)                   # Ende-Rahmen, EOT und Gerätepuffer hinaus lassen
+        self.m17a.ptt_loesen()
 
     def _freedv_ton_stoppen(self) -> None:
         if getattr(self, "_freedv_ton", None) is not None:

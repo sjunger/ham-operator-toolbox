@@ -15,6 +15,7 @@ Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren,
                 modi/qso         Auto Seq, Watchdog, Abschluss → Log
                 modi/packet/verbindung AX.25 verbindungsorientiert (Zustände, T1/T2, Fenster, Wiederholung)
                 modi/packet/g3ruh Packet 9600 Bd G3RUH (Verwürfler, Basisband-FM, Empfänger bei 48 kS/s)
+                modi/m17         M17: libm17 (Kanalkodierung), 4FSK-Modem 48 kS/s, Codec2 3200, Sendequelle
                 modi/wspr        WSPR über wsprd (WSJT-X) und libwsprc (Kodierung)
                 modi/fst4        FST4/FST4W über libfst4c (WSJT-X, Fortran)
                 modi/regenscatter Rain Scatter 3 cm (experimentell): Geometrie zur Regenzelle, Pegelabschätzung

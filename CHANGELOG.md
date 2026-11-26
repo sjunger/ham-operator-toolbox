@@ -7,11 +7,21 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **M17** (offene digitale Sprache über FM): Kanalkodierung mit der Referenzbibliothek libm17 (LSF mit Rufzeichen,
+  Stream-Rahmen, LICH, Faltungscode/Viterbi, Golay), eigenes 4FSK-Modem mit 4800 Bd (RRC, ±2,4 kHz, Pegel- und
+  Frequenzablage am Sync-Wort, Rahmenbestätigung gegen Fehltreffer im Rauschen), Sprache mit Codec2 3200. Arbeitsplatz
+  mit Rufzeichen der Gegenstation, gehörten Stationen, Lautstärke, Ziel (@ALL, Rufzeichen), Quelle Mikrofon oder
+  Datei und Sprechtaste (beim Loslassen Ende-Rahmen und EOT). Empfang über einen Breitkanal mit 48 kS/s.
+  Bandeinträge: DV-Anruffrequenzen 145,375 MHz und 433,450 MHz.
 - **WSPR, FST4W und FST4** über die Originalquellen aus WSJT-X (WSPR-Dekoder `wsprd`, FST4-Kodierer und -Dekoder):
   WSPR und FST4W als Bake mit Tx-Anteil (zufällig, Standard 20 %) und fester Nachricht „Rufzeichen Locator dBm“
   (dBm aus der Leistung der Ausrüstung), FST4 für Langsam-QSOs mit FT8-Nachrichten. Perioden FST4W 2/5/15/30 min,
   FST4 15 s bis 30 min, wählbar im Kopf. WSPR- und FST4W-Einträge auf 160 m bis 23 cm ohne 4 m (dort liegt die WSPR-Frequenz 70,091 MHz außerhalb
   des deutschen Bands; 60 m auf 5,3647 MHz, nicht für Klasse E). Empfangene Baken auf Wunsch an wsprnet.org (Einstellungen → Dienste, standardmäßig aus).
+
+### Geändert
+- Bandplan 2 m und 70 cm: FM/DV-Simplex (145,1935–145,5935 und 433,3875–433,600 MHz) für digitale Sprache über FM
+  geöffnet (bis 12 kHz); Relaiseingaben und -ausgaben bleiben gesperrt.
 
 ## [0.12.0] – 2026-11-26 – Profile, Packet 9600 und Verbindungen, Rain Scatter, JS8 Multi-Decode, Gastland
 

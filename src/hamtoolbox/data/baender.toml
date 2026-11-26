@@ -25,7 +25,7 @@
 # Feld-Hell: Signalmitte bei der TX-Audiofrequenz über Dial; Dial so, dass bei 1500 Hz die Frequenz des
 # Feld Hell Club bzw. des DARC-Hell-Contests (80 m 3,580–3,600, 40 m 7,040–7,050 MHz) getroffen wird.
 
-version = 22
+version = 23
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -1713,3 +1713,18 @@ modus = "FST4-60"
 dial_mhz = 1.8366
 experimentell = true
 hinweis = "FST4 Langsam-QSO (Periode im Kopf wählbar); üblich vor allem auf 2200/630 m (mit dem HackRF nicht erreichbar) – Frequenz mit der Gegenstation absprechen, außerhalb des WSPR-Fensters (z. B. Audio 800 Hz)"
+
+# --- M17 (digitale Sprache über FM, 4FSK 4800 Bd) ------------------------------------------------------------
+[[band]]
+name = "2 m"
+modus = "M17"
+dial_mhz = 145.375
+experimentell = true
+hinweis = "M17 (Codec2 3200, FM ±2,4 kHz, rund 9 kHz breit), Dial = Kanalmitte; DV-Anruffrequenz nach IARU-R1-Bandplan"
+
+[[band]]
+name = "70 cm"
+modus = "M17"
+dial_mhz = 433.45
+experimentell = true
+hinweis = "M17 (Codec2 3200, FM ±2,4 kHz, rund 9 kHz breit), Dial = Kanalmitte; DV-Anruffrequenz nach IARU-R1-Bandplan"

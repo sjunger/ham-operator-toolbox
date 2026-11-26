@@ -8,6 +8,7 @@
 #  - libjs8c:  JS8 (JS8Call, C++; braucht FFTW, Boost und Eigen: brew install fftw boost; tools/js8_quellen.sh)
 #  - libwsprc und hamtoolbox-wsprd: WSPR (WSJT-X lib/wsprd, C/Fortran)
 #  - libfst4c: FST4 und FST4W (WSJT-X, Fortran)
+#  - libm17c:  M17-Kanalkodierung (libm17 des M17 Project, C)
 set -euo pipefail
 HIER="$(cd "$(dirname "$0")" && pwd)"
 ZIEL="$HIER/../src/hamtoolbox/_native"
@@ -19,6 +20,10 @@ rm -f "$ZIEL"/libftxc.*; cp "$HIER"/build/libftxc.* "$ZIEL"/   # erst löschen: 
 case "$(uname)" in Darwin) DATV=libdatvc.dylib ;; *) DATV=libdatvc.so ;; esac
 rm -f "$ZIEL/$DATV"
 cc -O3 -shared -fPIC -o "$ZIEL/$DATV" "$HIER/datv/datv.c" -lm
+# M17: Referenzbibliothek libm17 (C, ohne Fortran)
+cmake -S "$HIER/m17" -B "$HIER/m17/build" -DCMAKE_BUILD_TYPE=Release -G Ninja >/dev/null
+cmake --build "$HIER/m17/build"
+rm -f "$ZIEL"/libm17c.*; cp "$HIER"/m17/build/libm17c.* "$ZIEL"/
 # JS8: Eigen-Kopfdateien bei Bedarf holen (vendor/Eigen, nicht im Repository)
 "$HIER/../tools/js8_quellen.sh" >/dev/null
 cmake -S "$HIER/js8" -B "$HIER/js8/build" -DCMAKE_BUILD_TYPE=Release -G Ninja >/dev/null

@@ -118,7 +118,8 @@ SSB = frozenset({"cw", "sprache"})                  # SSB und Telegrafie (6 m)
 SCHMAL = frozenset({"cw", "digital"})               # Narrow band modes, MGM & Telegraphy
 SSB_MGM = frozenset({"cw", "digital", "sprache"})   # SSB, Telegrafie, MGM (UKW)
 SCHMAL_BILD = frozenset({"cw", "digital", "bild", "sprache"})  # 23 cm 1296,15–1296,8: MGM, CW, SSB, Fax
-ALLE = frozenset({"cw", "digital", "bild", "tv", "sprache"})
+ALLE = frozenset({"cw", "digital", "bild", "tv", "sprache", "fmdv"})
+FM_DV = frozenset({"fmdv"})                         # FM-/DV-Simplex (digitale Sprache über FM, z. B. M17)
 KEINE = frozenset()                                 # Baken, FM-/DV-Kanäle, Relais, Lücken
 
 OHNE = None   # keine Bandbreitengrenze im Bandplan (dann gilt die AFuV)
@@ -213,7 +214,9 @@ SEGMENTE: tuple[Segment, ...] = (
     _s(M, 144.400, 144.500, 0, KEINE, "Baken"),
     _s(M, 144.500, 144.794, 20_000, ALLE, "alle Betriebsarten (Bild 144,500, Daten 144,600)"),
     _s(M, 144.794, 144.9625, 12_000, SCHMAL, "MGM, digitale Kommunikation"),
-    _s(M, 144.9625, 145.806, 0, KEINE, "FM/DV, Relais"),
+    _s(M, 144.9625, 145.1935, 0, KEINE, "FM/DV, Relaiseingaben"),
+    _s(M, 145.1935, 145.5935, 12_000, FM_DV, "FM/DV-Simplex (DV-Anruf 145,375)"),
+    _s(M, 145.5935, 145.806, 0, KEINE, "FM/DV, Relaisausgaben"),
     _s(M, 145.806, 146.000, 12_000, ALLE, "Satelliten"),
     # 70 cm
     _s(M, 430.000, 432.000, 20_000, ALLE, "alle Betriebsarten"),
@@ -221,7 +224,8 @@ SEGMENTE: tuple[Segment, ...] = (
     _s(M, 432.100, 432.400, 2_700, SSB_MGM, "MGM, Telegrafie, SSB"),
     _s(M, 432.400, 432.500, 0, KEINE, "Baken"),
     _s(M, 432.500, 433.000, 12_000, ALLE, "alle Betriebsarten"),
-    _s(M, 433.000, 433.600, 0, KEINE, "FM/DV, Relais"),
+    _s(M, 433.000, 433.3875, 0, KEINE, "FM/DV, Relais"),
+    _s(M, 433.3875, 433.600, 12_000, FM_DV, "FM/DV-Simplex (DV-Anruf 433,450)"),
     _s(M, 433.600, 434.000, OHNE, ALLE, "alle Betriebsarten"),
     _s(M, 434.000, 434.594, OHNE, ALLE, "ATV (Bildträger 434,250)"),
     _s(M, 434.594, 434.981, 12_000, ALLE, "alle Betriebsarten"),

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from hamtoolbox.modi import cw, fst4, ftx, hell, jt65, msk144, olivia, psk, q65, rtty, wspr
+from hamtoolbox.modi import cw, fst4, ftx, hell, jt65, m17, msk144, olivia, psk, q65, rtty, wspr
 
 
 def ist_jtty(modus: str) -> bool:
@@ -106,6 +106,11 @@ def _js8(modus: str):
     return SUBMODI[js8_submodus(modus)]
 
 
+def ist_m17(modus: str) -> bool:
+    """M17 (digitale Sprache über FM, 4FSK 4800 Bd)."""
+    return m17.ist_m17(modus)
+
+
 def ist_wspr(modus: str) -> bool:
     """WSPR (120 s, Bake)."""
     return wspr.ist_wspr(modus)
@@ -147,7 +152,7 @@ def bekannt(modus: str) -> bool:
 def gueltig(modus: str) -> bool:
     """Betriebsart, die HAM Operator Toolbox kennt (für Einträge der Bandtabelle)."""
     if bekannt(modus) or ist_jtty(modus) or ist_sstv(modus) or ist_kgstv(modus) or ist_packet(modus) \
-            or ist_freedv(modus) or ist_freedata(modus) or ist_cw(modus) or ist_tune(modus):
+            or ist_m17(modus) or ist_freedv(modus) or ist_freedata(modus) or ist_cw(modus) or ist_tune(modus):
         return True
     if ist_klartext(modus):
         try:
@@ -188,7 +193,7 @@ def dauer(modus: str) -> float:
 
 def startversatz(modus: str) -> float:
     if ist_jtty(modus) or ist_cw(modus) or ist_tune(modus) or ist_sstv(modus) or ist_klartext(modus) \
-            or ist_kgstv(modus) or ist_packet(modus):
+            or ist_kgstv(modus) or ist_packet(modus) or ist_m17(modus):
         return 0.0
     if ist_jt(modus):
         return jt65.STARTVERSATZ_S
@@ -229,6 +234,8 @@ def bandbreite(modus: str) -> float:
     if ist_packet(modus):
         from hamtoolbox.modi import packet
         return packet.BELEGT_KW[1] - packet.BELEGT_KW[0] if packet.ist_kw(modus) else packet.bandbreite(modus)
+    if ist_m17(modus):
+        return m17.BANDBREITE_HZ
     if ist_freedv(modus):
         from hamtoolbox.modi import freedv
         von, bis = freedv.BELEGT[modus.upper()]
@@ -265,6 +272,8 @@ def bandbreite(modus: str) -> float:
 
 def art(modus: str) -> str:
     """Art der Aussendung für Bandplan und Genehmigung: "cw", "digital", "bild" oder "tv"."""
+    if ist_m17(modus):
+        return "fmdv"
     if ist_freedv(modus):
         return "sprache"
     if ist_cw(modus) or ist_tune(modus):
@@ -278,7 +287,8 @@ def art(modus: str) -> str:
 
 def feste_audio(modus: str) -> bool:
     """Signallage unabhängig von der TX-Audiofrequenz (Auftrag mit Audio 0 Hz)."""
-    return ist_sstv(modus) or ist_kgstv(modus) or ist_packet(modus) or ist_freedv(modus) or ist_freedata(modus)
+    return ist_sstv(modus) or ist_kgstv(modus) or ist_packet(modus) or ist_freedv(modus) or ist_freedata(modus) \
+        or ist_m17(modus)
 
 
 def belegt(modus: str) -> tuple[float, float]:
@@ -294,6 +304,8 @@ def belegt(modus: str) -> tuple[float, float]:
         if packet.ist_kw(modus):
             return packet.BELEGT_KW   # 300 Bd SSB: Töne über Dial (Auftrag mit Audio 0 Hz)
         return -bb / 2, bb / 2   # FM um die Kanalmitte (Dial; Auftrag mit Audio 0 Hz)
+    if ist_m17(modus):
+        return -bb / 2, bb / 2   # FM um die Kanalmitte
     if ist_freedv(modus):
         from hamtoolbox.modi import freedv
         return freedv.BELEGT[modus.upper()]   # Modem-Audio um 1500 Hz über Dial (USB)
