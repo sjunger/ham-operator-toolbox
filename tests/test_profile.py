@@ -230,25 +230,36 @@ def test_editor_im_hauptfenster(monkeypatch):
     f.close()
 
 
-def test_einstellungen_aendern_aktive_profile():
+def test_einstellungen_mit_profilansicht():
+    """Einstellungen → Station zeigt die Profilansicht; OK übernimmt, Abbrechen verwirft."""
     _app()
     from hamtoolbox.ui.einstellungen_dialog import EinstellungenDialog
     e = _einstellungen()
+    _club(e)
     e.geraete.append(konfiguration.Geraet("senke:/tmp/x", "senden", "Senke"))
     d = EinstellungenDialog(e)
     assert [d.reiter.tabText(i) for i in range(d.reiter.count())] == ["Station", "Geräte", "Dienste"]
+    p = d.profile
+    assert [p.reiter.tabText(i) for i in range(4)] == ["Konfigurationen", "Benutzer", "Stationen", "Ausrüstung"]
+    assert p.reiter.currentIndex() == 0 and p.seiten[0].liste.currentItem().text() == "Standard"
     assert d.live["qrz_auto"].isChecked() and not d.live["lotw_auto"].isChecked()
-    assert (d.op_ruf.text(), d.ruf.text(), d.anlage.text()) == ("DO6SJR", "DO6SJR", "HackRF + PA")
+    p.reiter.setCurrentWidget(p.seiten[1])
+    _tippen(p.seiten[1].person, "Stefan Junger")
+    d.reject()
+    assert pm.benutzer(e).person == ""                           # Abbrechen verwirft
+    d = EinstellungenDialog(e)
+    p = d.profile
+    p.reiter.setCurrentWidget(p.seiten[1])
+    _tippen(p.seiten[1].person, "Stefan Junger")
     d.live["udp_adif"].setChecked(True)
     d.psk.setChecked(True)
-    d.ruf.setText("dl0abc")
-    d.op_klasse.setCurrentIndex(d.op_klasse.findData("A"))
-    d.klasse.setCurrentIndex(d.klasse.findData("A"))
-    d.leistung.setValue(10)
+    p.reiter.setCurrentWidget(p.seiten[0])
+    p.seiten[0].liste.itemDoubleClicked.emit(p.seiten[0].liste.item(1))     # Club aktivieren
     d._ok()
-    assert e.logserver.udp_adif and e.dienste.pskreporter and pm.station(e).pskreporter
-    assert (pm.station(e).rufzeichen, pm.benutzer(e).rufzeichen, e.station.rufzeichen) == ("DL0ABC", "DO6SJR", "DL0ABC")
-    assert e.station.klasse == "A" and pm.ausruestung_profil(e).leistung_w == 10
+    assert pm.benutzer(e).person == "Stefan Junger" and e.konfig_aktiv == "Club" and e.station.rufzeichen == "DL0ABC"
+    st = pm.station(e, "Standard")                               # Dienste gehören zur beim Öffnen aktiven Station
+    assert st.pskreporter and st.logserver["udp_adif"] and st.logserver["qrz_schluessel"] == "geheim1"
+    assert not e.dienste.pskreporter and not e.logserver.udp_adif  # Club: eigene Einstellungen
 
 
 def _knopf(seite, text):

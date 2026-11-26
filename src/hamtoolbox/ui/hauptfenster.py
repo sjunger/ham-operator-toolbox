@@ -755,14 +755,15 @@ class Hauptfenster(QMainWindow):
             self.e.sitzung.empfaenger = eintraege[0][0]
 
     def einstellungen(self) -> None:
+        vorher = (self.e.station.rufzeichen, self.e.station.klasse, self.e.konfig_aktiv)
         d = EinstellungenDialog(self.e, self)
         if d.exec():
+            if self.aussendung and self.aussendung.laeuft and \
+                    vorher != (self.e.station.rufzeichen, self.e.station.klasse, self.e.konfig_aktiv):
+                self.halt_tx()                       # nicht mit geändertem Rufzeichen weitersenden
             konfiguration.speichere(self.e)
-            self._station_uebernehmen()
             self._geraete_liste()
-            sicherheit.FREIGABE.klasse = self.e.station.klasse
-            self._baender_anbieten()             # Klasse oder Rufzeichen (Land) können sich geändert haben
-            self._profil_zeigen()
+            self._profil_uebernehmen()           # Station, Klasse, Region/Land, Bänder, Contest, Fußleiste
 
     # --- Profile ----------------------------------------------------------------------------
     def _profil_menue_fuellen(self) -> None:
@@ -847,12 +848,7 @@ class Hauptfenster(QMainWindow):
         """Gespeicherte Profile aus dem Editor übernehmen, aktive Konfiguration anwenden, dauerhaft speichern."""
         from hamtoolbox.dienste import profile as pm
         vorher = (self.e.station.rufzeichen, self.e.station.klasse, self.e.konfig_aktiv)
-        self.e.benutzer, self.e.stationen = neu.benutzer, neu.stationen
-        self.e.ausruestungsprofile, self.e.konfigurationen = neu.ausruestungsprofile, neu.konfigurationen
-        self.e.konfig_aktiv = neu.konfig_aktiv
-        if pm.konfiguration(self.e) is None:
-            self.e.konfig_aktiv = self.e.konfigurationen[0].name
-        pm.anwenden(self.e)
+        pm.uebernehmen(self.e, neu)
         if self.aussendung and self.aussendung.laeuft and \
                 vorher != (self.e.station.rufzeichen, self.e.station.klasse, self.e.konfig_aktiv):
             self.halt_tx()                                   # nicht mit geändertem Rufzeichen weitersenden

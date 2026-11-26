@@ -179,6 +179,16 @@ def wechseln(e, name: str) -> None:
     anwenden(e)
 
 
+def uebernehmen(e, neu) -> None:
+    """Bearbeitete Profile (Kopie aus dem Editor) übernehmen und die aktive Konfiguration anwenden."""
+    e.benutzer, e.stationen = neu.benutzer, neu.stationen
+    e.ausruestungsprofile, e.konfigurationen = neu.ausruestungsprofile, neu.konfigurationen
+    e.konfig_aktiv = neu.konfig_aktiv
+    if konfiguration(e) is None:
+        e.konfig_aktiv = e.konfigurationen[0].name
+    anwenden(e)
+
+
 def neue_station(e, name: str, vorlage: Station | None = None) -> Station:
     if _finde(e.stationen, name):
         raise ValueError(f"Station „{name}“ gibt es schon")

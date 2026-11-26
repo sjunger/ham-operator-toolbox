@@ -171,7 +171,11 @@ class _Konfigurationen(_Seite):
         for c in (self.benutzer, self.station, self.ausruestung):
             c.currentIndexChanged.connect(self._info)
         self.beobachten(self.benutzer, self.station, self.ausruestung)
-        self.liste.itemDoubleClicked.connect(lambda _i: self._aktivieren())
+        self.liste.itemDoubleClicked.connect(self._doppelklick)
+
+    def _doppelklick(self, eintrag) -> None:
+        self.liste.setCurrentItem(eintrag)                         # immer die doppelt angeklickte Konfiguration
+        self._aktivieren()
 
         for c in (self.benutzer, self.station, self.ausruestung):
             c.activated.connect(lambda _i: self._info())
@@ -367,43 +371,29 @@ class _Ausruestung(_Seite):
         p.leistung_w, p.sender = self.leistung.value(), self.sender.currentData() or ""
 
 
-class ProfilDialog(QDialog):
-    """Bearbeitet eine Kopie der Profile. „Speichern“ gibt die Kopie an `speichern` (Hauptfenster: anwenden und
-    dauerhaft speichern) und lässt den Dialog offen; „Abbrechen“ verwirft alles seit dem letzten Speichern."""
+class ProfilEditor(QWidget):
+    """Profilansicht mit den Reitern Konfigurationen, Benutzer, Stationen, Ausrüstung auf einer Kopie der Profile
+    (`self.e`). Wird im Profile-Dialog und in Einstellungen → Station verwendet; `geaendert` meldet die erste
+    Änderung."""
 
-    def __init__(self, e, sender: list[tuple[str, str]], parent=None, reiter: int = 0, speichern=None):
-        super().__init__(parent)
-        self.resize(980, 540)
+    def __init__(self, e, sender: list[tuple[str, str]], reiter: int = 0, geaendert=None):
+        super().__init__()
         pm.sichern(e)
         self.e = copy.deepcopy(e)
+        self.start_station = pm.station(self.e)      # beim Öffnen aktiv (bleibt dasselbe Objekt beim Umbenennen)
         self.sender = sender
-        self._speichern_fn = speichern
+        self._geaendert_fn = geaendert
         self.geaendert = False
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
         self.reiter = QTabWidget()
         self.seiten = [_Konfigurationen(self), _Benutzer(self), _Stationen(self), _Ausruestung(self)]
         for s, t in zip(self.seiten, ("Konfigurationen", "Benutzer", "Stationen", "Ausrüstung")):
             self.reiter.addTab(s, t)
         lay.addWidget(self.reiter, 1)
         self.reiter.currentChanged.connect(lambda _i: self._reiter_gewechselt())
-        hinweis = QLabel("„Speichern“ übernimmt die Änderungen, „Abbrechen“ verwirft sie. Doppelklick auf eine "
-                         "Konfiguration aktiviert sie.")
-        hinweis.setStyleSheet("color: gray")
-        self.knoepfe = QDialogButtonBox()
-        self.abbrechen = self.knoepfe.addButton("Schließen", QDialogButtonBox.ButtonRole.RejectRole)
-        self.speichern_knopf = self.knoepfe.addButton("Speichern", QDialogButtonBox.ButtonRole.ApplyRole)
-        self.speichern_knopf.setDefault(True)
-        self.abbrechen.clicked.connect(lambda _c=False: self.reject())
-        self.speichern_knopf.clicked.connect(lambda _c=False: self.speichern())
-        unten = QHBoxLayout()
-        unten.addWidget(hinweis, 1)
-        unten.addWidget(self.knoepfe)
-        lay.addLayout(unten)
         self.alle_fuellen()
         self.reiter.setCurrentIndex(reiter)
-        self._zustand()
-        from hamtoolbox.ui import formulare_ausrichten
-        formulare_ausrichten(self)
 
     def alle_uebernehmen(self) -> None:
         """Alle Formulare in ihre Einträge zurückschreiben – vor jeder Änderung an den Listen."""
@@ -426,33 +416,89 @@ class ProfilDialog(QDialog):
     def markieren(self) -> None:
         if not self.geaendert:
             self.geaendert = True
-            self._zustand()
-
-    def _zustand(self) -> None:
-        self.setWindowTitle("Profile – nicht gespeichert" if self.geaendert else "Profile")
-        self.abbrechen.setText("Abbrechen" if self.geaendert else "Schließen")
-        self.speichern_knopf.setEnabled(self.geaendert)
+            if self._geaendert_fn is not None:
+                self._geaendert_fn()
 
     def aktivieren(self, name: str) -> None:
-        """Konfiguration in der Kopie aktivieren; gilt mit „Speichern“."""
+        """Konfiguration in der Kopie aktivieren; gilt mit „Speichern“ bzw. „OK“."""
         self.alle_uebernehmen()
         if name != self.e.konfig_aktiv:
             pm.wechseln(self.e, name)
             self.markieren()
         self.alle_fuellen()
 
-    def speichern(self) -> None:
+    def ergebnis(self):
+        """Bearbeitete Profile (Kopie) zum Übernehmen."""
         self.alle_uebernehmen()
-        if self._speichern_fn is not None:
-            self._speichern_fn(copy.deepcopy(self.e))
-        self.geaendert = False
+        return copy.deepcopy(self.e)
+
+
+class ProfilDialog(QDialog):
+    """Profilansicht als eigenes Fenster. „Speichern“ gibt die Kopie an `speichern` (Hauptfenster: anwenden und
+    dauerhaft speichern) und lässt den Dialog offen; „Abbrechen“ verwirft alles seit dem letzten Speichern."""
+
+    def __init__(self, e, sender: list[tuple[str, str]], parent=None, reiter: int = 0, speichern=None):
+        super().__init__(parent)
+        self.resize(980, 540)
+        self._speichern_fn = speichern
+        lay = QVBoxLayout(self)
+        self.editor = ProfilEditor(e, sender, reiter, geaendert=self._zustand)
+        lay.addWidget(self.editor, 1)
+        hinweis = QLabel("„Speichern“ übernimmt die Änderungen, „Abbrechen“ verwirft sie. Doppelklick auf eine "
+                         "Konfiguration aktiviert sie.")
+        hinweis.setStyleSheet("color: gray")
+        self.knoepfe = QDialogButtonBox()
+        self.abbrechen = self.knoepfe.addButton("Schließen", QDialogButtonBox.ButtonRole.RejectRole)
+        self.speichern_knopf = self.knoepfe.addButton("Speichern", QDialogButtonBox.ButtonRole.ApplyRole)
+        self.speichern_knopf.setDefault(True)
+        self.abbrechen.clicked.connect(lambda _c=False: self.reject())
+        self.speichern_knopf.clicked.connect(lambda _c=False: self.speichern())
+        unten = QHBoxLayout()
+        unten.addWidget(hinweis, 1)
+        unten.addWidget(self.knoepfe)
+        lay.addLayout(unten)
         self._zustand()
-        self.alle_fuellen()
+        from hamtoolbox.ui import formulare_ausrichten
+        formulare_ausrichten(self)
+
+    # Zugriff wie auf den Editor
+    @property
+    def e(self):
+        return self.editor.e
+
+    @property
+    def seiten(self):
+        return self.editor.seiten
+
+    @property
+    def reiter(self):
+        return self.editor.reiter
+
+    @property
+    def geaendert(self) -> bool:
+        return self.editor.geaendert
+
+    def aktivieren(self, name: str) -> None:
+        self.editor.aktivieren(name)
+
+    def _zustand(self) -> None:
+        g = self.editor.geaendert
+        self.setWindowTitle("Profile – nicht gespeichert" if g else "Profile")
+        self.abbrechen.setText("Abbrechen" if g else "Schließen")
+        self.speichern_knopf.setEnabled(g)
+
+    def speichern(self) -> None:
+        neu = self.editor.ergebnis()
+        if self._speichern_fn is not None:
+            self._speichern_fn(neu)
+        self.editor.geaendert = False
+        self._zustand()
+        self.editor.alle_fuellen()
 
     def closeEvent(self, ereignis) -> None:
         """Fenster per Schließfeld: bei ungespeicherten Änderungen nachfragen."""
-        self.alle_uebernehmen()
-        if self.geaendert:
+        self.editor.alle_uebernehmen()
+        if self.editor.geaendert:
             k = QMessageBox.question(self, "Profile", "Änderungen speichern?",
                                      QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard
                                      | QMessageBox.StandardButton.Cancel)

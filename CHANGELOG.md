@@ -25,7 +25,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   oder per Klick in der Fußleiste. Für die Sendeprüfung gilt die engere Klasse von Benutzer und Station. Editor
   „Profile bearbeiten …“ mit Reitern Konfigurationen, Benutzer, Stationen, Ausrüstung (neu, kopieren, umbenennen,
   löschen, alle Felder; „Speichern“ übernimmt und lässt den Dialog offen,
-  „Abbrechen“ verwirft, Doppelklick aktiviert eine Konfiguration); Einstellungen → Station ändert Benutzer, Station und Ausrüstung der aktiven Konfiguration.
+  „Abbrechen“ verwirft, Doppelklick aktiviert eine Konfiguration); Einstellungen → Station zeigt dieselbe Profilansicht (OK übernimmt, Abbrechen verwirft).
   Ältere Stationsprofile werden übernommen. Die Fußleiste zeigt Konfiguration, Rufzeichen (mit OP), Locator,
   Klasse, Region bzw. Gastland, Ausrüstung, Logdatei und Contest-Nummer.
 

@@ -1,5 +1,5 @@
-"""Einstellungen: Benutzer, Station und Ausrüstung der aktiven Konfiguration, Geräte (Rolle, Kalibrierung,
-Verstärkung), Dienste."""
+"""Einstellungen: Station (Profilansicht: Konfigurationen, Benutzer, Stationen, Ausrüstung), Geräte (Rolle,
+Kalibrierung, Verstärkung), Dienste."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
 
 from hamtoolbox import geraete
 from hamtoolbox.dienste.konfiguration import Einstellungen, Geraet
-from hamtoolbox.dienste.standort import parse_location
 
 ROLLEN = [("empfang", "Empfang"), ("senden", "Senden"), ("empfang+senden", "Empfang + Senden"), ("aus", "nicht nutzen")]
 
@@ -34,7 +33,7 @@ class EinstellungenDialog(QDialog):
     def __init__(self, e: Einstellungen, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Einstellungen")
-        self.resize(820, 520)
+        self.resize(980, 600)
         self.e = e
         lay = QVBoxLayout(self)
         self.reiter = QTabWidget()
@@ -49,81 +48,20 @@ class EinstellungenDialog(QDialog):
         from hamtoolbox.dienste import profile as pm
         if not e.konfigurationen:
             pm.einrichten(e)
-        self.konfig_text = QLabel("")
-        self.konfig_text.setWordWrap(True)
-        s_station.addWidget(self.konfig_text)
-
-        def klassen() -> QComboBox:
-            c = QComboBox()
-            for k, text in (("A", "Klasse A"), ("E", "Klasse E"), ("N", "Klasse N")):
-                c.addItem(text, k)
-            c.setToolTip("Genehmigungsklasse: Senden nur auf den Bändern dieser Klasse (AFuV Anlage 1); Empfang bleibt "
-                         "überall möglich. Es gilt die engere Klasse von Benutzer und Station.")
-            return c
-
-        self.gb_benutzer = QGroupBox("Benutzer (Operator)")
-        f = QFormLayout(self.gb_benutzer)
-        self.op_ruf, self.op_name, self.op_dok, self.op_klasse = QLineEdit(), QLineEdit(), QLineEdit(), klassen()
-        self.op_ruf.setPlaceholderText("eigenes Rufzeichen (ADIF OPERATOR)")
-        f.addRow("Rufzeichen", self.op_ruf)
-        f.addRow("Name", self.op_name)
-        f.addRow("Genehmigung", self.op_klasse)
-        f.addRow("DOK", self.op_dok)
-        self.gb_station = QGroupBox("Station")
-        f = QFormLayout(self.gb_station)
-        self.ruf = QLineEdit()
-        self.ruf.setPlaceholderText("Stationsrufzeichen, eigenes oder Club (ADIF STATION_CALLSIGN)")
-        f.addRow("Rufzeichen", self.ruf)
-        self.standort = QLineEdit()
-        self.standort.setPlaceholderText("Locator (JO31jf), Koordinaten (51.2, 6.8) oder Stadt")
-        f.addRow("Standort", self.standort)
-        self.standort_info = QLabel("")
-        f.addRow("", self.standort_info)
-        self.klasse = klassen()
-        f.addRow("Genehmigung", self.klasse)
-        self.region = QComboBox()
-        for r, text in ((0, "Automatisch (aus dem Rufzeichen)"), (1, "Region 1 (Europa, Afrika, Nahost, Nordasien)"),
-                        (2, "Region 2 (Amerika)"), (3, "Region 3 (Asien, Ozeanien)")):
-            self.region.addItem(text, r)
-        self.region.setToolTip("IARU-Region: Bandgrenzen und Bandplan. Mit Präfix eines Gastlands (ON/…, PD/…) gilt "
-                               "CEPT nach den Regeln des Gastlands; die Region folgt dann dem Gastland.")
-        f.addRow("IARU-Region", self.region)
-        self.dok = QLineEdit()
-        self.dok.setPlaceholderText("z. B. R19 (DARC-Ortsverband; ADIF MY_DARC_DOK)")
-        f.addRow("DOK", self.dok)
-        self.gb_ausruestung = QGroupBox("Ausrüstung")
-        f = QFormLayout(self.gb_ausruestung)
-        self.anlage = QLineEdit()
-        self.anlage.setPlaceholderText("Gerät für das Log (ADIF MY_RIG)")
-        f.addRow("Anlage", self.anlage)
-        self.antenne = QLineEdit()
-        self.antenne.setPlaceholderText("Antenne für das Log (ADIF MY_ANTENNA)")
-        f.addRow("Antenne", self.antenne)
-        self.leistung = QDoubleSpinBox()
-        self.leistung.setRange(0, 1500)
-        self.leistung.setSuffix(" W")
-        f.addRow("Leistung", self.leistung)
-        zeile_gb = QHBoxLayout()
-        zeile_gb.addWidget(self.gb_benutzer, 1)
-        zeile_gb.addWidget(self.gb_station, 1)
-        s_station.addLayout(zeile_gb)
-        s_station.addWidget(self.gb_ausruestung)
-        self._profile_laden()
-        self.standort.textChanged.connect(self._standort_pruefen)
-        self._standort_pruefen()
+        from hamtoolbox.ui.profil_dialog import ProfilEditor
+        self.profile = ProfilEditor(e, [(g.kennung, g.name or g.kennung) for g in e.geraete if "senden" in g.rolle])
+        s_station.addWidget(self.profile, 1)
+        hinweis = QLabel("Doppelklick auf eine Konfiguration aktiviert sie. „OK“ übernimmt die Änderungen, "
+                         "„Abbrechen“ verwirft sie.")
+        hinweis.setStyleSheet("color: gray")
+        s_station.addWidget(hinweis)
         zeile = QHBoxLayout()
         baender_knopf = QPushButton("Bänder und Betriebsarten …")
         baender_knopf.setToolTip("Einträge der Bandauswahl hinzufügen, ändern oder entfernen")
         baender_knopf.clicked.connect(self._baender)
         zeile.addWidget(baender_knopf)
-        profile_knopf = QPushButton("Profile bearbeiten …")
-        profile_knopf.setToolTip("Konfigurationen, Benutzer, Stationen und Ausrüstungen anlegen, kombinieren, ändern "
-                                 "(auch im Menü Profile und in der Fußleiste)")
-        profile_knopf.clicked.connect(self._profile)
-        zeile.addWidget(profile_knopf)
         zeile.addStretch(1)
         s_station.addLayout(zeile)
-        s_station.addStretch(1)
 
         gb = QGroupBox("Geräte")
         gl = QVBoxLayout(gb)
@@ -205,74 +143,10 @@ class EinstellungenDialog(QDialog):
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
 
-    def _profile(self) -> None:
-        fenster = self.parent()
-        if fenster is not None and hasattr(fenster, "_profile_verwalten"):
-            self._profile_schreiben()
-            fenster._profile_verwalten()
-            self._profile_laden()
-
-    def _profile_laden(self) -> None:
-        """Felder aus Benutzer, Station und Ausrüstung der aktiven Konfiguration."""
-        from hamtoolbox.dienste import profile as pm
-        e = self.e
-        k, b, st, a = pm.konfiguration(e), pm.benutzer(e), pm.station(e), pm.ausruestung_profil(e)
-        self.konfig_text.setText(f"Aktive Konfiguration „{k.name if k else '–'}“ – die Felder ändern deren Benutzer, "
-                                 "Station und Ausrüstung. Umschalten im Menü Profile oder in der Fußleiste; anlegen und "
-                                 "kombinieren unter „Profile bearbeiten …“.")
-        self.gb_benutzer.setTitle(f"Benutzer (Operator) „{b.name}“" if b else "Benutzer (Operator)")
-        self.gb_station.setTitle(f"Station „{st.name}“" if st else "Station")
-        self.gb_ausruestung.setTitle(f"Ausrüstung „{a.name}“" if a else "Ausrüstung")
-        if b is not None:
-            self.op_ruf.setText(b.rufzeichen)
-            self.op_name.setText(b.person)
-            self.op_dok.setText(b.dok)
-            self.op_klasse.setCurrentIndex(max(0, self.op_klasse.findData(b.klasse)))
-        if st is not None:
-            self.ruf.setText(st.rufzeichen)
-            self.standort.setText(st.standort_text or st.locator)
-            self.klasse.setCurrentIndex(max(0, self.klasse.findData(st.klasse)))
-            self.region.setCurrentIndex(max(0, self.region.findData(st.region)))
-            self.dok.setText(st.dok)
-        if a is not None:
-            self.anlage.setText(a.anlage)
-            self.antenne.setText(a.antenne)
-            self.leistung.setValue(a.leistung_w)
-
-    def _profile_schreiben(self) -> None:
-        from hamtoolbox.dienste import profile as pm
-        e = self.e
-        pm.sichern(e)                                        # laufende Zugänge und Zähler nicht verlieren
-        b, st, a = pm.benutzer(e), pm.station(e), pm.ausruestung_profil(e)
-        if b is not None:
-            b.rufzeichen, b.person = self.op_ruf.text().strip().upper(), self.op_name.text().strip()
-            b.dok, b.klasse = self.op_dok.text().strip().upper(), self.op_klasse.currentData()
-        if st is not None:
-            st.rufzeichen, st.standort_text = self.ruf.text().strip().upper(), self.standort.text().strip()
-            st.klasse, st.region = self.klasse.currentData(), int(self.region.currentData())
-            st.dok = self.dok.text().strip().upper()
-            try:
-                st.locator = parse_location(st.standort_text).locator
-            except ValueError:
-                pass
-        if a is not None:
-            a.anlage, a.antenne, a.leistung_w = self.anlage.text().strip(), self.antenne.text().strip(), \
-                self.leistung.value()
-        pm.anwenden(e)
-
     def _baender(self) -> None:
         fenster = self.parent()
         if fenster is not None and hasattr(fenster, "baender_bearbeiten"):
             fenster.baender_bearbeiten()
-
-    def _standort_pruefen(self) -> None:
-        try:
-            ort = parse_location(self.standort.text())
-            self.standort_info.setText(f"{ort.name}: {ort.latitude:.4f}°, {ort.longitude:.4f}° – Locator {ort.locator}")
-            self.standort_info.setStyleSheet("")
-        except ValueError as exc:
-            self.standort_info.setText(str(exc) if self.standort.text().strip() else "")
-            self.standort_info.setStyleSheet("color: #b00020")
 
     def _kennungen(self) -> set[str]:
         return {self.tabelle.item(r, 1).text() for r in range(self.tabelle.rowCount())}
@@ -312,7 +186,6 @@ class EinstellungenDialog(QDialog):
 
     def _ok(self) -> None:
         e = self.e
-        self._profile_schreiben()
         neu = []
         for r in range(self.tabelle.rowCount()):
             neu.append(Geraet(kennung=self.tabelle.item(r, 1).text(), rolle=self.tabelle.cellWidget(r, 2).currentData(),
@@ -320,12 +193,18 @@ class EinstellungenDialog(QDialog):
                               verstaerkung=verstaerkung_aus(self.tabelle.item(r, 4).text())))
         e.geraete = neu
         e.dienste.ntp_server = self.ntp.text().strip() or "pool.ntp.org"
-        e.dienste.pskreporter = self.psk.isChecked()
-        for feld, k in self.live.items():
-            setattr(e.logserver, feld, k.isChecked())
-            dienst = {"qrz_auto": "qrz", "clublog_auto": "clublog", "eqsl_auto": "eqsl", "lotw_auto": "lotw"}.get(feld, feld)
-            if k.isChecked() and dienst in e.logserver.gesperrt:
-                e.logserver.gesperrt.remove(dienst)          # bewusst wieder eingeschaltet
+        # PSK Reporter und Live-Upload gehören zur Station, die beim Öffnen aktiv war (Werte im Reiter Dienste)
+        st = self.profile.start_station
+        if st is not None:
+            st.pskreporter = self.psk.isChecked()
+            gesperrt = list(st.logserver.get("gesperrt", []))
+            for feld, k in self.live.items():
+                st.logserver[feld] = k.isChecked()
+                dienst = {"qrz_auto": "qrz", "clublog_auto": "clublog", "eqsl_auto": "eqsl",
+                          "lotw_auto": "lotw"}.get(feld, feld)
+                if k.isChecked() and dienst in gesperrt:
+                    gesperrt.remove(dienst)                  # bewusst wieder eingeschaltet
+            st.logserver["gesperrt"] = gesperrt
         from hamtoolbox.dienste import profile as pm
-        pm.sichern(e)                                        # PSK Reporter und Live-Upload gehören zur Station
+        pm.uebernehmen(e, self.profile.ergebnis())
         self.accept()
