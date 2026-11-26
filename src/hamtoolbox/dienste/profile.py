@@ -67,6 +67,12 @@ def engere_klasse(a: str, b: str) -> str:
     return a if _RANG.get(a, 2) <= _RANG.get(b, 2) else b
 
 
+def grundrufzeichen(ruf: str) -> str:
+    """Rufzeichen ohne Gastland-Präfix und Zusatz: ON/DO6SJR, DO6SJR/P, PA/DO6SJR/MM → DO6SJR."""
+    teile = [t for t in ruf.strip().upper().split("/") if t]
+    return max(teile, key=len) if teile else ""
+
+
 def logdatei_fuer(name: str) -> str:
     sauber = re.sub(r"[^A-Za-z0-9_-]+", "_", name.strip()).strip("_") or "profil"
     return f"hamtoolbox_log_{sauber}.adi"
@@ -113,7 +119,7 @@ def einrichten(e) -> None:
                                        st.get("locator", ""), int(st.get("region", 0) or 0), st.get("klasse", "A"),
                                        st.get("dok", ""), p.get("logdatei", ""), copy.deepcopy(p.get("logserver") or {}),
                                        copy.deepcopy(p.get("contest") or {}), bool(p.get("pskreporter", False))))
-            ruf = st.get("rufzeichen", "")
+            ruf = grundrufzeichen(st.get("rufzeichen", ""))     # Operator ohne Präfix/Zusatz
             if not _finde(e.benutzer, ruf or name):
                 e.benutzer.append(Benutzer(ruf or name, ruf, "", st.get("klasse", "A"), st.get("dok", "")))
             e.konfigurationen.append(Konfiguration(name, ruf or name, name,
@@ -121,7 +127,8 @@ def einrichten(e) -> None:
         e.konfig_aktiv = e.station_aktiv if _finde(e.konfigurationen, e.station_aktiv) else e.konfigurationen[0].name
         e.stationsprofile = []
     if not e.benutzer:
-        e.benutzer = [Benutzer(STANDARD, e.station.rufzeichen, "", e.station.klasse, e.station.dok)]
+        ruf = grundrufzeichen(e.station.rufzeichen)
+        e.benutzer = [Benutzer(ruf or STANDARD, ruf, "", e.station.klasse, e.station.dok)]
     if not e.konfigurationen:
         e.konfigurationen = [Konfiguration(STANDARD, e.benutzer[0].name, e.stationen[0].name,
                                            e.ausruestungsprofile[0].name)]

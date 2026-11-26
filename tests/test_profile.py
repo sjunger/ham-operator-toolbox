@@ -207,3 +207,68 @@ def test_einstellungen_aendern_aktive_profile():
     assert e.logserver.udp_adif and e.dienste.pskreporter and pm.station(e).pskreporter
     assert (pm.station(e).rufzeichen, pm.benutzer(e).rufzeichen, e.station.rufzeichen) == ("DL0ABC", "DO6SJR", "DL0ABC")
     assert e.station.klasse == "A" and pm.ausruestung_profil(e).leistung_w == 10
+
+
+def _knopf(seite, text):
+    from PySide6.QtWidgets import QPushButton
+    return next(b for b in seite.findChildren(QPushButton) if b.text().startswith(text))
+
+
+def test_editor_knoepfe_neu_kopieren_umbenennen_loeschen(monkeypatch):
+    """Echte Klicks: Neu legt leere Einträge an, ohne bestehende zu ändern; Kopieren, Umbenennen, Löschen."""
+    _app()
+    from PySide6.QtWidgets import QInputDialog, QMessageBox
+
+    from hamtoolbox.ui import profil_dialog
+    e = _einstellungen()
+    namen = iter(["Club", "Gast", "Portabel", "Club-Konfig", "Club 2", "DL0ABC"])
+    monkeypatch.setattr(QInputDialog, "getText", staticmethod(lambda *a, **k: (next(namen), True)))
+    warnungen = []
+    monkeypatch.setattr(QMessageBox, "warning", staticmethod(lambda *a, **k: warnungen.append(a[2])))
+    monkeypatch.setattr(QMessageBox, "question", staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes))
+    d = profil_dialog.ProfilDialog(e, [])
+    konf, benutzer, stationen, ausr = d.seiten
+    for seite in (stationen, benutzer, ausr, konf):
+        d.reiter.setCurrentWidget(seite)
+        _knopf(seite, "Neu").click()
+        assert seite._aktuell.name == seite.liste.currentItem().text() and seite.liste.count() == 2
+    assert pm.station(d.e, "Standard").rufzeichen == "DO6SJR" and pm.station(d.e, "Club").rufzeichen == ""
+    assert pm.station(d.e, "Club").logdatei == "hamtoolbox_log_Club.adi" and not pm.station(d.e, "Club").logserver
+    assert pm.benutzer(d.e, "DO6SJR").rufzeichen == "DO6SJR" and pm.benutzer(d.e, "Gast").rufzeichen == ""
+    # neue Einträge ausfüllen und zur Konfiguration verbinden
+    d.reiter.setCurrentWidget(stationen)
+    stationen.liste.setCurrentRow(1)
+    stationen.ruf.setText("dl0abc")
+    d.reiter.setCurrentWidget(benutzer)
+    benutzer.liste.setCurrentRow(1)
+    benutzer.ruf.setText("DL1AAA")
+    d.reiter.setCurrentWidget(konf)
+    konf.liste.setCurrentRow(1)
+    konf.station.setCurrentText("Club")
+    konf.benutzer.setCurrentText("Gast")
+    konf.ausruestung.setCurrentText("Portabel")
+    assert "DL0ABC" in konf.info.text() and "DL1AAA" in konf.info.text()
+    _knopf(konf, "Diese Konfiguration").click()
+    d.reiter.setCurrentWidget(stationen)
+    stationen.liste.setCurrentRow(1)
+    _knopf(stationen, "Kopieren").click()                     # „Club 2“
+    assert stationen.ruf.text() == "DL0ABC" and pm.station(d.e, "Club 2").logdatei == "hamtoolbox_log_Club_2.adi"
+    _knopf(stationen, "Löschen").click()
+    assert [s.name for s in d.e.stationen] == ["Standard", "Club"]
+    stationen.liste.setCurrentRow(1)
+    _knopf(stationen, "Löschen").click()                      # benutzt → Warnung, bleibt
+    assert warnungen and len(d.e.stationen) == 2
+    _knopf(stationen, "Umbenennen").click()                   # → „DL0ABC“
+    assert pm.konfiguration(d.e, "Club-Konfig").station == "DL0ABC"
+    assert pm.station(d.e, "DL0ABC").logdatei == "hamtoolbox_log_Club.adi"     # Log bleibt beim Umbenennen
+    d._ok()
+    assert d.aktivieren == "Club-Konfig" and pm.station(e, "Standard").rufzeichen == "DO6SJR"
+    assert [s.name for s in e.stationen] == ["Standard"]           # Original bis zur Übernahme unverändert
+
+
+def test_uebernahme_benutzer_ohne_praefix():
+    assert pm.grundrufzeichen("ON/DO6SJR") == "DO6SJR" and pm.grundrufzeichen("PA/DO6SJR/P") == "DO6SJR"
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen = "ON/DO6SJR"
+    pm.einrichten(e)
+    assert pm.benutzer(e).rufzeichen == "DO6SJR" and e.station.rufzeichen == "ON/DO6SJR"

@@ -28,10 +28,10 @@ class _Seite(QWidget):
         links.addWidget(QLabel(titel))
         links.addWidget(self.liste, 1)
         k = QHBoxLayout()
-        for text, fn in (("Neu", self._neu), ("Kopieren", self._kopieren), ("Umbenennen …", self._umbenennen),
+        for text, fn in (("Neu …", self._neu), ("Kopieren …", self._kopieren), ("Umbenennen …", self._umbenennen),
                          ("Löschen", self._loeschen)):
             b = QPushButton(text)
-            b.clicked.connect(fn)
+            b.clicked.connect(lambda _geklickt=False, f=fn: f())       # clicked liefert sonst „checked“ als Argument
             k.addWidget(b)
         links.addLayout(k)
         lay.addLayout(links, 2)
@@ -56,16 +56,16 @@ class _Seite(QWidget):
         raise NotImplementedError
 
     def fuellen(self, waehlen: str | None = None) -> None:
-        self.uebernehmen()
+        """Liste und Formular neu aus den Daten laden – ohne das Formular vorher zurückzuschreiben (das macht
+        `ProfilDialog.alle_uebernehmen` vor jeder Änderung an den Daten)."""
         self._aktuell = None
-        self.liste.blockSignals(True)
-        self.liste.clear()
-        for p in self.eintraege():
-            self.liste.addItem(p.name)
-        self.liste.blockSignals(False)
         namen = [p.name for p in self.eintraege()]
         i = namen.index(waehlen) if waehlen in namen else 0
+        self.liste.blockSignals(True)
+        self.liste.clear()
+        self.liste.addItems(namen)
         self.liste.setCurrentRow(i)
+        self.liste.blockSignals(False)
         self._zeigen(i)
 
     def uebernehmen(self) -> None:
@@ -84,7 +84,7 @@ class _Seite(QWidget):
         return name.strip() if ok else ""
 
     def _neu(self, vorlage=None) -> None:
-        self.uebernehmen()
+        self.d.alle_uebernehmen()
         name = self._name("Neu" if vorlage is None else "Kopieren", "" if vorlage is None else vorlage.name + " (Kopie)")
         if not name:
             return
@@ -92,8 +92,7 @@ class _Seite(QWidget):
             QMessageBox.warning(self, "Profile", f"„{name}“ gibt es schon")
             return
         self.neu_eintrag(name, vorlage)
-        self.d.alle_fuellen()
-        self.fuellen(name)
+        self.d.alle_fuellen({self.art: name})
 
     def _kopieren(self) -> None:
         if self._aktuell is not None:
@@ -102,7 +101,7 @@ class _Seite(QWidget):
     def _umbenennen(self) -> None:
         if self._aktuell is None:
             return
-        self.uebernehmen()
+        self.d.alle_uebernehmen()
         alt = self._aktuell.name
         neu = self._name("Umbenennen", alt)
         if neu and neu != alt:
@@ -110,20 +109,26 @@ class _Seite(QWidget):
                 pm.umbenennen(self.d.e, self.art, alt, neu)
             except ValueError as exc:
                 QMessageBox.warning(self, "Profile", str(exc))
-            self._aktuell = None
-            self.d.alle_fuellen()
-            self.fuellen(neu)
+                return
+            if self.art == "konfiguration" and self.d.aktivieren == alt:
+                self.d.aktivieren = neu
+            self.d.alle_fuellen({self.art: neu})
 
     def _loeschen(self) -> None:
         if self._aktuell is None:
             return
+        self.d.alle_uebernehmen()
+        name = self._aktuell.name
+        if QMessageBox.question(self, "Profile", f"„{name}“ löschen?") != QMessageBox.StandardButton.Yes:
+            return
         try:
-            pm.loeschen(self.d.e, self.art, self._aktuell.name)
+            pm.loeschen(self.d.e, self.art, name)
         except ValueError as exc:
             QMessageBox.warning(self, "Profile", str(exc))
             return
-        self._aktuell = None
-        self.d.alle_fuellen()
+        if self.art == "konfiguration" and self.d.aktivieren == name:
+            self.d.aktivieren = None
+        self.d.alle_fuellen({self.art: ""})
 
 
 class _Konfigurationen(_Seite):
@@ -199,6 +204,9 @@ class _Benutzer(_Seite):
         self.klasse = QComboBox()
         for k, t in KLASSEN:
             self.klasse.addItem(t, k)
+        self.ruf.setPlaceholderText("eigenes Rufzeichen ohne Präfix/Zusatz, z. B. DO6SJR")
+        self.ruf.setToolTip("Rufzeichen des Operators (ADIF OPERATOR). Gastland-Präfix (ON/…) und Zusätze (/P) gehören "
+                            "zur Station.")
         self.form.addRow("Rufzeichen", self.ruf)
         self.form.addRow("Name", self.person)
         self.form.addRow("Klasse", self.klasse)
@@ -233,6 +241,7 @@ class _Stationen(_Seite):
         for r, t in REGIONEN:
             self.region.addItem(t, r)
         self.log = QLabel("")
+        self.ruf.setPlaceholderText("so wie gesendet, z. B. DO6SJR, ON/DO6SJR, DL0ABC")
         self.form.addRow("Stationsrufzeichen", self.ruf)
         self.form.addRow("Standort", self.standort)
         self.form.addRow("", self.standort_info)
@@ -332,7 +341,7 @@ class ProfilDialog(QDialog):
         for s, t in zip(self.seiten, ("Konfigurationen", "Benutzer", "Stationen", "Ausrüstung")):
             self.reiter.addTab(s, t)
         lay.addWidget(self.reiter, 1)
-        self.reiter.currentChanged.connect(lambda _i: self.alle_fuellen())
+        self.reiter.currentChanged.connect(lambda _i: self._reiter_gewechselt())
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         bb.accepted.connect(self._ok)
         bb.rejected.connect(self.reject)
@@ -342,16 +351,24 @@ class ProfilDialog(QDialog):
         from hamtoolbox.ui import formulare_ausrichten
         formulare_ausrichten(self)
 
-    def alle_fuellen(self) -> None:
+    def alle_uebernehmen(self) -> None:
+        """Alle Formulare in ihre Einträge zurückschreiben – vor jeder Änderung an den Listen."""
         for s in self.seiten:
             s.uebernehmen()
+
+    def alle_fuellen(self, waehlen: dict[str, str] | None = None) -> None:
+        """Alle Reiter neu laden (Auswahl bleibt, außer `waehlen` gibt je Art einen Namen vor)."""
         for s in self.seiten:
-            waehlen = s._aktuell.name if s._aktuell is not None else (self.e.konfig_aktiv if s.art == "konfiguration"
-                                                                      else None)
-            s._aktuell = None
-            s.fuellen(waehlen)
+            name = s._aktuell.name if s._aktuell is not None else (self.e.konfig_aktiv if s.art == "konfiguration"
+                                                                   else None)
+            if waehlen and s.art in waehlen:
+                name = waehlen[s.art]
+            s.fuellen(name)
+
+    def _reiter_gewechselt(self) -> None:
+        self.alle_uebernehmen()
+        self.alle_fuellen()
 
     def _ok(self) -> None:
-        for s in self.seiten:
-            s.uebernehmen()
+        self.alle_uebernehmen()
         self.accept()
