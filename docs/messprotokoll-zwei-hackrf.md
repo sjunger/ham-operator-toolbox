@@ -869,3 +869,18 @@ Aussendung.
 Erste Läufe zeigten 1–3 % Bitfehler. Die Aufnahme des Kanals (offline reproduzierbar) ergab: während der
 Aussendung kein Fehler; die Fehler entstanden erst nach dem Abschalten, solange das Modem noch synchron Rauschen
 dekodierte. Das Skript zählt seither nur bis zum Ende der Aussendung. Lücken im Empfangsstrom: keine.
+
+## V22 – WSPR, FST4W, FST4 über Kabel (26.11.2026)
+
+Aufbau wie V19 (Kabel mit 10-dB-Glied), ppm wie K4. `werkzeuge/messung/slot_live.py --kabeltest`: Aussendung über die
+App-Kette (`Aussendung`, Phase aus `betriebsarten.phase12`), Empfang über Kanal → SlotSammler → Dekodierer der App
+(WSPR: Originaldekoder `wsprd`; FST4/FST4W: `fst4_decode` aus WSJT-X).
+
+| Modus | Dial MHz | Audio Hz | Nachricht | Ergebnis | S/N dB | DT s | empfangen Hz |
+|---|---|---|---|---|---|---|---|
+| WSPR | 14,0956 | 1500 | DO6SJR JO31 10 | ✓ | +32 | +0,00 | 1509,0 (Mitte der Töne) |
+| FST4W-120 | 14,0956 | 1500 | DO6SJR JO31 10 | ✓ | +30 | +0,03 | 1506,9 (Ton 0) |
+| FST4-60 | 1,8366 | 800 | CQ DO6SJR JO31 | ✓ | +32 | +0,04 | 808,0 (Ton 0) |
+| FST4-15 | 1,8366 | 800 | CQ DO6SJR JO31 | ✓ | +33 | +0,04 | 808,0 (Ton 0) |
+
+4 von 4 dekodiert. Die Ablage von 7–9 Hz ist die Restablage der beiden HackRF (V18: −23 … +16 Hz je Band).
