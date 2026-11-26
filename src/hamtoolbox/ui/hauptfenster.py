@@ -1455,6 +1455,8 @@ class Hauptfenster(QMainWindow):
                 self.jtty_empf.beenden()
                 self.jtty_empf = None
             from hamtoolbox.modi.packet.afsk import AfskEmpfaenger
+            self.packet.setze_baud(9600 if packetmodul.ist_9600(b.modus) else 300 if packetmodul.ist_kw(b.modus)
+                                   else 1200)
             if packetmodul.ist_9600(b.modus):
                 from hamtoolbox.dsp.kanal import Kanal
                 from hamtoolbox.modi.packet.g3ruh import G3ruhEmpfaenger
@@ -2044,6 +2046,7 @@ class Hauptfenster(QMainWindow):
 
     def halt_tx(self) -> None:
         """Sofort aufhören zu senden."""
+        self._packet_warten = []                       # wartende Packet-Rahmen verwerfen
         self._echo_stoppen()
         if getattr(self, "_js8", None) is not None:
             self._js8[1].abbrechen()
@@ -2148,6 +2151,9 @@ class Hauptfenster(QMainWindow):
             return
         if test == "packet":
             self.packet.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
+            warten, self._packet_warten = getattr(self, "_packet_warten", []), []
+            if warten and not aussendung.abgebrochen.is_set():
+                QTimer.singleShot(300, lambda: self._packet_senden(warten))     # Empfänger der Gegenstation frei
             return
         if test == "kgstv":
             self.kgstv.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
@@ -2980,10 +2986,12 @@ class Hauptfenster(QMainWindow):
             log.exception("ALL.TXT nicht schreibbar")
 
     def _packet_senden(self, rahmen) -> None:
-        """AX.25-UI-Rahmen sofort senden (FM, Kanalmitte = Dial)."""
+        """AX.25-Rahmen senden (FM, Kanalmitte = Dial). Läuft gerade eine Aussendung, warten sie und gehen danach
+        gemeinsam hinaus (Quittungen und Daten der Verbindung gehen sonst verloren)."""
         self.packet.eigen, self.packet.locator = self.e.station.rufzeichen, self.e.station.locator
         if self.aussendung and self.aussendung.laeuft:
-            self.packet.zustand.setText("Sendet noch – bitte warten oder Stopp")
+            self._packet_warten = getattr(self, "_packet_warten", []) + list(rahmen)
+            self.packet.zustand.setText(f"Sendet noch – {len(self._packet_warten)} Rahmen warten")
             return
         b = self.kopf.aktuelles_band
         if not b or not packetmodul.ist_packet(b.modus):

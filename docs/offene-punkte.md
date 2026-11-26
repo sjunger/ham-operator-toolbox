@@ -81,7 +81,7 @@ gelöscht, bis es im Changelog steht.
       Orientierung). Außerhalb des DWD-Gebiets RainViewer (weltweit, ohne dBZ). Offen: 3-cm-Hardware
 - [x] APRS: automatische Bestätigungen (ack) und Wiederholen eigener Nachrichten bis zur Bestätigung (Haken)
 - [x] Packet Radio 9600 Bd G3RUH (70 cm, Breitkanal 48 kS/s) – live V19 10/10, Direwolf-Gegenprobe beidseitig
-- [ ] Packet Radio: verbindungsorientierter Betrieb (AX.25-Verbindungen, Terminal)
+- [x] Packet Radio: verbindungsorientierter Betrieb (AX.25 2.0, Terminal im Packet-Arbeitsplatz) – Livetest steht aus
 - [x] QSO-Bereich mit Logbuch in den Klartext-Arbeitsplätzen (PSK, RTTY, Olivia, HELL): Gegenstation, Name, QTH,
       Locator, Rapporte, Beginn, Loggen/Neu, frühere QSOs („bereits gearbeitet“), Name/QTH aus dem Log vorgeschlagen
 - [ ] Veröffentlichung auf GitHub → erst dann Version 1.0.0 (bis dahin 0.x, zuletzt 0.11.0)

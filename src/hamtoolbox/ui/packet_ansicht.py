@@ -7,11 +7,13 @@ import time
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QFormLayout, QHBoxLayout, QHeaderView, QLabel,
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel,
+                               QPlainTextEdit,
                                QLineEdit, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout,
                                QWidget)
 
 from hamtoolbox.modi.packet import aprs, ax25
+from hamtoolbox.modi.packet import verbindung as vb
 
 SPALTEN = ("UTC", "Von", "An", "Pfad", "Inhalt", "APRS")
 
@@ -116,6 +118,51 @@ class PacketAnsicht(QWidget):
         lay.addLayout(unten)
         self.zustand = QLabel("")
         lay.addWidget(self.zustand)
+
+        # --- Verbindung (AX.25 verbindungsorientiert, Terminal) ---------------------------------------------
+        gv = QGroupBox("Verbindung (Terminal)")
+        vl = QVBoxLayout(gv)
+        z = QHBoxLayout()
+        z.addWidget(QLabel("Verbinden mit"))
+        self.v_gegen = QLineEdit()
+        self.v_gegen.setPlaceholderText("DB0XYZ-1")
+        self.v_gegen.setMaximumWidth(110)
+        z.addWidget(self.v_gegen)
+        z.addWidget(QLabel("über"))
+        self.v_ueber = QLineEdit()
+        self.v_ueber.setPlaceholderText("Digipeater, z. B. DB0ABC")
+        z.addWidget(self.v_ueber, 1)
+        self.v_verbinden = QPushButton("Verbinden")
+        self.v_verbinden.clicked.connect(lambda _c=False: self._verbinden())
+        self.v_trennen = QPushButton("Trennen")
+        self.v_trennen.clicked.connect(lambda _c=False: self.verbindung.trennen())
+        z.addWidget(self.v_verbinden)
+        z.addWidget(self.v_trennen)
+        self.v_annehmen = QCheckBox("Anrufe annehmen")
+        self.v_annehmen.setToolTip("Verbindungswünsche an das eigene Rufzeichen mit SSID annehmen (sendet ohne weiteren "
+                                   "Klick UA und Quittungen – nur bei freigegebenem Senden)")
+        self.v_annehmen.toggled.connect(lambda an: setattr(self.verbindung, "annehmen", an))
+        z.addWidget(self.v_annehmen)
+        vl.addLayout(z)
+        self.terminal = QPlainTextEdit()
+        self.terminal.setReadOnly(True)
+        self.terminal.setMaximumBlockCount(3000)
+        self.terminal.setMinimumHeight(90)
+        schrift = self.terminal.font()
+        schrift.setFamily("Menlo")
+        self.terminal.setFont(schrift)
+        vl.addWidget(self.terminal)
+        self.v_eingabe = QLineEdit()
+        self.v_eingabe.setPlaceholderText("Text an die Gegenstation, Eingabetaste sendet")
+        self.v_eingabe.returnPressed.connect(self._v_senden)
+        vl.addWidget(self.v_eingabe)
+        lay.addWidget(gv)
+        self.verbindung = vb.Verbindung("NOCALL", lambda rahmen: self.senden.emit(rahmen), self._v_daten,
+                                        self._v_meldung, annehmen=False)
+        self._v_takt = QTimer(self)
+        self._v_takt.timeout.connect(self.verbindung.takt)
+        self._v_takt.start(250)
+        self._v_knoepfe()
         self._bake_timer = QTimer(self)
         self._bake_timer.timeout.connect(self._position)
         self._nummer = 0
@@ -123,6 +170,66 @@ class PacketAnsicht(QWidget):
         self._wiederholung = QTimer(self)
         self._wiederholung.timeout.connect(self._wiederholen)
         self._wiederholung.start(5_000)
+
+    # --- Verbindung -----------------------------------------------------------------------------
+    def setze_baud(self, baud: int) -> None:
+        """Wartezeiten an die Übertragungsrate anpassen (Rahmen von 128 Bytes: 300 Bd ≈ 4 s, 9600 Bd ≈ 0,1 s)."""
+        e = self.verbindung.einst
+        e.t1_s = {300: 25.0, 1200: 8.0, 9600: 4.0}.get(baud, 8.0)
+        e.paclen = 64 if baud == 300 else 128
+
+    def _eigen_setzen(self) -> bool:
+        if not self.eigen:
+            self.zustand.setText("Ohne Rufzeichen wird nicht gesendet (Einstellungen → Station)")
+            return False
+        if self.verbindung.zustand == vb.GETRENNT:
+            self.verbindung.eigen = self.quelle()
+        return True
+
+    def _verbinden(self) -> None:
+        if not self._eigen_setzen():
+            return
+        try:
+            self.verbindung.verbinden(self.v_gegen.text().strip().upper(), self.v_ueber.text().strip().upper())
+        except ValueError as exc:
+            self.zustand.setText(str(exc))
+        self._v_knoepfe()
+
+    def _v_senden(self) -> None:
+        t = self.v_eingabe.text()
+        if not t:
+            return
+        if self.verbindung.zustand != vb.VERBUNDEN:
+            self.zustand.setText("Nicht verbunden")
+            return
+        self.verbindung.schreiben((t + "\r").encode("latin-1", errors="replace"))
+        self._v_ausgabe(t + "\n", eigene=True)
+        self.v_eingabe.clear()
+
+    def _v_daten(self, daten: bytes) -> None:
+        self._v_ausgabe(daten.decode("latin-1").replace("\r\n", "\n").replace("\r", "\n"))
+
+    def _v_ausgabe(self, text: str, eigene: bool = False) -> None:
+        from PySide6.QtGui import QTextCharFormat, QTextCursor
+        c = self.terminal.textCursor()
+        c.movePosition(QTextCursor.MoveOperation.End)
+        f = QTextCharFormat()
+        if eigene:
+            f.setForeground(QColor("#d32f2f"))
+        c.insertText(text, f)
+        self.terminal.setTextCursor(c)
+        self.terminal.ensureCursorVisible()
+
+    def _v_meldung(self, text: str) -> None:
+        self._v_ausgabe(f"*** {text}\n")
+        self.zustand.setText(text)
+        self._v_knoepfe()
+
+    def _v_knoepfe(self) -> None:
+        z = self.verbindung.zustand
+        self.v_verbinden.setEnabled(z == vb.GETRENNT)
+        self.v_trennen.setEnabled(z in (vb.VERBINDEN, vb.VERBUNDEN))
+        self.v_eingabe.setEnabled(z == vb.VERBUNDEN)
 
     # --- Senden ---------------------------------------------------------------------------------
     def quelle(self) -> str:
@@ -197,12 +304,15 @@ class PacketAnsicht(QWidget):
 
     # --- Empfang --------------------------------------------------------------------------------
     def rahmen(self, r: ax25.Rahmen, eigene: bool = False) -> aprs.Aprs:
-        a = aprs.auswerten(r.info)
+        if not eigene and self.eigen:
+            self._eigen_setzen()
+            self.verbindung.empfangen(r)
+        a = aprs.auswerten(r.info) if vb.art(r.steuer) == "UI" else aprs.Aprs("", text=vb.beschreibung(r))
         z = self.liste.rowCount()
         self.liste.insertRow(z)
         info = r.info.decode("latin-1").replace("\r", "⏎").replace("\n", "⏎")
         werte = (time.strftime("%H:%M:%S", time.gmtime()), str(r.quelle), str(r.ziel),
-                 ",".join(str(p) for p in r.pfad), info, a.kurz())
+                 ",".join(str(p) for p in r.pfad), info, a.kurz() or (a.text if not a.art else ""))
         an_mich = bool(self.eigen) and a.art in ("Nachricht", "Bestätigung") and \
             a.an.split("-")[0] == self.eigen.upper()
         for i, w in enumerate(werte):

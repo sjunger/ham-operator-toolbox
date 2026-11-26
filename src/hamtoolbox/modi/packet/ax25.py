@@ -61,12 +61,14 @@ class Rahmen:
     info: bytes = b""
     steuer: int = UI
     pid: int | None = PID_KEIN_L3
+    befehl: bool = True            # AX.25 2.0: Kommando (C-Bit im Ziel) oder Antwort (C-Bit in der Quelle)
 
     def bytes_ohne_fcs(self) -> bytes:
         adr = [self.ziel, self.quelle, *self.pfad]
         teile = []
         for i, a in enumerate(adr):
-            c = (i == 0) if i < 2 else a.h               # Kommando: C-Bit im Ziel; Digipeater: H-Bit
+            # Kommando: C-Bit im Ziel; Antwort: C-Bit in der Quelle; Digipeater: H-Bit
+            c = ((i == 0) == self.befehl) if i < 2 else a.h
             teile.append(a.kodieren(i == len(adr) - 1, c))
         kopf = b"".join(teile) + bytes([self.steuer]) + (bytes([self.pid]) if self.pid is not None else b"")
         return kopf + self.info
@@ -87,13 +89,14 @@ def rahmen_lesen(d: bytes) -> Rahmen | None:
     """Bytes eines Rahmens samt FCS → Rahmen (None bei falscher FCS oder Form)."""
     if len(d) < 17 or fcs(d[:-2]) != (d[-2] | (d[-1] << 8)):
         return None
-    adr, i = [], 0
+    adr, i, c_bits = [], 0, []
     while True:
         if i + 7 > len(d) - 2:
             return None
         roh = d[i:i + 7]
         ruf = "".join(chr(b >> 1) for b in roh[:6]).strip()
         s = roh[6]
+        c_bits.append(bool(s & 0x80))
         adr.append(Adresse(ruf, (s >> 1) & 0x0F, bool(s & 0x80) if len(adr) >= 2 else False))
         i += 7
         if s & 1:
@@ -110,7 +113,8 @@ def rahmen_lesen(d: bytes) -> Rahmen | None:
             return None
         pid = d[i]
         i += 1
-    return Rahmen(adr[0], adr[1], adr[2:], bytes(d[i:-2]), steuer, pid)
+    befehl = c_bits[0] or not c_bits[1]                   # 1.x-Stationen setzen beide gleich: als Kommando
+    return Rahmen(adr[0], adr[1], adr[2:], bytes(d[i:-2]), steuer, pid, befehl)
 
 
 def ui_rahmen(quelle: str, ziel: str, pfad: str, info: str | bytes) -> Rahmen:

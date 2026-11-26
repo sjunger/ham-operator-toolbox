@@ -13,6 +13,7 @@ Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren,
                 modi/nachrichten Tx1–Tx6
                 modi/sender      Wellenform (GFSK, Testgenerator) · Aussendung (zeitgenau) · Zeitplan
                 modi/qso         Auto Seq, Watchdog, Abschluss → Log
+                modi/packet/verbindung AX.25 verbindungsorientiert (Zustände, T1/T2, Fenster, Wiederholung)
                 modi/packet/g3ruh Packet 9600 Bd G3RUH (Verwürfler, Basisband-FM, Empfänger bei 48 kS/s)
                 modi/regenscatter Rain Scatter 3 cm (experimentell): Geometrie zur Regenzelle, Pegelabschätzung
                 dienste/regenradar DWD-Regenradar (WMS): Kartenbild, Reflektivität je Punkt

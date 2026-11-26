@@ -7,6 +7,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **Packet Radio verbindungsorientiert** (AX.25 2.0, Modulo 8): Terminal im Packet-Arbeitsplatz mit „Verbinden mit …
+  über …“, Trennen und „Anrufe annehmen“; SABM/UA/DISC/DM, nummerierte Daten mit RR/REJ, Fenster 4, Wiederholung
+  nach T1 (an 300/1200/9600 Bd angepasst), gesammelte Quittungen. Rahmen, die während einer Aussendung anfallen,
+  gehen danach gemeinsam hinaus. Monitor zeigt Steuerrahmen (SABM P, I N(S)/N(R), RR …).
 - **Packet Radio 9600 Bd (G3RUH)** über FM auf 70 cm („PACKET-9600“, 430,675 MHz, experimentell): Verwürfler
   x¹⁷+x¹²+1, geformtes Basisband, Empfang über einen eigenen Breitkanal mit 48 kS/s; APRS und UI-Rahmen wie bei 1200 Bd.
 - **JS8-Spots an PSK Reporter**: gehörte Stationen mit SNR und Locator (wie JS8Call), wenn PSK Reporter eingeschaltet ist.
