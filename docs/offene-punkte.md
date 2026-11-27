@@ -77,8 +77,8 @@ gelöscht, bis es im Changelog steht.
       „verified“, Statusmeldung DO6SJR>APZHOT über einen zweiten Server wiedergefunden (qAC); iGate (LoRa) und JS8 @APRSIS GRID mit je einer
       Positionsmeldung über Kabel → APRS-IS geprüft (V27)
 - [x] LoRa APRS (Nutzer 27.11.) – Variante von APRS/Packet, live V26 6/6 über Kabel
-- [ ] LoRa APRS: Gegenprobe mit einem echten LoRa-Chip (z. B. Heltec V4 aus MeshX mit RadioLib, 433,775 MHz
-      über Kabel) – bestätigt Weißung, Bitreihenfolge und CRC; bis dahin Annahmen in `modi/lora/conventions.py`
+- [ ] LoRa APRS: Gegenprobe mit einem echten LoRa-Chip (Gerät noch offen; MeshX kann kein LoRa), 433,775 MHz
+      über Kabel, beide Richtungen – bestätigt Weißung, Bitreihenfolge und CRC; bis dahin Annahmen in `modi/lora/conventions.py`
 - [x] **WSPR, FST4W, FST4** (Nutzer 26.11.) – live V22 4/4
 - [x] **M17** (Nutzer 26.11.) – live V23 (2 m und 70 cm, alle Sprachrahmen bitgenau)
 - [x] **DX-Cluster** (Nutzer 27.11.) – Spots im Fenster, Bewertung, Abstimmen per Doppelklick
