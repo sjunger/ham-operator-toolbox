@@ -21,9 +21,42 @@ from hamtoolbox.ui.frequenz import FrequenzAnzeige
 
 #: Betriebsarten ohne Bandeintrag (Frequenz im eigenen Reiter)
 SONDERMODI = ("DATV", "ATV", "Hören")
+#: Gruppen verwandter Betriebsarten in der Auswahl (kleine Überschrift, Trennstrich dazwischen)
+GRUPPEN = (("Schwache Signale", ("FT8", "FT4", "FT2", "Q65", "JT65", "JT4", "FST4", "MSK144")),
+           ("Baken", ("FST4W", "WSPR")),
+           ("Text", ("JS8", "JTTY", "PSK31", "PSK63", "PSK125", "RTTY", "Olivia", "HELL", "CW")),
+           ("Bild", ("SSTV", "KG-STV")),
+           ("Daten", ("APRS/Packet", "FreeDATA")),
+           ("Sprache", ("FreeDV", "M17", "Hören")),
+           ("Fernsehen", ("DATV", "ATV")))
 #: Reihenfolge der Betriebsarten in der Auswahl
-REIHENFOLGE = ("FT8", "FT4", "FT2", "JS8", "Q65", "JT65", "JT4", "FST4", "FST4W", "WSPR", "MSK144", "JTTY", "PSK31", "PSK63", "PSK125", "RTTY", "Olivia",
-               "HELL", "CW", "SSTV", "KG-STV", "APRS/Packet", "FreeDV", "M17", "FreeDATA", "DATV", "ATV")
+REIHENFOLGE = tuple(m for _, gruppe in GRUPPEN for m in gruppe)
+#: Gruppen der Bandauswahl in dieser Reihenfolge
+BANDGRUPPEN = ("Kurzwelle", "UKW", "Mikrowelle", "Satellit")
+
+
+def bandgruppe(b: Band) -> str:
+    if b.name.upper().startswith("QO-100"):
+        return "Satellit"
+    return "Kurzwelle" if b.dial_hz < 30e6 else "UKW" if b.dial_hz < 1e9 else "Mikrowelle"
+
+
+def ueberschrift(combo: QComboBox, titel: str) -> None:
+    """Nicht wählbare kleine Überschrift, bei weiteren Gruppen mit Trennstrich davor."""
+    if combo.count():
+        combo.insertSeparator(combo.count())
+    combo.addItem(titel)
+    eintrag = combo.model().item(combo.count() - 1)
+    eintrag.setFlags(Qt.ItemFlag.NoItemFlags)
+    schrift = combo.font()
+    schrift.setPointSizeF(max(8.0, schrift.pointSizeF() * 0.6))
+    schrift.setBold(True)
+    eintrag.setFont(schrift)
+
+
+def eintraege(combo: QComboBox) -> list[str]:
+    """Texte der wählbaren Einträge (ohne Überschriften und Trennstriche)."""
+    return [combo.itemText(i) for i in range(combo.count()) if combo.itemData(i) is not None]
 
 
 def familie(modus: str) -> str:
@@ -177,7 +210,13 @@ class Kopfleiste(QWidget):
         ziel = next((b for b in baender if b.schluessel == aktiv), baender[0] if baender else None)
         self.modus.blockSignals(True)
         self.modus.clear()
-        self.modus.addItems(modi)
+        gruppen = [(t, [m for m in g if m in modi]) for t, g in GRUPPEN]
+        gruppen.append(("Weitere", [m for m in modi if m not in REIHENFOLGE]))
+        for titel, liste in gruppen:
+            if liste:
+                ueberschrift(self.modus, titel)
+                for m in liste:
+                    self.modus.addItem(m, m)
         if ziel is not None:
             self.modus.setCurrentText(familie(ziel.modus))
         self.modus.blockSignals(False)
@@ -248,12 +287,16 @@ class Kopfleiste(QWidget):
                 neu.append(n)
             sichtbar = neu
         # aufsteigend nach Frequenz (Dial), unabhängig von der Reihenfolge der Bandtabelle
-        sichtbar = sorted(sichtbar, key=lambda x: (x.dial_hz, x.name, x.modus))
+        sichtbar = sorted(sichtbar, key=lambda x: (BANDGRUPPEN.index(bandgruppe(x)), x.dial_hz, x.name, x.modus))
         self._sichtbar = sichtbar
         namen = [b.name for b in self._sichtbar]
         self.band.blockSignals(True)
         self.band.clear()
+        gruppe = None
         for b in self._sichtbar:
+            if bandgruppe(b) != gruppe:
+                gruppe = bandgruppe(b)
+                ueberschrift(self.band, gruppe)
             text = b.name
             var = self.variante(b)
             if namen.count(b.name) > 1 and var:
@@ -269,18 +312,24 @@ class Kopfleiste(QWidget):
             self.band.setItemData(self.band.count() - 1, tipp, Qt.ItemDataRole.ToolTipRole)
         self.band.setEnabled(bool(self._sichtbar))
         self.dial.setEnabled(bool(self._sichtbar))
-        i = self.band.findData(aktiv) if self._sichtbar else -1
-        if i < 0 and self._sichtbar and aktiv:
+        i = self.band.findData(aktiv) if self._sichtbar and aktiv else -1
+        if i < 0 and self._sichtbar:
             name = aktiv.split("|")[0]
-            i = next((k for k, b in enumerate(self._sichtbar) if b.name == name), 0)
-        i = max(0, i) if self._sichtbar else -1
+            wahl = next((b for b in self._sichtbar if b.name == name), self._sichtbar[0])
+            i = self.band.findData(wahl.schluessel)
         self.band.setCurrentIndex(i)
         self.band.blockSignals(False)
         if self._sichtbar:
             self._band(i)
 
     def _modus(self, _i: int) -> None:
+        if self.modus.currentData() is None:                  # Überschrift: bei der vorigen Betriebsart bleiben
+            j = self.modus.findData(getattr(self, "_letzter_modus", None))
+            if j >= 0:
+                self.modus.setCurrentIndex(j)
+            return
         fam = self.modus.currentText()
+        self._letzter_modus = fam
         if fam in SONDERMODI and not any(familie(b.modus) == fam for b in self._baender):
             self._sichtbar = []
             self.band.blockSignals(True)
@@ -300,10 +349,20 @@ class Kopfleiste(QWidget):
         wahl = next((b for b in kandidaten if alt and b.name == alt.name), kandidaten[0] if kandidaten else None)
         self._bandliste(wahl.schluessel if wahl else "")
 
+    def _zeile(self, i: int) -> Band | None:
+        """Bandeintrag der Zeile i der Bandauswahl (None bei Überschrift oder Trennstrich)."""
+        key = self.band.itemData(i) if i >= 0 else None
+        return next((b for b in self._sichtbar if b.schluessel == key), None) if key is not None else None
+
     def _band(self, i: int) -> None:
-        if not 0 <= i < len(self._sichtbar):
+        b = self._zeile(i)
+        if b is None:
+            alt = getattr(self, "_letztes_band", None)       # Überschrift: beim vorigen Band bleiben
+            j = self.band.findData(alt) if alt else -1
+            if j >= 0 and j != i:
+                self.band.setCurrentIndex(j)
             return
-        b = self._sichtbar[i]
+        self._letztes_band = b.schluessel
         self.experimentell.setVisible(b.experimentell)
         self.experimentell.setToolTip(b.hinweis)
         grund = self._nur_empfang.get(b.schluessel, "")
@@ -352,8 +411,7 @@ class Kopfleiste(QWidget):
 
     @property
     def aktuelles_band(self) -> Band | None:
-        i = self.band.currentIndex()
-        return self._sichtbar[i] if 0 <= i < len(self._sichtbar) else None
+        return self._zeile(self.band.currentIndex())
 
     def alle_eintraege(self) -> list[str]:
         """Alle angebotenen Einträge als Text „Band Betriebsart[ – nur Empfang]“ (für Prüfungen und Hilfe)."""

@@ -1,6 +1,7 @@
 """Kopfleiste: Betriebsart und Band getrennt, Reiter je Betriebsart, große Frequenzanzeige."""
 
 import pytest
+from hamtoolbox.ui.kopfleiste import eintraege
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QWheelEvent
 
@@ -36,7 +37,7 @@ def test_betriebsart_filtert_baender_und_arbeitsplatz():
     assert k._sichtbar and all(b.modus == "PSK31" for b in k._sichtbar)
     # Varianten erscheinen in der Bandauswahl (Q65)
     k.modus.setCurrentText("Q65")
-    texte = [k.band.itemText(i) for i in range(k.band.count())]
+    texte = eintraege(k.band)
     assert "13 cm  60D (exp.)" in texte and not any("Q65" in t for t in texte) and f._ap_name == "slot"
     # MSK144: Meteor-Scatter-Reiter links
     k.modus.setCurrentText("MSK144")
@@ -175,7 +176,7 @@ def test_bandnamen_msk144_periode_und_aprs():
     app, f = _fenster()
     k = f.kopf
     k.modus.setCurrentText("APRS/Packet")
-    texte = [k.band.itemText(i) for i in range(k.band.count())]
+    texte = eintraege(k.band)
     # aufsteigend nach Frequenz; APRS 70 cm ist sendefähig (Kanal 432,500 im DARC-Bandplan)
     assert texte == ["40 m – nur Empfang", "30 m", "20 m", "10 m", "2 m", "2 m ISS", "70 cm  9600 Bd (exp.)",
                      "70 cm  1200 Bd"]
@@ -184,9 +185,9 @@ def test_bandnamen_msk144_periode_und_aprs():
     assert not any("PACKET" in t for t in texte)
     k.modus.setCurrentText("MSK144")
     assert k.tr.isVisibleTo(f) and k.aktuelles_band.modus == "MSK144-30"          # 30 s Standard
-    namen = [k.band.itemText(i) for i in range(k.band.count())]
+    namen = eintraege(k.band)
     assert len(namen) == len(set(namen)) and "6 m" in namen                      # eine Zeile je Band
-    k.band.setCurrentIndex(namen.index("6 m"))
+    k.band.setCurrentIndex(k.band.findText("6 m"))
     assert k.aktuelles_band.modus == "MSK144-30"                                 # auch auf 6 m wählbar
     k.tr.setCurrentIndex(0)
     assert k.aktuelles_band.schluessel == "6 m|MSK144" and f.e.sitzung.msk_periode == 15
@@ -214,4 +215,19 @@ def test_klartext_markiert_rufzeichen(tmp_path, monkeypatch):
     assert formate["DL1ABC"][0]
     assert formate["K1ABC"][1] > 400
     assert formate["DO1XYZ"][2] == "#9e9e9e" and "PA3QQ" not in formate
+    f.close()
+
+
+def test_gruppen_mit_ueberschrift():
+    app, f = _fenster()
+    k = f.kopf
+    texte = [k.modus.itemText(i) for i in range(k.modus.count())]
+    assert texte[0] == "Schwache Signale" and "Sprache" in texte
+    i = texte.index("Sprache")
+    assert k.modus.itemText(i - 1) == "" and not k.modus.model().item(i).isEnabled()      # Trennstrich, Überschrift
+    assert eintraege(k.modus)[:3] == ["FT8", "FT4", "FT2"] and "Sprache" not in eintraege(k.modus)
+    texte = [k.band.itemText(i) for i in range(k.band.count())]
+    assert texte[0] == "Kurzwelle" and texte.index("UKW") < texte.index("Mikrowelle")
+    k.band.setCurrentIndex(texte.index("UKW"))                 # Überschrift ist nicht wählbar
+    assert k.aktuelles_band is not None and k.aktuelles_band.name == "20 m"
     f.close()

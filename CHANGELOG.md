@@ -18,6 +18,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   bis 70 cm (SSB-Aktivität, AM, FM-Anruf). Der Dial bleibt so im Amateurband, dass auch das Filter nicht über den
   Bandrand ragt; HAM Operator Toolbox sendet in dieser Betriebsart nie.
 
+### Geändert
+- Auswahl von Betriebsart und Band in Gruppen mit kleiner Überschrift und Trennstrich: Schwache Signale, Baken, Text,
+  Bild, Daten, Sprache, Fernsehen bzw. Kurzwelle, UKW, Mikrowelle, Satellit (JS8 steht jetzt bei Text).
+
 ## [0.13.0] – 2026-11-26 – WSPR, FST4W, FST4, M17
 
 ### Hinzugefügt

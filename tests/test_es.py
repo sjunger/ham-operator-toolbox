@@ -64,9 +64,9 @@ def test_es_reiter_bei_ft8_auf_6m():
     f.es.bericht(time.time() - 30, -8, "EA7XX", "IM87", 50.313)
     assert f.es.oeffnung.anzahl == 1 and "6 m" in f.es.oeffnung.offen
     assert [f.es.unter.tabText(i) for i in range(f.es.unter.count())] == ["Betrieb", "Antenne", "Sked"]
-    f.kopf.band.setCurrentIndex(next(i for i, b in enumerate(f.kopf._sichtbar) if b.name == "20 m"))
+    f.kopf.band.setCurrentIndex(f.kopf.band.findData(next(b.schluessel for b in f.kopf._sichtbar if b.name == "20 m")))
     assert not sichtbar()
-    f.kopf.band.setCurrentIndex(next(i for i, b in enumerate(f.kopf._sichtbar) if b.name == "2 m"))
+    f.kopf.band.setCurrentIndex(f.kopf.band.findData(next(b.schluessel for b in f.kopf._sichtbar if b.name == "2 m")))
     assert sichtbar()
     f.es_aktion.setChecked(False)
     assert not sichtbar() and not f.e.sitzung.es_reiter
