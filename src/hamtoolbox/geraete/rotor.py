@@ -1,4 +1,5 @@
-"""Rotorsteuerung über Hamlib `rotctld` (TCP, Standard-Port 4533): Richtung setzen („P az el“) und lesen („p“).
+"""Rotorsteuerung über Hamlib `rotctld` (TCP, Standard-Port 4533): Richtung setzen („P az el“), lesen („p“),
+anhalten („S“) und parken („K“).
 
 Start z. B.: rotctld -m 202 -r /dev/cu.usbserial-… (Modellnummer laut `rotctl -l`).
 """
@@ -34,6 +35,16 @@ class Rotor:
         a = self._befehl(f"P {az % 360:.1f} {el:.1f}")
         if "RPRT" in a and "RPRT 0" not in a:
             raise RotorFehler(f"rotctld meldet Fehler: {a.strip()}")
+
+    def _pruefen(self, a: str) -> None:
+        if "RPRT" in a and "RPRT 0" not in a:
+            raise RotorFehler(f"rotctld meldet Fehler: {a.strip()}")
+
+    def stopp(self) -> None:
+        self._pruefen(self._befehl("S"))
+
+    def parken(self) -> None:
+        self._pruefen(self._befehl("K"))
 
     def lese(self) -> tuple[float, float]:
         zeilen = [z for z in self._befehl("p").splitlines() if z.strip()]

@@ -226,6 +226,14 @@ class Hauptfenster(QMainWindow):
         cluster_aktion.setShortcut("Ctrl+K")
         cluster_aktion.triggered.connect(self.dxcluster_zeigen)
         menue.addAction(cluster_aktion)
+        rotor_aktion = QAction("Rotor …", self)
+        rotor_aktion.setShortcut("Ctrl+R")
+        rotor_aktion.triggered.connect(self.rotor_zeigen)
+        menue.addAction(rotor_aktion)
+        from hamtoolbox.ui.rotor_ansicht import RotorFenster
+        self._rotor_fenster = RotorFenster(self.e.rotor)
+        for feld in (self.bedienung.dx_ruf, self.bedienung.dx_loc):
+            feld.textChanged.connect(lambda _t: self._rotor_fenster.isVisible() and self._rotor_gegenstation())
         from hamtoolbox.ui.dxcluster_ansicht import DXClusterFenster
         self._cluster_fenster = DXClusterFenster()
         self._cluster_fenster.abstimmen.connect(self._cluster_abstimmen)
@@ -515,6 +523,19 @@ class Hauptfenster(QMainWindow):
         self._dxped_fenster_fuellen()
         self._dxped_fenster.show()
         self._dxped_fenster.raise_()
+
+    # --- Rotor -------------------------------------------------------------------------------------
+    def rotor_zeigen(self) -> None:
+        self._rotor_gegenstation()
+        f = self._rotor_fenster
+        if self.e.rotor.verbinden and not f.verbinden.isChecked():
+            f.verbinden.setChecked(True)
+        f.show()
+        f.raise_()
+
+    def _rotor_gegenstation(self) -> None:
+        b = self.bedienung
+        self._rotor_fenster.setze_gegenstation(self.e.station.locator, b.dx_ruf.text(), b.dx_loc.text())
 
     # --- DX-Cluster ----------------------------------------------------------------------------
     def dxcluster_zeigen(self) -> None:
@@ -3569,6 +3590,9 @@ class Hauptfenster(QMainWindow):
         if getattr(self, "_cluster", None) is not None:
             self._cluster.stoppen()
             self._cluster = None
+        if getattr(self, "_rotor_fenster", None) is not None:
+            self._rotor_fenster.trennen()
+            self._rotor_fenster.close()
         if getattr(self, "_aprsis", None) is not None:
             self._aprsis.stoppen()
             self._aprsis = None

@@ -20,6 +20,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   0x12, Nutzlast „<\xff\x01“ + TNC2-Text; Senden und Empfangen (Breitkanal 250 kS/s) mit Karte, Nachrichten und
   iGate wie bei AFSK. LoRa-Funkteil aus dem Projekt SatSDR (eigene Umsetzung nach Veröffentlichungen).
   Bit-Konventionen noch nicht gegen einen handelsüblichen LoRa-Chip geprüft.
+- **Rotorsteuerung** (Fenster HAM Operator Toolbox → Rotor …, Strg+R) über Hamlib rotctld: Kompassrose mit Ist-Richtung, Ziel und
+  Richtung zur Gegenstation; Ziel per Klick oder Eingabe (Azimut, Elevation), Stopp, Parken (ohne Park-Befehl des
+  Rotors: Parkrichtung anfahren); Gegenstation aus DX Call und Locator der Bedienung mit kurzem und langem Weg und
+  Entfernung. Abfrage im Hintergrund alle 2 s; Host und Port werden gespeichert.
 
 ## [0.14.0] – 2026-11-27 – DX-Cluster, Hörbetrieb
 

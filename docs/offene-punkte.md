@@ -84,6 +84,7 @@ gelöscht, bis es im Changelog steht.
 - [x] **DX-Cluster** (Nutzer 27.11.) – Spots im Fenster, Bewertung, Abstimmen per Doppelklick
 - [x] **Hörbetrieb SSB/FM/AM** (Nutzer 27.11.) – USB/LSB/AM/FM, Filter, Lautstärke, Rauschsperre, AGC; nur Empfang, Dial im Band
 - [x] **CW lesen** (27.11.) – Kern aus KV4P-HT, live V25 auf 40 m und 2 m mit 12/25/40 WpM
+- [x] **Rotorsteuerung** (Nutzer 27.11.) – Fenster mit Kompassrose über rotctld; mit echtem Rotor noch nicht geprüft
 - [ ] **Lokalisierung** (Nutzer 27.11., Wunsch war schon früher geäußert und ging verloren): Oberfläche
       übersetzbar machen, mindestens Deutsch und Englisch (App soll frei verfügbar werden); Sprache in den Einstellungen
       wählbar, Vorgabe nach Systemsprache. Vor der Veröffentlichung auf GitHub erledigen.

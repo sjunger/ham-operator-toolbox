@@ -102,6 +102,15 @@ class Dienste:
 
 
 @dataclass
+class RotorEinstellung:
+    host: str = "127.0.0.1"      # Hamlib rotctld
+    port: int = 4533
+    verbinden: bool = False      # beim Öffnen des Fensters verbinden
+    park_az: float = 0.0
+    park_el: float = 0.0
+
+
+@dataclass
 class Einstellungen:
     station: Station = field(default_factory=Station)
     geraete: list[Geraet] = field(default_factory=list)
@@ -115,6 +124,7 @@ class Einstellungen:
     cabrillo: CabrilloVorgabe = field(default_factory=CabrilloVorgabe)
     js8: Js8Einstellung = field(default_factory=Js8Einstellung)
     contest: ContestEinstellung = field(default_factory=ContestEinstellung)
+    rotor: RotorEinstellung = field(default_factory=RotorEinstellung)
     benutzer: list = field(default_factory=list)              # profile.Benutzer
     stationen: list = field(default_factory=list)             # profile.Station
     ausruestungsprofile: list = field(default_factory=list)   # profile.Ausruestungsprofil
@@ -163,6 +173,8 @@ def aus_dict(daten: dict) -> Einstellungen:
         e.contest = _fuellen(ContestEinstellung, daten["contest"])
     if isinstance(daten.get("js8"), dict):
         e.js8 = _fuellen(Js8Einstellung, daten["js8"])
+    if isinstance(daten.get("rotor"), dict):
+        e.rotor = _fuellen(RotorEinstellung, daten["rotor"])
     if isinstance(daten.get("flugscatter"), dict):
         e.flugscatter = _fuellen(FlugscatterEinstellung, daten["flugscatter"])
     e.geraete = [_fuellen(Geraet, g) for g in daten.get("geraete", []) if isinstance(g, dict) and "kennung" in g]
