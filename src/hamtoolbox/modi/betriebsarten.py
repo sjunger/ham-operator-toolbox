@@ -106,6 +106,14 @@ def _js8(modus: str):
     return SUBMODI[js8_submodus(modus)]
 
 
+HOEREN = ("USB", "LSB", "AM", "FM")
+
+
+def ist_hoeren(modus: str) -> bool:
+    """Hörbetrieb USB, LSB, AM, FM (nur Empfang, HAM Operator Toolbox sendet hier nie)."""
+    return modus.upper() in HOEREN
+
+
 def ist_m17(modus: str) -> bool:
     """M17 (digitale Sprache über FM, 4FSK 4800 Bd)."""
     return m17.ist_m17(modus)
@@ -152,7 +160,7 @@ def bekannt(modus: str) -> bool:
 def gueltig(modus: str) -> bool:
     """Betriebsart, die HAM Operator Toolbox kennt (für Einträge der Bandtabelle)."""
     if bekannt(modus) or ist_jtty(modus) or ist_sstv(modus) or ist_kgstv(modus) or ist_packet(modus) \
-            or ist_m17(modus) or ist_freedv(modus) or ist_freedata(modus) or ist_cw(modus) or ist_tune(modus):
+            or ist_m17(modus) or ist_hoeren(modus) or ist_freedv(modus) or ist_freedata(modus) or ist_cw(modus) or ist_tune(modus):
         return True
     if ist_klartext(modus):
         try:
@@ -193,7 +201,7 @@ def dauer(modus: str) -> float:
 
 def startversatz(modus: str) -> float:
     if ist_jtty(modus) or ist_cw(modus) or ist_tune(modus) or ist_sstv(modus) or ist_klartext(modus) \
-            or ist_kgstv(modus) or ist_packet(modus) or ist_m17(modus):
+            or ist_kgstv(modus) or ist_packet(modus) or ist_m17(modus) or ist_hoeren(modus):
         return 0.0
     if ist_jt(modus):
         return jt65.STARTVERSATZ_S
@@ -236,6 +244,9 @@ def bandbreite(modus: str) -> float:
         return packet.BELEGT_KW[1] - packet.BELEGT_KW[0] if packet.ist_kw(modus) else packet.bandbreite(modus)
     if ist_m17(modus):
         return m17.BANDBREITE_HZ
+    if ist_hoeren(modus):
+        from hamtoolbox.dsp.hoeren import STANDARD_BREITE
+        return float(STANDARD_BREITE[modus.upper()])
     if ist_freedv(modus):
         from hamtoolbox.modi import freedv
         von, bis = freedv.BELEGT[modus.upper()]
@@ -274,6 +285,8 @@ def art(modus: str) -> str:
     """Art der Aussendung für Bandplan und Genehmigung: "cw", "digital", "bild" oder "tv"."""
     if ist_m17(modus):
         return "fmdv"
+    if ist_hoeren(modus):
+        return "sprache"
     if ist_freedv(modus):
         return "sprache"
     if ist_cw(modus) or ist_tune(modus):

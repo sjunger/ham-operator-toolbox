@@ -13,6 +13,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   DXpedition violett, neues DXCC blau, gearbeitet grau, Blacklist ausgeblendet); Filter „nur aktuelles Band“ und
   „nur Wish-List, DXpedition, neues DXCC“, Suche. Doppelklick stellt Betriebsart, Band und Dial ein (Digimodi:
   Spot-Frequenz als RX-Audio, DX Call übernommen); Wish-List-Treffer in der Statuszeile.
+- **Hörbetrieb USB, LSB, AM, FM** (nur Empfang, Betriebsart „Hören“): Arbeitsplatz mit Wasserfall,
+  Filterbreite, Lautstärke, Rauschsperre mit Pegelanzeige und AGC; Ton über den Audioausgang. Bandeinträge von 160 m
+  bis 70 cm (SSB-Aktivität, AM, FM-Anruf). Der Dial bleibt so im Amateurband, dass auch das Filter nicht über den
+  Bandrand ragt; HAM Operator Toolbox sendet in dieser Betriebsart nie.
 
 ## [0.13.0] – 2026-11-26 – WSPR, FST4W, FST4, M17
 

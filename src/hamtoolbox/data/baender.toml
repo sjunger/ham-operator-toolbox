@@ -25,7 +25,7 @@
 # Feld-Hell: Signalmitte bei der TX-Audiofrequenz über Dial; Dial so, dass bei 1500 Hz die Frequenz des
 # Feld Hell Club bzw. des DARC-Hell-Contests (80 m 3,580–3,600, 40 m 7,040–7,050 MHz) getroffen wird.
 
-version = 23
+version = 24
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -1728,3 +1728,107 @@ modus = "M17"
 dial_mhz = 433.45
 experimentell = true
 hinweis = "M17 (Codec2 3200, FM ±2,4 kHz, rund 9 kHz breit), Dial = Kanalmitte; DV-Anruffrequenz nach IARU-R1-Bandplan"
+
+# --- Hörbetrieb (nur Empfang): USB, LSB, AM, FM ----------------------------------------------------------
+[[band]]
+name = "160 m"
+modus = "LSB"
+dial_mhz = 1.843
+hinweis = "Hörbetrieb LSB: SSB-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+
+[[band]]
+name = "80 m"
+modus = "LSB"
+dial_mhz = 3.7
+hinweis = "Hörbetrieb LSB: SSB-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+
+[[band]]
+name = "80 m"
+modus = "AM"
+dial_mhz = 3.625
+hinweis = "Hörbetrieb AM: AM-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+
+[[band]]
+name = "60 m"
+modus = "USB"
+dial_mhz = 5.36
+hinweis = "Hörbetrieb USB: SSB (60 m, USB); Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+
+[[band]]
+name = "40 m"
+modus = "LSB"
+dial_mhz = 7.1
+hinweis = "Hörbetrieb LSB: SSB-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+
+[[band]]
+name = "40 m"
+modus = "AM"
+dial_mhz = 7.195
+hinweis = "Hörbetrieb AM: AM-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+
+[[band]]
+name = "20 m"
+modus = "USB"
+dial_mhz = 14.2
+hinweis = "Hörbetrieb USB: SSB-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+
+[[band]]
+name = "17 m"
+modus = "USB"
+dial_mhz = 18.13
+hinweis = "Hörbetrieb USB: SSB-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+
+[[band]]
+name = "15 m"
+modus = "USB"
+dial_mhz = 21.25
+hinweis = "Hörbetrieb USB: SSB-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+
+[[band]]
+name = "12 m"
+modus = "USB"
+dial_mhz = 24.95
+hinweis = "Hörbetrieb USB: SSB-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+
+[[band]]
+name = "10 m"
+modus = "USB"
+dial_mhz = 28.5
+hinweis = "Hörbetrieb USB: SSB-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+
+[[band]]
+name = "10 m"
+modus = "FM"
+dial_mhz = 29.6
+hinweis = "Hörbetrieb FM: FM-Anruf; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+
+[[band]]
+name = "6 m"
+modus = "USB"
+dial_mhz = 50.15
+hinweis = "Hörbetrieb USB: SSB-Anruf; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+
+[[band]]
+name = "2 m"
+modus = "USB"
+dial_mhz = 144.3
+hinweis = "Hörbetrieb USB: SSB-Anruf; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+
+[[band]]
+name = "2 m"
+modus = "FM"
+dial_mhz = 145.5
+hinweis = "Hörbetrieb FM: FM-Anruf; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+
+[[band]]
+name = "70 cm"
+modus = "USB"
+dial_mhz = 432.2
+hinweis = "Hörbetrieb USB: SSB-Anruf; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+
+[[band]]
+name = "70 cm"
+modus = "FM"
+dial_mhz = 433.5
+hinweis = "Hörbetrieb FM: FM-Anruf; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+

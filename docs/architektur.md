@@ -19,6 +19,7 @@ Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren,
                 modi/wspr        WSPR über wsprd (WSJT-X) und libwsprc (Kodierung)
                 modi/fst4        FST4/FST4W über libfst4c (WSJT-X, Fortran)
                 modi/regenscatter Rain Scatter 3 cm (experimentell): Geometrie zur Regenzelle, Pegelabschätzung
+                dsp/hoeren       Hörbetrieb: USB/LSB/AM/FM-Demodulator mit AGC und Rauschsperre, Dial-Grenzen
                 dienste/dxcluster DX-Cluster (Telnet): Anmeldung, Spot-Zeilen, Wiederverbinden
                 dienste/wsprnet  Spots an wsprnet.org (wie WSJT-X)
                 dienste/regenradar DWD-Regenradar (WMS): Kartenbild, Reflektivität je Punkt

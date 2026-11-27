@@ -149,6 +149,9 @@ class Hauptfenster(QMainWindow):
         from hamtoolbox.ui.m17_ansicht import M17Ansicht
         self.m17a = M17Ansicht()
         self._m17_tx = None
+        from hamtoolbox.ui.hoer_ansicht import HoerAnsicht
+        self.hoera = HoerAnsicht()
+        self._hoer = None                   # Demodulator im Hörbetrieb
         from hamtoolbox.ui.freedata_ansicht import FreedataAnsicht
         self.freedata = FreedataAnsicht()
         self._fd = None                     # (Station, Empfänger) solange ein FreeDATA-Band gewählt ist
@@ -349,6 +352,8 @@ class Hauptfenster(QMainWindow):
         self.packet.senden.connect(self._packet_senden)
         self.freedv.ptt.connect(self._freedv_ptt)
         self.m17a.ptt.connect(self._m17_ptt)
+        self.hoera.filter_geaendert.connect(self._hoer_filter)
+        self.hoera.agc.toggled.connect(lambda an: setattr(self._hoer, "agc", an) if self._hoer else None)
         self.freedata.freigabe_geaendert.connect(self._fd_freigabe)
         self.js8.freigabe_geaendert.connect(self._js8_freigabe)
         self.js8.senden.connect(self._js8_text_senden)
@@ -559,7 +564,8 @@ class Hauptfenster(QMainWindow):
         band = adif.band(sp.freq_hz)
         fam = sp.betriebsart
         passend = [b for b in self.baender if b.lo_hz == 0 and adif.band(b.dial_hz) == band and
-                   0 <= sp.freq_hz - b.dial_hz <= 4_000 and (not fam or familie(b.modus) == fam)]
+                   0 <= sp.freq_hz - b.dial_hz <= 4_000 and not ba.ist_hoeren(b.modus)
+                   and (not fam or familie(b.modus) == fam)]
         if not fam and passend:
             fam = familie(passend[0].modus)
         if not fam:
@@ -658,6 +664,7 @@ class Hauptfenster(QMainWindow):
         self._ap["kgstv"] = mit_wf("kgstv", self.kgstv, 1, 4)
         self._ap["freedv"] = mit_wf("freedv", self.freedv, 1, 0)    # Zuwachs an den Wasserfall
         self._ap["m17"] = mit_wf("m17", self.m17a, 1, 1)
+        self._ap["hoeren"] = mit_wf("hoeren", self.hoera, 2, 1)
         cw_mit_regen = QWidget()                     # CW-Ansicht, rechts daneben Rain Scatter (nur 3 cm)
         zeile = QHBoxLayout(cw_mit_regen)
         zeile.setContentsMargins(0, 0, 0, 0)
@@ -1119,7 +1126,7 @@ class Hauptfenster(QMainWindow):
         fam = familie(betriebsart)
         zuordnung = {"JTTY": "jtty", "PSK31": "klartext", "PSK63": "klartext", "PSK125": "klartext",
                      "RTTY": "klartext", "Olivia": "klartext", "HELL": "hell", "SSTV": "sstv", "KG-STV": "kgstv",
-                     "APRS/Packet": "packet", "FreeDV": "freedv", "M17": "m17", "DATV": "datv", "ATV": "atv", "CW": "cw",
+                     "APRS/Packet": "packet", "FreeDV": "freedv", "M17": "m17", "Hören": "hoeren", "DATV": "datv", "ATV": "atv", "CW": "cw",
                      "FreeDATA": "freedata", "JS8": "js8"}
         name = zuordnung.get(fam, "slot")
         # Meteor-Scatter-Planung nur bei MSK144 (Reiter links im Arbeitsplatz FT8 & Co.)
@@ -1432,11 +1439,15 @@ class Hauptfenster(QMainWindow):
                 breit.setze_dial(self.empfang.kanal.dial_hz)       # folgt Dial und Korrektur
             for _t, y in breit.abholen_mit_zeit():
                 self._breit_empf.zufuehren(y)
+            if self._breit_empf is self._hoer:                         # Hörbetrieb FM
+                self._hoer_ton(None)
             if hasattr(self._breit_empf, "ton_holen_48k"):             # M17: Anzeige und Sprache
                 self.m17a.zeige_stand(self._breit_empf.stand)
                 a = self._breit_empf.ton_holen_48k()
                 if len(a) and self._freedv_ton is not None and not self._m17_tx:
                     self._freedv_ton.schreiben(a, self.m17a.lautstaerke.value() / 100)
+        if self._hoer is not None and self._hoer.rate == 12_000 and neu:     # Hörbetrieb USB/LSB/AM
+            self._hoer_ton(np.concatenate([y for _, y in neu]))
         for t, y in neu:
             if self._echo_sammler is not None:
                 self._echo_sammler.fuettern(t, y)
@@ -1508,6 +1519,14 @@ class Hauptfenster(QMainWindow):
             self.sammler = None
             return
         self.sstv_dek = None
+        if b and ba.ist_hoeren(b.modus):
+            self.sammler = None
+            self.klartext_empf = None
+            if self.jtty_empf:
+                self.jtty_empf.beenden()
+                self.jtty_empf = None
+            self._hoer_einrichten(b)
+            return
         if b and ba.ist_m17(b.modus):
             from hamtoolbox.dsp.kanal import Kanal
             from hamtoolbox.modi import m17 as m17modul
@@ -3237,12 +3256,62 @@ class Hauptfenster(QMainWindow):
         self.bedienung.sendezustand.setText("FreeDV gestoppt")
 
     # --- Packet -------------------------------------------------------------------------------
+    # --- Hörbetrieb (nur Empfang) ----------------------------------------------------------------
+    def _hoer_einrichten(self, b) -> None:
+        """Demodulator für USB/LSB/AM (aus dem 12-kS/s-Kanal) bzw. FM (Breitkanal 48 kS/s) und Tonausgabe."""
+        from hamtoolbox.dsp import hoeren
+        art = b.modus.upper()
+        if self.hoera.art.currentText() != art:
+            self.hoera.setze_art(art)
+        self._hoer = hoeren.Demodulator(art, self.hoera.breite_hz)
+        self._hoer.agc = self.hoera.agc.isChecked()
+        self._hoer.zufuehren = self._hoer_fm_puffer
+        self._hoer_fm = []
+        if art == "FM":
+            from hamtoolbox.dsp.kanal import Kanal
+            self._breit_empf = self._hoer
+            self._breit = Kanal(self.empfang.kanal.dial_hz, 48_000, 12_000)
+            self.empfang.beobachter.append(self._breit.verarbeite)
+        if self._freedv_ton is None:
+            from hamtoolbox.ui.tonausgabe import TonAusgabe
+            try:
+                self._freedv_ton = TonAusgabe()
+            except Exception as exc:  # kein Audioausgang: Pegel trotzdem
+                log.warning("Hörbetrieb: Tonausgabe nicht möglich: %s", exc)
+        self.hoera.kopf.setText(f"Hörbetrieb {art} – {self.hoera.breite.currentText()}, nur Empfang")
+
+    def _hoer_fm_puffer(self, y) -> None:
+        self._hoer_fm.append(y)
+
+    def _hoer_ton(self, z) -> None:
+        d = self._hoer
+        if d is None:
+            return
+        if z is None:
+            if not self._hoer_fm:
+                return
+            z = np.concatenate(self._hoer_fm)
+            self._hoer_fm = []
+        a = d(z, self.hoera.sperre_db)
+        self.hoera.zeige_pegel(d.pegel_db)
+        if self._freedv_ton is not None and len(a):
+            self._freedv_ton.schreiben(a, self.hoera.lautstaerke.value() / 100)
+
+    def _hoer_filter(self, _art: str, breite: int) -> None:
+        b = self.kopf.aktuelles_band
+        if not (b and ba.ist_hoeren(b.modus)):
+            return
+        self.kopf.dial_grenzen(b, breite)                # breiteres Filter: Dial weiter vom Bandrand weg
+        if self.empfang.laeuft:
+            self._dekodierung_einrichten()
+
     def _breit_loesen(self) -> None:
         """Breitkanal (Packet 9600 Bd) vom Empfang abnehmen."""
         breit = getattr(self, "_breit", None)
         if breit is not None and breit.verarbeite in self.empfang.beobachter:
             self.empfang.beobachter.remove(breit.verarbeite)
         self._breit = self._breit_empf = None
+        self._hoer = None
 
     def _packet_empfangen(self, r) -> None:
         a = self.packet.rahmen(r)

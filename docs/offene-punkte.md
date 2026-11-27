@@ -76,6 +76,7 @@ gelöscht, bis es im Changelog steht.
 - [x] **WSPR, FST4W, FST4** (Nutzer 26.11.) – live V22 4/4
 - [x] **M17** (Nutzer 26.11.) – live V23 (2 m und 70 cm, alle Sprachrahmen bitgenau)
 - [x] **DX-Cluster** (Nutzer 27.11.) – Spots im Fenster, Bewertung, Abstimmen per Doppelklick
+- [x] **Hörbetrieb SSB/FM/AM** (Nutzer 27.11.) – USB/LSB/AM/FM, Filter, Lautstärke, Rauschsperre, AGC; nur Empfang, Dial im Band
 - [ ] **CAT-Transceiver** – ausdrücklich zuletzt
 - [x] **Rain Scatter 3 cm** – experimentell: Reiter bei Q65/CW auf 3 cm (Nutzer 26.11.: „sofort einbauen“), PROP_MODE RS;
       Richtungen beider

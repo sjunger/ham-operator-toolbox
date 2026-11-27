@@ -20,7 +20,7 @@ from hamtoolbox.dienste.zeit import Zeitpruefung, slot
 from hamtoolbox.ui.frequenz import FrequenzAnzeige
 
 #: Betriebsarten ohne Bandeintrag (Frequenz im eigenen Reiter)
-SONDERMODI = ("DATV", "ATV")
+SONDERMODI = ("DATV", "ATV", "Hören")
 #: Reihenfolge der Betriebsarten in der Auswahl
 REIHENFOLGE = ("FT8", "FT4", "FT2", "JS8", "Q65", "JT65", "JT4", "FST4", "FST4W", "WSPR", "MSK144", "JTTY", "PSK31", "PSK63", "PSK125", "RTTY", "Olivia",
                "HELL", "CW", "SSTV", "KG-STV", "APRS/Packet", "FreeDV", "M17", "FreeDATA", "DATV", "ATV")
@@ -51,6 +51,8 @@ def familie(modus: str) -> str:
         return "FreeDATA"
     if m.startswith("PACKET"):
         return "APRS/Packet"
+    if m in ("USB", "LSB", "AM", "FM"):
+        return "Hören"
     return m
 
 
@@ -209,6 +211,8 @@ class Kopfleiste(QWidget):
         """Teil der Betriebsart, der über die Familie hinausgeht (Q65-60A → 60A, JT65B → B, PACKET → "")."""
         fam = familie(b.modus).upper()
         m = b.modus.upper()
+        if fam == "HÖREN":
+            return b.modus
         if m.startswith("PACKET"):                       # Packet: Baudrate statt des internen Namens
             return {"PACKET": "1200 Bd", "PACKET-300": "300 Bd", "PACKET-9600": "9600 Bd"}.get(m, b.modus)
         return b.modus[len(fam):].lstrip("-") if m.startswith(fam) else b.modus
@@ -307,10 +311,27 @@ class Kopfleiste(QWidget):
         self.nur_empfang_marke.setToolTip(grund)
         self.hinweis.setText(b.hinweis)
         self.dial.blockSignals(True)
+        self.dial_grenzen(b)
         self.dial.setValue(b.dial_hz / 1e6)
         self.dial.blockSignals(False)
         self.dial.update()
         self.band_gewaehlt.emit(b)
+
+    def dial_grenzen(self, b: Band | None, breite_hz: float | None = None) -> None:
+        """Hörbetrieb: Dial nur so weit, dass das Empfangsfilter im Amateurband bleibt; sonst frei."""
+        from hamtoolbox.modi import betriebsarten as ba
+        if b is not None and ba.ist_hoeren(b.modus):
+            from hamtoolbox.dsp import hoeren
+            from hamtoolbox.geraete import sicherheit
+            band = sicherheit.amateurband(b.dial_hz)
+            if band:
+                art = b.modus.upper()
+                lo, hi = hoeren.dial_grenzen(art, breite_hz or hoeren.STANDARD_BREITE[art], band[0], band[1])
+                self.dial.setRange(lo / 1e6, hi / 1e6)
+                if not lo <= self.dial.value() * 1e6 <= hi:
+                    self.dial.setValue(min(max(self.dial.value() * 1e6, lo), hi) / 1e6)
+                return
+        self.dial.setRange(0.1, 20_000.0)
 
     def abstimmen(self, fam: str, dial_hz: float) -> bool:
         """Betriebsart, passendes Band und Dial-Frequenz einstellen (z. B. abweichende Frequenz einer
