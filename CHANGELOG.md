@@ -20,7 +20,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Geändert
 - Auswahl von Betriebsart und Band in Gruppen mit kleiner Überschrift und Trennstrich: Schwache Signale, Baken, Text,
-  Bild, Daten, Sprache, Fernsehen bzw. Kurzwelle, UKW, Mikrowelle, Satellit (JS8 steht jetzt bei Text).
+  Bild, Daten, Sprache, Fernsehen bzw. Mittelwelle, Kurzwelle, UKW, Mikrowelle, Satellit (JS8 steht jetzt bei Text).
 
 ## [0.13.0] – 2026-11-26 – WSPR, FST4W, FST4, M17
 

@@ -227,7 +227,8 @@ def test_gruppen_mit_ueberschrift():
     assert k.modus.itemText(i - 1) == "" and not k.modus.model().item(i).isEnabled()      # Trennstrich, Überschrift
     assert eintraege(k.modus)[:3] == ["FT8", "FT4", "FT2"] and "Sprache" not in eintraege(k.modus)
     texte = [k.band.itemText(i) for i in range(k.band.count())]
-    assert texte[0] == "Kurzwelle" and texte.index("UKW") < texte.index("Mikrowelle")
+    assert texte[:2] == ["Mittelwelle", "160 m"] and texte[3] == "Kurzwelle"
+    assert texte.index("UKW") < texte.index("Mikrowelle")
     k.band.setCurrentIndex(texte.index("UKW"))                 # Überschrift ist nicht wählbar
     assert k.aktuelles_band is not None and k.aktuelles_band.name == "20 m"
     f.close()

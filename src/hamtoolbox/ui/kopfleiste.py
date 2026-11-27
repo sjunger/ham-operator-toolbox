@@ -32,12 +32,14 @@ GRUPPEN = (("Schwache Signale", ("FT8", "FT4", "FT2", "Q65", "JT65", "JT4", "FST
 #: Reihenfolge der Betriebsarten in der Auswahl
 REIHENFOLGE = tuple(m for _, gruppe in GRUPPEN for m in gruppe)
 #: Gruppen der Bandauswahl in dieser Reihenfolge
-BANDGRUPPEN = ("Kurzwelle", "UKW", "Mikrowelle", "Satellit")
+BANDGRUPPEN = ("Mittelwelle", "Kurzwelle", "UKW", "Mikrowelle", "Satellit")
 
 
 def bandgruppe(b: Band) -> str:
     if b.name.upper().startswith("QO-100"):
         return "Satellit"
+    if b.dial_hz < 3e6:
+        return "Mittelwelle"
     return "Kurzwelle" if b.dial_hz < 30e6 else "UKW" if b.dial_hz < 1e9 else "Mikrowelle"
 
 
