@@ -86,9 +86,9 @@ gelöscht, bis es im Changelog steht.
 - [x] **CW lesen** (27.11.) – Kern aus KV4P-HT, live V25 auf 40 m und 2 m mit 12/25/40 WpM
 - [x] **Rotorsteuerung** (Nutzer 27.11.) – Einstellungen → Geräte, Fenster, Rechtsklick überall, ↻, „folgt dem QSO“;
       gemeinsame Verbindung auch für EME/AS/Meteor. Nur gegen nachgebauten rotctld geprüft (Nutzer hat keinen Rotor)
-- [ ] **Lokalisierung** (Nutzer 27.11., Wunsch war schon früher geäußert und ging verloren): Oberfläche
-      übersetzbar machen, mindestens Deutsch und Englisch (App soll frei verfügbar werden); Sprache in den Einstellungen
-      wählbar, Vorgabe nach Systemsprache. Vor der Veröffentlichung auf GitHub erledigen.
+- [ ] **Oberfläche komplett auf Englisch** (Nutzer 27.11., ersetzt die Mehrsprachigkeit): weniger Aufwand, weniger
+      fehleranfällig, manche Begriffe auf Englisch verständlicher, einfacher im Benutzersupport. Vor der
+      Veröffentlichung auf GitHub erledigen.
 - [ ] **CAT-Transceiver** – ausdrücklich zuletzt
 - [x] **Rain Scatter 3 cm** – experimentell: Reiter bei Q65/CW auf 3 cm (Nutzer 26.11.: „sofort einbauen“), PROP_MODE RS;
       Richtungen beider
