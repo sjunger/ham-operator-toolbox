@@ -42,6 +42,10 @@ class DXClusterFenster(QWidget):
         kopf.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         kopf.setSectionResizeMode(len(SPALTEN) - 1, QHeaderView.ResizeMode.Stretch)
         self.tabelle.cellDoubleClicked.connect(self._doppelklick)
+        self.menue_zusatz = None                     # (Menü, Rufzeichen, Locator) → weitere Einträge (Rotor)
+        from hamtoolbox.ui import tabellen_menue
+        tabellen_menue(self.tabelle, self, self._eintrag,
+                       vorne=lambda m, z: m.addAction("Abstimmen (wie Doppelklick)", lambda: self._doppelklick(z, 0)))
         lay.addWidget(self.tabelle, 1)
         hinweis = QLabel("Grün: Wish-List · Violett: DXpedition · Blau: neues DXCC · Grau: schon gearbeitet. "
                          "Doppelklick stellt Betriebsart, Band und Frequenz ein; gesendet wird nur, wo Bandplan und "
@@ -98,6 +102,12 @@ class DXClusterFenster(QWidget):
     def showEvent(self, e) -> None:  # noqa: N802 (Qt-API)
         super().showEvent(e)
         self._fuellen()
+
+    def _eintrag(self, zeile: int):
+        if 0 <= zeile < len(getattr(self, "_zeilen", [])):
+            # Der Locator am Ende der Spot-Zeile gehört dem Spotter, nicht der DX-Station
+            return self._zeilen[zeile][0].dx, ""
+        return None
 
     def _doppelklick(self, zeile: int, _spalte: int) -> None:
         if 0 <= zeile < len(getattr(self, "_zeilen", [])):

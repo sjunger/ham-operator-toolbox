@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
                                QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
-                               QPushButton, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
+                               QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from hamtoolbox import geraete
 from hamtoolbox.dienste.konfiguration import Einstellungen, Geraet
@@ -87,6 +87,34 @@ class EinstellungenDialog(QDialog):
             self._zeile(g)
         if not e.geraete:
             self._suchen()
+
+        rotor = QGroupBox("Rotor")
+        rl = QFormLayout(rotor)
+        self.rotor_aktiv = QCheckBox("Rotor vorhanden (Hamlib rotctld)")
+        self.rotor_aktiv.setChecked(e.rotor.aktiv)
+        self.rotor_aktiv.setToolTip("Blendet die Rotorsteuerung ein: Fenster HAM Operator Toolbox → Rotor (Strg+R), „Antenne "
+                                    "drehen“ im Rechtsklickmenü, Nachführung in EME, Airplane Scatter und Meteor/Es.")
+        rl.addRow(self.rotor_aktiv)
+        rz = QHBoxLayout()
+        self.rotor_host = QLineEdit(e.rotor.host)
+        self.rotor_port = QSpinBox()
+        self.rotor_port.setRange(1, 65535)
+        self.rotor_port.setValue(e.rotor.port)
+        rz.addWidget(self.rotor_host, 1)
+        rz.addWidget(self.rotor_port)
+        rl.addRow("rotctld", rz)
+        self.rotor_park = QDoubleSpinBox()
+        self.rotor_park.setRange(0, 359)
+        self.rotor_park.setDecimals(0)
+        self.rotor_park.setSuffix("°")
+        self.rotor_park.setValue(e.rotor.park_az)
+        self.rotor_park.setToolTip("Für Rotoren ohne eigenen Park-Befehl")
+        rl.addRow("Parkrichtung", self.rotor_park)
+        t = QLabel("rotctld z. B. mit „rotctld -m 202 -r /dev/cu.usbserial-…“ starten (Modell laut „rotctl -l“).")
+        t.setWordWrap(True)
+        t.setStyleSheet("color: gray")
+        rl.addRow(t)
+        s_geraete.addWidget(rotor)
 
         zeit = QGroupBox("Zeit")
         df = QFormLayout(zeit)
@@ -268,6 +296,10 @@ class EinstellungenDialog(QDialog):
         e.dienste.wsprnet = self.wsprnet.isChecked()
         e.dienste.dxcluster = self.cluster.isChecked()
         e.dienste.dxcluster_adresse = self.cluster_adresse.text().strip() or "dxc.ve7cc.net:23"
+        e.rotor.aktiv = self.rotor_aktiv.isChecked()
+        e.rotor.host = self.rotor_host.text().strip() or "127.0.0.1"
+        e.rotor.port = self.rotor_port.value()
+        e.rotor.park_az = self.rotor_park.value()
         e.dienste.aprsis = self.aprsis.isChecked()
         e.dienste.aprsis_adresse = self.aprsis_adresse.text().strip() or "rotate.aprs2.net:14580"
         e.dienste.aprsis_igate = self.aprsis_igate.isChecked()

@@ -88,6 +88,9 @@ class DXpeditionFenster(QWidget):
         self.nur_qrv.toggled.connect(self._fuellen)
         self.laden.clicked.connect(self._laden)
         self.tabelle.itemSelectionChanged.connect(self._auswahl)
+        self.menue_zusatz = None                     # (Menü, Rufzeichen, Locator) → weitere Einträge (Rotor)
+        from hamtoolbox.ui import tabellen_menue
+        tabellen_menue(self.tabelle, self, self._eintrag)
 
     # --- Daten ---------------------------------------------------------------------------------
     def setze_kalender(self, k: Kalender, modi: set[str], gearbeitet: set[str] | None = None) -> None:
@@ -145,6 +148,11 @@ class DXpeditionFenster(QWidget):
                 self.tabelle.setItem(r, i, item)
         self.tabelle.setSortingEnabled(True)
         self._auswahl()
+
+    def _eintrag(self, zeile: int):
+        it = self.tabelle.item(zeile, 0)
+        d = it.data(Qt.ItemDataRole.UserRole) if it else None
+        return (d.rufzeichen[0], "") if d and d.rufzeichen else None
 
     def _gewaehlt(self) -> DXpedition | None:
         zeilen = self.tabelle.selectionModel().selectedRows()

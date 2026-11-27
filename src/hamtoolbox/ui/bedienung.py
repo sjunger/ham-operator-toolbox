@@ -16,9 +16,9 @@ from hamtoolbox.modi.nachrichten import standard
 SPALTEN = ("UTC", "dB", "DT", "Freq", "Nachricht")
 
 
-def stationsmenue(parent, ruf: str, regeln, global_pos) -> str:
+def stationsmenue(parent, ruf: str, regeln, global_pos, zusatz=None) -> str:
     """Kontextmenü für eine Station: Blacklist / Wish-List setzen oder entfernen. Liefert die Aktion
-    ("blacklist", "wunsch", "entfernen", "anrufen") oder ""."""
+    ("blacklist", "wunsch", "entfernen", "anrufen") oder "". `zusatz(menue)` hängt weitere Einträge an (Rotor)."""
     from PySide6.QtWidgets import QMenu
     from hamtoolbox.dienste.filter import _basis
     menue = QMenu(parent)
@@ -34,6 +34,8 @@ def stationsmenue(parent, ruf: str, regeln, global_pos) -> str:
         in_wl = menue.addAction(f"{basis} von der Wish-List nehmen")
     else:
         auf_wl = menue.addAction(f"{basis} auf die Wish-List (gold, Ton)")
+    if zusatz is not None:
+        zusatz(menue)
     gewaehlt = menue.exec(global_pos)
     if gewaehlt is None:
         return ""
@@ -279,6 +281,11 @@ class Bedienung(QWidget):
         self.dx_loc = QLineEdit()
         self.dx_loc.setMaximumWidth(70)
         dx.addWidget(self.dx_loc)
+        self.rotor_knopf = QPushButton("↻")
+        self.rotor_knopf.setMaximumWidth(34)
+        self.rotor_knopf.setToolTip("Antenne zur Gegenstation drehen (kurzer Weg; Rotor in Einstellungen → Geräte)")
+        self.rotor_knopf.hide()
+        dx.addWidget(self.rotor_knopf)
         dx.addWidget(QLabel("Rapport"))
         self.rapport = QSpinBox()
         self.rapport.setRange(-30, 30)

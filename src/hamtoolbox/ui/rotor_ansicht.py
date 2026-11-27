@@ -1,23 +1,16 @@
-"""Fenster „Rotor“: Antenne über Hamlib rotctld drehen – Kompassrose mit Ist- und Zielrichtung (Klick setzt das Ziel),
-Azimut/Elevation eingeben, zur Gegenstation (kurzer oder langer Weg aus den Locatoren), Stopp und Parken.
-
-Der Rotor wird in einem eigenen Faden alle 2 s abgefragt und angesteuert; die Oberfläche wartet nie auf rotctld.
+"""Fenster „Rotor“: Antenne über die gemeinsame Rotorverbindung (`RotorDienst`, Hamlib rotctld) drehen –
+Kompassrose mit Ist- und Zielrichtung (Klick setzt das Ziel), Azimut/Elevation eingeben, zur Gegenstation (kurzer oder
+langer Weg), Stopp und Parken; „Rotor folgt dem QSO“. Eingerichtet wird der Rotor in Einstellungen → Geräte.
 """
 
 from __future__ import annotations
 
 import math
-import queue
-import threading
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
-from PySide6.QtWidgets import (QCheckBox, QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
-                               QPushButton, QSpinBox, QVBoxLayout, QWidget)
-
-from hamtoolbox.geraete.rotor import Rotor, RotorFehler
-
-ABFRAGE_S = 2.0
+from PySide6.QtWidgets import (QCheckBox, QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QPushButton,
+                               QVBoxLayout, QWidget)
 
 
 def peilung(eigen_loc: str, dx_loc: str) -> tuple[float, float, float] | None:
@@ -31,6 +24,26 @@ def peilung(eigen_loc: str, dx_loc: str) -> tuple[float, float, float] | None:
         return None
     kurz = richtung(la1, lo1, la2, lo2)
     return kurz, (kurz + 180) % 360, entfernung_m(la1, lo1, la2, lo2) / 1000
+
+
+def richtung_zu(eigen_loc: str, locator: str = "", gebiet=None) -> tuple[float, float, float, str] | None:
+    """(kurzer Weg °, langer Weg °, Entfernung km, Quelle): aus dem Locator der Station, sonst aus der Mitte ihres
+    DXCC-Gebiets (cty.dat, `laender.Gebiet`). None, wenn weder das eine noch das andere bekannt ist."""
+    if len(locator.strip()) >= 4:
+        w = peilung(eigen_loc, locator)
+        if w:
+            return (*w, "Locator")
+    if gebiet is not None and (gebiet.breite or gebiet.laenge):
+        from hamtoolbox.himmel.flugscatter import entfernung_m, richtung
+        from hamtoolbox.modi.packet.aprs import locator_mitte
+        try:
+            la, lo = locator_mitte(eigen_loc)
+        except (ValueError, IndexError):
+            return None
+        kurz = richtung(la, lo, gebiet.breite, gebiet.laenge)
+        return kurz, (kurz + 180) % 360, entfernung_m(la, lo, gebiet.breite, gebiet.laenge) / 1000, \
+            f"Landesmitte {gebiet.name}"
+    return None
 
 
 class Kompassrose(QWidget):
@@ -90,33 +103,17 @@ class Kompassrose(QWidget):
 
 
 class RotorFenster(QWidget):
-    _stand = Signal(object, object, str)          # Az, El (oder None), Zustandstext – aus dem Faden
-
-    def __init__(self, einst, parent=None):
+    def __init__(self, einst, dienst, parent=None):
         super().__init__(parent, Qt.WindowType.Window)
         self.e = einst                               # konfiguration.RotorEinstellung
+        self.dienst = dienst                         # rotor_dienst.RotorDienst
         self.setWindowTitle("Rotor")
         self.eigen_loc = ""
         self.dx_ruf = self.dx_loc = ""
-        self._auftraege: queue.Queue = queue.Queue()
-        self._stop = threading.Event()
-        self._faden: threading.Thread | None = None
         lay = QVBoxLayout(self)
-
-        verbindung = QHBoxLayout()
-        verbindung.addWidget(QLabel("rotctld"))
-        self.host = QLineEdit(self.e.host)
-        self.port = QSpinBox()
-        self.port.setRange(1, 65535)
-        self.port.setValue(self.e.port)
-        self.verbinden = QCheckBox("Verbinden")
-        self.verbinden.setToolTip("Hamlib rotctld, z. B. „rotctld -m 202 -r /dev/cu.usbserial-…“ (Modell laut rotctl -l)")
-        verbindung.addWidget(self.host, 1)
-        verbindung.addWidget(self.port)
-        verbindung.addWidget(self.verbinden)
-        lay.addLayout(verbindung)
         self.zustand = QLabel("nicht verbunden")
         self.zustand.setStyleSheet("color: gray")
+        self.zustand.setToolTip("Rotor einrichten: Einstellungen → Geräte → Rotor")
         lay.addWidget(self.zustand)
 
         mitte = QHBoxLayout()
@@ -159,20 +156,24 @@ class RotorFenster(QWidget):
         gk.addWidget(self.kurz)
         gk.addWidget(self.lang)
         gv.addLayout(gk)
+        self.folgen = QCheckBox("Rotor folgt dem QSO")
+        self.folgen.setToolTip("Wird eine Gegenstation mit Locator übernommen (z. B. Doppelklick in Band Activity), "
+                               "dreht der Rotor auf den kurzen Weg.")
+        self.folgen.setChecked(self.e.folgt_qso)
+        self.folgen.toggled.connect(lambda an: setattr(self.e, "folgt_qso", an))
+        gv.addWidget(self.folgen)
         rechts.addWidget(gegen)
         rechts.addStretch(1)
         mitte.addLayout(rechts, 2)
         lay.addLayout(mitte, 1)
 
-        self._stand.connect(self._zeige_stand)
-        self.verbinden.toggled.connect(self._umschalten)
+        self.dienst.stand.connect(self._zeige_stand)
         self.drehen.clicked.connect(lambda: self._fahren(self.ziel_az.value(), self.ziel_el.value()))
-        self.stopp.clicked.connect(lambda: self._auftrag(("stopp",)))
-        self.parken.clicked.connect(lambda: self._auftrag(("parken", self.e.park_az, self.e.park_el)))
+        self.stopp.clicked.connect(self.dienst.stopp)
+        self.parken.clicked.connect(lambda: self.dienst.parken(self.e.park_az, self.e.park_el))
         self.kurz.clicked.connect(lambda: self._zur_gegenstation(lang=False))
         self.lang.clicked.connect(lambda: self._zur_gegenstation(lang=True))
-        self._knoepfe(False)
-        self.setze_gegenstation("", "", "")
+        self.aktualisieren()
 
     # --- Gegenstation ------------------------------------------------------------------------------------------
     def setze_gegenstation(self, eigen_loc: str, dx_ruf: str, dx_loc: str) -> None:
@@ -185,9 +186,7 @@ class RotorFenster(QWidget):
         else:
             self.gegen_text.setText("Kein DX-Locator (DX Call und Locator in der Bedienung)"
                                     if self.eigen_loc else "Eigener Locator fehlt (Einstellungen → Station)")
-        self.kurz.setEnabled(bool(w) and self.verbinden.isChecked())
-        self.lang.setEnabled(bool(w) and self.verbinden.isChecked())
-        self.rose.update()
+        self.aktualisieren()
 
     def _zur_gegenstation(self, lang: bool) -> None:
         w = peilung(self.eigen_loc, self.dx_loc)
@@ -197,85 +196,36 @@ class RotorFenster(QWidget):
     # --- Befehle -----------------------------------------------------------------------------------------------
     def _rose_gewaehlt(self, az: float) -> None:
         self.ziel_az.setValue(az)
-        if self.verbinden.isChecked():
+        if self.dienst.verbunden:
             self._fahren(az, self.ziel_el.value())
 
     def _fahren(self, az: float, el: float) -> None:
+        self.zeige_ziel(az, el)
+        self.dienst.fahren(az % 360, el)
+
+    def zeige_ziel(self, az: float, el: float = 0.0) -> None:
         self.ziel_az.setValue(az % 360)
         self.ziel_el.setValue(el)
         self.rose.ziel = az % 360
         self.rose.update()
-        self._auftrag(("setze", az % 360, el))
 
-    def _auftrag(self, a: tuple) -> None:
-        if self._faden is not None:
-            self._auftraege.put(a)
-
-    def _knoepfe(self, an: bool) -> None:
+    def aktualisieren(self) -> None:
+        an = self.dienst.verbunden
         for k in (self.drehen, self.stopp, self.parken):
             k.setEnabled(an)
         w = an and peilung(self.eigen_loc, self.dx_loc) is not None
         self.kurz.setEnabled(w)
         self.lang.setEnabled(w)
+        self.zustand.setText(self.dienst.text if an else "nicht verbunden – Einstellungen → Geräte → Rotor")
+        if not an:
+            self.rose.ist = None
+            self.anzeige.setText("Az –  El –")
+            self.rose.update()
 
-    def _umschalten(self, an: bool) -> None:
-        self.e.host = self.host.text().strip() or "127.0.0.1"
-        self.e.port = self.port.value()
-        self.e.verbinden = an
-        self.trennen()
-        if an:
-            self._stop = threading.Event()
-            self._faden = threading.Thread(target=self._lauf, args=(Rotor(self.e.host, self.e.port), self._stop),
-                                           daemon=True, name="rotor")
-            self._faden.start()
-            self.zustand.setText(f"Verbinde mit {self.e.host}:{self.e.port} …")
-        self._knoepfe(an)
-
-    def trennen(self) -> None:
-        self._stop.set()
-        self._faden = None
-        self._auftraege = queue.Queue()
-        self.zustand.setText("nicht verbunden")
-
-    def _lauf(self, rotor: Rotor, stop: threading.Event) -> None:
-        auftraege = self._auftraege
-        while not stop.is_set():
-            text = ""
-            try:
-                a = auftraege.get(timeout=ABFRAGE_S)
-            except queue.Empty:
-                a = None
-            try:
-                if a and a[0] == "setze":
-                    rotor.setze(a[1], a[2])
-                    text = f"dreht auf Az {a[1]:.0f}° El {a[2]:.0f}°"
-                elif a and a[0] == "stopp":
-                    rotor.stopp()
-                    text = "angehalten"
-                elif a and a[0] == "parken":
-                    try:
-                        rotor.parken()
-                    except RotorFehler:           # nicht jeder Rotor kennt „K“: dann Parkrichtung anfahren
-                        rotor.setze(a[1], a[2])
-                    text = "parkt"
-                az, el = rotor.lese()
-            except RotorFehler as exc:
-                if not stop.is_set():
-                    self._stand.emit(None, None, str(exc))
-                continue
-            if not stop.is_set():
-                self._stand.emit(az, el, text)
-
-    def _zeige_stand(self, az, el, text: str) -> None:
-        if not self.verbinden.isChecked():
-            return
+    def _zeige_stand(self, az, el, _text: str) -> None:
+        self.zustand.setText(self.dienst.text)
         if az is None:
-            self.zustand.setText(f"⚠ {text}")
             return
         self.rose.ist = az
         self.rose.update()
         self.anzeige.setText(f"Az {az:.0f}°  El {el:.0f}°")
-        self.zustand.setText(f"verbunden mit {self.e.host}:{self.e.port}" + (f" – {text}" if text else ""))
-
-    def closeEvent(self, e) -> None:  # noqa: N802 (Qt-API)
-        super().closeEvent(e)              # Verbindung bleibt; Fenster nur ausgeblendet

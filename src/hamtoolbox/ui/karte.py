@@ -89,6 +89,34 @@ class Karte(pg.PlotWidget):
         if "_ausschnitt" in self.__dict__ and not self._eigener_ausschnitt:   # pyqtgraph ruft schon im Aufbau
             self._einpassen()
 
+    def station_bei(self, pos, radius_px: float = 12.0) -> tuple[str, str] | None:
+        """Gehörte Station nahe der Fensterposition `pos` (Pixel) → (Rufzeichen, Locator) oder None."""
+        from PySide6.QtCore import QPointF
+        vb = self.getPlotItem().getViewBox()
+        beste, abstand = None, radius_px
+        for ruf, (loc, lat, lon, _t) in self.gehoert.items():
+            p = self.mapFromScene(vb.mapViewToScene(QPointF(lon, lat)))
+            d = ((p.x() - pos.x()) ** 2 + (p.y() - pos.y()) ** 2) ** 0.5
+            if d <= abstand:
+                beste, abstand = (ruf, loc), d
+        return beste
+
+    def mousePressEvent(self, e) -> None:  # noqa: N802
+        """Rechtsklick auf eine gehörte Station: Kontextmenü (z. B. „Antenne drehen“), sonst wie pyqtgraph."""
+        from PySide6.QtCore import Qt
+        zusatz = getattr(self, "menue_zusatz", None)
+        if e.button() == Qt.MouseButton.RightButton and zusatz is not None:
+            st = self.station_bei(e.position())
+            if st is not None:
+                from PySide6.QtWidgets import QMenu
+                m = QMenu(self)
+                zusatz(m, *st)
+                if not m.isEmpty():
+                    m.exec(e.globalPosition().toPoint())
+                e.accept()
+                return
+        super().mousePressEvent(e)
+
     def mouseDoubleClickEvent(self, e) -> None:  # noqa: N802
         """Doppelklick: zurück zum eingepassten Ausschnitt um die eigene Station."""
         self._eigener_ausschnitt = False

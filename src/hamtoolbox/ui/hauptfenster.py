@@ -226,16 +226,28 @@ class Hauptfenster(QMainWindow):
         cluster_aktion.setShortcut("Ctrl+K")
         cluster_aktion.triggered.connect(self.dxcluster_zeigen)
         menue.addAction(cluster_aktion)
-        rotor_aktion = QAction("Rotor …", self)
-        rotor_aktion.setShortcut("Ctrl+R")
-        rotor_aktion.triggered.connect(self.rotor_zeigen)
-        menue.addAction(rotor_aktion)
+        self.rotor_aktion = QAction("Rotor …", self)
+        self.rotor_aktion.setShortcut("Ctrl+R")
+        self.rotor_aktion.triggered.connect(self.rotor_zeigen)
+        menue.addAction(self.rotor_aktion)
         from hamtoolbox.ui.rotor_ansicht import RotorFenster
-        self._rotor_fenster = RotorFenster(self.e.rotor)
+        from hamtoolbox.ui.rotor_dienst import RotorDienst
+        self.rotor_dienst = RotorDienst(self)
+        self._rotor_fenster = RotorFenster(self.e.rotor, self.rotor_dienst)
+        self._menue_zusatz = lambda m, ruf, loc: self.rotor_menue(m, ruf, loc)
+        for ansicht in (self.js8, self.packet, self.karte):
+            ansicht.menue_zusatz = self._menue_zusatz
+        self._rotor_folgen_takt = QTimer(self)                  # „Rotor folgt dem QSO“: erst nach 1,5 s Ruhe
+        self._rotor_folgen_takt.setSingleShot(True)
+        self._rotor_folgen_takt.timeout.connect(self._rotor_folgt_qso)
+        self._rotor_zuletzt_gefolgt: tuple[str, str] | None = None
         for feld in (self.bedienung.dx_ruf, self.bedienung.dx_loc):
             feld.textChanged.connect(lambda _t: self._rotor_fenster.isVisible() and self._rotor_gegenstation())
+            feld.textChanged.connect(lambda _t: self.e.rotor.folgt_qso and self._rotor_folgen_takt.start(1500))
+        self.bedienung.rotor_knopf.clicked.connect(lambda: self._rotor_zur_gegenstation(melden=True))
         from hamtoolbox.ui.dxcluster_ansicht import DXClusterFenster
         self._cluster_fenster = DXClusterFenster()
+        self._cluster_fenster.menue_zusatz = self._menue_zusatz
         self._cluster_fenster.abstimmen.connect(self._cluster_abstimmen)
         self._cluster = None
         self._cluster_gemeldet: dict[str, float] = {}
@@ -413,6 +425,7 @@ class Hauptfenster(QMainWindow):
         self._aprsis = None
         self._aprsis_zustand.connect(lambda t: self.statusBar().showMessage(f"APRS-IS: {t}", 8000))
         self._aprsis_einrichten()                      # APRS-IS nur, wenn eingeschaltet
+        self._rotor_einrichten()                       # Rotor nur, wenn in Einstellungen → Geräte vorhanden
         from hamtoolbox.dienste.dxpeditionen import Kalender
         self._dxped = Kalender()
         self._dxped_fenster = None
@@ -516,6 +529,7 @@ class Hauptfenster(QMainWindow):
         from hamtoolbox.ui.dxped_ansicht import DXpeditionFenster
         if self._dxped_fenster is None:
             self._dxped_fenster = DXpeditionFenster()
+            self._dxped_fenster.menue_zusatz = self._menue_zusatz
             self._dxped_fenster.abstimmen.connect(self._dxped_abstimmen)
             self._dxped_fenster.neu_laden.connect(
                 lambda: threading.Thread(target=self._dxped_holen, args=(True, True), daemon=True,
@@ -525,11 +539,103 @@ class Hauptfenster(QMainWindow):
         self._dxped_fenster.raise_()
 
     # --- Rotor -------------------------------------------------------------------------------------
+    @property
+    def rotor_aktiv(self) -> bool:
+        return self.e.rotor.aktiv and self.rotor_dienst.verbunden
+
+    def _rotor_einrichten(self) -> None:
+        """Rotor nach Einstellungen → Geräte verbinden oder trennen; Rotorfunktionen ein- oder ausblenden."""
+        r = self.e.rotor
+        if r.aktiv:
+            self.rotor_dienst.verbinden(r.host, r.port)
+        else:
+            self.rotor_dienst.trennen()
+            self._rotor_fenster.hide()
+        self.rotor_aktion.setVisible(r.aktiv)
+        self.rotor_aktion.setEnabled(r.aktiv)
+        for ansicht in (self.eme, self.flug, self.meteor):
+            ansicht.setze_rotor(self.rotor_dienst if r.aktiv else None)
+        self.bedienung.rotor_knopf.setVisible(r.aktiv)
+        self._rotor_fenster.aktualisieren()
+
+    def rotor_drehen(self, az: float, wer: str = "") -> None:
+        """Antenne drehen (Rechtsklickmenüs, Knopf an DX Call, Rotor folgt dem QSO)."""
+        if not self.rotor_aktiv:
+            return
+        self.rotor_dienst.fahren(az, 0.0, wer)
+        self._rotor_fenster.zeige_ziel(az)
+        self.statusBar().showMessage(f"Rotor → {az:.0f}°" + (f" ({wer})" if wer else ""), 5000)
+
+    def locator_fuer(self, ruf: str) -> str:
+        """Zuletzt bekannter Locator einer Station: gehört (Karte: FT8, JS8, APRS …), sonst aus dem Logbuch."""
+        from hamtoolbox.dienste.filter import _basis
+        ruf = ruf.strip().upper()
+        basis = (_basis(ruf) or ruf).upper()
+        for k in (ruf, basis):
+            if k in self.karte.gehoert:
+                return self.karte.gehoert[k][0]
+        try:
+            saetze = self._logsaetze()
+        except OSError:
+            saetze = []
+        for r in reversed(saetze):
+            call = str(r.get("CALL", r.get("call", ""))).upper()
+            loc = str(r.get("GRIDSQUARE", r.get("gridsquare", ""))).strip()
+            if loc and (call == ruf or (_basis(call) or call).upper() == basis):
+                return loc
+        return ""
+
+    def rotor_menue(self, menue, ruf: str = "", locator: str = "", gebiet=None) -> None:
+        """Bei eingerichtetem Rotor „Antenne drehen: kurzer/langer Weg“ ans Kontextmenü hängen. Richtung aus dem
+        Locator (angegeben, gehört oder im Logbuch), sonst aus der Landesmitte (cty.dat)."""
+        if not self.rotor_aktiv:
+            return
+        from hamtoolbox.ui.rotor_ansicht import richtung_zu
+        if not locator and ruf:
+            locator = self.locator_fuer(ruf)
+        if gebiet is None and ruf and self._laender is not None:
+            gebiet = self._laender.gebiet(ruf)
+        w = richtung_zu(self.e.station.locator, locator, gebiet)
+        if w is None:
+            return
+        kurz, lang, km, quelle = w
+        zusatz = "" if quelle == "Locator" else f" (ca., {quelle})"
+        menue.addSeparator()
+        a = menue.addAction(f"Antenne drehen: kurzer Weg {kurz:.0f}°, {km:.0f} km{zusatz}")
+        a.triggered.connect(lambda: self.rotor_drehen(kurz, ruf))
+        b = menue.addAction(f"Antenne drehen: langer Weg {lang:.0f}°")
+        b.triggered.connect(lambda: self.rotor_drehen(lang, f"{ruf} langer Weg".strip()))
+
+    def _rotor_zur_gegenstation(self, melden: bool = False) -> bool:
+        """Antenne zur Gegenstation der Bedienung (DX Call/Grid; ohne Grid: gehört, Logbuch, Landesmitte)."""
+        from hamtoolbox.ui.rotor_ansicht import richtung_zu
+        b = self.bedienung
+        ruf, loc = b.dx_ruf.text().strip().upper(), b.dx_loc.text().strip()
+        if not self.rotor_aktiv or not (ruf or loc):
+            return False
+        gebiet = self._laender.gebiet(ruf) if ruf and self._laender is not None else None
+        w = richtung_zu(self.e.station.locator, loc or (self.locator_fuer(ruf) if ruf else ""), gebiet)
+        if w is None:
+            if melden:
+                self.statusBar().showMessage(f"Rotor: Richtung zu {ruf or loc} unbekannt", 5000)
+            return False
+        self.rotor_drehen(w[0], ruf + ("" if w[3] == "Locator" else f", ca., {w[3]}"))
+        return True
+
+    def _rotor_folgt_qso(self) -> None:
+        b = self.bedienung
+        paar = (b.dx_ruf.text().strip().upper(), b.dx_loc.text().strip().upper())
+        if not self.e.rotor.folgt_qso or len(paar[1]) < 4 or paar == self._rotor_zuletzt_gefolgt:
+            return
+        if self._rotor_zur_gegenstation():
+            self._rotor_zuletzt_gefolgt = paar
+
     def rotor_zeigen(self) -> None:
+        if not self.e.rotor.aktiv:
+            return
         self._rotor_gegenstation()
         f = self._rotor_fenster
-        if self.e.rotor.verbinden and not f.verbinden.isChecked():
-            f.verbinden.setChecked(True)
+        f.aktualisieren()
         f.show()
         f.raise_()
 
@@ -944,6 +1050,7 @@ class Hauptfenster(QMainWindow):
             self._profil_uebernehmen()           # Station, Klasse, Region/Land, Bänder, Contest, Fußleiste
             self._cluster_einrichten()
             self._aprsis_einrichten()
+            self._rotor_einrichten()
 
     # --- Profile ----------------------------------------------------------------------------
     def _profil_menue_fuellen(self) -> None:
@@ -1301,7 +1408,7 @@ class Hauptfenster(QMainWindow):
         if not ruf:
             return
         r = self.e.filter
-        aktion = stationsmenue(self, ruf, r, pos)
+        aktion = stationsmenue(self, ruf, r, pos, zusatz=lambda m: self.rotor_menue(m, ruf, getattr(daten, "locator", "")))
         basis = _basis(ruf) or ruf
         if aktion == "anrufen":
             if getattr(daten, "klartext", False):
@@ -2458,6 +2565,7 @@ class Hauptfenster(QMainWindow):
             self._log_fenster = LogFenster(logbuch.Logbuch.standard(), self.e.logserver, self.e.station.rufzeichen,
                                            locator=self.e.station.locator, cabrillo_vorgabe=self.e.cabrillo)
             self._log_fenster.zugaenge_geaendert.connect(self._zugaenge_speichern)
+            self._log_fenster.menue_zusatz = self._menue_zusatz
         self._log_fenster.neu_laden()
         self._log_fenster.show()
         self._log_fenster.raise_()
@@ -3591,7 +3699,7 @@ class Hauptfenster(QMainWindow):
             self._cluster.stoppen()
             self._cluster = None
         if getattr(self, "_rotor_fenster", None) is not None:
-            self._rotor_fenster.trennen()
+            self.rotor_dienst.trennen()
             self._rotor_fenster.close()
         if getattr(self, "_aprsis", None) is not None:
             self._aprsis.stoppen()

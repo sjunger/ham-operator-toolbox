@@ -239,6 +239,7 @@ class Js8Ansicht(QWidget):
         self.rufe.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.rufe.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.rufe.itemSelectionChanged.connect(self._ruf_gewaehlt)
+        self.menue_zusatz = None                     # (Menü, Rufzeichen, Locator) → weitere Einträge
         self.rufe.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.rufe.customContextMenuRequested.connect(self._ruf_menue)
         teiler.addWidget(self.band)
@@ -389,6 +390,9 @@ class Js8Ansicht(QWidget):
         m.addAction(f"{ruf} SNR?", lambda: self.senden.emit(f"{ruf} SNR?", ""))
         m.addAction(f"{ruf} INFO?", lambda: self.senden.emit(f"{ruf} INFO?", ""))
         m.addAction(f"{ruf} QUERY MSGS", lambda: self.senden.emit(f"{ruf} QUERY MSGS", ""))
+        if self.menue_zusatz is not None:                    # z. B. „Antenne drehen“ (Rotor)
+            grid = self.rufe.item(z.row(), 2)
+            self.menue_zusatz(m, ruf, grid.text() if grid else "")
         m.exec(self.rufe.viewport().mapToGlobal(pos))
 
     def _band_doppelklick(self, zeile: int, _spalte: int) -> None:

@@ -298,16 +298,7 @@ class EmeAnsicht(QWidget):
         self.a_richtung = QLabel("–")
         self.a_richtung.setStyleSheet("font-size: 22px; font-weight: bold")
         f.addRow("Mond", self.a_richtung)
-        self.r_host = QLineEdit()
-        self.r_port = QSpinBox()
-        self.r_port.setRange(1, 65535)
-        rz = QHBoxLayout()
-        rz.addWidget(self.r_host, 1)
-        rz.addWidget(self.r_port)
-        f.addRow("rotctld", rz)
-        self.r_verbinden = QCheckBox("Rotor verbinden (Azimut und Elevation)")
-        self.r_verbinden.toggled.connect(self._rotor_umschalten)
-        f.addRow("", self.r_verbinden)
+        self._ant_form = f
         self.r_folgen = QCheckBox("Mond verfolgen, alle")
         self.r_takt = QSpinBox()
         self.r_takt.setRange(5, 600)
@@ -317,12 +308,14 @@ class EmeAnsicht(QWidget):
         fz.addWidget(self.r_takt)
         fz.addStretch(1)
         f.addRow("", fz)
-        jetzt = QPushButton("Jetzt auf den Mond drehen")
-        jetzt.clicked.connect(lambda: self._rotor_auf_mond(erzwingen=True))
-        f.addRow("", jetzt)
+        self.r_jetzt = QPushButton("Jetzt auf den Mond drehen")
+        self.r_jetzt.clicked.connect(lambda: self._rotor_auf_mond(erzwingen=True))
+        f.addRow("", self.r_jetzt)
         self.r_info = QLabel("aus")
         self.r_info.setWordWrap(True)
-        f.addRow("Zustand", self.r_info)
+        f.addRow("Rotor", self.r_info)
+        self._rotor_zeilen = (fz, self.r_jetzt, self.r_info)
+        self.setze_rotor(None)
         h.addWidget(ant, 1)
         sked = QGroupBox("Sked")
         s = QFormLayout(sked)
@@ -351,11 +344,10 @@ class EmeAnsicht(QWidget):
         hinweis.setStyleSheet("color: gray")
         s.addRow("", hinweis)
         h.addWidget(sked, 1)
-        for wdg in (self.r_host, self.g_ruf, self.g_loc):
+        for wdg in (self.g_ruf, self.g_loc):
             wdg.editingFinished.connect(self._aus_formular)
         self.g_loc.textChanged.connect(lambda _t: self._aus_formular())
-        for sp in (self.r_port, self.r_takt):
-            sp.valueChanged.connect(self._aus_formular)
+        self.r_takt.valueChanged.connect(self._aus_formular)
         self.unter.addTab(w, "Antenne/Sked")
 
     # --- Echo ----------------------------------------------------------------------------------
@@ -458,8 +450,6 @@ class EmeAnsicht(QWidget):
             wahl(self.doppler, st.doppler)
             self.g_ruf.setText(st.gegen_ruf)
             self.g_loc.setText(st.gegen_locator)
-            self.r_host.setText(st.rotor_host)
-            self.r_port.setValue(st.rotor_port)
             self.r_takt.setValue(st.rotor_takt_s)
         finally:
             self._laden = False
@@ -491,8 +481,6 @@ class EmeAnsicht(QWidget):
         st.horizont = self.b_horizont.value()
         st.gegen_ruf = self.g_ruf.text().strip().upper()
         st.gegen_locator = self.g_loc.text().strip()
-        st.rotor_host = self.r_host.text().strip() or "127.0.0.1"
-        st.rotor_port = self.r_port.value()
         st.rotor_takt_s = self.r_takt.value()
         self._antennenfelder()
         self.station_geaendert.emit()
@@ -733,23 +721,12 @@ class EmeAnsicht(QWidget):
         self.liste.scrollToBottom()
 
     # --- Rotor ---------------------------------------------------------------------------------
-    def _rotor_umschalten(self, an: bool) -> None:
-        if not an:
-            self.rotor = None
-            self.r_info.setText("aus")
-            return
-        from hamtoolbox.geraete.rotor import Rotor, RotorFehler
-        r = Rotor(self.st.rotor_host, self.st.rotor_port)
-        try:
-            az, el = r.lese()
-        except RotorFehler as exc:
-            self.r_info.setText(str(exc))
-            self.r_verbinden.blockSignals(True)
-            self.r_verbinden.setChecked(False)
-            self.r_verbinden.blockSignals(False)
-            return
-        self.rotor = r
-        self.r_info.setText(f"verbunden, Rotor steht auf Az {az:.0f}° El {el:.0f}°")
+    def setze_rotor(self, rotor) -> None:
+        """Gemeinsame Rotorverbindung (RotorDienst) oder None: ohne Rotor bleiben die Rotorzeilen ausgeblendet."""
+        self.rotor = rotor
+        for w in self._rotor_zeilen:
+            self._ant_form.setRowVisible(w, rotor is not None)
+        self.r_info.setText("bereit (Einstellungen → Geräte → Rotor)" if rotor is not None else "")
 
     def _rotor_auf_mond(self, erzwingen: bool = False) -> None:
         if self.rotor is None or self.z is None:

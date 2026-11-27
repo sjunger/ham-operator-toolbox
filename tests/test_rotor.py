@@ -63,16 +63,20 @@ def test_peilung():
 
 @pytest.mark.parametrize("kann_parken", [True, False])
 def test_fenster(kann_parken, monkeypatch):
-    import hamtoolbox.ui.rotor_ansicht as ra
+    import hamtoolbox.ui.rotor_dienst as rd
     from PySide6.QtWidgets import QApplication
     from hamtoolbox.dienste.konfiguration import RotorEinstellung
+    from hamtoolbox.ui.rotor_ansicht import RotorFenster
     app = QApplication.instance() or QApplication([])
-    monkeypatch.setattr(ra, "ABFRAGE_S", 0.1)
+    monkeypatch.setattr(rd, "ABFRAGE_S", 0.1)
     r = FalscherRotctld(kann_parken)
-    f = ra.RotorFenster(RotorEinstellung(port=r.port, park_az=180.0))
+    d = rd.RotorDienst()
+    f = RotorFenster(RotorEinstellung(port=r.port, park_az=180.0), d)
     try:
-        assert not f.drehen.isEnabled()
-        f.verbinden.setChecked(True)
+        assert not f.drehen.isEnabled() and "Einstellungen → Geräte" in f.zustand.text()
+        d.verbinden("127.0.0.1", r.port)
+        f.aktualisieren()
+        assert f.drehen.isEnabled()
         assert warten(app, lambda: f.rose.ist == 10.0) and "Az 10°" in f.anzeige.text()
         f._rose_gewaehlt(90.0)                                     # Klick auf die Rose
         assert warten(app, lambda: f.rose.ist == 90.0) and "P 90.0 0.0" in r.befehle
@@ -86,10 +90,13 @@ def test_fenster(kann_parken, monkeypatch):
         assert warten(app, lambda: "K" in r.befehle and "parkt" in f.zustand.text())
         if not kann_parken:                                         # ohne „K“: Parkrichtung anfahren
             assert warten(app, lambda: f.rose.ist == 180.0)
-        f.verbinden.setChecked(False)
-        assert not f.drehen.isEnabled() and f.zustand.text() == "nicht verbunden"
+        d.setze(45.0, 0.0)                                          # wie EME, Airplane Scatter, Meteor/Es
+        assert warten(app, lambda: f.rose.ist == 45.0)
+        d.trennen()
+        f.aktualisieren()
+        assert not f.drehen.isEnabled() and not d.fahren(10.0)
     finally:
-        f.trennen()
+        d.trennen()
         r.stoppen()
 
 
@@ -104,42 +111,100 @@ def test_rose_zeichnen():
 
 
 def test_nicht_erreichbar(monkeypatch):
-    import hamtoolbox.ui.rotor_ansicht as ra
+    import hamtoolbox.ui.rotor_dienst as rd
     from PySide6.QtWidgets import QApplication
-    from hamtoolbox.dienste.konfiguration import RotorEinstellung
     app = QApplication.instance() or QApplication([])
-    monkeypatch.setattr(ra, "ABFRAGE_S", 0.1)
+    monkeypatch.setattr(rd, "ABFRAGE_S", 0.1)
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
     frei = s.getsockname()[1]
     s.close()
-    f = ra.RotorFenster(RotorEinstellung(port=frei))
+    d = rd.RotorDienst()
     try:
-        f.verbinden.setChecked(True)
-        assert warten(app, lambda: "nicht erreichbar" in f.zustand.text())
+        d.verbinden("127.0.0.1", frei)
+        assert warten(app, lambda: "nicht erreichbar" in d.text)
     finally:
-        f.trennen()
+        d.trennen()
+
+
+def test_richtung_aus_locator_oder_landesmitte():
+    from hamtoolbox.dienste.laender import Gebiet
+    from hamtoolbox.ui.rotor_ansicht import richtung_zu
+    japan = Gebiet("Japan", "JA", "AS", 25, 45, 36.4, 138.38)
+    loc = richtung_zu("JO31JF", "PM95", japan)
+    land = richtung_zu("JO31JF", "", japan)
+    assert loc[3] == "Locator" and land[3] == "Landesmitte Japan" and abs(loc[0] - land[0]) < 10
+    assert richtung_zu("JO31JF", "", None) is None
 
 
 def test_hauptfenster(tmp_path, monkeypatch):
     monkeypatch.setenv("HAMTOOLBOX_HOME", str(tmp_path))
-    from PySide6.QtWidgets import QApplication
-    QApplication.instance() or QApplication([])
+    import hamtoolbox.ui.rotor_dienst as rd
+    from PySide6.QtWidgets import QApplication, QMenu
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(rd, "ABFRAGE_S", 0.1)
     from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.dienste.laender import Laender
     from hamtoolbox.ui.hauptfenster import Hauptfenster
     e = konfiguration.Einstellungen()
     e.station.rufzeichen, e.station.locator = "DO6SJR", "JO31JF"
+    r = FalscherRotctld()
     f = Hauptfenster(e, ntp_pruefen=False)
     try:
+        # ohne Rotor: nichts zu sehen
+        assert not f.rotor_aktion.isVisible() and not f.bedienung.rotor_knopf.isVisibleTo(f)
+        assert f.meteor.rotor_gruppe.isHidden() and f.eme.rotor is None
+        m = QMenu()
+        f.rotor_menue(m, "JA1XYZ", "PM95")
+        assert m.isEmpty()
+        f.rotor_zeigen()
+        assert not f._rotor_fenster.isVisible()
+        # Rotor einrichten (Einstellungen → Geräte)
+        e.rotor.aktiv, e.rotor.port = True, r.port
+        f._rotor_einrichten()
+        assert f.rotor_aktion.isVisible() and f.bedienung.rotor_knopf.isVisibleTo(f) and f.eme.rotor is f.rotor_dienst
+        assert not f.meteor.rotor_gruppe.isHidden() and f.flug.rotor is f.rotor_dienst
+        assert all(a.menue_zusatz is not None for a in (f.js8, f.packet, f.karte, f._cluster_fenster))
+        # Rechtsklick: Locator angegeben
+        m = QMenu()
+        f.rotor_menue(m, "JA1XYZ", "PM95")
+        texte = [a.text() for a in m.actions() if a.text()]
+        assert texte[0].startswith("Antenne drehen: kurzer Weg 3") and "km" in texte[0] and "langer Weg" in texte[1]
+        m.actions()[-1].trigger()                                   # langer Weg
+        assert warten(app, lambda: any(b.startswith("P 21") for b in r.befehle))
+        # gehört (Karte) und Landesmitte (cty.dat)
+        f.karte.melde_station("W1AW", "FN31")
+        assert f.locator_fuer("W1AW") == "FN31"
+        f._laender = Laender("Japan: 25: 45: AS: 36.40: -138.38: -9.0: JA:\n    JA,JE;\n")
+        m = QMenu()
+        f.rotor_menue(m, "JE1ABC")
+        assert "ca., Landesmitte Japan" in m.actions()[1].text()
+        # Knopf an DX Call und „Rotor folgt dem QSO“
+        f.bedienung.dx_ruf.setText("W1AW")
+        f.bedienung.dx_loc.setText("FN31")
+        f.bedienung.rotor_knopf.click()
+        assert warten(app, lambda: any(b.startswith("P 29") for b in r.befehle))      # USA Ostküste ≈ 290°
+        anzahl = len(r.befehle)
+        e.rotor.folgt_qso = True
         f.bedienung.dx_ruf.setText("JA1XYZ")
         f.bedienung.dx_loc.setText("PM95")
-        f.rotor_zeigen()
-        assert f._rotor_fenster.isVisible() and "JA1XYZ PM95" in f._rotor_fenster.gegen_text.text()
-        f.bedienung.dx_loc.setText("FN42")
-        assert "FN42" in f._rotor_fenster.gegen_text.text()
+        f._rotor_folgt_qso()
+        assert warten(app, lambda: any(b.startswith("P 3") for b in r.befehle[anzahl:]))
+        # Karte: Station unter dem Mauszeiger
+        f.karte.resize(600, 400)
+        from PySide6.QtCore import QPointF
+        vb = f.karte.getPlotItem().getViewBox()
+        p = f.karte.mapFromScene(vb.mapViewToScene(QPointF(*reversed(f.karte.gehoert["W1AW"][1:3]))))
+        assert f.karte.station_bei(QPointF(p)) == ("W1AW", "FN31")
+        # Rotor wieder aus
+        e.rotor.aktiv = False
+        f._rotor_einrichten()
+        assert not f.rotor_aktion.isVisible() and f.eme.rotor is None and not f.rotor_dienst.verbunden
     finally:
         f.close()
+        r.stoppen()
     # Einstellung wird gespeichert und geladen
     e.rotor.host, e.rotor.port = "10.0.0.5", 4600
     konfiguration.speichere(e, tmp_path / "e.toml")
-    assert konfiguration.lade(tmp_path / "e.toml").rotor.port == 4600
+    geladen = konfiguration.lade(tmp_path / "e.toml").rotor
+    assert geladen.port == 4600 and geladen.folgt_qso

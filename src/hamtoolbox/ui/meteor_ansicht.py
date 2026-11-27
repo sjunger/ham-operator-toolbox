@@ -185,16 +185,9 @@ class MeteorAnsicht(QWidget):
         self.reichweite.setWordWrap(True)
         rechts.addWidget(QLabel("Erreichbar im Sektor (DXCC, ab km):"))
         rechts.addWidget(self.reichweite, 1)
-        rg = QGroupBox("Rotor (Hamlib rotctld, optional)")
+        rg = QGroupBox("Rotor")
+        self.rotor_gruppe = rg
         rf = QFormLayout(rg)
-        self.rotor_host = QLineEdit("127.0.0.1")
-        self.rotor_port = QSpinBox()
-        self.rotor_port.setRange(1, 65535)
-        self.rotor_port.setValue(4533)
-        zeile = QHBoxLayout()
-        zeile.addWidget(self.rotor_host)
-        zeile.addWidget(self.rotor_port)
-        rf.addRow("rotctld", zeile)
         self.rotor_an = QCheckBox("Rotor auf die Antennenrichtung stellen")
         self.rotor_an.toggled.connect(self._rotor_umschalten)
         rf.addRow("", self.rotor_an)
@@ -446,31 +439,24 @@ class MeteorAnsicht(QWidget):
         self.kompass.update()
         self.himmel.update()
         self._reichweite()
-        if self.rotor is not None:
+        if self.rotor is not None and self.rotor_an.isChecked():
             try:
                 self.rotor.setze(az)
                 self.rotor_info.setText(f"Rotor → {az:.0f}°")
             except OSError as exc:
                 self.rotor_info.setText(str(exc))
 
+    def setze_rotor(self, rotor) -> None:
+        """Gemeinsame Rotorverbindung (RotorDienst) oder None: ohne Rotor bleibt der Rotorkasten ausgeblendet."""
+        self.rotor = rotor
+        self.rotor_gruppe.setVisible(rotor is not None)
+        self.rotor_info.setText("")
+
     def _rotor_umschalten(self, an: bool) -> None:
-        if not an:
-            self.rotor = None
-            self.rotor_info.setText("aus")
-            return
-        from hamtoolbox.geraete.rotor import Rotor, RotorFehler
-        r = Rotor(self.rotor_host.text().strip() or "127.0.0.1", self.rotor_port.value())
-        try:
-            az, el = r.lese()
-        except RotorFehler as exc:
-            self.rotor_info.setText(str(exc))
-            self.rotor_an.blockSignals(True)
-            self.rotor_an.setChecked(False)
-            self.rotor_an.blockSignals(False)
-            return
-        self.rotor = r
-        self.rotor_info.setText(f"verbunden, Rotor steht auf {az:.0f}°")
-        self.setze_antenne(self.kompass.antenne)
+        if an and self.rotor is not None:
+            self.setze_antenne(self.kompass.antenne)
+        else:
+            self.rotor_info.setText("")
 
     def _reichweite(self) -> None:
         if not self.daten or not self.daten.welt:

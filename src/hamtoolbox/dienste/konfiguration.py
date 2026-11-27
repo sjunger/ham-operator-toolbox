@@ -105,7 +105,8 @@ class Dienste:
 class RotorEinstellung:
     host: str = "127.0.0.1"      # Hamlib rotctld
     port: int = 4533
-    verbinden: bool = False      # beim Öffnen des Fensters verbinden
+    aktiv: bool = False          # Rotor vorhanden: Rotorfunktionen einblenden und verbinden
+    folgt_qso: bool = False      # neue Gegenstation mit Locator: Rotor auf den kurzen Weg
     park_az: float = 0.0
     park_el: float = 0.0
 

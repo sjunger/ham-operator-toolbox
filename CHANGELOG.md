@@ -20,10 +20,17 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   0x12, Nutzlast „<\xff\x01“ + TNC2-Text; Senden und Empfangen (Breitkanal 250 kS/s) mit Karte, Nachrichten und
   iGate wie bei AFSK. LoRa-Funkteil aus dem Projekt SatSDR (eigene Umsetzung nach Veröffentlichungen).
   Bit-Konventionen noch nicht gegen einen handelsüblichen LoRa-Chip geprüft.
-- **Rotorsteuerung** (Fenster HAM Operator Toolbox → Rotor …, Strg+R) über Hamlib rotctld: Kompassrose mit Ist-Richtung, Ziel und
-  Richtung zur Gegenstation; Ziel per Klick oder Eingabe (Azimut, Elevation), Stopp, Parken (ohne Park-Befehl des
-  Rotors: Parkrichtung anfahren); Gegenstation aus DX Call und Locator der Bedienung mit kurzem und langem Weg und
-  Entfernung. Abfrage im Hintergrund alle 2 s; Host und Port werden gespeichert.
+- **Rotorsteuerung** über Hamlib rotctld, eingerichtet in Einstellungen → Geräte → Rotor („Rotor vorhanden“, Host,
+  Port, Parkrichtung); ohne Rotor bleibt alles ausgeblendet. Eine gemeinsame Verbindung im Hintergrund (Abfrage alle
+  2 s) für:
+  - Fenster HAM Operator Toolbox → Rotor … (Strg+R): Kompassrose mit Ist-Richtung, Ziel und Gegenstation; Ziel per Klick oder
+    Eingabe, Stopp, Parken (ohne Park-Befehl des Rotors: Parkrichtung anfahren); „Rotor folgt dem QSO“
+  - Rechtsklick „Antenne drehen: kurzer/langer Weg“ in Band Activity, RX-Frequenz, Wasserfall, Klartext-Arbeitsplätzen,
+    JS8-Stationsliste, DX-Cluster, DXpeditionen, Logbuch, Packet/APRS-Liste und Karte. Richtung aus dem Locator
+    (gehört, Logbuch), sonst aus der Landesmitte nach cty.dat (gekennzeichnet „ca.“)
+  - Knopf ↻ neben DX Call/Grid in der Bedienung
+  - Mond-, Flugzeug- und Antennennachführung in EME, Airplane Scatter und Meteor/Es (deren eigene rotctld-Felder
+    entfallen)
 
 ## [0.14.0] – 2026-11-27 – DX-Cluster, Hörbetrieb
 

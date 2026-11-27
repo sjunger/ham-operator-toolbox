@@ -23,6 +23,7 @@ Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren,
                 dsp/hoeren       Hörbetrieb: USB/LSB/AM/FM-Demodulator mit AGC und Rauschsperre, Dial-Grenzen
                 modi/lora        LoRa-Funkteil aus SatSDR (Kodierung, Chirps, Empfänger mit Synchronisation)
                 modi/packet/lora LoRa APRS: Nutzlast <\xff\x01 + TNC2, Phase für den Sender, Empfänger im Breitkanal
+                ui/rotor_dienst  gemeinsame Rotorverbindung (rotctld) im Hintergrund für alle Ansichten
                 ui/rotor_ansicht Rotorfenster: Kompassrose, Ziel, Gegenstation (kurzer/langer Weg), rotctld im Hintergrund
                 dienste/aprsis   APRS-IS: Passcode, Empfangs-iGate, JS8 @APRSIS (GRID/CMD), Verbindung im Hintergrund
                 dienste/dxcluster DX-Cluster (Telnet): Anmeldung, Spot-Zeilen, Wiederverbinden

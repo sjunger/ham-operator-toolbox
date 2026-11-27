@@ -52,3 +52,27 @@ def _teiler_klassen():
 
 
 Teiler = _teiler_klassen()
+
+
+def tabellen_menue(tabelle, ansicht, eintrag, vorne=None) -> None:
+    """Rechtsklickmenü für eine Tabelle: `eintrag(zeile)` → (Rufzeichen, Locator) oder None; `vorne(menue, zeile)`
+    setzt eigene Einträge davor; `ansicht.menue_zusatz(menue, ruf, locator)` hängt weitere an (Rotor). Ein leeres
+    Menü erscheint nicht."""
+    from PySide6.QtCore import Qt as _Qt
+    from PySide6.QtWidgets import QMenu
+
+    def zeigen(pos) -> None:
+        it = tabelle.itemAt(pos)
+        if it is None:
+            return
+        z = it.row()
+        m = QMenu(tabelle)
+        if vorne is not None:
+            vorne(m, z)
+        e = eintrag(z)
+        if e and getattr(ansicht, "menue_zusatz", None) is not None:
+            ansicht.menue_zusatz(m, *e)
+        if not m.isEmpty():
+            m.exec(tabelle.viewport().mapToGlobal(pos))
+    tabelle.setContextMenuPolicy(_Qt.ContextMenuPolicy.CustomContextMenu)
+    tabelle.customContextMenuRequested.connect(zeigen)

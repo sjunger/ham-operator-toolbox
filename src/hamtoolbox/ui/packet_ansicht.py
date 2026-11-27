@@ -45,6 +45,9 @@ class PacketAnsicht(QWidget):
         k.setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
         self.liste.cellDoubleClicked.connect(self._doppelklick)
         lay.addWidget(self.liste, 1)
+        self.menue_zusatz = None                     # (Menü, Rufzeichen, Locator) → weitere Einträge (Rotor)
+        from hamtoolbox.ui import tabellen_menue
+        tabellen_menue(self.liste, self, lambda z: (self.liste.item(z, 1).text(), "") if self.liste.item(z, 1) else None)
 
         # Zeilen: Beschriftung links, Felder wachsen mit der Breite, Knöpfe in natürlicher Breite rechts
         g = QFormLayout()

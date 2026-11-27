@@ -121,22 +121,13 @@ class FlugscatterAnsicht(QWidget):
         self.richtungen = QLabel("–")
         self.richtungen.setStyleSheet("font-size: 15px; font-weight: bold")
         af.addRow("", self.richtungen)
-        rz = QHBoxLayout()
-        self.r_host = QLineEdit()
-        self.r_port = QSpinBox()
-        self.r_port.setRange(1, 65535)
-        self.r_verbinden = QCheckBox("Rotor verbinden")
-        self.r_verbinden.toggled.connect(self._rotor_umschalten)
-        rz.addWidget(self.r_host, 1)
-        rz.addWidget(self.r_port)
-        rz.addWidget(self.r_verbinden)
-        af.addRow("rotctld", rz)
         self.folgen = QComboBox()
         for k, t in FOLGEN:
             self.folgen.addItem(t, k)
-        af.addRow("Nachführen", self.folgen)
-        self.r_info = QLabel("aus")
+        af.addRow("Rotor nachführen", self.folgen)
+        self.r_info = QLabel("")
         af.addRow("", self.r_info)
+        self._ant_form = af
         rechts.addWidget(ant)
         mitte.addLayout(rechts, 2)
         lay.addLayout(mitte, 1)
@@ -147,10 +138,9 @@ class FlugscatterAnsicht(QWidget):
         hinweis.setStyleSheet("color: gray")
         lay.addWidget(hinweis)
 
-        for w in (self.g_loc, self.sbs_host, self.r_host):
+        for w in (self.g_loc, self.sbs_host):
             w.editingFinished.connect(self._aus_formular)
-        for w in (self.sbs_port, self.r_port):
-            w.valueChanged.connect(self._aus_formular)
+        self.sbs_port.valueChanged.connect(self._aus_formular)
         self.max_quer.valueChanged.connect(self._aus_formular)
         self.quelle.currentIndexChanged.connect(self._aus_formular)
         self.folgen.currentIndexChanged.connect(self._aus_formular)
@@ -172,8 +162,6 @@ class FlugscatterAnsicht(QWidget):
         self.sbs_host.setText(st.sbs_host)
         self.sbs_port.setValue(st.sbs_port)
         self.max_quer.setValue(st.max_quer_km)
-        self.r_host.setText(st.rotor_host)
-        self.r_port.setValue(st.rotor_port)
         self.folgen.setCurrentIndex(max(0, self.folgen.findData(st.folgen)))
         self.ton.setChecked(st.ton)
         self._laden = False
@@ -194,8 +182,6 @@ class FlugscatterAnsicht(QWidget):
         st.sbs_host = self.sbs_host.text().strip() or "127.0.0.1"
         st.sbs_port = self.sbs_port.value()
         st.max_quer_km = self.max_quer.value()
-        st.rotor_host = self.r_host.text().strip() or "127.0.0.1"
-        st.rotor_port = self.r_port.value()
         st.folgen = self.folgen.currentData()
         st.ton = self.ton.isChecked()
         self.holen()
@@ -393,23 +379,12 @@ class FlugscatterAnsicht(QWidget):
             except OSError as exc:
                 self.r_info.setText(str(exc))
 
-    def _rotor_umschalten(self, an: bool) -> None:
-        if not an:
-            self.rotor = None
-            self.r_info.setText("aus")
-            return
-        from hamtoolbox.geraete.rotor import Rotor, RotorFehler
-        r = Rotor(self.st.rotor_host, self.st.rotor_port)
-        try:
-            az, el = r.lese()
-        except RotorFehler as exc:
-            self.r_info.setText(str(exc))
-            self.r_verbinden.blockSignals(True)
-            self.r_verbinden.setChecked(False)
-            self.r_verbinden.blockSignals(False)
-            return
-        self.rotor = r
-        self.r_info.setText(f"verbunden, Rotor steht auf Az {az:.0f}° El {el:.0f}°")
+    def setze_rotor(self, rotor) -> None:
+        """Gemeinsame Rotorverbindung (RotorDienst) oder None: ohne Rotor bleiben die Rotorzeilen ausgeblendet."""
+        self.rotor = rotor
+        for w in (self.folgen, self.r_info):
+            self._ant_form.setRowVisible(w, rotor is not None)
+        self.r_info.setText("")
 
     def showEvent(self, e) -> None:  # noqa: N802
         super().showEvent(e)

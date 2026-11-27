@@ -115,7 +115,7 @@ def test_stationsmenue_setzt_blacklist_und_wishlist(monkeypatch):
     f._sitzung_speichern = False
     d = SimpleNamespace(sender="DL1ABC/P", text="CQ DL1ABC/P JO62", snr_db=-5, locator="JO62", freq_hz=1200, dt=0.1)
     antwort = ["blacklist"]
-    monkeypatch.setattr(bedienung, "stationsmenue", lambda parent, ruf, regeln, pos: antwort[0])
+    monkeypatch.setattr(bedienung, "stationsmenue", lambda parent, ruf, regeln, pos, zusatz=None: antwort[0])
     f._stationsmenue(d, QPoint(0, 0))
     assert e.filter.blacklist == ["DL1ABC"] and "Blacklist" in f.statusBar().currentMessage()
     b = fm.bewerten(d.sender, d.text, -5, "20m", "FT8", "DO6SJR", "JO62", e.filter, fm.Gearbeitet())

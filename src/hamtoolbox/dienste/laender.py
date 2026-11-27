@@ -34,6 +34,8 @@ class Gebiet:
     kontinent: str
     cq: int
     itu: int
+    breite: float = 0.0       # Mitte des Gebiets (cty.dat), Nord positiv
+    laenge: float = 0.0       # Ost positiv (cty.dat führt West positiv)
 
 
 class Laender:
@@ -51,7 +53,11 @@ class Laender:
             teile = block.split(":")
             if len(teile) < 9:
                 continue
-            g = Gebiet(teile[0].strip(), teile[7].strip(), teile[3].strip(), int(teile[1]), int(teile[2]))
+            try:
+                lage = float(teile[4]), -float(teile[5])
+            except ValueError:
+                lage = 0.0, 0.0
+            g = Gebiet(teile[0].strip(), teile[7].strip(), teile[3].strip(), int(teile[1]), int(teile[2]), *lage)
             self.gebiete.append(g)
             for eintrag in ":".join(teile[8:]).replace("\n", "").split(","):
                 e = _ZUSATZ.sub("", eintrag).strip().upper()

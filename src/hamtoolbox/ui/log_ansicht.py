@@ -57,6 +57,10 @@ class LogFenster(QWidget):
             k.setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
         k.setSectionResizeMode(len(SPALTEN) - 1, QHeaderView.ResizeMode.Stretch)
         lay.addWidget(self.tabelle, 1)
+        self.menue_zusatz = None                     # (Menü, Rufzeichen, Locator) → weitere Einträge (Rotor)
+        from hamtoolbox.ui import tabellen_menue
+        tabellen_menue(self.tabelle, self, lambda z: (self.tabelle.item(z, 2).text(), self.tabelle.item(z, 8).text())
+                       if self.tabelle.item(z, 2) and self.tabelle.item(z, 8) else None)
         knoepfe = QHBoxLayout()
         export = QPushButton("ADIF exportieren …")
         export.clicked.connect(self._exportieren)
