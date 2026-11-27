@@ -2,7 +2,8 @@
 """Live-Test CW-Bake und Tune mit zwei HackRF One (über Kabel).
 
 Bake: Kennung in Morse + Träger; geprüft wird die Tastung am Empfänger (Flanken gegen die Sollhüllkurve)
-und der Pegel/S/N während des Trägers (`cw.pegel_db`, wie die Pegelanzeige der App).
+und der Pegel/S/N während des Trägers (`cw.pegel_db`, wie die Pegelanzeige der App). Außerdem liest `CwLeser` (wie
+der Arbeitsplatz „CW lesen“) die Kennung, einmal am festen Ton und einmal mit automatischer Tonsuche.
 Tune: Träger 500 Hz unter der Dial-Frequenz; geprüft wird seine Frequenz.
 
 NUR ÜBER KABEL MIT DÄMPFUNG. Sender TX-VGA 0, Verstärker aus.
@@ -24,6 +25,7 @@ from hamtoolbox.dsp.kanal import Kanal
 from hamtoolbox.empfang import ABSTIMMUNG
 from hamtoolbox.geraete import sicherheit
 from hamtoolbox.modi import cw
+from hamtoolbox.modi.cw_lesen import CwLeser
 from hamtoolbox.modi.sender import VORLAUF_S, Auftrag, Aussendung
 
 
@@ -95,6 +97,14 @@ def main() -> int:
             traeger = z[lag + len(soll) - 24_000: lag + len(soll) - 1_200]
             pegel, snr = cw.pegel_db(traeger, f_ton)
             gut_b = r > 0.9
+            for ton in (f_ton, None):
+                leser = CwLeser(ton)
+                gelesen = "".join(leser.zufuehren(z[i:i + 1200]) for i in range(0, len(z), 1200))
+                gelesen += leser.kern.zuruecksetzen()
+                passt = a.text in " ".join(gelesen.split())
+                gut_b &= passt
+                print(f"  CW lesen ({'fest' if ton else 'automatisch'}): „{gelesen.strip()}“, "
+                      f"{leser.kern.wpm:.1f} WpM → {'✓' if passt else '✗'}", flush=True)
             print(f"  Tastung: Korrelation mit der Soll-Hüllkurve {r:.3f} → {'✓' if gut_b else '✗'};  "
                   f"Träger: Pegel {pegel:.1f} dB, S/N {snr:+.1f} dB (50 Hz)", flush=True)
             # Tune

@@ -152,6 +152,7 @@ class Hauptfenster(QMainWindow):
         from hamtoolbox.ui.hoer_ansicht import HoerAnsicht
         self.hoera = HoerAnsicht()
         self._hoer = None                   # Demodulator im Hörbetrieb
+        self._cw_leser = None               # CwLeser bei Betriebsart CW
         from hamtoolbox.ui.freedata_ansicht import FreedataAnsicht
         self.freedata = FreedataAnsicht()
         self._fd = None                     # (Station, Empfänger) solange ein FreeDATA-Band gewählt ist
@@ -374,6 +375,8 @@ class Hauptfenster(QMainWindow):
         self._profil_zeigen()
         self.cwa.starten.connect(self._bake_starten)
         self.cwa.stopp.connect(self.halt_tx)
+        self.cwa.lesen_geaendert.connect(self._cw_lesen_einrichten)
+        self.bedienung.rx_hz.valueChanged.connect(self._cw_lesen_ton)
         self.meteor.periode_gewaehlt.connect(lambda erste: (self.bedienung.gerade if erste
                                                              else self.bedienung.ungerade).setChecked(True))
         self._himmel_geladen.connect(self.meteor.setze_daten)
@@ -1446,6 +1449,10 @@ class Hauptfenster(QMainWindow):
                 a = self._breit_empf.ton_holen_48k()
                 if len(a) and self._freedv_ton is not None and not self._m17_tx:
                     self._freedv_ton.schreiben(a, self.m17a.lautstaerke.value() / 100)
+        if self._cw_leser is not None and neu:                               # CW lesen
+            text = "".join(self._cw_leser.zufuehren(y) for _, y in neu)
+            k = self._cw_leser.kern
+            self.cwa.zeige_lesen(text, k.ton_hz, k.wpm, k.an)
         if self._hoer is not None and self._hoer.rate == 12_000 and neu:     # Hörbetrieb USB/LSB/AM
             self._hoer_ton(np.concatenate([y for _, y in neu]))
         for t, y in neu:
@@ -1504,6 +1511,7 @@ class Hauptfenster(QMainWindow):
                 self.empfang.kanal.setze_dial_weich(self._dial_hz() + k)
 
     def _dekodierung_einrichten(self) -> None:
+        self._cw_lesen_einrichten()
         self._breit_loesen()
         self._bake_einrichten()
         b = self.kopf.aktuelles_band
@@ -3256,6 +3264,22 @@ class Hauptfenster(QMainWindow):
         self.bedienung.sendezustand.setText("FreeDV gestoppt")
 
     # --- Packet -------------------------------------------------------------------------------
+    # --- CW lesen ------------------------------------------------------------------------------
+    def _cw_lesen_einrichten(self) -> None:
+        """Bei Betriebsart CW: Morse an der RX-Frequenz (oder automatisch am stärksten Ton) lesen."""
+        from hamtoolbox.modi import cw as cwmodul
+        from hamtoolbox.modi.cw_lesen import CwLeser
+        b = self.kopf.aktuelles_band
+        if not (b and cwmodul.ist_cw(b.modus)):
+            self._cw_leser = None
+            return
+        ton = None if self.cwa.ton_auto.isChecked() else float(self.bedienung.rx_hz.value())
+        self._cw_leser = CwLeser(ton)
+
+    def _cw_lesen_ton(self, hz: int) -> None:
+        if self._cw_leser is not None and not self.cwa.ton_auto.isChecked():
+            self._cw_leser.setze_ton(float(hz))
+
     # --- Hörbetrieb (nur Empfang) ----------------------------------------------------------------
     def _hoer_einrichten(self, b) -> None:
         """Demodulator für USB/LSB/AM (aus dem 12-kS/s-Kanal) bzw. FM (Breitkanal 48 kS/s) und Tonausgabe."""

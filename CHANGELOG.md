@@ -6,6 +6,12 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- **CW lesen** im Arbeitsplatz CW: Morse an der RX-Frequenz (Klick in den Wasserfall) oder am stärksten Ton
+  („Ton automatisch suchen“) als Text, mit Tonhöhe und Tempo. Dekoderkern aus dem Projekt KV4P-HT übernommen
+  (Goertzel gegen Vergleichsfrequenzen, Tempo nach Einlernphase, Farnsworth, Betriebszeichen); neu: Dauerträger
+  (Bake, Tune) zählen nicht als Strich.
+
 ## [0.14.0] – 2026-11-27 – DX-Cluster, Hörbetrieb
 
 ### Hinzugefügt

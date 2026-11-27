@@ -77,6 +77,10 @@ gelöscht, bis es im Changelog steht.
 - [x] **M17** (Nutzer 26.11.) – live V23 (2 m und 70 cm, alle Sprachrahmen bitgenau)
 - [x] **DX-Cluster** (Nutzer 27.11.) – Spots im Fenster, Bewertung, Abstimmen per Doppelklick
 - [x] **Hörbetrieb SSB/FM/AM** (Nutzer 27.11.) – USB/LSB/AM/FM, Filter, Lautstärke, Rauschsperre, AGC; nur Empfang, Dial im Band
+- [x] **CW lesen** (27.11.) – Kern aus KV4P-HT, live V25 auf 40 m und 2 m mit 12/25/40 WpM
+- [ ] **Lokalisierung** (Nutzer 27.11., Wunsch war schon früher geäußert und ging verloren): Oberfläche
+      übersetzbar machen, mindestens Deutsch und Englisch (App soll frei verfügbar werden); Sprache in den Einstellungen
+      wählbar, Vorgabe nach Systemsprache. Vor der Veröffentlichung auf GitHub erledigen.
 - [ ] **CAT-Transceiver** – ausdrücklich zuletzt
 - [x] **Rain Scatter 3 cm** – experimentell: Reiter bei Q65/CW auf 3 cm (Nutzer 26.11.: „sofort einbauen“), PROP_MODE RS;
       Richtungen beider

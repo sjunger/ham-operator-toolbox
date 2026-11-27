@@ -917,3 +917,19 @@ schickt je 4 s Testtöne, der Empfänger demoduliert wie in der App (Kanal 12 kS
 4 von 4. Die Ablage von 10–20 Hz bei SSB ist der Abstimmfehler des HackRF (wie V18). Das Skript maß im ersten Lauf das
 Seitenband nur ±1,5 Hz um die Sollfrequenz und meldete deshalb −27/−17 dB; ausgewertet sind hier die
 aufgenommenen WAVs mit ±40 Hz (seither auch im Skript).
+
+## V25 – CW lesen über Kabel (27.11.2026)
+
+Aufbau wie V24 (TX-VGA 0). `werkzeuge/messung/cw_live.py 7.010 144.050 --kabeltest --modus CW-<WpM>-3`: Bake
+„VVV DE DO6SJR JO31JF“ mit 3 s Träger, Empfang über den Kanal der App, gelesen mit `CwLeser` am festen Ton und mit
+automatischer Tonsuche.
+
+| Tempo | 7,010 MHz (Ablage +1,5 Hz) | 144,050 MHz (Ablage −17 Hz) | Tastung (Korrelation) | S/N Träger (50 Hz) |
+|---|---|---|---|---|
+| 12 WpM | ✓ fest und automatisch | ✓ fest und automatisch | 0,987 / 0,986 | +51 / +50 dB |
+| 25 WpM | ✓ fest und automatisch | ✓ fest und automatisch | 0,974 / 0,973 | +51 / +50 dB |
+| 40 WpM | ✓ fest und automatisch | ✓ fest und automatisch | 0,970 / 0,969 | +51 / +50 dB |
+
+Die Kennung kam in allen 12 Fällen richtig an. Der 3-s-Träger erschien dabei als „T“ am Ende und halbierte die
+Tempoanzeige (6/12,6/20 WpM); seither zählen Töne über 1 s (und über 8 Punktlängen) nicht als Strich. Die
+Korrektur ist mit Kunstsignalen geprüft (`tests/test_cw_lesen.py`), nicht erneut über Kabel.
