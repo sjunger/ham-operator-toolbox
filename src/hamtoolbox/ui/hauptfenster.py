@@ -68,6 +68,8 @@ class Hauptfenster(QMainWindow):
     _laender_geladen = Signal(object)
     _dxped_geladen = Signal(object)
     _js8_dekodiert = Signal(object)                    # (Submodus, [Empfangen], Dial)
+    _cluster_spot = Signal(object)                     # dxcluster.Spot (aus dem Verbindungsfaden)
+    _cluster_zustand = Signal(str)
 
     def __init__(self, e: konfiguration.Einstellungen | None = None, ntp_pruefen: bool = True):
         super().__init__()
@@ -215,6 +217,17 @@ class Hauptfenster(QMainWindow):
         dxped_aktion.setShortcut("Ctrl+D")
         dxped_aktion.triggered.connect(self.dxpeditionen_zeigen)
         menue.addAction(dxped_aktion)
+        cluster_aktion = QAction("DX-Cluster …", self)
+        cluster_aktion.setShortcut("Ctrl+K")
+        cluster_aktion.triggered.connect(self.dxcluster_zeigen)
+        menue.addAction(cluster_aktion)
+        from hamtoolbox.ui.dxcluster_ansicht import DXClusterFenster
+        self._cluster_fenster = DXClusterFenster()
+        self._cluster_fenster.abstimmen.connect(self._cluster_abstimmen)
+        self._cluster = None
+        self._cluster_gemeldet: dict[str, float] = {}
+        self._cluster_spot.connect(self._cluster_neu)
+        self._cluster_zustand.connect(self._cluster_fenster.setze_zustand)
         self._log_fenster = None
         self._log_pfad = (adif.datei(), getattr(self.e, "station_aktiv", ""))
         self._upload_fertig.connect(self._upload_ergebnis)
@@ -379,6 +392,7 @@ class Hauptfenster(QMainWindow):
         self._gearbeitet_stand: tuple = ()
         self._laender_geladen.connect(lambda l: (setattr(self, "_laender", l), setattr(self, "_gearbeitet_stand", ()),
                                                  self._baender_anbieten()))
+        self._cluster_einrichten()                     # DX-Cluster nur, wenn eingeschaltet
         from hamtoolbox.dienste.dxpeditionen import Kalender
         self._dxped = Kalender()
         self._dxped_fenster = None
@@ -489,6 +503,79 @@ class Hauptfenster(QMainWindow):
         self._dxped_fenster_fuellen()
         self._dxped_fenster.show()
         self._dxped_fenster.raise_()
+
+    # --- DX-Cluster ----------------------------------------------------------------------------
+    def dxcluster_zeigen(self) -> None:
+        b = self.kopf.aktuelles_band
+        self._cluster_fenster.aktuelles_band = adif.band(b.dial_hz) if b else ""
+        self._cluster_fenster.show()
+        self._cluster_fenster.raise_()
+
+    def _cluster_einrichten(self) -> None:
+        """Verbindung nach den Einstellungen (Dienste) auf- oder abbauen."""
+        from hamtoolbox.dienste import dxcluster
+        d = self.e.dienste
+        soll = (d.dxcluster_adresse, self.e.station.rufzeichen) if d.dxcluster and self.e.station.rufzeichen else None
+        ist = (f"{self._cluster.host}:{self._cluster.port}", self._cluster.rufzeichen) if self._cluster else None
+        if soll and ist and dxcluster.adresse(soll[0]) == (self._cluster.host, self._cluster.port) \
+                and soll[1].upper() == ist[1]:
+            return
+        if self._cluster is not None:
+            self._cluster.stoppen()
+            self._cluster = None
+            self._cluster_fenster.setze_zustand("Aus")
+        if soll:
+            try:
+                self._cluster = dxcluster.ClusterVerbindung(soll[0], soll[1], self._cluster_spot.emit,
+                                                            self._cluster_zustand.emit)
+            except ValueError as exc:
+                self._cluster_fenster.setze_zustand(str(exc))
+                return
+            self._cluster.starten()
+
+    def _cluster_neu(self, sp) -> None:
+        """Spot bewerten (Wish-List, DXpedition, neues DXCC, gearbeitet) und ins Fenster; Wish-List-Treffer melden."""
+        from hamtoolbox.dienste import filter as filtermodul
+        land = ""
+        if self._laender is not None:
+            g = self._laender.gebiet(sp.dx)
+            land = g.name if g else ""
+        modus = adif._adif_modus(sp.betriebsart) if sp.betriebsart else ("", "")
+        bew = filtermodul.bewerten(sp.dx, sp.kommentar, 0, adif.band(sp.freq_hz), modus[1] or modus[0],
+                                   self.e.station.rufzeichen, sp.locator, self.e.filter, self._gearbeitet_aktuell(),
+                                   self._laender, self._dxped.finde(sp.dx))
+        if not bew.zeigen:
+            return                                        # z. B. Blacklist
+        self._cluster_fenster.spot(sp, land, bew.art, bew.grund)
+        if bew.art in ("wunsch", "dxped") and time.time() - self._cluster_gemeldet.get(sp.dx, 0.0) > 600:
+            self._cluster_gemeldet[sp.dx] = time.time()
+            self.statusBar().showMessage(f"DX-Cluster: {sp.dx} {sp.freq_hz / 1e3:.1f} kHz {sp.betriebsart} – "
+                                         f"{bew.grund}", 30000)
+
+    def _cluster_abstimmen(self, sp) -> None:
+        """Doppelklick im DX-Cluster: Betriebsart, Band und Frequenz einstellen (Digimodi: Standard-Dial des Bands,
+        Spot-Frequenz als RX-Audio)."""
+        from hamtoolbox.ui.kopfleiste import familie
+        band = adif.band(sp.freq_hz)
+        fam = sp.betriebsart
+        passend = [b for b in self.baender if b.lo_hz == 0 and adif.band(b.dial_hz) == band and
+                   0 <= sp.freq_hz - b.dial_hz <= 4_000 and (not fam or familie(b.modus) == fam)]
+        if not fam and passend:
+            fam = familie(passend[0].modus)
+        if not fam:
+            self.statusBar().showMessage(f"DX-Cluster: Betriebsart von {sp.dx} auf {sp.freq_hz / 1e3:.1f} kHz unbekannt")
+            return
+        dial = passend[0].dial_hz if passend else sp.freq_hz
+        if not self.kopf.abstimmen(fam, dial):
+            self.statusBar().showMessage(f"DX-Cluster: {fam} gibt es auf {sp.freq_hz / 1e6:.3f} MHz nicht in der "
+                                         "Bandliste")
+            return
+        if passend and 0 < sp.freq_hz - dial <= 4_000:
+            self.bedienung.rx_hz.setValue(int(round(sp.freq_hz - dial)))
+        if hasattr(self.bedienung, "dx_ruf") and familie(fam) in ("FT8", "FT4", "FT2", "Q65", "JT65", "JT4", "MSK144",
+                                                                   "FST4"):
+            self.bedienung.dx_ruf.setText(sp.dx)
+        self.statusBar().showMessage(f"DX-Cluster: {sp.dx} – {fam} auf {dial / 1e6:.6f} MHz eingestellt")
 
     def _dxped_abstimmen(self, fam: str, dial_hz: float) -> None:
         if self.kopf.abstimmen(fam, dial_hz):
@@ -800,6 +887,7 @@ class Hauptfenster(QMainWindow):
             konfiguration.speichere(self.e)
             self._geraete_liste()
             self._profil_uebernehmen()           # Station, Klasse, Region/Land, Bänder, Contest, Fußleiste
+            self._cluster_einrichten()
 
     # --- Profile ----------------------------------------------------------------------------
     def _profil_menue_fuellen(self) -> None:
@@ -3343,6 +3431,9 @@ class Hauptfenster(QMainWindow):
                 ereignis.ignore()
                 return
         self.halt_tx()
+        if getattr(self, "_cluster", None) is not None:
+            self._cluster.stoppen()
+            self._cluster = None
         self._datv_empfang_stoppen()
         self._atv_empfang_stoppen()
         self._freedv_ton_stoppen()

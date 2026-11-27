@@ -111,6 +111,18 @@ class EinstellungenDialog(QDialog):
         pl.addWidget(self.wsprnet)
         s_dienste.addWidget(psk)
 
+        cluster = QGroupBox("DX-Cluster")
+        cl = QHBoxLayout(cluster)
+        self.cluster = QCheckBox("Verbinden mit")
+        self.cluster.setChecked(e.dienste.dxcluster)
+        self.cluster.setToolTip("Telnet-Knoten eines DX-Clusters (Host:Port); Anmeldung mit dem eigenen Rufzeichen. "
+                                "Spots im Fenster HAM Operator Toolbox → DX-Cluster (Strg+K). Standardmäßig aus.")
+        self.cluster_adresse = QLineEdit(e.dienste.dxcluster_adresse)
+        self.cluster_adresse.setPlaceholderText("Host:Port, z. B. dxc.ve7cc.net:23")
+        cl.addWidget(self.cluster)
+        cl.addWidget(self.cluster_adresse, 1)
+        s_dienste.addWidget(cluster)
+
         live = QGroupBox("Logeinträge live übertragen")
         ll = QVBoxLayout(live)
         from hamtoolbox.dienste import logserver
@@ -226,6 +238,8 @@ class EinstellungenDialog(QDialog):
         e.geraete = neu
         e.dienste.ntp_server = self.ntp.text().strip() or "pool.ntp.org"
         e.dienste.wsprnet = self.wsprnet.isChecked()
+        e.dienste.dxcluster = self.cluster.isChecked()
+        e.dienste.dxcluster_adresse = self.cluster_adresse.text().strip() or "dxc.ve7cc.net:23"
         # PSK Reporter und Live-Upload gehören zur Station, die beim Öffnen aktiv war (Werte im Reiter Dienste)
         st = self.profile.start_station
         if st is not None:

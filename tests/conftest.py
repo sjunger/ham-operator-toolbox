@@ -30,3 +30,13 @@ def kein_wsprnet(monkeypatch):
     def _gesperrt(daten):
         raise OSError("kein Netz im Test")
     monkeypatch.setattr(wsprnet, "_senden", _gesperrt)
+
+
+@pytest.fixture(autouse=True)
+def kein_dxcluster(monkeypatch):
+    """Tests verbinden sich nie mit einem DX-Cluster."""
+    from hamtoolbox.dienste import dxcluster
+
+    def _gesperrt(*a, **k):
+        raise OSError("kein Netz im Test")
+    monkeypatch.setattr(dxcluster, "_verbinden", _gesperrt)

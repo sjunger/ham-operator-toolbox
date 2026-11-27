@@ -75,6 +75,7 @@ gelöscht, bis es im Changelog steht.
 - [ ] JS8: @APRSIS-Meldungen an APRS-IS weiterleiten (Gateway, braucht Opt-in und Passcode)
 - [x] **WSPR, FST4W, FST4** (Nutzer 26.11.) – live V22 4/4
 - [x] **M17** (Nutzer 26.11.) – live V23 (2 m und 70 cm, alle Sprachrahmen bitgenau)
+- [x] **DX-Cluster** (Nutzer 27.11.) – Spots im Fenster, Bewertung, Abstimmen per Doppelklick
 - [ ] **CAT-Transceiver** – ausdrücklich zuletzt
 - [x] **Rain Scatter 3 cm** – experimentell: Reiter bei Q65/CW auf 3 cm (Nutzer 26.11.: „sofort einbauen“), PROP_MODE RS;
       Richtungen beider

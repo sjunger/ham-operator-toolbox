@@ -6,6 +6,14 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- **DX-Cluster** (Telnet, Einstellungen → Dienste, standardmäßig aus; Knoten frei wählbar, voreingestellt
+  dxc.ve7cc.net:23): Anmeldung mit dem eigenen Rufzeichen, Wiederverbinden bei Abbruch. Fenster HAM Operator Toolbox → DX-Cluster
+  (Strg+K) mit Land aus cty.dat, Betriebsart aus dem Kommentar und Bewertung wie in der Bandaktivität (Wish-List grün,
+  DXpedition violett, neues DXCC blau, gearbeitet grau, Blacklist ausgeblendet); Filter „nur aktuelles Band“ und
+  „nur Wish-List, DXpedition, neues DXCC“, Suche. Doppelklick stellt Betriebsart, Band und Dial ein (Digimodi:
+  Spot-Frequenz als RX-Audio, DX Call übernommen); Wish-List-Treffer in der Statuszeile.
+
 ## [0.13.0] – 2026-11-26 – WSPR, FST4W, FST4, M17
 
 ### Hinzugefügt

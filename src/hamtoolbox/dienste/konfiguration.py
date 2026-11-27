@@ -93,6 +93,8 @@ class Dienste:
     ntp_pruefen: bool = True
     pskreporter: bool = False  # optionale Online-Dienste sind standardmäßig aus
     wsprnet: bool = False      # WSPR/FST4W-Spots an wsprnet.org (aus)
+    dxcluster: bool = False    # DX-Cluster (Telnet) verbinden (aus)
+    dxcluster_adresse: str = "dxc.ve7cc.net:23"
 
 
 @dataclass
