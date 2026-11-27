@@ -6,6 +6,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.15.0] – 2026-11-27 – CW lesen, APRS-IS, LoRa APRS, Rotor
+
 ### Hinzugefügt
 - **CW lesen** im Arbeitsplatz CW: Morse an der RX-Frequenz (Klick in den Wasserfall) oder am stärksten Ton
   („Ton automatisch suchen“) als Text, mit Tonhöhe und Tempo. Dekoderkern aus dem Projekt KV4P-HT übernommen
