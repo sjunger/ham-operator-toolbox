@@ -255,7 +255,8 @@ class Kopfleiste(QWidget):
         if fam == "HÖREN":
             return b.modus
         if m.startswith("PACKET"):                       # Packet: Baudrate statt des internen Namens
-            return {"PACKET": "1200 Bd", "PACKET-300": "300 Bd", "PACKET-9600": "9600 Bd"}.get(m, b.modus)
+            return {"PACKET": "1200 Bd", "PACKET-300": "300 Bd", "PACKET-9600": "9600 Bd",
+                    "PACKET-LORA": "LoRa"}.get(m, b.modus)
         return b.modus[len(fam):].lstrip("-") if m.startswith(fam) else b.modus
 
     def _bandliste(self, aktiv: str = "") -> None:

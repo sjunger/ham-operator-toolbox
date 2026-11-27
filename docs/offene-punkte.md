@@ -75,7 +75,9 @@ gelöscht, bis es im Changelog steht.
 - [x] JS8: @APRSIS-Meldungen an APRS-IS weiterleiten (Nutzer 27.11.) – gemeinsamer APRS-IS-Anschluss, auch
       Empfangs-iGate für Packet/APRS; Passcode aus dem Rufzeichen. Echt geprüft 27.11.: Anmeldung an rotate.aprs2.net
       „verified“, Statusmeldung DO6SJR>APZHOT über einen zweiten Server wiedergefunden (qAC)
-- [ ] LoRa APRS (Nutzer 27.11.: braucht den APRS-IS-Anschluss ebenfalls)
+- [x] LoRa APRS (Nutzer 27.11.) – Variante von APRS/Packet, live V26 6/6 über Kabel
+- [ ] LoRa APRS: Gegenprobe mit einem echten LoRa-Chip (z. B. Heltec V4 aus MeshX mit RadioLib, 433,775 MHz
+      über Kabel) – bestätigt Weißung, Bitreihenfolge und CRC; bis dahin Annahmen in `modi/lora/conventions.py`
 - [x] **WSPR, FST4W, FST4** (Nutzer 26.11.) – live V22 4/4
 - [x] **M17** (Nutzer 26.11.) – live V23 (2 m und 70 cm, alle Sprachrahmen bitgenau)
 - [x] **DX-Cluster** (Nutzer 27.11.) – Spots im Fenster, Bewertung, Abstimmen per Doppelklick

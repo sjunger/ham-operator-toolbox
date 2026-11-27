@@ -16,6 +16,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   über Funk (qAR; NOGATE, RFONLY, TCPIP, Fremdverkehr und Abfragen bleiben auf Funk, Wiederholungen innerhalb 30 s
   verworfen) und JS8-Gateway wie JS8Call: „@APRSIS GRID“ als Position, „@APRSIS CMD“ als APRS-Nachricht (APJ8CL, qAS).
   Gemeinsamer Anschluss auch für LoRa APRS.
+- **LoRa APRS** (experimentell) als Variante von APRS/Packet: 70 cm 433,775 MHz, SF 12, 125 kHz, CR 4/5, Sync-Wort
+  0x12, Nutzlast „<\xff\x01“ + TNC2-Text; Senden und Empfangen (Breitkanal 250 kS/s) mit Karte, Nachrichten und
+  iGate wie bei AFSK. LoRa-Funkteil aus dem Projekt SatSDR (eigene Umsetzung nach Veröffentlichungen).
+  Bit-Konventionen noch nicht gegen einen handelsüblichen LoRa-Chip geprüft.
 
 ## [0.14.0] – 2026-11-27 – DX-Cluster, Hörbetrieb
 

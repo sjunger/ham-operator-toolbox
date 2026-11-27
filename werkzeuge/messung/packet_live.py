@@ -6,6 +6,7 @@ NUR ÜBER KABEL MIT DÄMPFUNG (Kabeltest-Freigabe). Verstärker aus.
 
     python packet_live.py --tx hackrf:… --rx hackrf:… --frequenz 144.8 --anzahl 10 --txvga 40 --wav aufnahme.wav
     python packet_live.py --tx hackrf:… --rx hackrf:… --baud 9600 --frequenz 430.675 --anzahl 10
+    python packet_live.py --tx hackrf:… --rx hackrf:… --lora --frequenz 433.775 --anzahl 6     (LoRa APRS)
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from hamtoolbox.dsp.kanal import Kanal
 from hamtoolbox.empfang import ABSTIMMUNG
 from hamtoolbox.geraete import sicherheit
 from hamtoolbox.modi import packet
-from hamtoolbox.modi.packet import afsk, aprs, ax25, g3ruh
+from hamtoolbox.modi.packet import afsk, aprs, ax25, g3ruh, lora
 from hamtoolbox.modi.sender import Auftrag, Aussendung
 
 
@@ -42,16 +43,18 @@ def main() -> int:
     ap.add_argument("--locator", default="JO31jf")
     ap.add_argument("--wav", default="", help="demoduliertes FM-Audio (12 kHz) für Direwolf speichern")
     ap.add_argument("--baud", type=int, default=1200, choices=(1200, 9600), help="9600: G3RUH, Breitkanal 48 kS/s")
+    ap.add_argument("--lora", action="store_true", help="LoRa APRS (SF 12, 125 kHz), Breitkanal 250 kS/s")
     a = ap.parse_args()
 
     dial = a.frequenz * 1e6
     rate, abstand = ABSTIMMUNG["hackrf"]
     rx = geraete.erzeuge(a.rx, a.rx_ppm, {"lna": a.lna, "vga": a.vga})
     neun = a.baud == 9600
-    modus = packet.MODUS_9600 if neun else packet.MODUS
-    kanal = Kanal(dial, 48_000, 12_000) if neun else Kanal(dial)
+    modus = packet.MODUS_LORA if a.lora else packet.MODUS_9600 if neun else packet.MODUS
+    kanal = Kanal(dial, lora.RATE_EMPFANG, 75_000) if a.lora else Kanal(dial, 48_000, 12_000) if neun else Kanal(dial)
     gef: list[ax25.Rahmen] = []
-    emp = g3ruh.G3ruhEmpfaenger(gef.append) if neun else afsk.AfskEmpfaenger(gef.append)
+    emp = lora.LoraAprsEmpfaenger(gef.append) if a.lora else \
+        g3ruh.G3ruhEmpfaenger(gef.append) if neun else afsk.AfskEmpfaenger(gef.append)
     audio: list[np.ndarray] = []
     vorher = [np.complex64(1)]
     stop = threading.Event()
@@ -60,7 +63,7 @@ def main() -> int:
         while not stop.is_set():
             for _t, y in kanal.abholen_mit_zeit():
                 emp.zufuehren(y)
-                if a.wav and not neun:
+                if a.wav and not neun and not a.lora:
                     z = np.concatenate([vorher, y])
                     vorher[0] = z[-1]
                     audio.append(np.angle(z[1:] * np.conj(z[:-1])) * (afsk.RATE / (2 * np.pi * afsk.HUB_HZ)))
@@ -82,10 +85,10 @@ def main() -> int:
             fertig = threading.Event()
             s = Aussendung(tx, "hackrf", Auftrag(packet.vorbereiten([r], modus), modus, dial, 0.0, time.time() + 1.3),
                            beim_ende=lambda _s: fertig.set(), kabeltest=True)
-            print(f"TX {i + 1:2d} {dial / 1e6:.4f} MHz FM {a.baud} Bd, TX-VGA {a.txvga}, {s.wellenform.dauer:.2f} s: {r.text()}",
+            print(f"TX {i + 1:2d} {dial / 1e6:.4f} MHz {'LoRa' if a.lora else f'FM {a.baud} Bd'}, TX-VGA {a.txvga}, {s.wellenform.dauer:.2f} s: {r.text()}",
                   flush=True)
             s.starte()
-            fertig.wait(30)
+            fertig.wait(60)
             tx.schliessen()
             time.sleep(0.8)
     finally:
@@ -99,7 +102,8 @@ def main() -> int:
     for g in gef:
         print("RX", g.text())
     print(f"Ergebnis: {'✓' if ok == len(soll) else '✗'} {ok} von {len(soll)} Rahmen fehlerfrei empfangen "
-          f"(Pegel {emp.pegel:.2f})")
+          + (f"(S/N zuletzt {emp.zuletzt[1]:.1f} dB, Ablage {emp.zuletzt[2]:+.0f} Hz, CRC-Fehler {emp.verworfen})"
+             if a.lora and emp.zuletzt else "" if a.lora else f"(Pegel {emp.pegel:.2f})"))
     if a.wav and audio:
         x = np.concatenate(audio)
         with wave.open(a.wav, "wb") as w:

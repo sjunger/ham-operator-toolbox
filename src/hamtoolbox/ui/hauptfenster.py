@@ -1638,8 +1638,17 @@ class Hauptfenster(QMainWindow):
                 self.jtty_empf = None
             from hamtoolbox.modi.packet.afsk import AfskEmpfaenger
             self.packet.setze_baud(9600 if packetmodul.ist_9600(b.modus) else 300 if packetmodul.ist_kw(b.modus)
+                                   or packetmodul.ist_lora(b.modus)
                                    else 1200)
-            if packetmodul.ist_9600(b.modus):
+            if packetmodul.ist_lora(b.modus):
+                from hamtoolbox.dsp.kanal import Kanal
+                from hamtoolbox.modi.packet import lora
+                self.klartext_empf = None                   # LoRa: eigener Breitkanal mit 250 kS/s
+                self._breit_empf = lora.LoraAprsEmpfaenger(self._packet_empfangen)
+                self._breit = Kanal(self.empfang.kanal.dial_hz, lora.RATE_EMPFANG, 75_000)
+                self.empfang.beobachter.append(self._breit.verarbeite)
+                self.packet.kopf.setText(f"LoRa APRS – SF 12, 125 kHz, CR 4/5, Kanal {b.dial_hz / 1e6:.4f} MHz")
+            elif packetmodul.ist_9600(b.modus):
                 from hamtoolbox.dsp.kanal import Kanal
                 from hamtoolbox.modi.packet.g3ruh import G3ruhEmpfaenger
                 self.klartext_empf = None                   # 9600 Bd: eigener Breitkanal mit 48 kS/s

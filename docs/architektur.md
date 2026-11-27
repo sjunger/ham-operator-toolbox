@@ -21,6 +21,8 @@ Modus-Schicht   modi/ftx         libftx (C++, native/) über ctypes: Dekodieren,
                 modi/regenscatter Rain Scatter 3 cm (experimentell): Geometrie zur Regenzelle, Pegelabschätzung
                 modi/cw_lesen    CW lesen: Dekoderkern aus KV4P-HT (Goertzel, Tempo, Zeichen), CwLeser für das Basisband
                 dsp/hoeren       Hörbetrieb: USB/LSB/AM/FM-Demodulator mit AGC und Rauschsperre, Dial-Grenzen
+                modi/lora        LoRa-Funkteil aus SatSDR (Kodierung, Chirps, Empfänger mit Synchronisation)
+                modi/packet/lora LoRa APRS: Nutzlast <\xff\x01 + TNC2, Phase für den Sender, Empfänger im Breitkanal
                 dienste/aprsis   APRS-IS: Passcode, Empfangs-iGate, JS8 @APRSIS (GRID/CMD), Verbindung im Hintergrund
                 dienste/dxcluster DX-Cluster (Telnet): Anmeldung, Spot-Zeilen, Wiederverbinden
                 dienste/wsprnet  Spots an wsprnet.org (wie WSJT-X)

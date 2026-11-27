@@ -179,7 +179,7 @@ def test_bandnamen_msk144_periode_und_aprs():
     texte = eintraege(k.band)
     # aufsteigend nach Frequenz; APRS 70 cm ist sendefähig (Kanal 432,500 im DARC-Bandplan)
     assert texte == ["40 m – nur Empfang", "30 m", "20 m", "10 m", "2 m", "2 m ISS", "70 cm  9600 Bd (exp.)",
-                     "70 cm  1200 Bd"]
+                     "70 cm  1200 Bd", "70 cm  LoRa (exp.)"]
     dial = [b.dial_hz for b in k._sichtbar]
     assert dial == sorted(dial)
     assert not any("PACKET" in t for t in texte)

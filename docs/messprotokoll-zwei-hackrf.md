@@ -933,3 +933,16 @@ automatischer Tonsuche.
 Die Kennung kam in allen 12 Fällen richtig an. Der 3-s-Träger erschien dabei als „T“ am Ende und halbierte die
 Tempoanzeige (6/12,6/20 WpM); seither zählen Töne über 1 s (und über 8 Punktlängen) nicht als Strich. Die
 Korrektur ist mit Kunstsignalen geprüft (`tests/test_cw_lesen.py`), nicht erneut über Kabel.
+
+## V26 – LoRa APRS über Kabel (27.11.2026)
+
+Aufbau wie V25 (TX-VGA 40, RX LNA 24 / VGA 20). `werkzeuge/messung/packet_live.py --lora --frequenz 433.775
+--anzahl 6`: Sender wie in der App (`packet.vorbereiten` → Phase 500 kS/s → Wellenform), Empfang über den Breitkanal
+der App (250 kS/s) und `LoraAprsEmpfaenger` (SF 12, 125 kHz, CR 4/5, Sync-Wort 0x12).
+
+| Pakete | Inhalt | Ergebnis | S/N (letztes) | Ablage | CRC-Fehler |
+|---|---|---|---|---|---|
+| 6 (je 2,5–2,8 s) | abwechselnd Position DO6SJR-7 und Nachricht an DL1ABC | 6 von 6 fehlerfrei | +15,4 dB | +14 Hz | 0 |
+
+Sender und Empfänger stammen aus demselben Code; die Bit-Konventionen gegenüber handelsüblichen LoRa-Chips
+(Weißung, Bitreihenfolge, CRC) sind damit noch nicht bestätigt.

@@ -25,7 +25,7 @@
 # Feld-Hell: Signalmitte bei der TX-Audiofrequenz über Dial; Dial so, dass bei 1500 Hz die Frequenz des
 # Feld Hell Club bzw. des DARC-Hell-Contests (80 m 3,580–3,600, 40 m 7,040–7,050 MHz) getroffen wird.
 
-version = 24
+version = 25
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -1832,3 +1832,10 @@ modus = "FM"
 dial_mhz = 433.5
 hinweis = "Hörbetrieb FM: FM-Anruf; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
 
+# --- LoRa APRS (SF 12, 125 kHz, CR 4/5, Sync-Wort 0x12) -------------------------------------------------
+[[band]]
+name = "70 cm"
+modus = "PACKET-LORA"
+dial_mhz = 433.775
+experimentell = true
+hinweis = "LoRa APRS (SF 12, 125 kHz, CR 4/5), Dial = Kanalmitte; Bit-Konventionen noch nicht an einem LoRa-Chip bestätigt"
