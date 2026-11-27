@@ -3,9 +3,9 @@
 Software für digitale Amateurfunk-Betriebsarten mit Schwerpunkt 13 cm und 6 cm, von 160 m bis 3 cm (DO6SJR, JO31jf).
 Ein Fenster, angelehnt an WSJT-X; Geräte: ESP32-C5 (experimentell), HackRF One, CAT-Transceiver.
 
-**Stand: Version 0.12.0.** Betriebsarten: FT8, FT4, FT2 (Decodium), JT65, JT4, Q65, MSK144, JTTY, PSK31/63/125, RTTY, Olivia, Feld-Hell,
+**Stand: Version 0.13.0.** Betriebsarten: FT8, FT4, FT2 (Decodium), JT65, JT4, Q65, MSK144, FST4, WSPR und FST4W (Bake, wsprnet.org), JTTY, PSK31/63/125, RTTY, Olivia, Feld-Hell,
 CW (Bake mit Pegelverlauf zum Antennenausrichten) und Tune, SSTV, KG-STV, Packet Radio (AX.25/APRS mit Bestätigungen, 300/1200/9600 Bd, Verbindungen mit Terminal), FreeDV
-(700D/700E/1600), FreeDATA (Chat mit Zustell- und Lesehaken, Dateien, Bilder; kompatibel mit FreeDATA 0.18), JS8 (wie JS8Call:
+(700D/700E/1600), M17 (digitale Sprache über FM), FreeDATA (Chat mit Zustell- und Lesehaken, Dateien, Bilder; kompatibel mit FreeDATA 0.18), JS8 (wie JS8Call:
 Chat, gerichtete Nachrichten, Relais, Postfach, alle Geschwindigkeiten gleichzeitig),
 DATV (DVB-S, DVB-S2, DVB-T senden und empfangen mit Bild) und ATV (AM-ATV und FM-ATV in Farbe mit Ton). Ein
 Arbeitsplatz je Betriebsart; Halbduplex an einem Gerät (ein HackRF sendet und empfängt abwechselnd). Sendefreigabe
@@ -19,7 +19,8 @@ Meteor-Scatter-, Sporadic-E- und EME-Planung (mit Doppler-Nachführung und Rotor
 experimentell) mit Auto Seq und Testgenerator. Alle Betriebsarten sind live mit zwei HackRF One über Kabel
 geprüft ([Messprotokoll](docs/messprotokoll-zwei-hackrf.md)). CAT-Transceiver folgen (Phase 4).
 
-Codecs aus WSJT-X (GPL-3.0) für Q65, JT65/JT4, MSK144 und JTTY, JS8-Decoder aus JS8Call (GPL-3.0). Zum Bauen werden
+Codecs aus WSJT-X (GPL-3.0) für Q65, JT65/JT4, MSK144, JTTY, WSPR (wsprd), FST4 und FST4W, JS8-Decoder aus JS8Call
+(GPL-3.0), M17-Kanalkodierung aus libm17 des M17 Project (GPL-2.0-or-later); Sprache für FreeDV und M17 mit libcodec2. Zum Bauen werden
 gfortran, FFTW und Boost gebraucht (`brew install gcc fftw boost`); Eigen holt `native/bauen.sh` selbst. SSTV braucht Pillow und PySSTV (über `pip` installiert), DATV
 und ATV brauchen ffmpeg (`brew install ffmpeg`). FreeDV braucht libcodec2 (`brew install codec2`),
 FreeDATA eine neuere libcodec2 mit DATAC14 und eigenen OFDM-Modi: `tools/codec2_bauen.sh` baut sie aus dem
