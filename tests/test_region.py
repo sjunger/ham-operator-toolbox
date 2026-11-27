@@ -21,7 +21,7 @@ def test_region_aus_land():
 
 def test_gastland_cept_und_klassen():
     b = Band("40 m", "FT8", 7_074_000)
-    assert sender.sendebewertung(b, "E") == (True, "Klasse E darf hier nicht senden")      # DL: AFuV
+    assert sender.sendebewertung(b, "E") == (True, "Class E may not transmit here")      # DL: AFuV
     bp.ORT.land = "OE"                                                                  # OE/DO6SJR
     assert sender.sendebewertung(Band("80 m", "FT8", 3_573_000), "E") == (True, "")     # ÖVSV: 3,5–3,8
     assert sender.sendebewertung(b, "E")[1]                                             # 40 m nicht für Novizen

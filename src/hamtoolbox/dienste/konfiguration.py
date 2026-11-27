@@ -196,7 +196,7 @@ def lade(pfad: Path | None = None) -> Einstellungen:
         # Defekte Datei nicht überschreiben, sondern beiseitelegen
         sicherung = pfad.with_suffix(".defekt.toml")
         pfad.replace(sicherung)
-        log.warning("Einstellungen unlesbar (%s), gesichert als %s", exc, sicherung)
+        log.warning("Settings unreadable (%s), backed up as %s", exc, sicherung)
         return Einstellungen()
 
 

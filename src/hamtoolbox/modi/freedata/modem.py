@@ -55,13 +55,13 @@ def lib():
             _signaturen(l)
             f = l.freedv_open(FREEDV_MODE.signalling_ack.value)
             if not f:
-                gruende.append(f"{k}: ohne DATAC14")
+                gruende.append(f"{k}: without DATAC14")
                 continue
             l.freedv_close(f)
             _lib = l
             return l
-        _grund = "; ".join(gruende) or "libcodec2 nicht gefunden"
-        raise OSError("libcodec2 für FreeDATA fehlt (tools/codec2_bauen.sh): " + _grund)
+        _grund = "; ".join(gruende) or "libcodec2 not found"
+        raise OSError("libcodec2 for FreeDATA missing (tools/codec2_bauen.sh): " + _grund)
 
 
 def verfuegbar() -> tuple[bool, str]:
@@ -102,7 +102,7 @@ def oeffnen(mode: FREEDV_MODE) -> int:
     else:
         z = l.freedv_open(mode.value)
     if not z:
-        raise OSError(f"codec2 kann {mode.name} nicht öffnen")
+        raise OSError(f"codec2 cannot open {mode.name}")
     return z
 
 

@@ -13,8 +13,8 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QHBoxLayout, QHeade
 from hamtoolbox.ui import Teiler
 from hamtoolbox.dienste.dxpeditionen import DXpedition, Kalender
 
-SPALTEN = ("Zustand", "Rufzeichen", "Gebiet", "Beginn", "Ende", "QSL", "Frequenzen", "Quelle")
-FARBE = {"QRV": QColor("#1f5f2a"), "kommend": QColor("#2a3f8f"), "angekündigt": QColor("#4a4a4a")}
+SPALTEN = ("Status", "Callsign", "Entity", "Start", "End", "QSL", "Frequencies", "Source")
+FARBE = {"QRV": QColor("#1f5f2a"), "upcoming": QColor("#2a3f8f"), "announced": QColor("#4a4a4a")}
 
 
 class DXpeditionFenster(QWidget):
@@ -23,7 +23,7 @@ class DXpeditionFenster(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent, Qt.WindowType.Window)
-        self.setWindowTitle("DXpeditionen")
+        self.setWindowTitle("DXpeditions")
         self.resize(1100, 640)
         self._kalender = Kalender()
         self._modi: set[str] = set()
@@ -31,11 +31,11 @@ class DXpeditionFenster(QWidget):
         lay = QVBoxLayout(self)
         leiste = QHBoxLayout()
         self.suche = QLineEdit()
-        self.suche.setPlaceholderText("Suche: Rufzeichen, Gebiet, Betriebsart …")
+        self.suche.setPlaceholderText("Search: callsign, entity, mode …")
         self.suche.setClearButtonEnabled(True)
-        self.nur_qrv = QCheckBox("nur QRV")
-        self.laden = QPushButton("Neu laden")
-        self.laden.setToolTip("NG3K ADXO und DX-World neu abrufen (sonst einmal täglich)")
+        self.nur_qrv = QCheckBox("QRV only")
+        self.laden = QPushButton("Reload")
+        self.laden.setToolTip("Fetch NG3K ADXO and DX-World again (otherwise once a day)")
         self.stand = QLabel("")
         self.stand.setStyleSheet("color: gray")
         for w in (self.suche, self.nur_qrv, self.laden):
@@ -77,9 +77,9 @@ class DXpeditionFenster(QWidget):
         teiler.setStretchFactor(0, 3)
         teiler.setStretchFactor(1, 1)
         lay.addWidget(teiler, 1)
-        hinweis = QLabel("Quellen: NG3K ADXO (ng3k.com) und DX-World (dx-world.net). Frequenzen stammen aus den "
-                         "Ankündigungen; ein Klick stellt Betriebsart, Band und Dial ein. Gesendet wird nur, wo "
-                         "Bandplan und Klasse es erlauben.")
+        hinweis = QLabel("Sources: NG3K ADXO (ng3k.com) and DX-World (dx-world.net). Frequencies come from the "
+                         "announcements; a click sets mode, band and dial. Transmission only where "
+                         "band plan and class allow it.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         lay.addWidget(hinweis)
@@ -100,14 +100,14 @@ class DXpeditionFenster(QWidget):
         self.laden.setEnabled(True)
         if k.stand:
             zeit = dt.datetime.fromtimestamp(k.stand, dt.timezone.utc).strftime("%d.%m.%Y %H:%M UTC")
-            self.stand.setText(f"{len(k.eintraege)} Einträge, Stand {zeit}")
+            self.stand.setText(f"{len(k.eintraege)} entries, as of {zeit}")
         else:
-            self.stand.setText("keine Daten (offline?)")
+            self.stand.setText("no data (offline?)")
         self._fuellen()
 
     def _laden(self) -> None:
         self.laden.setEnabled(False)
-        self.stand.setText("lädt …")
+        self.stand.setText("loading …")
         self.neu_laden.emit()
 
     def _heute(self) -> dt.date:
@@ -144,7 +144,7 @@ class DXpeditionFenster(QWidget):
                     if zustand in FARBE:
                         item.setBackground(FARBE[zustand])
                 if gearbeitet:
-                    item.setToolTip("schon im Log")
+                    item.setToolTip("already in the log")
                 self.tabelle.setItem(r, i, item)
         self.tabelle.setSortingEnabled(True)
         self._auswahl()
@@ -168,10 +168,10 @@ class DXpeditionFenster(QWidget):
         d = self._gewaehlt()
         if d is None:
             self.titel.setText("")
-            self.info.setText("Eine Zeile wählen, um Hinweise und abweichende Frequenzen zu sehen.")
+            self.info.setText("Select a row to see notes and deviating frequencies.")
             self.links.setText("")
             return
-        zeit = f"{d.beginn} bis {d.ende}" if d.beginn else (f"gemeldet {d.gemeldet}" if d.gemeldet else "")
+        zeit = f"{d.beginn} to {d.ende}" if d.beginn else (f"reported {d.gemeldet}" if d.gemeldet else "")
         self.titel.setText(f"{d.anzeige_ruf} – {d.gebiet}  ({zeit})")
         self.info.setText(d.info or "–")
         for f in d.frequenzen:
@@ -179,13 +179,13 @@ class DXpeditionFenster(QWidget):
             text = f"{f.khz:g} kHz {f.modus}".strip() + (f" ({f.hinweis})" if f.hinweis else "")
             k = QPushButton(text)
             if fam:
-                k.setToolTip(f"{fam} auf Dial {f.khz:g} kHz einstellen")
+                k.setToolTip(f"Set {fam} to dial {f.khz:g} kHz")
                 k.clicked.connect(lambda _=False, m=fam, hz=f.dial_hz: self.abstimmen.emit(m, hz))
             else:
                 k.setEnabled(False)
-                k.setToolTip("Betriebsart in HAM Operator Toolbox nicht vorhanden" if f.modus else "Betriebsart nicht genannt")
+                k.setToolTip("Mode not available in HAM Operator Toolbox" if f.modus else "Mode not stated")
             self.knoepfe.addWidget(k)
         if not d.frequenzen:
-            self.knoepfe.addWidget(QLabel("keine abweichenden Frequenzen angegeben – übliche Frequenzen nutzen"))
+            self.knoepfe.addWidget(QLabel("no deviating frequencies given – use the usual frequencies"))
         self.knoepfe.addStretch(1)
         self.links.setText(" · ".join(f'<a href="{u}">{u}</a>' for u in d.links))

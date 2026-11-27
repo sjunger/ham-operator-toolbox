@@ -71,7 +71,7 @@ def test_datei_senke_und_quelle(tmp_path):
 
 def test_datei_cs8_braucht_rate(tmp_path):
     (tmp_path / "a.cs8").write_bytes(bytes(100))
-    with pytest.raises(Exception, match="Abtastrate"):
+    with pytest.raises(Exception, match="Sample rate"):
         DateiQuelle(f"datei:{tmp_path / 'a.cs8'}").oeffnen()
     q = erzeuge(f"datei:{tmp_path / 'a.cs8'}?rate=2000000&f=2320000000")
     q.oeffnen()

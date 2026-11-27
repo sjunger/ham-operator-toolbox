@@ -126,7 +126,7 @@ def lsf(quelle: str, ziel: str = "@ALL") -> Lsf:
     l = Lsf()
     meta = (ctypes.c_uint8 * 14)()
     if _lib().set_LSF(ctypes.byref(l), quelle.upper().encode(), ziel.upper().encode(), TYP_STROM_SPRACHE, meta) != 0:
-        raise ValueError(f"Rufzeichen für M17 ungültig: {quelle} → {ziel}")
+        raise ValueError(f"Callsign invalid for M17: {quelle} → {ziel}")
     return l
 
 

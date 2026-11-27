@@ -41,9 +41,9 @@ def test_ansicht():
     d = RegenscatterAnsicht("JO31JF")
     d.gegen.setText("JN49EK")
     d._mitte()
-    assert d.zelle.text() and "Azimut" in d.ergebnis.text() and "S/N" in d.ergebnis.text()
+    assert d.zelle.text() and "azimuth" in d.ergebnis.text() and "S/N" in d.ergebnis.text()
     d.zelle.setText("Unsinnort XYZ")
-    assert "eingeben" in d.ergebnis.text()
+    assert "Enter" in d.ergebnis.text()
 
 
 @pytest.mark.parametrize("band, modus, reiter, cw", [("3 cm|Q65-30C", "Q65-30C", True, False),
@@ -117,7 +117,7 @@ def test_karte_klick_und_bild(monkeypatch):
         import time
         time.sleep(0.01)
     assert d._radar_stand is not None and d.karte.bild.image.shape[:2] == (70, 90)
-    assert "geladen" in d.radar_text.text()
+    assert "loaded" in d.radar_text.text()
     d._karte_geklickt(50.3, 7.7)
     for _ in range(200):
         app.processEvents()
@@ -137,11 +137,11 @@ def test_karte_ohne_netz():
     d.radar_laden()
     for _ in range(200):
         app.processEvents()
-        if "nicht erreichbar" in d.radar_text.text():
+        if "not reachable" in d.radar_text.text():
             break
         import time
         time.sleep(0.01)
-    assert "nicht erreichbar" in d.radar_text.text() and "Azimut" not in d.ergebnis.text()
+    assert "not reachable" in d.radar_text.text() and "Azimut" not in d.ergebnis.text()
 
 
 def test_rainviewer_kacheln(monkeypatch):
@@ -175,4 +175,4 @@ def test_rainviewer_kacheln(monkeypatch):
         time.sleep(0.01)
     assert d._radar_quelle == "rainviewer" and len(d.karte._kacheln) == 2 and "RainViewer" in d.radar_text.text()
     d._karte_geklickt(50.9, 5.0)
-    assert d.zelle.text() and "von Hand" in d.radar_text.text()
+    assert d.zelle.text() and "by hand" in d.radar_text.text()

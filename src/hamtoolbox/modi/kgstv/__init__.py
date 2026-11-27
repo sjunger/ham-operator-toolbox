@@ -70,7 +70,7 @@ def phase12(text: str) -> np.ndarray:
     with _lock:
         ph = _cache.get(text.removeprefix("KGSTV:"))
     if ph is None:
-        raise ValueError("KG-STV: Aussendung nicht vorbereitet")
+        raise ValueError("KG-STV: transmission not prepared")
     return ph
 
 

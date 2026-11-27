@@ -90,7 +90,7 @@ def modus_aus_name(name: str) -> Q65Modus:
 def bits77(text: str) -> np.ndarray:
     puffer = (ctypes.c_ubyte * 77)()
     if _lib().ftx_pack77(text.upper().encode(), puffer) != 0:
-        raise ValueError(f"Nachricht nicht kodierbar: {text!r}")
+        raise ValueError(f"Message cannot be encoded: {text!r}")
     b = np.array(puffer[:], dtype=np.uint8)
     # wie genq65: Locator-Feld 32373 („RR73“) wird durch ein festes Muster ersetzt
     if int("".join(map(str, b[59:74])), 2) == 32373:

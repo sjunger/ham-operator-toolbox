@@ -73,7 +73,7 @@ def symbole(text: str) -> np.ndarray:
     with _lock:
         ok = _lib().hamtoolbox_wspr_symbole(text.upper().encode("ascii"), aus)
     if not ok:
-        raise ValueError(f"WSPR-Nachricht nicht kodierbar: „{text}“ (Rufzeichen, 4-stelliger Locator, dBm)")
+        raise ValueError(f"WSPR message cannot be encoded: “{text}” (callsign, 4-character locator, dBm)")
     return np.frombuffer(bytes(aus), np.uint8).copy()
 
 

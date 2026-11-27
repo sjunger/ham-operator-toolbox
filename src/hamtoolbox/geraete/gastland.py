@@ -41,40 +41,40 @@ class Gastland:
 
 LAENDER: dict[str, Gastland] = {g.praefix: g for g in (
     # Nachbarländer
-    Gastland("ON", "Belgien", True, "ON", "B", "ON"),
-    Gastland("PA", "Niederlande", True, "PA", "N", "PD"),
-    Gastland("LX", "Luxemburg", True, "LX", "CEPT Novice", "LX6"),
-    Gastland("F", "Frankreich", True, "F", ""),
-    Gastland("HB", "Schweiz", True, "HB9", "3", "HB3"),
-    Gastland("OE", "Österreich", True, "OE", "CEPT Novizen-Lizenz", "OE"),
-    Gastland("OK", "Tschechien", True, "OK", "N", "OK"),
-    Gastland("SP", "Polen", True, "SP", "3", "SP"),
-    Gastland("OZ", "Dänemark", True, "OZ", "B", "OZ"),
+    Gastland("ON", "Belgium", True, "ON", "B", "ON"),
+    Gastland("PA", "Netherlands", True, "PA", "N", "PD"),
+    Gastland("LX", "Luxembourg", True, "LX", "CEPT Novice", "LX6"),
+    Gastland("F", "France", True, "F", ""),
+    Gastland("HB", "Switzerland", True, "HB9", "3", "HB3"),
+    Gastland("OE", "Austria", True, "OE", "CEPT novice licence", "OE"),
+    Gastland("OK", "Czech Republic", True, "OK", "N", "OK"),
+    Gastland("SP", "Poland", True, "SP", "3", "SP"),
+    Gastland("OZ", "Denmark", True, "OZ", "B", "OZ"),
     # weitere EU/CEPT
     Gastland("G", "England", True, "M", ""),
-    Gastland("GM", "Schottland", True, "MM", ""),
+    Gastland("GM", "Scotland", True, "MM", ""),
     Gastland("GW", "Wales", True, "MW", ""),
-    Gastland("GI", "Nordirland", True, "MI", ""),
-    Gastland("EI", "Irland", True, "EI", ""),
-    Gastland("I", "Italien", True, "I", ""),
-    Gastland("EA", "Spanien", True, "EA", ""),
+    Gastland("GI", "Northern Ireland", True, "MI", ""),
+    Gastland("EI", "Ireland", True, "EI", ""),
+    Gastland("I", "Italy", True, "I", ""),
+    Gastland("EA", "Spain", True, "EA", ""),
     Gastland("CT", "Portugal", True, "CT7", "2", "CS7"),
-    Gastland("SM", "Schweden", True, "SM", ""),
-    Gastland("LA", "Norwegen", True, "LA", ""),
-    Gastland("OH", "Finnland", True, "OH", "eigene", "OH",
-             hinweis="Klasse E: eigene Rechte, höchstens die der finnischen Einsteigerklasse"),
-    Gastland("9A", "Kroatien", True, "9A", "P", "9A"),
-    Gastland("S5", "Slowenien", True, "S5", "N", "S5"),
-    Gastland("HA", "Ungarn", True, "HA", "CEPT Novice", "HA"),
+    Gastland("SM", "Sweden", True, "SM", ""),
+    Gastland("LA", "Norway", True, "LA", ""),
+    Gastland("OH", "Finland", True, "OH", "eigene", "OH",
+             hinweis="Class E: own privileges, at most those of the Finnish entry class"),
+    Gastland("9A", "Croatia", True, "9A", "P", "9A"),
+    Gastland("S5", "Slovenia", True, "S5", "N", "S5"),
+    Gastland("HA", "Hungary", True, "HA", "CEPT Novice", "HA"),
     # außerhalb der CEPT
-    Gastland("K", "USA", True, "W/K (Bundesstaat)", "eigene", "W/K",
-             hinweis="Klasse A mit den Rechten des Amateur Extra (T/R 61-01 Anhang 4); Klasse E mit den eigenen Rechten "
+    Gastland("K", "USA", True, "W/K (state)", "eigene", "W/K",
+             hinweis="Class A with the privileges of the Amateur Extra (T/R 61-01 Annex 4); class E with its own privileges "
              "(ECC/REC (05)06 Anhang 4)"),
-    Gastland("VE", "Kanada", True, "VE/VO/VY", "", hinweis="Klasse A mit den Rechten der Advanced-Qualifikation"),
-    Gastland("VK", "Australien", True, "VK", "", hinweis="Klasse A: alle zugewiesenen Amateurbänder, bis 365 Tage"),
-    Gastland("ZL", "Neuseeland", True, "ZL", "", hinweis="Klasse A: alle zugewiesenen Amateurbänder, bis 90 Tage"),
+    Gastland("VE", "Canada", True, "VE/VO/VY", "", hinweis="Class A with the privileges of the Advanced qualification"),
+    Gastland("VK", "Australia", True, "VK", "", hinweis="Class A: all allocated amateur bands, up to 365 days"),
+    Gastland("ZL", "New Zealand", True, "ZL", "", hinweis="Class A: all allocated amateur bands, up to 90 days"),
     Gastland("JA", "Japan", False, "", "",
-             hinweis="Japan nimmt nicht an T/R 61-01 teil – Gastbetrieb nur mit eigener japanischer Genehmigung"),
+             hinweis="Japan does not take part in T/R 61-01 – guest operation only with its own Japanese license"),
 )}
 
 
@@ -86,30 +86,30 @@ def recht(praefix: str, klasse: str) -> tuple[bool, str]:
     """Darf diese deutsche Klasse im Gastland senden? (ja/nein, Erklärung für die Oberfläche)"""
     g = land(praefix)
     if klasse == "N":
-        return False, "Klasse N hat keine CEPT-Entsprechung – im Ausland nur Empfang"
+        return False, "Class N has no CEPT equivalent – RX only abroad"
     d = darc(praefix)
     if d is not None and d.get("short_voll") is not None:
         name = g.name if g else DARC_NAMEN.get(praefix.upper(), praefix)
         if klasse == "A" and not d["short_voll"]:
-            return False, f"{name}: kein Kurzzeitbetrieb mit CEPT-Lizenz ohne Gastgenehmigung ({quelle()})"
+            return False, f"{name}: no short-term operation with a CEPT license without a guest permit ({quelle()})"
         if klasse == "E" and not d["short_novice"]:
-            return False, f"{name}: keine Gastrechte für CEPT-Einsteiger – nur Empfang ({quelle()})"
-        bez = (f"als {g.praefix_a}/…" if klasse == "A" else f"als {g.praefix_e or g.praefix_a}/…") if g else ""
-        return True, f"{name}: Klasse {klasse} {bez} – Bänder nach {quelle()}".replace("  ", " ")
+            return False, f"{name}: no guest privileges for CEPT novices – RX only ({quelle()})"
+        bez = (f"as {g.praefix_a}/…" if klasse == "A" else f"as {g.praefix_e or g.praefix_a}/…") if g else ""
+        return True, f"{name}: class {klasse} {bez} – bands per {quelle()}".replace("  ", " ")
     if g is None:
-        return True, f"Gastland {praefix}: Regeln nicht hinterlegt – Bänder der Region als Näherung"
+        return True, f"Guest country {praefix}: rules not available – bands of the region as an approximation"
     if klasse == "A":
         if not g.klasse_a:
-            return False, f"{g.name}: {g.hinweis or 'kein Gastbetrieb nach T/R 61-01'}"
-        return True, f"{g.name}: Klasse A nach T/R 61-01 als {g.praefix_a}/…" + (f" – {g.hinweis}" if g.hinweis else "")
+            return False, f"{g.name}: {g.hinweis or 'no guest operation under T/R 61-01'}"
+        return True, f"{g.name}: class A under T/R 61-01 as {g.praefix_a}/…" + (f" – {g.hinweis}" if g.hinweis else "")
     if not g.klasse_e:
-        return False, f"{g.name}: keine Gastrechte für CEPT-Einsteiger (ECC/REC (05)06) – nur Empfang"
+        return False, f"{g.name}: no guest privileges for CEPT novices (ECC/REC (05)06) – RX only"
     if g.klasse_e == "eigene":
-        return True, f"{g.name}: Klasse E mit den eigenen Rechten" + (f" – {g.hinweis}" if g.hinweis else "")
+        return True, f"{g.name}: class E with its own privileges" + (f" – {g.hinweis}" if g.hinweis else "")
     if g.baender_e:
-        return True, f"{g.name}: Klasse E nach ECC/REC (05)06 als Landesklasse {g.klasse_e} ({g.praefix_e}/…)"
-    return True, (f"{g.name}: Klasse E nach ECC/REC (05)06 als Landesklasse {g.klasse_e} ({g.praefix_e}/…); "
-                  "Einsteigerbänder des Landes nicht hinterlegt – deutsche Klasse-E-Bänder als Näherung")
+        return True, f"{g.name}: class E under ECC/REC (05)06 as national class {g.klasse_e} ({g.praefix_e}/…)"
+    return True, (f"{g.name}: class E under ECC/REC (05)06 as national class {g.klasse_e} ({g.praefix_e}/…); "
+                  "Entry-level bands of the country not available – German class E bands as an approximation")
 
 
 def baender(praefix: str, klasse: str) -> tuple[tuple[int, int], ...] | None:
@@ -161,4 +161,4 @@ def darc(praefix: str) -> dict | None:
 
 
 def quelle() -> str:
-    return f"DARC CEPT-Länderliste (DK5JI), Stand {_liste().get('stand', '')}"
+    return f"DARC CEPT country list (DK5JI), as of {_liste().get('stand', '')}"

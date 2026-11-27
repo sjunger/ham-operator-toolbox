@@ -171,7 +171,7 @@ def test_fenster_eintragen_auto_upload_und_export(tmp_path, monkeypatch):
     lf = f._log_fenster
     assert lf.tabelle.rowCount() == 1 and lf.tabelle.item(0, 2).text() == "DL1ABC"
     lf.suche.setText("pa3")
-    assert lf.anzahl.text().startswith("0 von 1")
+    assert lf.anzahl.text().startswith("0 of 1")
     lf.suche.setText("")
     n = lf.buch.exportieren(tmp_path / "x.adi", lf._auswahl())
     assert n == 1 and "<CALL:6>DL1ABC" in (tmp_path / "x.adi").read_text()

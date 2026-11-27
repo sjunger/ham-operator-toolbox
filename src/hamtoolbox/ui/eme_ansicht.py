@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleS
 
 from hamtoolbox.himmel import astro, eme
 
-DOPPLER = [("aus", "Aus (nur anzeigen)"), ("echo", "Eigenes Echo"), ("dx", "Gegenstation (voller Doppler)")]
+DOPPLER = [("aus", "Off (display only)"), ("echo", "Own echo"), ("dx", "DX station (full Doppler)")]
 
 
 def _wert_tabelle(eintraege: list[str]) -> tuple[QGridLayout, dict[str, QLabel]]:
@@ -67,7 +67,7 @@ class EmeAnsicht(QWidget):
         self.titel = QLabel("")
         self.titel.setStyleSheet("font-weight: bold")
         kopf.addWidget(self.titel, 1)
-        quelle = QLabel("Modell: eme-explorer.j-lab.io")
+        quelle = QLabel("Model: eme-explorer.j-lab.io")
         quelle.setStyleSheet("color: gray")
         kopf.addWidget(quelle)
         lay.addLayout(kopf)
@@ -96,38 +96,38 @@ class EmeAnsicht(QWidget):
         self.urteil_text.setWordWrap(True)
         v.addWidget(self.urteil_text)
         g, self.w_betrieb = _wert_tabelle([
-            "Mond Azimut / Höhe", "Entfernung", "Phase", "Signallaufzeit", "Doppler (eigenes Echo)",
-            "Doppler zur Gegenstation", "Libration / Spreizung", "Schwundperiode", "Himmel (Tsky)", "Degradation",
-            "Betriebsart", "Marge / Erfolg je Durchgang"])
+            "Moon azimuth / elevation", "Distance", "Phase", "Path delay", "Doppler (own echo)",
+            "Doppler to DX station", "Libration / spread", "Fading period", "Sky (Tsky)", "Degradation",
+            "Mode", "Margin / success per period"])
         v.addLayout(g)
         d = QHBoxLayout()
-        d.addWidget(QLabel("Doppler nachführen"))
+        d.addWidget(QLabel("Doppler tracking"))
         self.doppler = QComboBox()
         for k, t in DOPPLER:
             self.doppler.addItem(t, k)
-        self.doppler.setToolTip("Eigenes Echo: RX um den Echo-Doppler verschoben, TX nominal. Gegenstation: TX "
-                                "vorab korrigiert und RX nachgeführt, sodass beide Seiten auf der Nominalfrequenz "
-                                "liegen (Locator unter Antenne/Sked).")
+        self.doppler.setToolTip("Own echo: RX shifted by the echo Doppler, TX nominal. DX station: TX "
+                                "pre-corrected and RX tracked, so both sides are on the nominal frequency "
+                                "(locator under Antenna/Sked).")
         self.doppler.currentIndexChanged.connect(self._doppler_gewaehlt)
         d.addWidget(self.doppler)
         self.doppler_info = QLabel("")
         d.addWidget(self.doppler_info, 1)
         v.addLayout(d)
         self.liste = QTableWidget(0, 5)
-        self.liste.setHorizontalHeaderLabels(["UTC", "dB", "DT", "Station", "Nachricht"])
+        self.liste.setHorizontalHeaderLabels(["UTC", "dB", "DT", "Station", "Message"])
         self.liste.verticalHeader().hide()
         self.liste.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.liste.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
         v.addWidget(self.liste, 1)
-        self.unter.addTab(w, "Betrieb")
+        self.unter.addTab(w, "Operation")
 
     # --- Himmel --------------------------------------------------------------------------------
     def _himmel(self) -> None:
         w = QWidget()
         v = QVBoxLayout(w)
         self.himmel = pg.PlotWidget(background="#0b1622")
-        self.himmel.setLabel("bottom", "Azimut [°]")
-        self.himmel.setLabel("left", "Höhe [°]")
+        self.himmel.setLabel("bottom", "Azimuth [°]")
+        self.himmel.setLabel("left", "Elevation [°]")
         self.himmel.showGrid(x=True, y=True, alpha=0.15)
         self.himmel.setYRange(-20, 90)
         self.himmel.setMouseEnabled(x=False, y=False)
@@ -152,12 +152,12 @@ class EmeAnsicht(QWidget):
         self.himmel_info = QLabel("")
         self.himmel_info.setWordWrap(True)
         v.addWidget(self.himmel_info)
-        hinweis = QLabel("Mond in der Mitte; punktiert die Mondbahn ±6 h, violett die Milchstraße (dort ist der Himmel "
-                         "warm, Stern = galaktisches Zentrum), orange die Antennenkeule (−3 dB).")
+        hinweis = QLabel("Moon in the center; dotted the moon path ±6 h, violet the Milky Way (the sky is "
+                         "warm there, star = galactic center), orange the antenna beam (−3 dB).")
         hinweis.setStyleSheet("color: gray")
         hinweis.setWordWrap(True)
         v.addWidget(hinweis)
-        self.unter.addTab(w, "Himmel")
+        self.unter.addTab(w, "Sky")
 
     # --- Bilanz --------------------------------------------------------------------------------
     def _bilanz(self) -> None:
@@ -168,22 +168,22 @@ class EmeAnsicht(QWidget):
         self.b_band = QLabel("")
         f.addRow("Band", self.b_band)
         self.b_modus = QComboBox()
-        self.b_modus.addItem("Auto (empfohlen)", "auto")
+        self.b_modus.addItem("Auto (recommended)", "auto")
         for mid in ("15A", "30A", "30C", "60A", "60B", "60C", "60D", "60E", "120C", "120E", "300A"):
             self.b_modus.addItem("Q65-" + mid, mid)
         for mid in ("JT65A", "JT65B", "JT65C", "JT4A", "JT4B", "JT4C", "JT4D", "JT4E", "JT4F", "JT4G", "CW"):
-            self.b_modus.addItem(mid if mid != "CW" else "CW (Gehör)", mid)
-        f.addRow("Betriebsart", self.b_modus)
+            self.b_modus.addItem(mid if mid != "CW" else "CW (by ear)", mid)
+        f.addRow("Mode", self.b_modus)
         self.b_ant = QComboBox()
         self.b_ant.addItem("Yagi", "yagi")
-        self.b_ant.addItem("Parabolspiegel", "dish")
-        f.addRow("Antenne", self.b_ant)
+        self.b_ant.addItem("Dish", "dish")
+        f.addRow("Antenna", self.b_ant)
         self.b_el = QSpinBox()
         self.b_el.setRange(3, 40)
-        self.b_el.setSuffix(" Elemente")
+        self.b_el.setSuffix(" elements")
         self.b_stapel = QComboBox()
         for n in (1, 2, 4, 8, 16):
-            self.b_stapel.addItem(f"{n} ×" + (" einzeln" if n == 1 else " gestockt"), n)
+            self.b_stapel.addItem(f"{n} ×" + (" single" if n == 1 else " stacked"), n)
         yz = QHBoxLayout()
         yz.addWidget(self.b_el)
         yz.addWidget(self.b_stapel)
@@ -194,7 +194,7 @@ class EmeAnsicht(QWidget):
         self.b_d.setSuffix(" m")
         self.b_typ = QComboBox()
         for k, t in (("pf", "Prime Focus (η 0,55)"), ("off", "Offset (η 0,65)"), ("cas", "Cassegrain (η 0,62)"),
-                     ("mesh", "Gitter/Mesh (η 0,45)")):
+                     ("mesh", "Grid/mesh (η 0.45)")):
             self.b_typ.addItem(t, k)
         sz = QHBoxLayout()
         sz.addWidget(self.b_d)
@@ -203,11 +203,11 @@ class EmeAnsicht(QWidget):
         self.b_p = QDoubleSpinBox()
         self.b_p.setRange(1, 5000)
         self.b_p.setSuffix(" W")
-        f.addRow("TX-Leistung", self.b_p)
+        f.addRow("TX power", self.b_p)
         self.b_gegen = QComboBox()
         for k, t in eme.GEGEN.items():
             self.b_gegen.addItem(t, k)
-        f.addRow("Gegenstation", self.b_gegen)
+        f.addRow("DX station", self.b_gegen)
         self.b_ktx, self.b_krx, self.b_nf, self.b_pol = (QDoubleSpinBox() for _ in range(4))
         for sp, bis in ((self.b_ktx, 6), (self.b_krx, 3), (self.b_nf, 3), (self.b_pol, 10)):
             sp.setRange(0, bis)
@@ -218,23 +218,23 @@ class EmeAnsicht(QWidget):
             verl.addWidget(QLabel(text))
             verl.addWidget(sp)
         f.addRow("Kabel", verl)
-        f.addRow("LNA-Rauschzahl", self.b_nf)
-        f.addRow("Polarisation", self.b_pol)
-        self.b_wolken = QCheckBox("geschlossene Bewölkung (0,4 kg/m²)")
+        f.addRow("LNA noise figure", self.b_nf)
+        f.addRow("Polarization", self.b_pol)
+        self.b_wolken = QCheckBox("overcast (0.4 kg/m²)")
         f.addRow("Wetter", self.b_wolken)
         self.b_horizont = QDoubleSpinBox()
         self.b_horizont.setRange(0, 30)
         self.b_horizont.setSuffix(" °")
-        self.b_horizont.setToolTip("Eigener Horizont (Bäume, Gebäude): darunter gilt der Mond als nicht arbeitbar")
-        f.addRow("Horizont", self.b_horizont)
+        self.b_horizont.setToolTip("Own horizon (trees, buildings): below it the moon counts as not workable")
+        f.addRow("Horizon", self.b_horizont)
         h.addWidget(links, 1)
-        rechts = QGroupBox("EME-Bilanz")
+        rechts = QGroupBox("EME budget")
         rv = QVBoxLayout(rechts)
         g, self.w_bilanz = _wert_tabelle([
-            "Freiraum einfach", "EME-Streckendämpfung", "Airmass", "Atmosphäre (2 ×) / Wolken",
-            "Polarisation", "Himmel (galaktisch)", "Boden + Atmosphäre", "Tsys hier / dort",
-            "EIRP", "Gewinn eigen / Gegen", "Keulenbreite (−3 dB)", "SNR hier / dort (2500 Hz)",
-            "Schwelle / Marge", "Libration-Schwund", "Erfolg je Durchgang", "Degradation"])
+            "Free space one way", "EME path loss", "Airmass", "Atmosphere (2 ×) / clouds",
+            "Polarization", "Sky (galactic)", "Ground + atmosphere", "Tsys here / there",
+            "EIRP", "Gain own / DX", "Beamwidth (−3 dB)", "SNR here / there (2500 Hz)",
+            "Threshold / margin", "Libration fading", "Success per period", "Degradation"])
         rv.addLayout(g)
         self.b_band_hinweis = QLabel("")
         self.b_band_hinweis.setWordWrap(True)
@@ -247,23 +247,23 @@ class EmeAnsicht(QWidget):
         for cb in (self.b_modus, self.b_ant, self.b_stapel, self.b_typ, self.b_gegen):
             cb.currentIndexChanged.connect(self._aus_formular)
         self.b_wolken.toggled.connect(self._aus_formular)
-        self.unter.addTab(w, "Bilanz")
+        self.unter.addTab(w, "Budget")
 
     # --- Fenster -------------------------------------------------------------------------------
     def _fenster(self) -> None:
         w = QWidget()
         v = QVBoxLayout(w)
         self.f_plot = pg.PlotWidget(background="#101418")
-        self.f_plot.setLabel("bottom", "Stunden ab jetzt")
-        self.f_plot.setLabel("left", "Mondhöhe [°]")
+        self.f_plot.setLabel("bottom", "Hours from now")
+        self.f_plot.setLabel("left", "Moon elevation [°]")
         self.f_plot.showGrid(x=True, y=True, alpha=0.2)
         self.f_plot.setXRange(-12, 12)
         self.f_plot.setYRange(-30, 90)
         self.f_plot.addLegend(offset=(10, 10))
-        self.f_hier = pg.ScatterPlotItem(size=7, pen=None, name="Mond hier (Farbe = Marge)")
+        self.f_hier = pg.ScatterPlotItem(size=7, pen=None, name="Moon here (color = margin)")
         self.f_plot.addItem(self.f_hier)
         self.f_dort = self.f_plot.plot(pen=pg.mkPen("#6ee7ff", width=1, style=Qt.PenStyle.DashLine),
-                                       name="Mond bei der Gegenstation")
+                                       name="Moon at the DX station")
         self.f_plot.addItem(pg.InfiniteLine(0, angle=90, pen=pg.mkPen("#e8e8e8")))
         self.f_horizont = pg.InfiniteLine(angle=0, pen=pg.mkPen("#6a8a5a", style=Qt.PenStyle.DashLine))
         self.f_plot.addItem(self.f_horizont)
@@ -275,31 +275,31 @@ class EmeAnsicht(QWidget):
         self.f_info = QLabel("")
         self.f_info.setWordWrap(True)
         zeile.addWidget(self.f_info, 1)
-        suchen = QPushButton("Bestes Fenster suchen (24 h)")
+        suchen = QPushButton("Find best window (24 h)")
         suchen.clicked.connect(self._bestes_suchen)
         zeile.addWidget(suchen)
         v.addLayout(zeile)
         self.f_reich = QLabel("")
         self.f_reich.setWordWrap(True)
         v.addWidget(self.f_reich, 1)
-        hinweis = QLabel("Farben: grün ≥ 6 dB Reserve, hellgrün ≥ 2 dB, orange ≥ 0 dB, rot darunter. Mit Locator der "
-                         "Gegenstation (Antenne/Sked) zählt nur, wo der Mond bei beiden über dem Horizont steht.")
+        hinweis = QLabel("Colors: green ≥ 6 dB reserve, light green ≥ 2 dB, orange ≥ 0 dB, red below. With the DX station's locator "
+                         "(Antenna/Sked) only times with the moon above the horizon at both stations count.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         v.addWidget(hinweis)
-        self.unter.addTab(w, "Fenster")
+        self.unter.addTab(w, "Window")
 
     # --- Antenne / Sked ------------------------------------------------------------------------
     def _antenne(self) -> None:
         w = QWidget()
         h = QHBoxLayout(w)
-        ant = QGroupBox("Antenne und Rotor")
+        ant = QGroupBox("Antenna and rotator")
         f = QFormLayout(ant)
         self.a_richtung = QLabel("–")
         self.a_richtung.setStyleSheet("font-size: 22px; font-weight: bold")
-        f.addRow("Mond", self.a_richtung)
+        f.addRow("Moon", self.a_richtung)
         self._ant_form = f
-        self.r_folgen = QCheckBox("Mond verfolgen, alle")
+        self.r_folgen = QCheckBox("Track the moon, every")
         self.r_takt = QSpinBox()
         self.r_takt.setRange(5, 600)
         self.r_takt.setSuffix(" s")
@@ -308,20 +308,20 @@ class EmeAnsicht(QWidget):
         fz.addWidget(self.r_takt)
         fz.addStretch(1)
         f.addRow("", fz)
-        self.r_jetzt = QPushButton("Jetzt auf den Mond drehen")
+        self.r_jetzt = QPushButton("Turn to the moon now")
         self.r_jetzt.clicked.connect(lambda: self._rotor_auf_mond(erzwingen=True))
         f.addRow("", self.r_jetzt)
-        self.r_info = QLabel("aus")
+        self.r_info = QLabel("off")
         self.r_info.setWordWrap(True)
-        f.addRow("Rotor", self.r_info)
+        f.addRow("Rotator", self.r_info)
         self._rotor_zeilen = (fz, self.r_jetzt, self.r_info)
         self.setze_rotor(None)
         h.addWidget(ant, 1)
         sked = QGroupBox("Sked")
         s = QFormLayout(sked)
         self.g_ruf = QLineEdit()
-        self.g_ruf.setPlaceholderText("Rufzeichen")
-        s.addRow("Gegenstation", self.g_ruf)
+        self.g_ruf.setPlaceholderText("Callsign")
+        s.addRow("DX station", self.g_ruf)
         self.g_loc = QLineEdit()
         self.g_loc.setPlaceholderText("Locator, z. B. FN20")
         s.addRow("Locator", self.g_loc)
@@ -330,16 +330,16 @@ class EmeAnsicht(QWidget):
         self.g_info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         s.addRow("", self.g_info)
         knoepfe = QHBoxLayout()
-        erste = QPushButton("Ich sende in der 1. Periode")
+        erste = QPushButton("I transmit in the 1st period")
         erste.clicked.connect(lambda: self.periode_gewaehlt.emit(True))
-        zweite = QPushButton("Ich sende in der 2. Periode")
+        zweite = QPushButton("I transmit in the 2nd period")
         zweite.clicked.connect(lambda: self.periode_gewaehlt.emit(False))
         knoepfe.addWidget(erste)
         knoepfe.addWidget(zweite)
         knoepfe.addStretch(1)
         s.addRow("", knoepfe)
-        hinweis = QLabel("EME-Brauch: Die westlichere Station sendet zuerst (1. Periode); vorher Frequenz, "
-                         "Betriebsart und Doppler-Art absprechen.")
+        hinweis = QLabel("EME custom: the more westerly station transmits first (1st period); agree on frequency, "
+                         "mode and Doppler method beforehand.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         s.addRow("", hinweis)
@@ -348,40 +348,40 @@ class EmeAnsicht(QWidget):
             wdg.editingFinished.connect(self._aus_formular)
         self.g_loc.textChanged.connect(lambda _t: self._aus_formular())
         self.r_takt.valueChanged.connect(self._aus_formular)
-        self.unter.addTab(w, "Antenne/Sked")
+        self.unter.addTab(w, "Antenna/Sked")
 
     # --- Echo ----------------------------------------------------------------------------------
     def _echo(self) -> None:
         w = QWidget()
         v = QVBoxLayout(w)
         zeile = QHBoxLayout()
-        self.e_start = QPushButton("Echotest starten")
+        self.e_start = QPushButton("Start echo test")
         self.e_start.setCheckable(True)
         self.e_start.toggled.connect(lambda an: self.echo_start.emit(float(self.e_ton.value()),
                                                                      self.e_kabel.isChecked()) if an
                                      else self.echo_stopp.emit())
         zeile.addWidget(self.e_start)
-        zeile.addWidget(QLabel("Ton"))
+        zeile.addWidget(QLabel("Tone"))
         self.e_ton = QSpinBox()
         self.e_ton.setRange(500, 2500)
         self.e_ton.setValue(1500)
         self.e_ton.setSuffix(" Hz")
         zeile.addWidget(self.e_ton)
-        self.e_kabel = QCheckBox("Prüfbetrieb über Kabel (Laufzeit 0, getrennte Sende- und Empfangsgeräte)")
+        self.e_kabel = QCheckBox("Test via cable (delay 0, separate transmit and receive devices)")
         zeile.addWidget(self.e_kabel)
         zeile.addStretch(1)
         v.addLayout(zeile)
-        self.e_zustand = QLabel("Sendet einen Ton, schaltet auf Empfang und nimmt das Echo nach der Laufzeit auf; "
-                                "die Spektren werden gemittelt. Sendefreigabe und Empfang nötig.")
+        self.e_zustand = QLabel("Transmits a tone, switches to receive and records the echo after the delay; "
+                                "the spectra are averaged. TX enable and receiving required.")
         self.e_zustand.setWordWrap(True)
         v.addWidget(self.e_zustand)
-        g, self.w_echo = _wert_tabelle(["Zyklen", "Echo S/N (2500 Hz) einzeln / gemittelt", "Ablage (gegen Ton + Doppler)",
-                                        "Breite gemessen / erwartet", "Spitze über Rauschen (gemittelt)",
-                                        "Erkannt"])
+        g, self.w_echo = _wert_tabelle(["Cycles", "Echo S/N (2500 Hz) single / averaged", "Offset (vs. tone + Doppler)",
+                                        "Width measured / expected", "Peak above noise (averaged)",
+                                        "Detected"])
         v.addLayout(g)
         self.e_plot = pg.PlotWidget(background="#101418")
-        self.e_plot.setLabel("bottom", "Ablage gegen Ton + Echo-Doppler [Hz]")
-        self.e_plot.setLabel("left", "Leistung [dB]")
+        self.e_plot.setLabel("bottom", "Offset vs. tone + echo Doppler [Hz]")
+        self.e_plot.setLabel("left", "Power [dB]")
         self.e_plot.showGrid(x=True, y=True, alpha=0.2)
         self.e_plot.setXRange(-100, 100)
         self.e_kurve = self.e_plot.plot(pen=pg.mkPen("#5fd38d", width=1.5))
@@ -390,8 +390,8 @@ class EmeAnsicht(QWidget):
                                           pen=pg.mkPen(None))
         self.e_plot.addItem(self.e_soll)
         v.addWidget(self.e_plot, 1)
-        hinweis = QLabel("Grün: gemitteltes Spektrum, blau: letzter Zyklus, gelb: erwartete Breite (Libration). Bei "
-                         "Halbduplex an einem Gerät ist die Sendedauer um die Umschaltzeit kürzer als die Laufzeit.")
+        hinweis = QLabel("Green: averaged spectrum, blue: last cycle, yellow: expected width (libration). With "
+                         "half duplex on one device the TX time is shorter than the delay by the switching time.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         v.addWidget(hinweis)
@@ -412,12 +412,12 @@ class EmeAnsicht(QWidget):
         elif art == "ergebnis":
             e, m = d["einzel"], d["mittel"]
             w = self.w_echo
-            w["Zyklen"].setText(str(m.zyklus))
-            w["Echo S/N (2500 Hz) einzeln / gemittelt"].setText(f"{e.snr_2500_db:+.1f} dB / {m.snr_2500_db:+.1f} dB")
-            w["Ablage (gegen Ton + Doppler)"].setText(f"{m.df_hz:+.1f} Hz (letzter Zyklus {e.df_hz:+.1f} Hz)")
-            w["Breite gemessen / erwartet"].setText(f"{m.breite_hz:.1f} Hz / {d['erwartet_breite']:.1f} Hz")
-            w["Spitze über Rauschen (gemittelt)"].setText(f"{m.snr_db:.1f} dB im 0,37-Hz-Bin")
-            w["Erkannt"].setText(("ja" if m.erkannt else "nein") + f" (letzter Zyklus {'ja' if e.erkannt else 'nein'})")
+            w["Cycles"].setText(str(m.zyklus))
+            w["Echo S/N (2500 Hz) single / averaged"].setText(f"{e.snr_2500_db:+.1f} dB / {m.snr_2500_db:+.1f} dB")
+            w["Offset (vs. tone + Doppler)"].setText(f"{m.df_hz:+.1f} Hz (last cycle {e.df_hz:+.1f} Hz)")
+            w["Width measured / expected"].setText(f"{m.breite_hz:.1f} Hz / {d['erwartet_breite']:.1f} Hz")
+            w["Peak above noise (averaged)"].setText(f"{m.snr_db:.1f} dB in the 0.37 Hz bin")
+            w["Detected"].setText(("ja" if m.erkannt else "nein") + f" (last cycle {'yes' if e.erkannt else 'no'})")
             f = d["f"]
             self.e_kurve.setData(f, 10 * np.log10(d["mittel_spektrum"] + 1e-30))
             self.e_einzel.setData(f, 10 * np.log10(d["einzel_spektrum"] + 1e-30))
@@ -515,7 +515,7 @@ class EmeAnsicht(QWidget):
             self.b_modus.setCurrentIndex(max(0, self.b_modus.findData(mid)))
             self._laden = False
         self.b_band.setText(b.name)
-        self.b_band_hinweis.setText(f"Übliche EME-Frequenzen: {b.dg} · {b.jt} · {b.cw}")
+        self.b_band_hinweis.setText(f"Usual EME frequencies: {b.dg} · {b.jt} · {b.cw}")
         self.erneuern(fenster=True)
 
     def setze_standort(self, lat: float, lon: float, locator: str = "") -> None:
@@ -554,45 +554,45 @@ class EmeAnsicht(QWidget):
         self.urteil.setStyleSheet(f"font-size: 18px; font-weight: bold; color: "
                                   f"{eme.marge_farbe(me.margin) if z.sichtbar else '#ff7b6b'}")
         self.urteil_text.setText(f"{text} · {b.name} · {me.info.name}")
-        self.titel.setText(f"EME {b.name} · Mond {mo.az:.0f}° / {mo.alt:+.1f}° · "
-                           + (f"Marge {me.margin:+.1f} dB" if z.sichtbar else
-                              f"unter dem Horizont (Marge dann {me.margin:+.1f} dB)"))
-        phase = ("zunehmend" if mo.zunehmend else "abnehmend") + f", {mo.beleuchtet:.0%} beleuchtet"
+        self.titel.setText(f"EME {b.name} · Moon {mo.az:.0f}° / {mo.alt:+.1f}° · "
+                           + (f"margin {me.margin:+.1f} dB" if z.sichtbar else
+                              f"below the horizon (margin would be {me.margin:+.1f} dB)"))
+        phase = ("waxing" if mo.zunehmend else "waning") + f", {mo.beleuchtet:.0%} illuminated"
         dxd = eme.doppler_hz(t, self.lat, self.lon, b.f * 1e6, dx) if dx else None
         p = me.p_seq
         w = self.w_betrieb
-        w["Mond Azimut / Höhe"].setText(f"{mo.az:.1f}° / {mo.alt:+.1f}°")
-        w["Entfernung"].setText(f"{mo.dist:,.0f} km".replace(",", "."))
+        w["Moon azimuth / elevation"].setText(f"{mo.az:.1f}° / {mo.alt:+.1f}°")
+        w["Distance"].setText(f"{mo.dist:,.0f} km".replace(",", "."))
         w["Phase"].setText(phase)
-        w["Signallaufzeit"].setText(f"{z.delay:.3f} s")
-        w["Doppler (eigenes Echo)"].setText(f"{z.doppler:+.0f} Hz")
-        w["Doppler zur Gegenstation"].setText(f"{dxd:+.0f} Hz" if dxd is not None else "Locator unter Antenne/Sked")
-        w["Libration / Spreizung"].setText(f"{z.lib_deg_h:.3f} °/h · {z.spread:.1f} Hz")
-        w["Schwundperiode"].setText(f"τ ≈ {me.fade.tau:.1f} s")
-        w["Himmel (Tsky)"].setText(f"{lb.sky:.0f} K (l = {z.gal[0]:.0f}°, b = {z.gal[1]:+.0f}°)")
+        w["Path delay"].setText(f"{z.delay:.3f} s")
+        w["Doppler (own echo)"].setText(f"{z.doppler:+.0f} Hz")
+        w["Doppler to DX station"].setText(f"{dxd:+.0f} Hz" if dxd is not None else "locator under Antenna/Sked")
+        w["Libration / spread"].setText(f"{z.lib_deg_h:.3f} °/h · {z.spread:.1f} Hz")
+        w["Fading period"].setText(f"τ ≈ {me.fade.tau:.1f} s")
+        w["Sky (Tsky)"].setText(f"{lb.sky:.0f} K (l = {z.gal[0]:.0f}°, b = {z.gal[1]:+.0f}°)")
         w["Degradation"].setText(f"{lb.degr:.1f} dB")
-        w["Betriebsart"].setText(me.info.name + (" (empfohlen)" if st.modus == "auto" else ""))
-        w["Marge / Erfolg je Durchgang"].setText(f"{me.margin:+.1f} dB" + (f" · {p:.0%}" if p is not None else ""))
+        w["Mode"].setText(me.info.name + (" (recommended)" if st.modus == "auto" else ""))
+        w["Margin / success per period"].setText(f"{me.margin:+.1f} dB" + (f" · {p:.0%}" if p is not None else ""))
         rx, tx = self.doppler_versatz(b.f * 1e6, t)
         self.doppler_info.setText("" if st.doppler == "aus" else f"RX {rx:+.0f} Hz, TX {tx:+.0f} Hz")
         # Bilanz
         wb = self.w_bilanz
-        wb["Freiraum einfach"].setText(f"{lb.fspl_one:.1f} dB")
-        wb["EME-Streckendämpfung"].setText(f"{lb.path_db:.1f} dB")
+        wb["Free space one way"].setText(f"{lb.fspl_one:.1f} dB")
+        wb["EME path loss"].setText(f"{lb.path_db:.1f} dB")
         wb["Airmass"].setText(f"{lb.am:.2f}")
-        wb["Atmosphäre (2 ×) / Wolken"].setText(f"{lb.atm_db:.2f} dB / {lb.cloud_db:.2f} dB")
-        wb["Polarisation"].setText(f"{st.pol:.1f} dB")
-        wb["Himmel (galaktisch)"].setText(f"{lb.sky:.0f} K")
-        wb["Boden + Atmosphäre"].setText(f"{lb.t_gnd:.0f} K" + (f" + Mond {lb.t_moon:.0f} K" if lb.t_moon > 1 else ""))
-        wb["Tsys hier / dort"].setText(f"{lb.t_sys:.0f} K / {lb.t_sys_dx:.0f} K")
+        wb["Atmosphere (2 ×) / clouds"].setText(f"{lb.atm_db:.2f} dB / {lb.cloud_db:.2f} dB")
+        wb["Polarization"].setText(f"{st.pol:.1f} dB")
+        wb["Sky (galactic)"].setText(f"{lb.sky:.0f} K")
+        wb["Ground + atmosphere"].setText(f"{lb.t_gnd:.0f} K" + (f" + moon {lb.t_moon:.0f} K" if lb.t_moon > 1 else ""))
+        wb["Tsys here / there"].setText(f"{lb.t_sys:.0f} K / {lb.t_sys_dx:.0f} K")
         wb["EIRP"].setText(f"{lb.eirp:.1f} dBW")
-        wb["Gewinn eigen / Gegen"].setText(f"{lb.gain:.1f} / {lb.g_dx:.1f} dBi ({lb.p_dx:.0f} W)")
-        wb["Keulenbreite (−3 dB)"].setText(f"{lb.hpbw:.1f}°")
-        wb["SNR hier / dort (2500 Hz)"].setText(f"{lb.snr_rx:+.1f} / {lb.snr_tx:+.1f} dB")
-        wb["Schwelle / Marge"].setText(f"{me.thr:+.1f} dB / {me.margin:+.1f} dB")
-        wb["Libration-Schwund"].setText(f"{me.fade.db:.1f} dB (τ {me.fade.tau:.1f} s)"
+        wb["Gain own / DX"].setText(f"{lb.gain:.1f} / {lb.g_dx:.1f} dBi ({lb.p_dx:.0f} W)")
+        wb["Beamwidth (−3 dB)"].setText(f"{lb.hpbw:.1f}°")
+        wb["SNR here / there (2500 Hz)"].setText(f"{lb.snr_rx:+.1f} / {lb.snr_tx:+.1f} dB")
+        wb["Threshold / margin"].setText(f"{me.thr:+.1f} dB / {me.margin:+.1f} dB")
+        wb["Libration fading"].setText(f"{me.fade.db:.1f} dB (τ {me.fade.tau:.1f} s)"
                                         + (f", {me.fade.regime}" if me.fade.regime else ""))
-        wb["Erfolg je Durchgang"].setText(f"{p:.0%}" if p is not None else "–")
+        wb["Success per period"].setText(f"{p:.0%}" if p is not None else "–")
         wb["Degradation"].setText(f"{lb.degr:.1f} dB")
         self._himmel_zeichnen(t)
         self._sked_anzeigen(t, dx)
@@ -644,9 +644,9 @@ class EmeAnsicht(QWidget):
         self.h_horizont.setValue(self.st.horizont)
         self.himmel.setXRange(-180, 180, padding=0)
         self.himmel.getAxis("bottom").setTicks([[(x, f"{eme.wrap360(mitte + x):.0f}°") for x in range(-180, 181, 45)]])
-        self.himmel_info.setText(f"Sonne {z.sonne['az']:.0f}° / {z.sonne['alt']:+.0f}° · Abstand Mond–Sonne "
-                                 f"{z.sonnenabstand:.0f}°" + (" (Sonnenrauschen möglich)" if z.sonnenabstand < 10 else "")
-                                 + f" · Himmel hinter dem Mond {z.bilanz.sky:.0f} K")
+        self.himmel_info.setText(f"Sun {z.sonne['az']:.0f}° / {z.sonne['alt']:+.0f}° · moon–sun distance "
+                                 f"{z.sonnenabstand:.0f}°" + (" (sun noise possible)" if z.sonnenabstand < 10 else "")
+                                 + f" · sky behind the moon {z.bilanz.sky:.0f} K")
 
     def _fenster_zeichnen(self, t: float, dx) -> None:
         self._fenster_stand = t
@@ -665,49 +665,49 @@ class EmeAnsicht(QWidget):
             return time.strftime("%H:%M UTC", time.gmtime(ts))
         teile = []
         if auf:
-            teile.append(f"Mondaufgang {uhr(auf)}")
+            teile.append(f"Moonrise {uhr(auf)}")
         if unter:
-            teile.append(f"Untergang {uhr(unter)}")
+            teile.append(f"Moonset {uhr(unter)}")
         if best:
-            teile.append(f"bestes Fenster in 12 h: {uhr(best.t)} (Höhe {best.alt:.0f}°, Marge {best.margin:+.1f} dB)")
+            teile.append(f"best window in 12 h: {uhr(best.t)} (elevation {best.alt:.0f}°, margin {best.margin:+.1f} dB)")
             self.f_best.setValue((best.t - t) / 3600)
             self.f_best.show()
         else:
-            teile.append("kein " + ("gemeinsames " if dx else "") + "Fenster in den nächsten 12 h")
+            teile.append("no " + ("common " if dx else "") + "window in the next 12 h")
             self.f_best.hide()
         self.f_info.setText(" · ".join(teile))
         if self.welt:
             reich = eme.gemeinsam_erreichbar(t, self.welt)
             if self.z and self.z.sichtbar:
-                self.f_reich.setText(f"<b>{len(reich)}</b> DXCC-Gebiete mit Mond über dem Horizont (jetzt): "
+                self.f_reich.setText(f"<b>{len(reich)}</b> DXCC entities with the moon above the horizon (now): "
                                      + ", ".join(f"{p}" for p, _n, _e in reich[:60])
                                      + (f" … +{len(reich) - 60}" if len(reich) > 60 else ""))
             else:
-                self.f_reich.setText("Kein Fenster: der Mond steht hier unter dem Horizont.")
+                self.f_reich.setText("No window: the moon is below the horizon here.")
         else:
-            self.f_reich.setText("Länderdaten fehlen (kein Netz beim ersten Laden).")
+            self.f_reich.setText("Country data missing (no network on first load).")
 
     def _bestes_suchen(self) -> None:
         t = time.time()
         best = eme.bestes_voraus(t, self.lat, self.lon, self.st, 24, self.gegenstation())
         if best is None:
-            self.f_info.setText("Kein brauchbares Fenster in den nächsten 24 h.")
+            self.f_info.setText("No usable window in the next 24 h.")
             return
-        self.f_info.setText(f"Bestes Fenster in 24 h: {time.strftime('%d.%m. %H:%M UTC', time.gmtime(best.t))}, "
-                            f"Mondhöhe {best.alt:.0f}°, Marge {best.margin:+.1f} dB")
+        self.f_info.setText(f"Best window in 24 h: {time.strftime('%d.%m. %H:%M UTC', time.gmtime(best.t))}, "
+                            f"moon elevation {best.alt:.0f}°, margin {best.margin:+.1f} dB")
 
     def _sked_anzeigen(self, t: float, dx) -> None:
         if dx is None:
-            self.g_info.setText("Locator der Gegenstation eingeben: Entfernung, Mondhöhe dort, gemeinsames Fenster "
-                                "und Doppler.")
+            self.g_info.setText("Enter the DX station's locator: distance, moon elevation there, common window "
+                                "and Doppler.")
             return
         km, hin = astro.entfernung_richtung(self.lat, self.lon, dx[0], dx[1])
         m_dort = eme.moon_topo(eme.jd_aus_unix(t), dx[0], dx[1])
         b = eme.BANDS[self.st.band]
         d = eme.doppler_hz(t, self.lat, self.lon, b.f * 1e6, dx)
         gemeinsam = self.z.sichtbar and m_dort.alt > 0
-        self.g_info.setText(f"{km:.0f} km, Richtung {hin:.0f}° · Mond dort {m_dort.az:.0f}° / {m_dort.alt:+.1f}° · "
-                            f"gemeinsames Fenster: {'ja' if gemeinsam else 'nein'} · Doppler {d:+.0f} Hz auf "
+        self.g_info.setText(f"{km:.0f} km, bearing {hin:.0f}° · moon there {m_dort.az:.0f}° / {m_dort.alt:+.1f}° · "
+                            f"common window: {'yes' if gemeinsam else 'no'} · Doppler {d:+.0f} Hz on "
                             f"{b.f:.3f} MHz")
 
     def dekodierung(self, t: float, snr: int, dt: float, station: str, text: str) -> None:
@@ -726,22 +726,22 @@ class EmeAnsicht(QWidget):
         self.rotor = rotor
         for w in self._rotor_zeilen:
             self._ant_form.setRowVisible(w, rotor is not None)
-        self.r_info.setText("bereit (Einstellungen → Geräte → Rotor)" if rotor is not None else "")
+        self.r_info.setText("ready (Settings → Devices → Rotator)" if rotor is not None else "")
 
     def _rotor_auf_mond(self, erzwingen: bool = False) -> None:
         if self.rotor is None or self.z is None:
             if erzwingen:
-                self.r_info.setText("Rotor nicht verbunden")
+                self.r_info.setText("Rotator not connected")
             return
         if not erzwingen and (not self.r_folgen.isChecked() or time.time() - self._letzte_rotor < self.st.rotor_takt_s):
             return
         mo = self.z.mond
         if mo.alt < 0:
-            self.r_info.setText("Mond unter dem Horizont – Rotor bleibt stehen")
+            self.r_info.setText("Moon below the horizon – rotator stays put")
             return
         try:
             self.rotor.setze(mo.az, mo.alt)
             self._letzte_rotor = time.time()
-            self.r_info.setText(f"Rotor → Az {mo.az:.1f}° El {mo.alt:.1f}° ({time.strftime('%H:%M:%S', time.gmtime())})")
+            self.r_info.setText(f"Rotator → Az {mo.az:.1f}° El {mo.alt:.1f}° ({time.strftime('%H:%M:%S', time.gmtime())})")
         except OSError as exc:
             self.r_info.setText(str(exc))

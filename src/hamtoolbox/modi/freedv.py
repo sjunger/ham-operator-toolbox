@@ -52,7 +52,7 @@ def _laden():
         except OSError:
             continue
     else:
-        raise OSError("libcodec2 fehlt (brew install codec2)")
+        raise OSError("libcodec2 missing (brew install codec2)")
     v, i, s, f = ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(ctypes.c_short), ctypes.c_float
     lib.freedv_open.restype, lib.freedv_open.argtypes = v, [i]
     lib.freedv_close.argtypes = [v]
@@ -94,7 +94,7 @@ class FreeDV:
         self._sperre = threading.Lock()      # Senden/Empfangen und Schließen nie gleichzeitig (Absturzgefahr)
         self.f = self.lib.freedv_open(MODI[self.modus])
         if not self.f:
-            raise OSError(f"FreeDV {modus} lässt sich nicht öffnen")
+            raise OSError(f"FreeDV {modus} cannot be opened")
         self.n_sprache = self.lib.freedv_get_n_speech_samples(self.f)
         self.n_modem = self.lib.freedv_get_n_nom_modem_samples(self.f)
         self.n_max_modem = self.lib.freedv_get_n_max_modem_samples(self.f)

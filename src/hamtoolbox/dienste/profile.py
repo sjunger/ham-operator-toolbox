@@ -191,7 +191,7 @@ def uebernehmen(e, neu) -> None:
 
 def neue_station(e, name: str, vorlage: Station | None = None) -> Station:
     if _finde(e.stationen, name):
-        raise ValueError(f"Station „{name}“ gibt es schon")
+        raise ValueError(f"Station “{name}” already exists")
     st = copy.deepcopy(vorlage) if vorlage else Station(name)
     st.name, st.logdatei = name, logdatei_fuer(name)
     st.contest = {}
@@ -204,15 +204,15 @@ def loeschen(e, art: str, name: str) -> None:
     liste = {"benutzer": e.benutzer, "station": e.stationen, "ausruestung": e.ausruestungsprofile,
              "konfiguration": e.konfigurationen}[art]
     if len(liste) <= 1:
-        raise ValueError("Der letzte Eintrag bleibt")
+        raise ValueError("The last entry remains")
     if art == "konfiguration":
         if name == e.konfig_aktiv:
-            raise ValueError("Die aktive Konfiguration kann nicht gelöscht werden – erst eine andere wählen")
+            raise ValueError("The active configuration cannot be deleted – choose another one first")
     else:
         feld = {"benutzer": "benutzer", "station": "station", "ausruestung": "ausruestung"}[art]
         nutzer = [k.name for k in e.konfigurationen if getattr(k, feld) == name]
         if nutzer:
-            raise ValueError(f"„{name}“ wird noch in den Konfigurationen {', '.join(nutzer)} verwendet")
+            raise ValueError(f"“{name}” is still used in the configurations {', '.join(nutzer)}")
     liste[:] = [p for p in liste if p.name != name]
 
 
@@ -220,7 +220,7 @@ def umbenennen(e, art: str, alt: str, neu: str) -> None:
     liste = {"benutzer": e.benutzer, "station": e.stationen, "ausruestung": e.ausruestungsprofile,
              "konfiguration": e.konfigurationen}[art]
     if _finde(liste, neu):
-        raise ValueError(f"„{neu}“ gibt es schon")
+        raise ValueError(f"“{neu}” already exists")
     _finde(liste, alt).name = neu
     for k in e.konfigurationen:
         if art == "benutzer" and k.benutzer == alt:
@@ -238,5 +238,5 @@ def beschreibung(e) -> str:
     k, b, st, a = konfiguration(e), benutzer(e), station(e), ausruestung_profil(e)
     ruf = st.rufzeichen if st else ""
     op = b.rufzeichen if b else ""
-    teile = [f"{k.name if k else '–'}: {ruf or 'ohne Rufzeichen'}" + (f" (OP {op})" if op and op != ruf else "")]
+    teile = [f"{k.name if k else '–'}: {ruf or 'without callsign'}" + (f" (OP {op})" if op and op != ruf else "")]
     return " · ".join(teile)

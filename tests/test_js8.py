@@ -239,7 +239,7 @@ def test_arbeitsplatz_js8(tmp_path, monkeypatch):
     # Vorschau der Rahmen und Empfang eines gerichteten Rahmens an mich
     f.js8.waehle("K1ABC")
     f.js8.eingabe.setPlainText("HELLO")
-    assert "Rahmen" in f.js8.vorschau.text()
+    assert "frames" in f.js8.vorschau.text()
     f.js8.eingabe.clear()                 # mit Text im Eingabefeld antwortet JS8Call nicht automatisch
     r = v.rahmen_bauen("K1ABC", "FN31", "", "DO6SJR SNR?").rahmen[0]
     from hamtoolbox.modi.js8.modem import Empfangen
@@ -250,7 +250,7 @@ def test_arbeitsplatz_js8(tmp_path, monkeypatch):
     assert spots and spots[0][0] == "K1ABC" and spots[0][3] == "JS8" and abs(spots[0][2] - 14.079234e6) < 1
     assert "DO6SJR SNR?" in f.js8.verlauf.toPlainText()
     # ohne Freigabe wird nichts gesendet, Antwort nur gemeldet
-    assert f._js8[1].leer() and "nicht freigegeben" in f.js8.zustand.text()
+    assert f._js8[1].leer() and "not enabled" in f.js8.zustand.text()
     # Loggen: Dialog mit Rufzeichen und Rapport aus der Anrufliste
     from hamtoolbox.ui import hauptfenster as hf
     gesehen = {}

@@ -56,7 +56,7 @@ def test_aufbau_daten_abbau():
     a.trennen()
     laufen(2)
     assert a.zustand == b.zustand == vb.GETRENNT
-    assert any("Verbunden" in m for m in meldungen["B"]) and any("getrennt" in m for m in meldungen["B"])
+    assert any("Connected" in m for m in meldungen["B"]) and any("disconnected" in m for m in meldungen["B"])
 
 
 def test_verluste_werden_wiederholt():
@@ -79,11 +79,11 @@ def test_ablehnung_und_keine_antwort():
     a, b, laufen, _, meldungen = _paar(annehmen=False)
     a.verbinden("DL1ABC")
     laufen(2)
-    assert a.zustand == vb.GETRENNT and any("lehnt" in m for m in meldungen["A"])
+    assert a.zustand == vb.GETRENNT and any("rejects" in m for m in meldungen["A"])
     a2, _b2, laufen2, _, m2 = _paar(verlust=lambda r: True)
     a2.verbinden("DL1ABC")
     laufen2(a2.einst.t1_s * (a2.einst.n2 + 1))
-    assert a2.zustand == vb.GETRENNT and any("aufgegeben" in m for m in m2["A"])
+    assert a2.zustand == vb.GETRENNT and any("given up" in m for m in m2["A"])
 
 
 def test_kommando_und_antwortbits():
@@ -125,7 +125,7 @@ def test_terminal_zwischen_zwei_arbeitsplaetzen():
     a._verbinden()
     laufen(2)
     assert b.verbindung.zustand == vb.GETRENNT                       # Anrufe annehmen ist aus: DM
-    assert "lehnt" in a.terminal.toPlainText()
+    assert "rejects" in a.terminal.toPlainText()
     b.v_annehmen.setChecked(True)
     a._verbinden()
     laufen(2)
@@ -137,4 +137,4 @@ def test_terminal_zwischen_zwei_arbeitsplaetzen():
     assert any(a.liste.item(z, 5).text().startswith("RR") for z in range(a.liste.rowCount()))     # Monitor
     a.verbindung.trennen()
     laufen(2)
-    assert b.verbindung.zustand == vb.GETRENNT and "getrennt" in b.terminal.toPlainText()
+    assert b.verbindung.zustand == vb.GETRENNT and "disconnected" in b.terminal.toPlainText()

@@ -19,12 +19,12 @@ from dataclasses import dataclass, field
 from hamtoolbox import __version__
 
 AUSTAUSCH = {
-    "loc": "Locator (4 Stellen, z. B. WW-DIGI)",
-    "rst_nr": "RST + laufende Nummer",
-    "rst_nr_loc": "RST + laufende Nummer + Locator (UKW-Contests)",
+    "loc": "Locator (4 characters, e.g. WW-DIGI)",
+    "rst_nr": "RST + serial number",
+    "rst_nr_loc": "RST + serial number + locator (VHF contests)",
     "rst_loc": "RST + Locator",
-    "rst_dok": "RST + DOK (DARC-Contests; DARC_DOK, eigener DOK)",
-    "frei": "frei (ADIF STX_STRING / SRX_STRING)",
+    "rst_dok": "RST + DOK (DARC contests; DARC_DOK, own DOK)",
+    "free": "free (ADIF STX_STRING / SRX_STRING)",
 }
 KAT_OPERATOR = ["SINGLE-OP", "MULTI-OP", "CHECKLOG"]
 KAT_LEISTUNG = ["LOW", "HIGH", "QRP"]
@@ -129,33 +129,33 @@ def erzeugen(saetze: list[dict], rufzeichen: str, locator: str, v: CabrilloVorga
         if a == "loc":
             gesendet, empfangen = [mein_loc[:4]], [ihr_loc[:4]]
             if not ihr_loc:
-                warn.append(f"{gegen} {datum} {zeit}: Locator der Gegenstation fehlt")
+                warn.append(f"{gegen} {datum} {zeit}: locator of the DX station missing")
         elif a in ("rst_nr", "rst_nr_loc"):
             gesendet, empfangen = [rst_s, f"{int(eigene_nr):03d}" if str(eigene_nr).isdigit() else eigene_nr], \
                 [rst_r, ihre_nr or "0"]
             if not ihre_nr:
-                warn.append(f"{gegen} {datum} {zeit}: empfangene laufende Nummer fehlt (ADIF SRX)")
+                warn.append(f"{gegen} {datum} {zeit}: received serial number missing (ADIF SRX)")
             if a == "rst_nr_loc":
                 gesendet.append(mein_loc[:6])
                 empfangen.append(ihr_loc[:6])
                 if not ihr_loc:
-                    warn.append(f"{gegen} {datum} {zeit}: Locator der Gegenstation fehlt")
+                    warn.append(f"{gegen} {datum} {zeit}: locator of the DX station missing")
         elif a == "rst_dok":
             mein_dok = (s.get("MY_DARC_DOK") or eigener_dok or "").upper()
             ihr_dok = (s.get("DARC_DOK") or "").upper()
             gesendet, empfangen = [rst_s, mein_dok], [rst_r, ihr_dok]
             if not ihr_dok:
-                warn.append(f"{gegen} {datum} {zeit}: DOK der Gegenstation fehlt (ADIF DARC_DOK)")
+                warn.append(f"{gegen} {datum} {zeit}: DOK of the DX station missing (ADIF DARC_DOK)")
             if not mein_dok:
-                warn.append(f"{gegen} {datum} {zeit}: eigener DOK fehlt (Einstellungen → Station)")
+                warn.append(f"{gegen} {datum} {zeit}: own DOK missing (Settings → Station)")
         elif a == "rst_loc":
             gesendet, empfangen = [rst_s, mein_loc[:6]], [rst_r, ihr_loc[:6]]
             if not ihr_loc:
-                warn.append(f"{gegen} {datum} {zeit}: Locator der Gegenstation fehlt")
+                warn.append(f"{gegen} {datum} {zeit}: locator of the DX station missing")
         else:
             gesendet, empfangen = [s.get("STX_STRING", "")], [s.get("SRX_STRING", "")]
             if not s.get("SRX_STRING"):
-                warn.append(f"{gegen} {datum} {zeit}: empfangener Austausch fehlt (ADIF SRX_STRING)")
+                warn.append(f"{gegen} {datum} {zeit}: received exchange missing (ADIF SRX_STRING)")
         gesendet = [x or "-" for x in gesendet]
         empfangen = [x or "-" for x in empfangen]
         zeilen.append(f"QSO: {frequenz(s):>5} {modus} {datum} {zeit} {eigen:<13} {' '.join(f'{x:<6}' for x in gesendet)} "
@@ -178,11 +178,11 @@ def erzeugen(saetze: list[dict], rufzeichen: str, locator: str, v: CabrilloVorga
     for z in (v.soapbox or "").splitlines():
         if z.strip():
             kopf.append(f"SOAPBOX: {z.strip()}")
-    kopf.append(f"X-Q: erstellt {erstellt:%Y-%m-%d %H:%M} UTC, {len(zeilen)} QSOs")
+    kopf.append(f"X-Q: created {erstellt:%Y-%m-%d %H:%M} UTC, {len(zeilen)} QSOs")
     if not v.contest:
-        warn.insert(0, "Contest-Name fehlt (CONTEST)")
+        warn.insert(0, "Contest name missing (CONTEST)")
     if not ruf:
-        warn.insert(0, "Eigenes Rufzeichen fehlt (Einstellungen → Station)")
+        warn.insert(0, "Own callsign missing (Settings → Station)")
     return Ergebnis("\r\n".join(kopf + zeilen + ["END-OF-LOG:"]) + "\r\n", len(zeilen), warn)
 
 

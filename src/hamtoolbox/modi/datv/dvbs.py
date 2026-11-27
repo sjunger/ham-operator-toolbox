@@ -124,7 +124,7 @@ def verwuerfeln(pakete: list[bytes]) -> list[bytes]:
     for g in range(0, len(pakete), 8):
         gruppe = bytearray(b"".join(pakete[g:g + 8]))
         if len(gruppe) != 8 * TS:
-            raise ValueError("DVB-S: Anzahl der TS-Pakete muss durch 8 teilbar sein")
+            raise ValueError("DVB-S: number of TS packets must be divisible by 8")
         maske = np.concatenate([[0], _PRBS]).astype(np.uint8)
         for p in range(8):
             maske[p * TS] = 0                       # Sync-Bytes nicht verwürfeln (PRBS läuft weiter)

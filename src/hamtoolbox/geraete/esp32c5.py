@@ -85,8 +85,8 @@ class SerielleVerbindung(Verbindung):
         try:
             self._s = serial.Serial(port, timeout=0.05, write_timeout=2.0)
         except (serial.SerialException, OSError) as exc:
-            raise GeraeteFehler(f"Port {port} lässt sich nicht öffnen: {exc} – "
-                                "ist der native USB-Port des C5 eingesteckt und frei?") from exc
+            raise GeraeteFehler(f"Port {port} cannot be opened: {exc} – "
+                                "is the native USB port of the C5 plugged in and free?") from exc
 
     def write(self, data: bytes) -> None:
         self._s.write(data)
@@ -123,8 +123,8 @@ class Protokoll:
             try:
                 teil = self.v.read(65536)
             except Exception as exc:  # Gerät abgezogen
-                log.warning("ESP32-C5: Verbindung verloren: %s", exc)
-                self._antworten.put(GeraeteFehler(f"Verbindung zum ESP32-C5 verloren: {exc}"))
+                log.warning("ESP32-C5: connection lost: %s", exc)
+                self._antworten.put(GeraeteFehler(f"Connection to the ESP32-C5 lost: {exc}"))
                 return
             if teil:
                 puffer += teil
@@ -159,7 +159,7 @@ class Protokoll:
             while True:
                 rest = ende - time.monotonic()
                 if rest <= 0:
-                    raise GeraeteFehler(f"ESP32-C5 antwortet nicht auf {name}")
+                    raise GeraeteFehler(f"ESP32-C5 does not answer {name}")
                 try:
                     a = self._antworten.get(timeout=rest)
                 except queue.Empty:
@@ -170,7 +170,7 @@ class Protokoll:
                 if h[1] != req:
                     continue
                 if h[5] != 0:
-                    raise GeraeteFehler(f"ESP32-C5 lehnt {name} ab: {os.strerror(-h[5])}")
+                    raise GeraeteFehler(f"ESP32-C5 rejects {name}: {os.strerror(-h[5])}")
                 return d
 
     def sende_daten(self, roh: bytes) -> None:
@@ -215,7 +215,7 @@ class ESP32C5(RxQuelle, TxSenke):
     @property
     def faehigkeiten(self) -> Faehigkeiten:
         return Faehigkeiten(True, True, 2.2e9, 5.9e9, RATEN, vollduplex=False,
-                            hinweis="experimentell: starke thermische Drift; Senden nur für Versuche")
+                            hinweis="experimental: strong thermal drift; transmit only for experiments")
 
     def oeffnen(self) -> None:
         if self.p:
@@ -344,7 +344,7 @@ class ESP32C5(RxQuelle, TxSenke):
         time.sleep(0.3)
         if self.statistik()["tx_sessions"] == vorher:
             self.stoppe_senden()
-            raise GeraeteFehler("ESP32-C5 hat das Senden nicht gestartet (Frequenzbereich der Firmware?)")
+            raise GeraeteFehler("ESP32-C5 did not start transmitting (frequency range of the firmware?)")
 
     def stoppe_senden(self) -> None:
         self._tx_halt.set()

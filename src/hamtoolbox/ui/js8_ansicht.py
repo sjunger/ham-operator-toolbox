@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
 from hamtoolbox.modi.js8 import protokoll as p
 from hamtoolbox.modi.js8.modem import SUBMODI
 
-_SUBMODUS_TEXT = {k: f"{k} ({s.periode_s} s, {s.bandbreite_hz:.0f} Hz, bis {s.schwelle_db} dB)" for k, s in
+_SUBMODUS_TEXT = {k: f"{k} ({s.periode_s} s, {s.bandbreite_hz:.0f} Hz, down to {s.schwelle_db} dB)" for k, s in
                   SUBMODI.items()}
 
 
@@ -37,7 +37,7 @@ class Js8Einstellungen(QDialog):
 
     def __init__(self, e: p.Js8Einstellung, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("JS8 – Station und Automatik")
+        self.setWindowTitle("JS8 – station and automation")
         f = QFormLayout(self)
         self.info = QLineEdit(e.info)
         self.info.setPlaceholderText("z. B. HACKRF 10MW DIPOL")
@@ -50,28 +50,28 @@ class Js8Einstellungen(QDialog):
         self.hb_min = QSpinBox()
         self.hb_min.setRange(0, 120)
         self.hb_min.setSuffix(" min")
-        self.hb_min.setSpecialValueText("aus")
+        self.hb_min.setSpecialValueText("off")
         self.hb_min.setValue(e.hb_intervall_min)
         self.alter = QSpinBox()
         self.alter.setRange(0, 240)
         self.alter.setSuffix(" min")
-        self.alter.setSpecialValueText("unbegrenzt")
+        self.alter.setSpecialValueText("unlimited")
         self.alter.setValue(e.alter_min)
-        self.relais_aus = QCheckBox("Relais (>) und MSG TO: ablehnen")
+        self.relais_aus = QCheckBox("Reject relay (>) and MSG TO:")
         self.relais_aus.setChecked(e.relais_aus)
-        self.allcall = QCheckBox("@ALLCALL-Abfragen nicht beantworten")
+        self.allcall = QCheckBox("Do not answer @ALLCALL queries")
         self.allcall.setChecked(e.allcall_meiden)
-        self.ident = QCheckBox("Eigenes Rufzeichen vor Text ohne Adressat setzen")
+        self.ident = QCheckBox("Prefix own callsign to text without addressee")
         self.ident.setChecked(e.identifizieren)
-        self.bestaetigen = QCheckBox("Automatische Antworten erst nach Rückfrage senden")
+        self.bestaetigen = QCheckBox("Ask before sending automatic replies")
         self.bestaetigen.setChecked(e.antwort_bestaetigen)
-        f.addRow("INFO (Antwort auf INFO?)", self.info)
-        f.addRow("STATUS (Antwort auf STATUS?)", self.status)
-        f.addRow("Eigene Gruppen", self.gruppen)
-        f.addRow("Keine Automatik für", self.sperr)
-        f.addRow("Automatik nur für (leer = alle)", self.nur)
-        f.addRow("Heartbeat automatisch alle", self.hb_min)
-        f.addRow("HEARING?/QUERY CALL: Stationen bis", self.alter)
+        f.addRow("INFO (reply to INFO?)", self.info)
+        f.addRow("STATUS (reply to STATUS?)", self.status)
+        f.addRow("Own groups", self.gruppen)
+        f.addRow("No automation for", self.sperr)
+        f.addRow("Automation only for (empty = all)", self.nur)
+        f.addRow("Heartbeat automatically every", self.hb_min)
+        f.addRow("HEARING?/QUERY CALL: stations up to", self.alter)
         f.addRow(self.relais_aus)
         f.addRow(self.allcall)
         f.addRow(self.ident)
@@ -100,30 +100,30 @@ class PostfachDialog(QDialog):
     def __init__(self, postfach: p.Postfach, parent=None):
         super().__init__(parent)
         self.postfach = postfach
-        self.setWindowTitle("JS8 – Postfach")
+        self.setWindowTitle("JS8 – inbox")
         self.resize(820, 420)
         lay = QVBoxLayout(self)
         self.tabelle = QTableWidget(0, 6)
-        self.tabelle.setHorizontalHeaderLabels(["Nr.", "Art", "UTC", "Von", "An", "Text"])
+        self.tabelle.setHorizontalHeaderLabels(["No.", "Type", "UTC", "From", "To", "Text"])
         self.tabelle.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.tabelle.verticalHeader().hide()
         lay.addWidget(self.tabelle)
         unten = QHBoxLayout()
-        self.gelesen = QPushButton("Als gelesen markieren")
+        self.gelesen = QPushButton("Mark as read")
         self.gelesen.clicked.connect(self._gelesen)
-        self.loeschen = QPushButton("Löschen")
+        self.loeschen = QPushButton("Delete")
         self.loeschen.clicked.connect(self._loeschen)
         unten.addWidget(self.gelesen)
         unten.addWidget(self.loeschen)
         unten.addStretch(1)
-        zu = QPushButton("Schließen")
+        zu = QPushButton("Close")
         zu.clicked.connect(self.accept)
         unten.addWidget(zu)
         lay.addLayout(unten)
         self._fuellen()
 
-    ARTEN = {"UNREAD": "ungelesen", "READ": "gelesen", "STORE": "für andere", "DELIVERED": "zugestellt"}
+    ARTEN = {"UNREAD": "unread", "READ": "read", "STORE": "for others", "DELIVERED": "delivered"}
 
     def _fuellen(self) -> None:
         self.tabelle.setRowCount(0)
@@ -174,39 +174,39 @@ class Js8Ansicht(QWidget):
         self.vorschau_fn = None              # Text → Rahmentexte (vom Hauptfenster gesetzt)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(6, 4, 6, 4)
-        self.kopf = QLabel("Band mit Betriebsart JS8 wählen")
+        self.kopf = QLabel("Choose a band with mode JS8")
         lay.addWidget(self.kopf)
 
         oben = QHBoxLayout()
-        self.freigabe = QCheckBox("Senden freigeben")
-        self.freigabe.setToolTip("Erst dann sendet HAM Operator Toolbox – auch Heartbeat-Quittungen und AUTO-Antworten")
+        self.freigabe = QCheckBox("Enable TX")
+        self.freigabe.setToolTip("Only then HAM Operator Toolbox transmits – including heartbeat acknowledgements and AUTO replies")
         self.freigabe.toggled.connect(self.freigabe_geaendert)
         oben.addWidget(self.freigabe)
-        oben.addWidget(QLabel("Geschwindigkeit"))
+        oben.addWidget(QLabel("Speed"))
         self.submodus = QComboBox()
         for k, t in _SUBMODUS_TEXT.items():
             self.submodus.addItem(t, k)
         self.submodus.setCurrentIndex(max(0, self.submodus.findData(einst.submodus)))
         self.submodus.currentIndexChanged.connect(self._submodus)
         oben.addWidget(self.submodus)
-        self.mehrfach = QCheckBox("alle dekodieren")
-        self.mehrfach.setToolTip("Normal, Fast, Turbo und Slow gleichzeitig empfangen (wie Multi-Decode in JS8Call); "
-                                 "gesendet wird in der gewählten Geschwindigkeit")
+        self.mehrfach = QCheckBox("decode all")
+        self.mehrfach.setToolTip("Receive Normal, Fast, Turbo and Slow at the same time (like multi-decode in JS8Call); "
+                                 "transmission uses the chosen speed")
         self.mehrfach.setChecked(einst.mehrfach)
         self.mehrfach.toggled.connect(self._mehrfach)
         oben.addWidget(self.mehrfach)
         self.auto = QCheckBox("AUTO")
-        self.auto.setToolTip("Abfragen (SNR?, GRID?, INFO?, …) automatisch beantworten. Ohne AUTO steht die "
-                             "Antwort zum Senden im Eingabefeld.")
+        self.auto.setToolTip("Answer queries (SNR?, GRID?, INFO?, …) automatically. Without AUTO the "
+                             "reply is put into the input field.")
         self.auto.setChecked(einst.autoantwort)
         self.auto.toggled.connect(lambda an: self._setze("autoantwort", an))
         oben.addWidget(self.auto)
         self.hb = QCheckBox("HB")
-        self.hb.setToolTip("Heartbeat-Betrieb: Heartbeats senden und (mit AUTO) fremde Heartbeats quittieren")
+        self.hb.setToolTip("Heartbeat operation: send heartbeats and (with AUTO) acknowledge other heartbeats")
         self.hb.setChecked(einst.hb_betrieb)
         self.hb.toggled.connect(lambda an: self._setze("hb_betrieb", an))
         oben.addWidget(self.hb)
-        self.hb_ack = QCheckBox("HB quittieren")
+        self.hb_ack = QCheckBox("ACK HB")
         self.hb_ack.setChecked(einst.hb_quittung)
         self.hb_ack.toggled.connect(lambda an: self._setze("hb_quittung", an))
         oben.addWidget(self.hb_ack)
@@ -217,7 +217,7 @@ class Js8Ansicht(QWidget):
         oben.addWidget(self.hb_knopf)
         oben.addWidget(self.cq_knopf)
         oben.addStretch(1)
-        self.postfach_knopf = QPushButton("Postfach")
+        self.postfach_knopf = QPushButton("Inbox")
         self.postfach_knopf.clicked.connect(self._postfach)
         oben.addWidget(self.postfach_knopf)
         einst_knopf = QPushButton("Station …")
@@ -227,13 +227,13 @@ class Js8Ansicht(QWidget):
 
         teiler = QSplitter(Qt.Orientation.Horizontal)
         self.band = QTableWidget(0, 4)
-        self.band.setHorizontalHeaderLabels(["Hz", "Alter", "SNR", "Bandaktivität"])
+        self.band.setHorizontalHeaderLabels(["Hz", "Alter", "SNR", "Band activity"])
         self.band.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
         self.band.verticalHeader().hide()
         self.band.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.band.cellDoubleClicked.connect(self._band_doppelklick)
         self.rufe = QTableWidget(0, 5)
-        self.rufe.setHorizontalHeaderLabels(["Rufzeichen", "SNR", "Grid", "Hz", "Zuletzt"])
+        self.rufe.setHorizontalHeaderLabels(["Callsign", "SNR", "Grid", "Hz", "Last heard"])
         self.rufe.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.rufe.verticalHeader().hide()
         self.rufe.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -254,7 +254,7 @@ class Js8Ansicht(QWidget):
         self.verlauf.setOpenLinks(False)
         ul.addWidget(self.verlauf, 1)
         abfragen = QHBoxLayout()
-        self.gewaehlt = QLabel("Keine Station gewählt (Rufzeichen anklicken)")
+        self.gewaehlt = QLabel("No station selected (click a callsign)")
         abfragen.addWidget(self.gewaehlt)
         self._abfrageknoepfe = []
         for text, befehl in (("SNR?", "SNR?"), ("GRID?", "GRID?"), ("INFO?", "INFO?"), ("STATUS?", "STATUS?"),
@@ -264,38 +264,38 @@ class Js8Ansicht(QWidget):
             k.clicked.connect(lambda _=False, b=befehl: self._abfrage(b))
             abfragen.addWidget(k)
             self._abfrageknoepfe.append(k)
-        mehr = QPushButton("Weitere …")
+        mehr = QPushButton("More …")
         menue = QMenu(mehr)
-        menue.addAction("Nachricht speichern lassen (MSG) …", lambda: self._text_mit("MSG "))
-        menue.addAction("Nachricht für Dritte (MSG TO:) …", self._msg_to)
-        menue.addAction("Über Relais senden (>) …", self._relais)
-        menue.addAction("Nachricht abholen (QUERY MSG Nr.) …", self._query_msg)
-        menue.addAction("Station suchen (QUERY CALL) …", self._query_call)
+        menue.addAction("Have a message stored (MSG) …", lambda: self._text_mit("MSG "))
+        menue.addAction("Message for a third party (MSG TO:) …", self._msg_to)
+        menue.addAction("Send via relay (>) …", self._relais)
+        menue.addAction("Fetch message (QUERY MSG No.) …", self._query_msg)
+        menue.addAction("Search station (QUERY CALL) …", self._query_call)
         menue.addAction("@ALLCALL", lambda: self._an("@ALLCALL"))
         mehr.setMenu(menue)
         abfragen.addWidget(mehr)
         self._abfrageknoepfe.append(mehr)
         abfragen.addStretch(1)
-        log_knopf = QPushButton("Loggen …")
-        log_knopf.setToolTip("QSO mit der gewählten Station ins Logbuch eintragen (ADIF MFSK/JS8)")
+        log_knopf = QPushButton("Log …")
+        log_knopf.setToolTip("Log the QSO with the selected station (ADIF MFSK/JS8)")
         log_knopf.clicked.connect(lambda: self._station and self.loggen.emit(self._station))
         abfragen.addWidget(log_knopf)
         self._abfrageknoepfe.insert(0, log_knopf)
-        abwaehlen = QPushButton("Abwählen")
+        abwaehlen = QPushButton("Deselect")
         abwaehlen.clicked.connect(self.abwaehlen)
         abfragen.addWidget(abwaehlen)
         ul.addLayout(abfragen)
         eingabe = QHBoxLayout()
         self.eingabe = QPlainTextEdit()
-        self.eingabe.setPlaceholderText("Nachricht eingeben (Großbuchstaben) – ohne Adressat an die gewählte Station")
+        self.eingabe.setPlaceholderText("Enter message (capital letters) – without addressee to the selected station")
         self.eingabe.setMaximumHeight(64)
         self.eingabe.textChanged.connect(self._vorschau)
         eingabe.addWidget(self.eingabe, 1)
         knoepfe = QVBoxLayout()
-        self.senden_knopf = QPushButton("Senden")
+        self.senden_knopf = QPushButton("Send")
         self.senden_knopf.setDefault(True)
         self.senden_knopf.clicked.connect(self._senden)
-        self.halt = QPushButton("Abbrechen")
+        self.halt = QPushButton("Abort")
         self.halt.clicked.connect(self.abbrechen)
         knoepfe.addWidget(self.senden_knopf)
         knoepfe.addWidget(self.halt)
@@ -350,7 +350,7 @@ class Js8Ansicht(QWidget):
 
     def postfach_zaehlen(self) -> None:
         n = self.protokoll.postfach.ungelesen() if self.protokoll else 0
-        self.postfach_knopf.setText(f"Postfach ({n} neu)" if n else "Postfach")
+        self.postfach_knopf.setText(f"Inbox ({n} new)" if n else "Inbox")
         self.postfach_knopf.setStyleSheet("font-weight:bold; color:#2e7d32" if n else "")
 
     def _abfragen_freigeben(self) -> None:
@@ -364,8 +364,8 @@ class Js8Ansicht(QWidget):
 
     def waehle(self, ruf: str) -> None:
         self._station = ruf
-        self.gewaehlt.setText(f"Gewählt: <b>{html.escape(ruf)}</b>" if ruf else
-                              "Keine Station gewählt (Rufzeichen anklicken)")
+        self.gewaehlt.setText(f"Selected: <b>{html.escape(ruf)}</b>" if ruf else
+                              "No station selected (click a callsign)")
         if self.protokoll is not None:
             self.protokoll.gewaehlt = ruf
         self._abfragen_freigeben()
@@ -386,7 +386,7 @@ class Js8Ansicht(QWidget):
             return
         ruf = self.rufe.item(z.row(), 0).text()
         m = QMenu(self)
-        m.addAction(f"{ruf} wählen", lambda: self.waehle(ruf))
+        m.addAction(f"Select {ruf}", lambda: self.waehle(ruf))
         m.addAction(f"{ruf} SNR?", lambda: self.senden.emit(f"{ruf} SNR?", ""))
         m.addAction(f"{ruf} INFO?", lambda: self.senden.emit(f"{ruf} INFO?", ""))
         m.addAction(f"{ruf} QUERY MSGS", lambda: self.senden.emit(f"{ruf} QUERY MSGS", ""))
@@ -420,14 +420,14 @@ class Js8Ansicht(QWidget):
     def _msg_to(self) -> None:
         if not self._station:
             return
-        ziel, ok = QInputDialog.getText(self, "MSG TO:", f"Nachricht bei {self._station} speichern für:")
+        ziel, ok = QInputDialog.getText(self, "MSG TO:", f"Store message at {self._station} for:")
         if ok and ziel.strip():
             self._text_mit(f"MSG TO:{ziel.strip().upper()} ")
 
     def _relais(self) -> None:
         if not self._station:
             return
-        ziel, ok = QInputDialog.getText(self, "Relais", f"Über {self._station} weiterleiten an:")
+        ziel, ok = QInputDialog.getText(self, "Relais", f"Forward via {self._station} to:")
         if ok and ziel.strip():
             self.eingabe.setPlainText(f"{self._station}>{ziel.strip().upper()} ")
             self.eingabe.moveCursor(QTextCursor.MoveOperation.End)
@@ -436,14 +436,14 @@ class Js8Ansicht(QWidget):
     def _query_msg(self) -> None:
         if not self._station:
             return
-        nr, ok = QInputDialog.getInt(self, "QUERY MSG", f"Nachricht Nr. bei {self._station} abholen:", 1, 1, 99999)
+        nr, ok = QInputDialog.getInt(self, "QUERY MSG", f"Fetch message No. from {self._station}:", 1, 1, 99999)
         if ok:
             self.senden.emit(f"{self._station} QUERY MSG {nr}", "")
 
     def _query_call(self) -> None:
         if not self._station:
             return
-        ruf, ok = QInputDialog.getText(self, "QUERY CALL", f"Hört {self._station} diese Station?")
+        ruf, ok = QInputDialog.getText(self, "QUERY CALL", f"Does {self._station} hear this station?")
         if ok and ruf.strip():
             self.senden.emit(f"{self._station} QUERY CALL {ruf.strip().upper()}?", "")
 
@@ -457,7 +457,7 @@ class Js8Ansicht(QWidget):
     def vorschlagen(self, text: str) -> None:
         """Antwort ohne AUTO: ins Eingabefeld (wie JS8Call), Senden mit „Senden“."""
         self.eingabe.setPlainText(text)
-        self.zustand.setText("Antwort vorbereitet – mit „Senden“ abschicken (AUTO ist aus)")
+        self.zustand.setText("Reply prepared – send it with “Send” (AUTO is off)")
 
     def _vorschau(self) -> None:
         text = " ".join(self.eingabe.toPlainText().upper().split())
@@ -467,10 +467,10 @@ class Js8Ansicht(QWidget):
         try:
             teile = self.vorschau_fn(text, self._station)
         except Exception as exc:  # Eingabe nicht kodierbar
-            self.vorschau.setText(f"Nicht sendbar: {exc}")
+            self.vorschau.setText(f"Cannot be sent: {exc}")
             return
         sek = len(teile) * SUBMODI[self.e.submodus].periode_s
-        self.vorschau.setText(f"{len(teile)} Rahmen, ≈ {sek} s: " + " | ".join(html.escape(t) for t in teile))
+        self.vorschau.setText(f"{len(teile)} frames, ≈ {sek} s: " + " | ".join(html.escape(t) for t in teile))
 
     # ------------------------------------------------------------------------------------------ Anzeige
     def verlauf_zeile(self, text: str, eigene: bool = False, hervor: bool = False, offset: int | None = None) -> None:

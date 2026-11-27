@@ -204,7 +204,7 @@ def bauen(typ: FT, inhalt: dict, rahmenlaenge: int = SIG0) -> bytes:
         wert = inhalt[k]
         n = n if isinstance(n, int) else len(wert)
         if pos + n > laenge:
-            raise OverflowError(f"Rahmen zu lang: {pos + n} von {laenge}")
+            raise OverflowError(f"Frame too long: {pos + n} of {laenge}")
         r[pos:pos + n] = wert
         pos += n
     return bytes(r)

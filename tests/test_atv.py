@@ -178,7 +178,7 @@ def test_reiter_empfang_aus_datei_und_senden(tmp_path, art, f_traeger):
     assert f._atv_rx[1].stand.bilder >= 2
     app.processEvents()
     f._atv_empfang_anzeigen()
-    assert f.atv.rx_bild.pixmap() is not None and "Bild" in f.atv.rx_werte.text()
+    assert f.atv.rx_bild.pixmap() is not None and "picture" in f.atv.rx_werte.text()
     f._atv_empfang_stoppen()
     assert f._atv_rx is None and f.atv.rx_start.isEnabled()
     # Senden über die Datei-Senke (ffmpeg-Testbild)
@@ -192,7 +192,7 @@ def test_reiter_empfang_aus_datei_und_senden(tmp_path, art, f_traeger):
             time.sleep(0.05)
         assert f._atv[1].vollbilder >= 3
         f._atv_stoppen()
-        assert f._atv is None and f.atv.zustand.text() == "Gestoppt"
+        assert f._atv is None and f.atv.zustand.text() == "Stopped"
     f.close()
 
 

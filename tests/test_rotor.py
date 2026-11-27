@@ -73,7 +73,7 @@ def test_fenster(kann_parken, monkeypatch):
     d = rd.RotorDienst()
     f = RotorFenster(RotorEinstellung(port=r.port, park_az=180.0), d)
     try:
-        assert not f.drehen.isEnabled() and "Einstellungen → Geräte" in f.zustand.text()
+        assert not f.drehen.isEnabled() and "Settings → Devices" in f.zustand.text()
         d.verbinden("127.0.0.1", r.port)
         f.aktualisieren()
         assert f.drehen.isEnabled()
@@ -87,7 +87,7 @@ def test_fenster(kann_parken, monkeypatch):
         f.stopp.click()
         assert warten(app, lambda: "S" in r.befehle)
         f.parken.click()
-        assert warten(app, lambda: "K" in r.befehle and "parkt" in f.zustand.text())
+        assert warten(app, lambda: "K" in r.befehle and "parking" in f.zustand.text())
         if not kann_parken:                                         # ohne „K“: Parkrichtung anfahren
             assert warten(app, lambda: f.rose.ist == 180.0)
         d.setze(45.0, 0.0)                                          # wie EME, Airplane Scatter, Meteor/Es
@@ -122,7 +122,7 @@ def test_nicht_erreichbar(monkeypatch):
     d = rd.RotorDienst()
     try:
         d.verbinden("127.0.0.1", frei)
-        assert warten(app, lambda: "nicht erreichbar" in d.text)
+        assert warten(app, lambda: "not reachable" in d.text)
     finally:
         d.trennen()
 
@@ -133,7 +133,7 @@ def test_richtung_aus_locator_oder_landesmitte():
     japan = Gebiet("Japan", "JA", "AS", 25, 45, 36.4, 138.38)
     loc = richtung_zu("JO31JF", "PM95", japan)
     land = richtung_zu("JO31JF", "", japan)
-    assert loc[3] == "Locator" and land[3] == "Landesmitte Japan" and abs(loc[0] - land[0]) < 10
+    assert loc[3] == "Locator" and land[3] == "center of Japan" and abs(loc[0] - land[0]) < 10
     assert richtung_zu("JO31JF", "", None) is None
 
 
@@ -169,7 +169,7 @@ def test_hauptfenster(tmp_path, monkeypatch):
         m = QMenu()
         f.rotor_menue(m, "JA1XYZ", "PM95")
         texte = [a.text() for a in m.actions() if a.text()]
-        assert texte[0].startswith("Antenne drehen: kurzer Weg 3") and "km" in texte[0] and "langer Weg" in texte[1]
+        assert texte[0].startswith("Turn antenna: short path 3") and "km" in texte[0] and "long path" in texte[1]
         m.actions()[-1].trigger()                                   # langer Weg
         assert warten(app, lambda: any(b.startswith("P 21") for b in r.befehle))
         # gehört (Karte) und Landesmitte (cty.dat)
@@ -178,7 +178,7 @@ def test_hauptfenster(tmp_path, monkeypatch):
         f._laender = Laender("Japan: 25: 45: AS: 36.40: -138.38: -9.0: JA:\n    JA,JE;\n")
         m = QMenu()
         f.rotor_menue(m, "JE1ABC")
-        assert "ca., Landesmitte Japan" in m.actions()[1].text()
+        assert "approx., center of Japan" in m.actions()[1].text()
         # Knopf an DX Call und „Rotor folgt dem QSO“
         f.bedienung.dx_ruf.setText("W1AW")
         f.bedienung.dx_loc.setText("FN31")

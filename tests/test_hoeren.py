@@ -55,7 +55,7 @@ def test_nur_empfang_und_dial_grenzen():
     from hamtoolbox.modi import sender
     for m in hoeren.ARTEN:
         assert ba.ist_hoeren(m) and ba.gueltig(m) and ba.art(m) == "sprache"
-        assert sender.sendebewertung(Band("2 m", m, 145_500_000), "A") == (True, "Hörbetrieb – nur Empfang")
+        assert sender.sendebewertung(Band("2 m", m, 145_500_000), "A") == (True, "Listen – RX only")
     assert hoeren.dial_grenzen("USB", 2700, 14_000_000, 14_350_000) == (14_000_000, 14_347_300)
     assert hoeren.dial_grenzen("LSB", 2700, 7_000_000, 7_200_000) == (7_002_700, 7_200_000)
     assert hoeren.dial_grenzen("FM", 11000, 144e6, 146e6) == (144_005_500, 145_994_500)
@@ -79,7 +79,7 @@ def test_arbeitsplatz(tmp_path, monkeypatch):
         assert f.kopf.dial.value() * 1e6 == pytest.approx(14_000_000)
         f._dekodierung_einrichten()
         assert isinstance(f._hoer, hoeren.Demodulator) and f._hoer.art == "USB" and f._breit is None
-        f.kopf.modus.setCurrentText("Hören")
+        f.kopf.modus.setCurrentText("Listen")
         i = f.kopf.band.findData("2 m|FM")
         f.kopf.band.setCurrentIndex(i)
         f._dekodierung_einrichten()

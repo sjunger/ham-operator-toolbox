@@ -36,7 +36,7 @@ def png_zu_feld(daten: bytes) -> np.ndarray:
     """PNG → RGBA-Feld (Zeile 0 oben)."""
     bild = QImage.fromData(daten).convertToFormat(QImage.Format.Format_RGBA8888)
     if bild.isNull():
-        raise OSError("Radarbild nicht lesbar")
+        raise OSError("Radar image not readable")
     b, h = bild.width(), bild.height()
     roh = np.frombuffer(bild.constBits(), np.uint8, count=bild.bytesPerLine() * h)
     return roh.reshape(h, bild.bytesPerLine())[:, :b * 4].reshape(h, b, 4).copy()
@@ -162,7 +162,7 @@ class RegenKarte(pg.PlotWidget):
         self.getPlotItem().getViewBox().setRange(xRange=(a.lon_min, a.lon_max), yRange=(a.lat_min, a.lat_max),
                                                  padding=0)
 
-    def zeige_punkte(self, eigen, gegen, zelle, namen=("", "", "Zelle")) -> None:
+    def zeige_punkte(self, eigen, gegen, zelle, namen=("", "", "Cell")) -> None:
         for t in self._beschriftung:
             self.removeItem(t)
         self._beschriftung = []
@@ -200,21 +200,21 @@ class RegenscatterAnsicht(QWidget):
         aussen.addWidget(self.teiler)
         links = QWidget()
         lay = QVBoxLayout(links)
-        hinweis = QLabel("Rain Scatter (experimentell). Regenzelle in der Karte anklicken oder als Locator, "
-                         "Koordinaten oder Ort eingeben.")
+        hinweis = QLabel("Rain scatter (experimental). Click the rain cell in the map or enter it as locator, "
+                         "coordinates or place.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         lay.addWidget(hinweis)
         f = QFormLayout()
         self.eigen = QLineEdit(eigen_locator)
         self.gegen = QLineEdit()
-        self.gegen.setPlaceholderText("Locator der Gegenstation")
+        self.gegen.setPlaceholderText("Locator of the DX station")
         self.zelle = QLineEdit()
-        self.zelle.setPlaceholderText("Locator, Koordinaten (50.9, 7.5) oder Ort")
+        self.zelle.setPlaceholderText("Locator, coordinates (50.9, 7.5) or place")
         zeile = QHBoxLayout()
         zeile.addWidget(self.zelle, 1)
-        mitte = QPushButton("Mitte der Strecke")
-        mitte.setToolTip("Zelle vorläufig in die Mitte zwischen beiden Stationen legen")
+        mitte = QPushButton("Path midpoint")
+        mitte.setToolTip("Put the cell temporarily midway between both stations")
         mitte.clicked.connect(lambda _c=False: self._mitte())
         zeile.addWidget(mitte)
         self.hoehe = _zahl(0.5, 12, 3.0, " km")
@@ -225,11 +225,11 @@ class RegenscatterAnsicht(QWidget):
         self.gewinn_b = _zahl(0, 50, 30.0, " dBi")
         self.bandbreite = _zahl(10, 100000, 2500.0, " Hz", 0)
         self.rauschzahl = _zahl(0, 20, 2.0, " dB")
-        for text, w in (("Eigener Locator", self.eigen), ("Gegenstation", self.gegen), ("Regenzelle", zeile),
-                        ("Höhe der Zelle", self.hoehe), ("Durchmesser der Zelle", self.durchmesser),
-                        ("Reflektivität", self.dbz), ("Sendeleistung", self.leistung),
-                        ("Antennengewinn eigen", self.gewinn_a), ("Antennengewinn Gegenstation", self.gewinn_b),
-                        ("Bandbreite", self.bandbreite), ("Rauschzahl Empfänger", self.rauschzahl)):
+        for text, w in (("Own locator", self.eigen), ("DX station", self.gegen), ("Rain cell", zeile),
+                        ("Cell height", self.hoehe), ("Cell diameter", self.durchmesser),
+                        ("Reflectivity", self.dbz), ("TX power", self.leistung),
+                        ("Own antenna gain", self.gewinn_a), ("DX antenna gain", self.gewinn_b),
+                        ("Bandwidth", self.bandbreite), ("Receiver noise figure", self.rauschzahl)):
             f.addRow(text, w)
         lay.addLayout(f)
         self.ergebnis = QLabel("")
@@ -240,19 +240,19 @@ class RegenscatterAnsicht(QWidget):
         rechts = QWidget()
         rl = QVBoxLayout(rechts)
         oben = QHBoxLayout()
-        self.radar_text = QLabel("Regenradar (DWD): noch nicht geladen")
+        self.radar_text = QLabel("Rain radar (DWD): not loaded yet")
         self.radar_text.setStyleSheet("color: gray")
         oben.addWidget(self.radar_text, 1)
         self.quelle = QComboBox()
-        for daten, text in (("auto", "Automatisch"), ("dwd", "DWD (Deutschland, mit dBZ)"),
-                            ("rainviewer", "RainViewer (weltweit)")):
+        for daten, text in (("auto", "Automatic"), ("dwd", "DWD (Germany, with dBZ)"),
+                            ("rainviewer", "RainViewer (worldwide)")):
             self.quelle.addItem(text, daten)
-        self.quelle.setToolTip("Automatisch: DWD, wenn beide Stationen im deutschen Radargebiet liegen, sonst "
-                               "RainViewer (ohne dBZ-Werte, Reflektivität dann von Hand)")
+        self.quelle.setToolTip("Automatic: DWD if both stations are within the German radar area, otherwise "
+                               "RainViewer (without dBZ values, then reflectivity by hand)")
         self.quelle.currentIndexChanged.connect(lambda _i: self.radar_laden())
         oben.addWidget(self.quelle)
-        laden = QPushButton("Radar aktualisieren")
-        laden.setToolTip("Aktuelles Radarbild des Deutschen Wetterdienstes laden (alle 5 Minuten neu)")
+        laden = QPushButton("Update radar")
+        laden.setToolTip("Load the current radar image of the German Weather Service (new every 5 minutes)")
         laden.clicked.connect(lambda _c=False: self.radar_laden())
         oben.addWidget(laden)
         rl.addLayout(oben)
@@ -260,11 +260,11 @@ class RegenscatterAnsicht(QWidget):
         self.karte.setMinimumSize(260, 220)
         self.karte.geklickt.connect(self._karte_geklickt)
         rl.addWidget(self.karte, 1)
-        legende = QLabel(f"<span style='color:{EIGEN}'>▲</span> eigene Station · "
-                         f"<span style='color:{GEGEN}'>▲</span> Gegenstation · "
-                         f"<span style='color:{ZELLE}'>✕</span> Regenzelle · Raster: Locator-Großfelder · "
-                         "Radar (farbig, nur wo es regnet): Deutscher Wetterdienst (Deutschland und Grenzgebiete) "
-                         "bzw. RainViewer (weltweit)")
+        legende = QLabel(f"<span style='color:{EIGEN}'>▲</span> own station · "
+                         f"<span style='color:{GEGEN}'>▲</span> DX station · "
+                         f"<span style='color:{ZELLE}'>✕</span> rain cell · grid: locator fields · "
+                         "Radar (colored, only where it rains): German Weather Service (Germany and border areas) "
+                         "or RainViewer (worldwide)")
         legende.setWordWrap(True)
         legende.setStyleSheet("color: gray")
         rl.addWidget(legende)
@@ -308,7 +308,7 @@ class RegenscatterAnsicht(QWidget):
         try:
             lat, lon = rs.mitte(self._ort(self.eigen.text()), self._ort(self.gegen.text()))
         except ValueError:
-            self.ergebnis.setText("Erst eigenen Locator und Gegenstation eingeben.")
+            self.ergebnis.setText("Enter your own locator and the DX station first.")
             return
         self.zelle.setText(latlon_to_maidenhead(lat, lon))
 
@@ -325,7 +325,7 @@ class RegenscatterAnsicht(QWidget):
     def radar_laden(self) -> None:
         a = self._gewuenschter_ausschnitt()
         if a is None:
-            self.radar_text.setText("Regenradar (DWD): eigenen Locator eingeben")
+            self.radar_text.setText("Rain radar (DWD): enter your own locator")
             return
         if self._laedt:
             return
@@ -341,7 +341,7 @@ class RegenscatterAnsicht(QWidget):
         if quelle == "auto":
             quelle = "dwd" if regenradar.im_dwd_gebiet([p for p in self._orte()[:2] if p is not None]) else "rainviewer"
         if quelle == "rainviewer":
-            self.radar_text.setText("Regenradar (RainViewer): wird geladen …")
+            self.radar_text.setText("Rain radar (RainViewer): loading …")
             def holen():
                 try:
                     linien = regenradar.grenzen(a, breite, hoehe)
@@ -350,61 +350,61 @@ class RegenscatterAnsicht(QWidget):
                 return a, regenradar.rainviewer(a), linien
             self._holer.starten("kacheln", holen)
             return
-        self.radar_text.setText("Regenradar (DWD): wird geladen …")
+        self.radar_text.setText("Rain radar (DWD): loading …")
         self._holer.starten("karte", lambda: (a, regenradar.karte(a, breite, hoehe)))
 
     def _karte_geklickt(self, lat: float, lon: float) -> None:
         self.zelle.setText(latlon_to_maidenhead(lat, lon))
         if self._radar_quelle == "rainviewer":
-            self.radar_text.setText("Zelle gewählt – RainViewer liefert keine dBZ-Werte, Reflektivität von Hand")
+            self.radar_text.setText("Cell selected – RainViewer provides no dBZ values, reflectivity by hand")
             return
-        self.radar_text.setText("Reflektivität an der Zelle wird abgefragt …")
+        self.radar_text.setText("Querying reflectivity at the cell …")
         self._holer.starten("wert", lambda: regenradar.reflektivitaet(lat, lon))
 
     def _angekommen(self, art: str, erg) -> None:
         if art == "kacheln":
             self._laedt = False
             if isinstance(erg, Exception):
-                self.radar_text.setText(f"Regenradar (RainViewer) nicht erreichbar: {erg}")
+                self.radar_text.setText(f"Rain radar (RainViewer) not reachable: {erg}")
                 return
             a, (kacheln, zeit), linien = erg
             try:
                 self.karte.zeige_kacheln([(png_zu_feld(png), rand) for rand, png in kacheln],
                                          (png_zu_feld(linien), a) if linien else None)
             except OSError as exc:
-                self.radar_text.setText(f"Regenradar (RainViewer): {exc}")
+                self.radar_text.setText(f"Rain radar (RainViewer): {exc}")
                 return
             self._radar_stand, self._radar_quelle = (a, time.time()), "rainviewer"
-            self.radar_text.setText(f"Regenradar (RainViewer), Stand {zeit} UTC – Klick wählt die Zelle")
+            self.radar_text.setText(f"Rain radar (RainViewer), as of {zeit} UTC – click selects the cell")
             return
         if art == "karte":
             self._laedt = False
             if isinstance(erg, Exception):
-                self.radar_text.setText(f"Regenradar (DWD) nicht erreichbar: {erg}")
+                self.radar_text.setText(f"Rain radar (DWD) not reachable: {erg}")
                 return
             a, png = erg
             try:
                 self.karte.zeige_bild(png_zu_feld(png), a)
             except OSError as exc:
-                self.radar_text.setText(f"Regenradar (DWD): {exc}")
+                self.radar_text.setText(f"Rain radar (DWD): {exc}")
                 return
             self._radar_stand, self._radar_quelle = (a, time.time()), "dwd"
-            self.radar_text.setText(time.strftime("Regenradar (DWD), geladen %H:%M UTC – Klick wählt die Zelle",
+            self.radar_text.setText(time.strftime("Rain radar (DWD), loaded %H:%M UTC – click selects the cell",
                                                   time.gmtime()))
         elif art == "wert":
             if isinstance(erg, Exception):
-                self.radar_text.setText(f"Reflektivität nicht abrufbar: {erg}")
+                self.radar_text.setText(f"Reflectivity not available: {erg}")
                 return
             dbz, zeit = erg
             if dbz is None:
-                self.radar_text.setText(f"Kein Niederschlag an dieser Stelle ({zeit} UTC) – Reflektivität von Hand")
+                self.radar_text.setText(f"No precipitation at this point ({zeit} UTC) – reflectivity by hand")
             else:
                 self.dbz.setValue(round(dbz))
-                self.radar_text.setText(f"Reflektivität an der Zelle: {dbz:.0f} dBZ ({zeit} UTC)")
+                self.radar_text.setText(f"Reflectivity at the cell: {dbz:.0f} dBZ ({zeit} UTC)")
 
     def zeichnen(self) -> None:
         eigen, gegen, zelle = self._orte()
-        self.karte.zeige_punkte(eigen, gegen, zelle, (self.eigen.text().strip(), self.gegen.text().strip(), "Zelle"))
+        self.karte.zeige_punkte(eigen, gegen, zelle, (self.eigen.text().strip(), self.gegen.text().strip(), "Cell"))
 
     # --- Rechnung ---------------------------------------------------------------------------------------------
     def rechnen(self) -> None:
@@ -412,22 +412,22 @@ class RegenscatterAnsicht(QWidget):
         try:
             a, b, z = (self._ort(w.text()) for w in (self.eigen, self.gegen, self.zelle))
         except ValueError:
-            self.ergebnis.setText("Eigenen Locator, Gegenstation und Regenzelle eingeben.")
+            self.ergebnis.setText("Enter your own locator, the DX station and the rain cell.")
             return
         e = rs.berechnen(a, b, z, self.hoehe.value(), self.durchmesser.value(), self.dbz.value(),
                          self.leistung.value(), self.gewinn_a.value(), self.gewinn_b.value(), self.bandbreite.value(),
                          self.rauschzahl.value())
         zeilen = [
-            f"<b>Eigene Antenne:</b> Azimut {e.a.azimut:.1f}°, Erhebung {e.a.erhebung:.1f}°, "
-            f"{e.a.entfernung_km:.0f} km zur Zelle",
-            f"<b>Gegenstation:</b> Azimut {e.b.azimut:.1f}°, Erhebung {e.b.erhebung:.1f}°, "
-            f"{e.b.entfernung_km:.0f} km zur Zelle",
-            f"Stationen {e.grosskreis_km:.0f} km auseinander, Streuwinkel {e.streuwinkel:.0f}°",
-            f"Gemeinsames Volumen ≈ {e.volumen_km3:.0f} km³, η = {e.eta_pro_m:.1e} m²/m³",
-            f"<b>Empfangspegel ≈ {e.pegel_dbm:.0f} dBm</b>, Rauschen {e.rauschen_dbm:.0f} dBm in "
-            f"{self.bandbreite.value():.0f} Hz → <b>S/N ≈ {e.snr_db:.0f} dB</b> (grobe Näherung)",
+            f"<b>Own antenna:</b> azimuth {e.a.azimut:.1f}°, elevation {e.a.erhebung:.1f}°, "
+            f"{e.a.entfernung_km:.0f} km to the cell",
+            f"<b>DX station:</b> azimuth {e.b.azimut:.1f}°, elevation {e.b.erhebung:.1f}°, "
+            f"{e.b.entfernung_km:.0f} km to the cell",
+            f"Stations {e.grosskreis_km:.0f} km apart, scattering angle {e.streuwinkel:.0f}°",
+            f"Common volume ≈ {e.volumen_km3:.0f} km³, η = {e.eta_pro_m:.1e} m²/m³",
+            f"<b>RX level ≈ {e.pegel_dbm:.0f} dBm</b>, noise {e.rauschen_dbm:.0f} dBm in "
+            f"{self.bandbreite.value():.0f} Hz → <b>S/N ≈ {e.snr_db:.0f} dB</b> (rough estimate)",
         ]
         if not e.sichtbar:
-            zeilen.append("<span style='color:#b00020'>Zelle liegt für mindestens eine Station unter dem Horizont "
-                          "– höher liegende Zelle oder näher gelegene wählen.</span>")
+            zeilen.append("<span style='color:#b00020'>The cell is below the horizon for at least one station "
+                          "– choose a higher or closer cell.</span>")
         self.ergebnis.setText("<br>".join(zeilen))

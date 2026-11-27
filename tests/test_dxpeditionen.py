@@ -41,7 +41,7 @@ def test_ng3k_zeilen():
     assert [d.rufzeichen for d in e] == [["3B9/M0XYZ", "3B9KW"], ["5R8XX"], ["VP2V/NY0AA"]]
     a = e[0]
     assert (a.gebiet, a.beginn, a.ende, a.qsl) == ("Rodrigues I", "2026-10-20", "2026-11-28", "LoTW")
-    assert a.zustand(HEUTE) == "QRV" and e[2].zustand(HEUTE) == "kommend"
+    assert a.zustand(HEUTE) == "QRV" and e[2].zustand(HEUTE) == "upcoming"
     assert "M0XYZ" not in a.rufzeichen                 # Heimatrufzeichen allein zählt nicht
 
 
@@ -64,7 +64,7 @@ def test_dxworld_und_zusammenfuehren():
     assert m.quellen == ["NG3K", "DX-World"] and m.beginn == "2026-11-01"
     assert (14080, "FT4") in [(x.khz, x.modus) for x in m.frequenzen] and len(m.links) == 2
     t = next(d for d in z if "T88ZZ" in d.rufzeichen)
-    assert t.zustand(HEUTE) == "angekündigt" and t.vorbei(dt.date(2027, 3, 1))
+    assert t.zustand(HEUTE) == "announced" and t.vorbei(dt.date(2027, 3, 1))
     k = dx.Kalender(z)
     assert k.finde("3B9/M0XYZ", HEUTE) and k.finde("<T88ZZ>", HEUTE) and not k.finde("VP2V/NY0AA", HEUTE)
     assert not k.finde("M0XYZ", HEUTE)

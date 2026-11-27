@@ -30,15 +30,15 @@ class DatvAnsicht(QWidget):
         aussen = QHBoxLayout(self)
         lay = QVBoxLayout()
         aussen.addLayout(lay, 2)
-        hinweis = QLabel("Senden: DVB-S, DVB-S2 und DVB-T über das Sendegerät; Rufzeichen und Locator stehen im Bild "
-                         "und als Dienstname. Senden nur im Rahmen der eigenen Genehmigung oder über Kabel mit "
-                         "Dämpfung. Empfangen: dieselben Einstellungen über das Empfangsgerät der Kopfleiste.")
+        hinweis = QLabel("Transmit: DVB-S, DVB-S2 and DVB-T via the transmitter; callsign and locator are in the picture "
+                         "and the service name. Transmit only within your own license or via cable with "
+                         "attenuation. Receive: the same settings via the receiver of the header.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         self._profil = leistung.profil()
         self._rx_laeuft = False
         if self._profil.eingeschraenkt:
-            hinweis.setText(hinweis.text() + f" Ausgegraut: {self._profil.grund()}.")
+            hinweis.setText(hinweis.text() + f" Grayed out: {self._profil.grund()}.")
         lay.addWidget(hinweis)
         f = QFormLayout()
         self.frequenz = QDoubleSpinBox()
@@ -52,11 +52,11 @@ class DatvAnsicht(QWidget):
         self.symbolrate.setCurrentIndex(2)
         self.norm = QComboBox()
         self.norm.addItems(["DVB-S", "DVB-S2 QPSK", "DVB-S2 8PSK", "DVB-T 2 MHz"])
-        self.norm.setToolTip("DVB-S/S2 mit SDRangel, DVB-T mit GNU Radio (gr-dtv) gegengeprüft")
+        self.norm.setToolTip("DVB-S/S2 cross-checked with SDRangel, DVB-T with GNU Radio (gr-dtv)")
         self.rahmen = QComboBox()
-        self.rahmen.addItems(["kurz (16200)", "normal (64800)"])
+        self.rahmen.addItems(["short (16200)", "normal (64800)"])
         self.piloten = QComboBox()
-        self.piloten.addItems(["Piloten an", "Piloten aus"])
+        self.piloten.addItems(["pilots on", "pilots off"])
         self.t_mod = QComboBox()
         self.t_mod.addItems(list(MODULATION))
         self.t_schutz = QComboBox()
@@ -65,31 +65,31 @@ class DatvAnsicht(QWidget):
         self.fec = QComboBox()
         self.norm.currentIndexChanged.connect(lambda _: self._fec_liste())
         self.rahmen.currentIndexChanged.connect(lambda _: self._fec_liste())
-        self.quelle = QLabel("Testbild")
-        wahl = QPushButton("Videodatei …")
+        self.quelle = QLabel("Test pattern")
+        wahl = QPushButton("Video file …")
         wahl.clicked.connect(self._waehlen)
-        test = QPushButton("Testbild")
+        test = QPushButton("Test pattern")
         test.clicked.connect(lambda: self._setze_datei(None))
         q = QHBoxLayout()
         q.addWidget(self.quelle, 1)
         q.addWidget(wahl)
         q.addWidget(test)
-        f.addRow("Signalmitte", self.frequenz)
-        f.addRow("Symbolrate", self.symbolrate)
-        f.addRow("Norm", self.norm)
-        f.addRow("Coderate", self.fec)
-        f.addRow("Rahmen (S2)", self.rahmen)
+        f.addRow("Signal center", self.frequenz)
+        f.addRow("Symbol rate", self.symbolrate)
+        f.addRow("Standard", self.norm)
+        f.addRow("Code rate", self.fec)
+        f.addRow("Frame (S2)", self.rahmen)
         f.addRow("", self.piloten)
         f.addRow("Modulation (T)", self.t_mod)
-        f.addRow("Schutzintervall (T)", self.t_schutz)
-        f.addRow("Quelle", q)
+        f.addRow("Guard interval (T)", self.t_schutz)
+        f.addRow("Source", q)
         lay.addLayout(f)
         self.kenndaten = QLabel("")
         lay.addWidget(self.kenndaten)
         knoepfe = QHBoxLayout()
-        self.start = QPushButton("Senden")
+        self.start = QPushButton("Transmit")
         self.start.setStyleSheet("QPushButton { background:#b00020; color:white; }")
-        self.stopp = QPushButton("Stopp")
+        self.stopp = QPushButton("Stop")
         self.start.clicked.connect(lambda: self.starten.emit(self.parameter(), self._datei,
                                                              self.frequenz.value() * 1e6))
         self.stopp.clicked.connect(self.stoppen.emit)
@@ -143,22 +143,22 @@ class DatvAnsicht(QWidget):
 
     def _kenndaten(self) -> None:
         p = self.parameter()
-        self.kenndaten.setText(f"Belegte Bandbreite {p.bandbreite / 1e3:.0f} kHz, Nutzrate {p.nutzrate / 1e3:.0f} kbit/s")
+        self.kenndaten.setText(f"Occupied bandwidth {p.bandbreite / 1e3:.0f} kHz, net rate {p.nutzrate / 1e3:.0f} kbit/s")
 
     def _waehlen(self) -> None:
-        pfad, _ = QFileDialog.getOpenFileName(self, "Video für DATV", str(Path.home()),
+        pfad, _ = QFileDialog.getOpenFileName(self, "Video for DATV", str(Path.home()),
                                               "Video (*.mp4 *.mov *.mkv *.ts *.avi)")
         if pfad:
             self._setze_datei(Path(pfad))
 
     def _setze_datei(self, p: Path | None) -> None:
         self._datei = p
-        self.quelle.setText(p.name if p else "Testbild")
+        self.quelle.setText(p.name if p else "Test pattern")
 
     # --- Empfang --------------------------------------------------------------------------------
     def _empfangsteil(self, aussen: QHBoxLayout) -> None:
         rx = QVBoxLayout()
-        self.rx_bild = QLabel("kein Bild")
+        self.rx_bild = QLabel("no picture")
         self.rx_bild.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.rx_bild.setMinimumSize(480, 270)
         self.rx_bild.setStyleSheet("background:#111; color:gray")
@@ -168,11 +168,11 @@ class DatvAnsicht(QWidget):
         self.rx_werte.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         rx.addWidget(self.rx_werte)
         knoepfe = QHBoxLayout()
-        self.rx_start = QPushButton("Empfangen")
-        self.rx_start.setToolTip("Norm, Signalmitte, Symbolrate, Coderate usw. wie links eingestellt")
-        self.rx_stopp = QPushButton("Stopp")
-        self.rx_ts = QCheckBox("Transportstrom mitschneiden")
-        self.rx_ts.setToolTip("Schreibt den empfangenen Transportstrom als .ts in den Aufnahmeordner (datv)")
+        self.rx_start = QPushButton("Receive")
+        self.rx_start.setToolTip("Standard, signal center, symbol rate, code rate etc. as set on the left")
+        self.rx_stopp = QPushButton("Stop")
+        self.rx_ts = QCheckBox("Record transport stream")
+        self.rx_ts.setToolTip("Writes the received transport stream as .ts into the recordings folder (datv)")
         self.rx_start.clicked.connect(self._empfang_anstossen)
         self.rx_stopp.clicked.connect(self.empfang_stoppen.emit)
         knoepfe.addWidget(self.rx_start)
@@ -220,8 +220,8 @@ class DatvAnsicht(QWidget):
         par = self.parameter()
         rx = p.kann_empfangen(par)
         self.rx_start.setEnabled(rx and not self._rx_laeuft)
-        self.rx_start.setToolTip("Norm, Signalmitte, Symbolrate, Coderate usw. wie links eingestellt" if rx
-                                 else f"Empfang mit dieser Einstellung {grund}")
+        self.rx_start.setToolTip("Standard, signal center, symbol rate, code rate etc. as set on the left" if rx
+                                 else f"Receiving with this setting {grund}")
         self.start.setEnabled(p.kann_senden(par))
 
     def empfang_gestartet(self) -> None:
@@ -237,7 +237,7 @@ class DatvAnsicht(QWidget):
         self.rx_bild.setPixmap(QPixmap.fromImage(img).scaled(
             self.rx_bild.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
 
-    def empfang_beendet(self, text: str = "Empfang gestoppt") -> None:
+    def empfang_beendet(self, text: str = "Receive stopped") -> None:
         self.rx_werte.setText(text)
         self._rx_laeuft = False
         self._grenzen()

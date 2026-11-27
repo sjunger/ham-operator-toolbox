@@ -26,7 +26,7 @@ class RotorDienst(QObject):
         self.host, self.port = "127.0.0.1", 4533
         self.az: float | None = None
         self.el: float | None = None
-        self.text = "nicht verbunden"
+        self.text = "not connected"
         self._auftraege: queue.Queue = queue.Queue()
         self._stop = threading.Event()
         self._faden: threading.Thread | None = None
@@ -46,13 +46,13 @@ class RotorDienst(QObject):
         self._faden = threading.Thread(target=self._lauf, args=(Rotor(self.host, self.port), self._stop,
                                                                 self._auftraege), daemon=True, name="rotor")
         self._faden.start()
-        self.text = f"Verbinde mit {self.host}:{self.port} …"
+        self.text = f"Connecting to {self.host}:{self.port} …"
 
     def trennen(self) -> None:
         self._stop.set()
         self._faden = None
         self.az = self.el = None
-        self.text = "nicht verbunden"
+        self.text = "not connected"
 
     # --- Aufträge (kehren sofort zurück) -----------------------------------------------------------------------
     def fahren(self, az: float, el: float = 0.0, wer: str = "") -> bool:
@@ -84,16 +84,16 @@ class RotorDienst(QObject):
             try:
                 if a and a[0] == "setze":
                     rotor.setze(a[1], a[2])
-                    text = f"dreht auf Az {a[1]:.0f}° El {a[2]:.0f}°" + (f" ({a[3]})" if a[3] else "")
+                    text = f"turning to Az {a[1]:.0f}° El {a[2]:.0f}°" + (f" ({a[3]})" if a[3] else "")
                 elif a and a[0] == "stopp":
                     rotor.stopp()
-                    text = "angehalten"
+                    text = "stopped"
                 elif a and a[0] == "parken":
                     try:
                         rotor.parken()
                     except RotorFehler:           # nicht jeder Rotor kennt „K“: dann Parkrichtung anfahren
                         rotor.setze(a[1], a[2])
-                    text = "parkt"
+                    text = "parking"
                 az, el = rotor.lese()
             except RotorFehler as exc:
                 if not stop.is_set():
@@ -109,4 +109,4 @@ class RotorDienst(QObject):
             self.text = f"⚠ {text}"
             return
         self.az, self.el = az, el
-        self.text = f"verbunden mit {self.host}:{self.port}" + (f" – {text}" if text else "")
+        self.text = f"connected to {self.host}:{self.port}" + (f" – {text}" if text else "")

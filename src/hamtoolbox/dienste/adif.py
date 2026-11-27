@@ -29,10 +29,10 @@ BAENDER = (
 
 #: ADIF-Aufzählung „Propagation Mode“ (Auswahl im Logdialog)
 AUSBREITUNG = {"": "–", "AS": "Aircraft Scatter", "AUE": "Aurora-E", "AUR": "Aurora", "BS": "Back Scatter",
-               "ECH": "EchoLink", "EME": "Erde–Mond–Erde", "ES": "Sporadic-E", "F2": "F2-Reflexion",
-               "FAI": "Field Aligned Irregularities", "GWAVE": "Bodenwelle", "INTERNET": "Internet",
-               "ION": "Ionosphäre (sonst)", "IRL": "IRLP", "LOS": "Sichtverbindung", "MS": "Meteor Scatter",
-               "RPT": "Relais", "RS": "Rain Scatter", "SAT": "Satellit", "TEP": "Transäquatorial", "TR": "Troposphäre"}
+               "ECH": "EchoLink", "EME": "Earth–Moon–Earth", "ES": "Sporadic-E", "F2": "F2 reflection",
+               "FAI": "Field Aligned Irregularities", "GWAVE": "Ground wave", "INTERNET": "Internet",
+               "ION": "Ionosphere (other)", "IRL": "IRLP", "LOS": "Line of sight", "MS": "Meteor Scatter",
+               "RPT": "Repeater", "RS": "Rain Scatter", "SAT": "Satellite", "TEP": "Trans-equatorial", "TR": "Troposphere"}
 
 
 def band(freq_hz: float) -> str:
@@ -78,7 +78,7 @@ def _feld(name: str, wert: str) -> str:
 
 def kopf() -> str:
     jetzt = time.strftime("%Y%m%d %H%M%S", time.gmtime())
-    return (f"HAM Operator Toolbox ADIF-Export\n{_feld('ADIF_VER', '3.1.7')}{_feld('PROGRAMID', 'HAM Operator Toolbox')}"
+    return (f"HAM Operator Toolbox ADIF export\n{_feld('ADIF_VER', '3.1.7')}{_feld('PROGRAMID', 'HAM Operator Toolbox')}"
             f"{_feld('PROGRAMVERSION', __version__)}{_feld('CREATED_TIMESTAMP', jetzt)}<EOH>\n")
 
 

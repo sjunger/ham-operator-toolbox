@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDia
 from hamtoolbox.dienste import pfade
 
 MAX_KANTE = 640
-BANDBREITEN = [("2438 Hz (alle Stufen)", 2438), ("1700 Hz", 1700), ("500 Hz", 500), ("250 Hz (nur DATAC4)", 250)]
+BANDBREITEN = [("2438 Hz (all levels)", 2438), ("1700 Hz", 1700), ("500 Hz", 500), ("250 Hz (DATAC4 only)", 250)]
 DATEI = "freedata_nachrichten.json"
 
 
@@ -49,17 +49,17 @@ class FreedataAnsicht(QWidget):
         self._gespraech = ""
         self._bilder = 0
         lay = QVBoxLayout(self)
-        self.kopf = QLabel("Band mit Betriebsart FREEDATA wählen")
+        self.kopf = QLabel("Choose a band with mode FREEDATA")
         lay.addWidget(self.kopf)
         oben = QHBoxLayout()
-        self.freigabe = QCheckBox("Senden freigeben")
-        self.freigabe.setToolTip("Erst dann sendet die Station – auch automatische Antworten (Ping, QRV, ARQ)")
+        self.freigabe = QCheckBox("Enable TX")
+        self.freigabe.setToolTip("Only then the station transmits – including automatic replies (ping, QRV, ARQ)")
         self.freigabe.toggled.connect(self.freigabe_geaendert)
         oben.addWidget(self.freigabe)
         self.cq = QPushButton("CQ")
         self.cq.clicked.connect(lambda: self.station and self.station.cq())
         oben.addWidget(self.cq)
-        self.bake = QCheckBox("Bake alle")
+        self.bake = QCheckBox("Beacon every")
         self.bake_min = QSpinBox()
         self.bake_min.setRange(5, 120)
         self.bake_min.setValue(10)
@@ -67,11 +67,11 @@ class FreedataAnsicht(QWidget):
         self.bake.toggled.connect(self._bake_umschalten)
         oben.addWidget(self.bake)
         oben.addWidget(self.bake_min)
-        self.antworten = QCheckBox("auf CQ antworten")
+        self.antworten = QCheckBox("answer CQ")
         self.antworten.setChecked(True)
         self.antworten.toggled.connect(lambda an: self.station and setattr(self.station, "auf_cq_antworten", an))
         oben.addWidget(self.antworten)
-        oben.addWidget(QLabel("Bandbreite"))
+        oben.addWidget(QLabel("Bandwidth"))
         self.bandbreite = QComboBox()
         for t, w in BANDBREITEN:
             self.bandbreite.addItem(t, w)
@@ -90,10 +90,10 @@ class FreedataAnsicht(QWidget):
 
         mitte = QHBoxLayout()
         lay.addLayout(mitte, 1)
-        links = QGroupBox("Gehörte Stationen")
+        links = QGroupBox("Heard stations")
         lv = QVBoxLayout(links)
         self.stationen = QTableWidget(0, 5)
-        self.stationen.setHorizontalHeaderLabels(["Rufzeichen", "Locator", "Art", "S/N", "UTC"])
+        self.stationen.setHorizontalHeaderLabels(["Callsign", "Locator", "Art", "S/N", "UTC"])
         self.stationen.verticalHeader().hide()
         self.stationen.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.stationen.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -103,7 +103,7 @@ class FreedataAnsicht(QWidget):
         lv.addWidget(self.stationen, 1)
         zeile = QHBoxLayout()
         self.ping_ziel = QLineEdit()
-        self.ping_ziel.setPlaceholderText("Rufzeichen")
+        self.ping_ziel.setPlaceholderText("Callsign")
         ping = QPushButton("Ping")
         ping.clicked.connect(self._ping)
         zeile.addWidget(self.ping_ziel, 1)
@@ -111,7 +111,7 @@ class FreedataAnsicht(QWidget):
         lv.addLayout(zeile)
         mitte.addWidget(links, 2)
 
-        rechts = QGroupBox("Nachrichten")
+        rechts = QGroupBox("Messages")
         rv = QHBoxLayout(rechts)
         self.gespraeche = QListWidget()
         self.gespraeche.setMaximumWidth(170)
@@ -123,15 +123,15 @@ class FreedataAnsicht(QWidget):
         chat.addWidget(self.verlauf, 1)
         f = QFormLayout()
         self.ziel = QLineEdit()
-        self.ziel.setPlaceholderText("Rufzeichen der Gegenstation")
-        f.addRow("An", self.ziel)
+        self.ziel.setPlaceholderText("Callsign of the DX station")
+        f.addRow("To", self.ziel)
         ez = QHBoxLayout()
         self.text = QLineEdit()
-        self.text.setPlaceholderText("Nachricht, Eingabetaste sendet")
+        self.text.setPlaceholderText("Message, Enter sends")
         self.text.returnPressed.connect(self._senden)
-        self.anhang_knopf = QPushButton("Anhang …")
+        self.anhang_knopf = QPushButton("Attachment …")
         self.anhang_knopf.clicked.connect(self._anhang_waehlen)
-        self.senden_knopf = QPushButton("Senden")
+        self.senden_knopf = QPushButton("Send")
         self.senden_knopf.clicked.connect(self._senden)
         ez.addWidget(self.text, 1)
         ez.addWidget(self.anhang_knopf)
@@ -143,9 +143,9 @@ class FreedataAnsicht(QWidget):
         chat.addLayout(f)
         rv.addLayout(chat, 1)
         mitte.addWidget(rechts, 3)
-        hinweis = QLabel("Kompatibel mit FreeDATA 0.18 (Signalisierung DATAC13/14, Daten DATAC4 … OFDM-2438). ✓✓ = von "
-                         "der Gegenstation bestätigt; blaue ✓✓ = gelesen (nur zwischen HAM-Operator-Toolbox-Stationen). Bilder "
-                         f"werden auf {MAX_KANTE} Pixel verkleinert (WebP).")
+        hinweis = QLabel("Compatible with FreeDATA 0.18 (signalling DATAC13/14, data DATAC4 … OFDM-2438). ✓✓ = confirmed by "
+                         "the DX station; blue ✓✓ = read (only between HAM Operator Toolbox stations). Images "
+                         f"are reduced to {MAX_KANTE} pixels (WebP).")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         lay.addWidget(hinweis)
@@ -172,8 +172,8 @@ class FreedataAnsicht(QWidget):
         if art == "gehoert":
             self._station_eintragen(d)
         elif art == "ping_ack":
-            self.zustand.setText(f"Ping-Antwort von {d['ruf'] or '?'}: dort {d['snr_dort']:+.1f} dB, "
-                                 f"hier {d['snr_hier']:+.0f} dB, {d['locator']}")
+            self.zustand.setText(f"Ping reply from {d['ruf'] or '?'}: there {d['snr_dort']:+.1f} dB, "
+                                 f"here {d['snr_hier']:+.0f} dB, {d['locator']}")
         elif art == "arq":
             g = max(1, d.get("gesamt", 0))
             self.fortschritt.setVisible(d["zustand"] not in ("ENDED", "FAILED", "ABORTED"))
@@ -181,7 +181,7 @@ class FreedataAnsicht(QWidget):
             pfeil = "→" if d["richtung"] == "aus" else "←"
             rate = f", {d['bit_s']} bit/s" if "bit_s" in d else ""
             self.zustand.setText(f"ARQ {pfeil} {d['dx']}: {d['zustand']} {d.get('stand', 0)}/{d.get('gesamt', 0)} B"
-                                 + (f", Stufe {d['stufe']}" if "stufe" in d else "") + rate)
+                                 + (f", level {d['stufe']}" if "stufe" in d else "") + rate)
         elif art == "nachricht":
             self._speichern()
             self._gespraeche_fuellen()
@@ -201,7 +201,7 @@ class FreedataAnsicht(QWidget):
         else:
             r = self.stationen.rowCount()
             self.stationen.insertRow(r)
-        werte = (d["ruf"], d.get("locator", ""), d["art"] + (" (abwesend)" if d.get("away") else ""),
+        werte = (d["ruf"], d.get("locator", ""), d["art"] + (" (away)" if d.get("away") else ""),
                  f"{d['snr']:+.0f}", time.strftime("%H:%M:%S", time.gmtime()))
         for c, w in enumerate(werte):
             self.stationen.setItem(r, c, QTableWidgetItem(w))
@@ -211,7 +211,7 @@ class FreedataAnsicht(QWidget):
         z = self.ping_ziel.text().strip().upper()
         if self.station and z:
             self.station.ping(z)
-            self.zustand.setText(f"Ping an {z} …")
+            self.zustand.setText(f"Ping to {z} …")
 
     def _bake_umschalten(self, an: bool) -> None:
         if an and self.station:
@@ -221,7 +221,7 @@ class FreedataAnsicht(QWidget):
             self._bake_takt.stop()
 
     def _anhang_waehlen(self) -> None:
-        pfade_, _ = QFileDialog.getOpenFileNames(self, "Anhang wählen", str(Path.home()))
+        pfade_, _ = QFileDialog.getOpenFileNames(self, "Choose attachment", str(Path.home()))
         for p in pfade_:
             daten = Path(p).read_bytes()
             name, typ = Path(p).name, ""
@@ -240,7 +240,7 @@ class FreedataAnsicht(QWidget):
         if not ziel or not (text or self._anhaenge):
             return
         if not self.freigabe.isChecked():
-            self.zustand.setText("Erst „Senden freigeben“")
+            self.zustand.setText("“Enable TX” first")
             return
         self.station.nachricht_senden(ziel, text, self._anhaenge)
         self._anhaenge = []
@@ -290,9 +290,9 @@ class FreedataAnsicht(QWidget):
                     stil = "background:#1e2a36; margin-right:60px"
                     haken = ""
                 else:
-                    kopf = f"<b>ich</b> {zeit}"
+                    kopf = f"<b>me</b> {zeit}"
                     stil = "background:#1f3a24; margin-left:60px"
-                    haken = {"queued": "⏳", "transmitting": "⏳", "failed": "✗ (beim nächsten CQ erneut)",
+                    haken = {"queued": "⏳", "transmitting": "⏳", "failed": "✗ (again at the next CQ)",
                              "transmitted": "<span style='color:#4fc3f7'>✓✓</span>" if n.gelesen else
                              "<span style='color:#9a9a9a'>✓✓</span>"}.get(n.status, "")
                 anh = ""
@@ -307,7 +307,7 @@ class FreedataAnsicht(QWidget):
                         anh += f"<br>📎 {html.escape(a['name'])} ({len(a['data']) / 1024:.1f} kB)"
                 teile.append(f"<div style='{stil}; padding:4px'>{kopf}<br>{html.escape(n.body)}{anh} "
                              f"<span style='float:right'>{haken}</span></div>")
-        self.verlauf.setHtml("".join(teile) or "<i style='color:gray'>Gespräch wählen oder Rufzeichen eingeben</i>")
+        self.verlauf.setHtml("".join(teile) or "<i style='color:gray'>Choose a conversation or enter a callsign</i>")
         self.verlauf.verticalScrollBar().setValue(self.verlauf.verticalScrollBar().maximum())
 
     # --- Ablage ----------------------------------------------------------------------------------

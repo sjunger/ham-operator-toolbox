@@ -59,7 +59,7 @@ class Halbduplex:
                 try:
                     self.empfang.fortsetzen()
                 except Exception:  # Empfang lässt sich nicht fortsetzen: melden, Senden war trotzdem beendet
-                    log.exception("Empfang nach dem Senden nicht fortgesetzt")
+                    log.exception("Receiving not resumed after transmitting")
 
     def _umschalten(self) -> None:
         """Gerät sauber zwischen den Richtungen wechseln (HackRF: Ströme beenden, warten, schließen)."""

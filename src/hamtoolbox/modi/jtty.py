@@ -53,7 +53,7 @@ def bibliothek():
         if _lib is None:
             p = _pfad()
             if not p.exists():
-                raise RuntimeError(f"JTTY-Bibliothek fehlt ({p}) – native/bauen.sh mit gfortran ausführen")
+                raise RuntimeError(f"JTTY library missing ({p}) – run native/bauen.sh with gfortran")
             lib = ctypes.CDLL(str(p))
             lib.jtty_c_encode.argtypes = [ctypes.c_char_p, ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int),
                                           ctypes.c_char_p]
@@ -76,7 +76,7 @@ def kodieren(text: str) -> tuple[np.ndarray, str]:
     norm = ctypes.create_string_buffer(81)
     bibliothek().jtty_c_encode(roh, toene, ctypes.byref(n), norm)
     if n.value <= 0:
-        raise ValueError(f"JTTY: Nachricht nicht sendbar (zu lang oder ungültig): {text!r}")
+        raise ValueError(f"JTTY: message cannot be sent (too long or invalid): {text!r}")
     return np.array(toene[:n.value], dtype=np.int32), norm.value.decode(errors="replace").strip()
 
 

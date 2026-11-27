@@ -17,31 +17,31 @@ ANZAHL = 8
 VORGABEN: dict[str, list[tuple[str, str]]] = {
     "klartext": [
         ("CQ", "CQ CQ CQ de %M %M %M\nCQ CQ CQ de %M %M %M pse k\n"),
-        ("Antwort", "%H %H de %M %M %M pse k\n"),
-        ("Rapport", "%H de %M\nur %R %R\nbtu %H de %M k\n"),
+        ("Reply", "%H %H de %M %M %M pse k\n"),
+        ("Report", "%H de %M\nur %R %R\nbtu %H de %M k\n"),
         ("Locator", "%H de %M\nLoc %G %G\nbtu %H de %M k\n"),
-        ("Danke", "%H de %M\nTNX fer QSO, 73\n%H de %M sk\n"),
+        ("Thanks", "%H de %M\nTNX fer QSO, 73\n%H de %M sk\n"),
         ("AGN?", "%H de %M AGN? AGN? k\n"),
         ("TU", "%H TU 73 de %M sk\n"),
-        ("Ruf", "%M"),
+        ("Call", "%M"),
     ],
     "hell": [
         ("CQ", "CQ CQ CQ DE %M %M %M PSE K"),
-        ("Antwort", "%H DE %M %M K"),
-        ("Rapport", "%H DE %M UR %R %R BTU %H DE %M K"),
+        ("Reply", "%H DE %M %M K"),
+        ("Report", "%H DE %M UR %R %R BTU %H DE %M K"),
         ("Locator", "%H DE %M LOC %G %G BTU K"),
         ("73", "%H TU 73 DE %M SK"),
         ("AGN?", "%H DE %M AGN? K"),
         ("Contest", "CQ HELL TEST DE %M %M"),
-        ("Ruf", "%M"),
+        ("Call", "%M"),
     ],
     "jtty": [(v, v) for v in ("CQ %M CQ", "%H %E", "%H TU CQ %M CQ", "%M", "%H", "TU NOW %Q %E", "%H AGN?", "%E")],
 }
 
 PLATZHALTER = {
-    "klartext": "%M eigenes Rufzeichen · %H Gegenstation · %R Rapport · %G Locator",
-    "hell": "%M eigenes Rufzeichen · %H Gegenstation · %R Rapport · %G Locator",
-    "jtty": "%M eigenes Rufzeichen · %H Gegenstation · %E Austausch · %Q Warteschlange · %G Locator (4)",
+    "klartext": "%M own callsign · %H DX station · %R report · %G locator",
+    "hell": "%M own callsign · %H DX station · %R report · %G locator",
+    "jtty": "%M own callsign · %H DX station · %E exchange · %Q queue · %G locator (4)",
 }
 
 
@@ -80,7 +80,7 @@ def speichere(gruppe: str, makros: list[tuple[str, str]], pfad: Path | None = No
     except (OSError, tomllib.TOMLDecodeError):
         daten = {}
     daten[gruppe] = [{"name": n, "text": t} for n, t in makros]
-    zeilen = ["# Makros von HAM Operator Toolbox (Makro-Dialog in den Reitern). Platzhalter siehe Dialog.", ""]
+    zeilen = ["# Macros of HAM Operator Toolbox (macro dialog in the tabs). Placeholders see dialog.", ""]
     for g, liste in daten.items():
         for m in liste:
             zeilen += [f"[[{g}]]", f"name = {_toml_text(str(m.get('name', '')))}",

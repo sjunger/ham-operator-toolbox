@@ -39,7 +39,7 @@ def bibliothek():
         if _lib is None:
             p = _pfad()
             if not p.exists():
-                raise RuntimeError(f"DATV-Bibliothek fehlt ({p}) – native/bauen.sh ausführen")
+                raise RuntimeError(f"DATV library missing ({p}) – run native/bauen.sh")
             lib = ctypes.CDLL(str(p))
             lib.datv_viterbi_block.argtypes = [_i8, _i8, ctypes.c_long, _i8, _u8]
             lib.datv_viterbi_block.restype = ctypes.c_int
@@ -80,7 +80,7 @@ def viterbi_block(x: np.ndarray, y: np.ndarray, ausg: np.ndarray) -> np.ndarray:
     bits = np.zeros(n, np.uint8)
     if bibliothek().datv_viterbi_block(np.ascontiguousarray(x, np.int8), np.ascontiguousarray(y, np.int8), n,
                                        np.ascontiguousarray(ausg, np.int8).ravel(), bits) != 0:
-        raise MemoryError("Viterbi: kein Speicher")
+        raise MemoryError("Viterbi: out of memory")
     return bits
 
 
@@ -91,14 +91,14 @@ class ViterbiStrom:
         self._lib = bibliothek()
         self._h = self._lib.datv_viterbi_neu(np.ascontiguousarray(ausg, np.int8).ravel(), tiefe)
         if not self._h:
-            raise MemoryError("Viterbi: kein Speicher")
+            raise MemoryError("Viterbi: out of memory")
 
     def __call__(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:
         bits = np.zeros(len(x) + 4096, np.uint8)
         n = self._lib.datv_viterbi_weiter(self._h, np.ascontiguousarray(x, np.int8),
                                           np.ascontiguousarray(y, np.int8), len(x), bits)
         if n < 0:
-            raise MemoryError("Viterbi: kein Speicher")
+            raise MemoryError("Viterbi: out of memory")
         return bits[:n]
 
     def __del__(self):
@@ -143,7 +143,7 @@ class Vorstufe:
         f = np.ascontiguousarray(f if f is not None else np.zeros(0), np.float32)
         self._h = self._lib.datv_vorstufe_neu(l, m, h, len(h), f, len(f), dc_r, osz_hz, rate)
         if not self._h:
-            raise MemoryError("Vorstufe: kein Speicher")
+            raise MemoryError("Front end: out of memory")
 
     def __call__(self, iq: np.ndarray) -> np.ndarray:
         ein = np.ascontiguousarray(iq, np.complex64).view(np.float32)
@@ -151,7 +151,7 @@ class Vorstufe:
         aus = np.empty(2 * (n * self.l // self.m + 8), np.float32)
         k = self._lib.datv_vorstufe(self._h, ein, n, aus, len(aus) // 2)
         if k < 0:
-            raise MemoryError("Vorstufe: kein Speicher")
+            raise MemoryError("Front end: out of memory")
         return aus[:2 * k].view(np.complex64)
 
     def __del__(self):

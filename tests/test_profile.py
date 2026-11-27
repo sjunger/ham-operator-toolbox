@@ -141,15 +141,15 @@ def test_menue_und_fussleiste():
     e.sitzung.band = "20 m|FT8"
     f = Hauptfenster(e, ntp_pruefen=False)
     text = f._profil_anzeige.text()
-    assert "Standard: DO6SJR" in text and "Klasse E" in text and "hamtoolbox_log.adi" in text
+    assert "Standard: DO6SJR" in text and "Class E" in text and "hamtoolbox_log.adi" in text
     f._profil_menue_fuellen()
     namen = [a.text() for a in f.profil_menue.actions()]
-    assert any(t.startswith("Club  (DL0ABC, OP DO6SJR)") for t in namen) and "Profile bearbeiten …" in namen
+    assert any(t.startswith("Club  (DL0ABC, OP DO6SJR)") for t in namen) and "Edit profiles …" in namen
     f._konfig_menue(f._fuss_menue)
     assert any(a.text().startswith("Club") for a in f._fuss_menue.actions())
     f._konfig_wechseln("Club")
     text = f._profil_anzeige.text()
-    assert "DL0ABC (OP DO6SJR)" in text and "Klasse E" in text and "hamtoolbox_log_Club.adi" in text
+    assert "DL0ABC (OP DO6SJR)" in text and "Class E" in text and "hamtoolbox_log_Club.adi" in text
     assert f._log_vorgaben("FT8").operator == "DO6SJR"
     f.close()
 
@@ -176,7 +176,7 @@ def test_editor_speichern_und_abbrechen_je_reiter():
     d = ProfilDialog(e, [("hackrf:1", "HackRF")], speichern=gespeichert.append)
     konf, benutzer, stationen, ausr = d.seiten
     assert [konf.liste.item(i).text() for i in range(2)] == ["Standard", "Club"] and konf.liste.item(0).font().bold()
-    assert d.schliessen.text() == "Schließen" and not benutzer.speichern_knopf.isEnabled()
+    assert d.schliessen.text() == "Close" and not benutzer.speichern_knopf.isEnabled()
     d.reiter.setCurrentWidget(benutzer)
     _tippen(benutzer.person, "Falsch")
     assert benutzer.speichern_knopf.isEnabled() and benutzer.abbrechen_knopf.isEnabled()
@@ -202,7 +202,7 @@ def test_editor_speichern_und_abbrechen_je_reiter():
     assert gespeichert[-1].konfig_aktiv == "Club" and konf.liste.item(1).font().bold()
     assert not konf.speichern_knopf.isEnabled()                  # aktiv und unverändert
     konf.liste.setCurrentRow(0)
-    assert konf.speichern_knopf.isEnabled() and "nicht aktiv" in konf.info.text()
+    assert konf.speichern_knopf.isEnabled() and "not active" in konf.info.text()
     konf.liste.itemDoubleClicked.emit(konf.liste.item(0))
     assert gespeichert[-1].konfig_aktiv == "Standard"
     assert pm.benutzer(e).person == ""                           # das Original ändert nur der Empfänger
@@ -241,9 +241,9 @@ def test_einstellungen_mit_profilansicht():
     _club(e)
     e.geraete.append(konfiguration.Geraet("senke:/tmp/x", "senden", "Senke"))
     d = EinstellungenDialog(e)
-    assert [d.reiter.tabText(i) for i in range(d.reiter.count())] == ["Station", "Geräte", "Dienste"]
+    assert [d.reiter.tabText(i) for i in range(d.reiter.count())] == ["Station", "Devices", "Services"]
     p = d.profile
-    assert [p.reiter.tabText(i) for i in range(4)] == ["Konfigurationen", "Benutzer", "Stationen", "Ausrüstung"]
+    assert [p.reiter.tabText(i) for i in range(4)] == ["Configurations", "Operators", "Stations", "Equipment"]
     assert p.reiter.currentIndex() == 0 and p.seiten[0].liste.currentItem().text() == "Standard"
     assert d.knopf_schliessen.isVisibleTo(d) and not d.knopf_speichern.isVisibleTo(d)
     d.reiter.setCurrentIndex(2)
@@ -282,7 +282,7 @@ def test_editor_knoepfe_neu_kopieren_umbenennen_loeschen(monkeypatch):
     konf, benutzer, stationen, ausr = d.seiten
     for seite in (stationen, benutzer, ausr, konf):
         d.reiter.setCurrentWidget(seite)
-        _knopf(seite, "Neu").click()
+        _knopf(seite, "New").click()
         assert seite.liste.currentItem().text() == seite._aktuell.name and seite.liste.count() == 2
     assert pm.station(d.e, "Standard").rufzeichen == "DO6SJR" and pm.station(d.e, "Club").rufzeichen == ""
     assert pm.station(d.e, "Club").logdatei == "hamtoolbox_log_Club.adi" and not pm.station(d.e, "Club").logserver
@@ -303,14 +303,14 @@ def test_editor_knoepfe_neu_kopieren_umbenennen_loeschen(monkeypatch):
     konf.speichern_knopf.click()                              # speichert und aktiviert
     d.reiter.setCurrentWidget(stationen)
     stationen.liste.setCurrentRow(1)
-    _knopf(stationen, "Kopieren").click()                     # „Club 2“
+    _knopf(stationen, "Copy").click()                     # „Club 2“
     assert stationen.ruf.text() == "DL0ABC" and pm.station(d.e, "Club 2").logdatei == "hamtoolbox_log_Club_2.adi"
-    _knopf(stationen, "Löschen").click()
+    _knopf(stationen, "Delete").click()
     assert [s.name for s in d.e.stationen] == ["Standard", "Club"]
     stationen.liste.setCurrentRow(1)
-    _knopf(stationen, "Löschen").click()                      # benutzt → Warnung, bleibt
+    _knopf(stationen, "Delete").click()                      # benutzt → Warnung, bleibt
     assert warnungen and len(d.e.stationen) == 2
-    _knopf(stationen, "Umbenennen").click()                   # → „DL0ABC“
+    _knopf(stationen, "Rename").click()                   # → „DL0ABC“
     assert pm.konfiguration(d.e, "Club-Konfig").station == "DL0ABC"
     assert pm.station(d.e, "DL0ABC").logdatei == "hamtoolbox_log_Club.adi"     # Log bleibt beim Umbenennen
     neu = gespeichert[-1]                                         # alles sofort gespeichert

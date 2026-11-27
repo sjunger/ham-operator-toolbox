@@ -43,13 +43,13 @@ name = "160 m"
 modus = "JTTY"
 dial_mhz = 1.838
 experimentell = true
-hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
+hinweis = "JTTY (release candidate WSJT-X 3.2)"
 
 [[band]]
 name = "160 m"
 modus = "PSK31"
 dial_mhz = 1.838
-hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+hinweis = "PSK31 (BPSK, signal at the RX frequency above dial)"
 
 [[band]]
 name = "160 m"
@@ -78,7 +78,7 @@ name = "80 m"
 modus = "JTTY"
 dial_mhz = 3.575
 experimentell = true
-hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
+hinweis = "JTTY (release candidate WSJT-X 3.2)"
 
 [[band]]
 name = "80 m"
@@ -90,37 +90,37 @@ hinweis = "SSTV (USB)"
 name = "80 m"
 modus = "PSK31"
 dial_mhz = 3.58
-hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+hinweis = "PSK31 (BPSK, signal at the RX frequency above dial)"
 
 [[band]]
 name = "80 m"
 modus = "RTTY"
 dial_mhz = 3.59
-hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
+hinweis = "RTTY 45.45 Bd / 170 Hz (mark high)"
 
 [[band]]
 name = "80 m"
 modus = "OLIVIA-8-250"
 dial_mhz = 3.583
-hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
+hinweis = "Olivia 8/250 (signal center at the RX frequency above dial)"
 
 [[band]]
 name = "80 m"
 modus = "HELL"
 dial_mhz = 3.58
-hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); DARC-Hell-Contest 3,580–3,600 MHz"
+hinweis = "Feld-Hell (signal center at the RX frequency above dial); DARC Hell contest 3.580–3.600 MHz"
 
 [[band]]
 name = "80 m"
 modus = "KG-STV"
 dial_mhz = 3.735
-hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+hinweis = "KG-STV (digital still images, MSK/4-FSK, tones 1200 … 1800 Hz above dial; SSTV frequency)"
 
 [[band]]
 name = "80 m"
 modus = "FREEDV"
 dial_mhz = 3.63
-hinweis = "FreeDV (digitale Sprache, USB), IARU-Aktivitätszentrum für digitale Sprache"
+hinweis = "FreeDV (digital voice, USB), IARU centre of activity for digital voice"
 
 # --- 60 m --------------------------------------------------------------------------------------
 [[band]]
@@ -149,7 +149,7 @@ name = "40 m"
 modus = "JTTY"
 dial_mhz = 7.09
 experimentell = true
-hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
+hinweis = "JTTY (release candidate WSJT-X 3.2)"
 
 [[band]]
 name = "40 m"
@@ -161,37 +161,37 @@ hinweis = "SSTV (USB)"
 name = "40 m"
 modus = "PSK31"
 dial_mhz = 7.04
-hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+hinweis = "PSK31 (BPSK, signal at the RX frequency above dial)"
 
 [[band]]
 name = "40 m"
 modus = "RTTY"
 dial_mhz = 7.043
-hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
+hinweis = "RTTY 45.45 Bd / 170 Hz (mark high)"
 
 [[band]]
 name = "40 m"
 modus = "OLIVIA-8-250"
 dial_mhz = 7.045
-hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
+hinweis = "Olivia 8/250 (signal center at the RX frequency above dial)"
 
 [[band]]
 name = "40 m"
 modus = "HELL"
 dial_mhz = 7.04
-hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); DARC-Hell-Contest 7,040–7,050 MHz"
+hinweis = "Feld-Hell (signal center at the RX frequency above dial); DARC Hell contest 7.040–7.050 MHz"
 
 [[band]]
 name = "40 m"
 modus = "KG-STV"
 dial_mhz = 7.165
-hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+hinweis = "KG-STV (digital still images, MSK/4-FSK, tones 1200 … 1800 Hz above dial; SSTV frequency)"
 
 [[band]]
 name = "40 m"
 modus = "FREEDV"
 dial_mhz = 7.177
-hinweis = "FreeDV (digitale Sprache, USB), übliche FreeDV-Frequenz"
+hinweis = "FreeDV (digital voice, USB), usual FreeDV frequency"
 
 # --- 30 m --------------------------------------------------------------------------------------
 [[band]]
@@ -214,31 +214,31 @@ name = "30 m"
 modus = "JTTY"
 dial_mhz = 10.14
 experimentell = true
-hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
+hinweis = "JTTY (release candidate WSJT-X 3.2)"
 
 [[band]]
 name = "30 m"
 modus = "PSK31"
 dial_mhz = 10.142
-hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+hinweis = "PSK31 (BPSK, signal at the RX frequency above dial)"
 
 [[band]]
 name = "30 m"
 modus = "RTTY"
 dial_mhz = 10.145
-hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
+hinweis = "RTTY 45.45 Bd / 170 Hz (mark high)"
 
 [[band]]
 name = "30 m"
 modus = "OLIVIA-8-250"
 dial_mhz = 10.1395
-hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
+hinweis = "Olivia 8/250 (signal center at the RX frequency above dial)"
 
 [[band]]
 name = "30 m"
 modus = "HELL"
 dial_mhz = 10.1355
-hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "Feld-Hell (signal center at the RX frequency above dial); check the frequency against the band plan"
 
 # --- 20 m --------------------------------------------------------------------------------------
 [[band]]
@@ -261,7 +261,7 @@ name = "20 m"
 modus = "JTTY"
 dial_mhz = 14.09
 experimentell = true
-hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
+hinweis = "JTTY (release candidate WSJT-X 3.2)"
 
 [[band]]
 name = "20 m"
@@ -273,37 +273,37 @@ hinweis = "SSTV (USB)"
 name = "20 m"
 modus = "PSK31"
 dial_mhz = 14.07
-hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+hinweis = "PSK31 (BPSK, signal at the RX frequency above dial)"
 
 [[band]]
 name = "20 m"
 modus = "RTTY"
 dial_mhz = 14.083
-hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
+hinweis = "RTTY 45.45 Bd / 170 Hz (mark high)"
 
 [[band]]
 name = "20 m"
 modus = "OLIVIA-32-1000"
 dial_mhz = 14.106
-hinweis = "Olivia 32/1000 (Signalmitte bei der RX-Frequenz über Dial)"
+hinweis = "Olivia 32/1000 (signal center at the RX frequency above dial)"
 
 [[band]]
 name = "20 m"
 modus = "HELL"
 dial_mhz = 14.0615
-hinweis = "Feld-Hell, Feld Hell Club 14,063 MHz; CW-Segment – nur im Contest-Modus"
+hinweis = "Feld-Hell, Feld Hell Club 14.063 MHz; CW segment – contest mode only"
 
 [[band]]
 name = "20 m"
 modus = "KG-STV"
 dial_mhz = 14.23
-hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+hinweis = "KG-STV (digital still images, MSK/4-FSK, tones 1200 … 1800 Hz above dial; SSTV frequency)"
 
 [[band]]
 name = "20 m"
 modus = "FREEDV"
 dial_mhz = 14.236
-hinweis = "FreeDV (digitale Sprache, USB), übliche FreeDV-Frequenz"
+hinweis = "FreeDV (digital voice, USB), usual FreeDV frequency"
 
 # --- 17 m --------------------------------------------------------------------------------------
 [[band]]
@@ -326,37 +326,37 @@ name = "17 m"
 modus = "JTTY"
 dial_mhz = 18.1
 experimentell = true
-hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
+hinweis = "JTTY (release candidate WSJT-X 3.2)"
 
 [[band]]
 name = "17 m"
 modus = "PSK31"
 dial_mhz = 18.1
-hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+hinweis = "PSK31 (BPSK, signal at the RX frequency above dial)"
 
 [[band]]
 name = "17 m"
 modus = "RTTY"
 dial_mhz = 18.103
-hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
+hinweis = "RTTY 45.45 Bd / 170 Hz (mark high)"
 
 [[band]]
 name = "17 m"
 modus = "OLIVIA-8-250"
 dial_mhz = 18.106
-hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
+hinweis = "Olivia 8/250 (signal center at the RX frequency above dial)"
 
 [[band]]
 name = "17 m"
 modus = "HELL"
 dial_mhz = 18.1035
-hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "Feld-Hell (signal center at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "17 m"
 modus = "FREEDV"
 dial_mhz = 18.15
-hinweis = "FreeDV (digitale Sprache, USB), IARU-Aktivitätszentrum für digitale Sprache"
+hinweis = "FreeDV (digital voice, USB), IARU centre of activity for digital voice"
 
 # --- 15 m --------------------------------------------------------------------------------------
 [[band]]
@@ -379,7 +379,7 @@ name = "15 m"
 modus = "JTTY"
 dial_mhz = 21.09
 experimentell = true
-hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
+hinweis = "JTTY (release candidate WSJT-X 3.2)"
 
 [[band]]
 name = "15 m"
@@ -391,37 +391,37 @@ hinweis = "SSTV (USB)"
 name = "15 m"
 modus = "PSK31"
 dial_mhz = 21.07
-hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+hinweis = "PSK31 (BPSK, signal at the RX frequency above dial)"
 
 [[band]]
 name = "15 m"
 modus = "RTTY"
 dial_mhz = 21.083
-hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
+hinweis = "RTTY 45.45 Bd / 170 Hz (mark high)"
 
 [[band]]
 name = "15 m"
 modus = "OLIVIA-8-250"
 dial_mhz = 21.087
-hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
+hinweis = "Olivia 8/250 (signal center at the RX frequency above dial)"
 
 [[band]]
 name = "15 m"
 modus = "HELL"
 dial_mhz = 21.0615
-hinweis = "Feld-Hell, Feld Hell Club 21,063 MHz; CW-Segment – nur im Contest-Modus"
+hinweis = "Feld-Hell, Feld Hell Club 21.063 MHz; CW segment – contest mode only"
 
 [[band]]
 name = "15 m"
 modus = "KG-STV"
 dial_mhz = 21.34
-hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+hinweis = "KG-STV (digital still images, MSK/4-FSK, tones 1200 … 1800 Hz above dial; SSTV frequency)"
 
 [[band]]
 name = "15 m"
 modus = "FREEDV"
 dial_mhz = 21.18
-hinweis = "FreeDV (digitale Sprache, USB), IARU-Aktivitätszentrum für digitale Sprache"
+hinweis = "FreeDV (digital voice, USB), IARU centre of activity for digital voice"
 
 # --- 12 m --------------------------------------------------------------------------------------
 [[band]]
@@ -444,37 +444,37 @@ name = "12 m"
 modus = "JTTY"
 dial_mhz = 24.92
 experimentell = true
-hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
+hinweis = "JTTY (release candidate WSJT-X 3.2)"
 
 [[band]]
 name = "12 m"
 modus = "PSK31"
 dial_mhz = 24.92
-hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+hinweis = "PSK31 (BPSK, signal at the RX frequency above dial)"
 
 [[band]]
 name = "12 m"
 modus = "RTTY"
 dial_mhz = 24.923
-hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
+hinweis = "RTTY 45.45 Bd / 170 Hz (mark high)"
 
 [[band]]
 name = "12 m"
 modus = "OLIVIA-8-250"
 dial_mhz = 24.926
-hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
+hinweis = "Olivia 8/250 (signal center at the RX frequency above dial)"
 
 [[band]]
 name = "12 m"
 modus = "HELL"
 dial_mhz = 24.9225
-hinweis = "Feld-Hell, Feld Hell Club 24,924 MHz"
+hinweis = "Feld-Hell, Feld Hell Club 24.924 MHz"
 
 [[band]]
 name = "12 m"
 modus = "FREEDV"
 dial_mhz = 24.96
-hinweis = "FreeDV (digitale Sprache, USB), IARU-Aktivitätszentrum für digitale Sprache"
+hinweis = "FreeDV (digital voice, USB), IARU centre of activity for digital voice"
 
 # --- 10 m --------------------------------------------------------------------------------------
 [[band]]
@@ -497,7 +497,7 @@ name = "10 m"
 modus = "JTTY"
 dial_mhz = 28.09
 experimentell = true
-hinweis = "JTTY (Release-Kandidat WSJT-X 3.2)"
+hinweis = "JTTY (release candidate WSJT-X 3.2)"
 
 [[band]]
 name = "10 m"
@@ -509,37 +509,37 @@ hinweis = "SSTV (USB)"
 name = "10 m"
 modus = "PSK31"
 dial_mhz = 28.12
-hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+hinweis = "PSK31 (BPSK, signal at the RX frequency above dial)"
 
 [[band]]
 name = "10 m"
 modus = "RTTY"
 dial_mhz = 28.083
-hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
+hinweis = "RTTY 45.45 Bd / 170 Hz (mark high)"
 
 [[band]]
 name = "10 m"
 modus = "OLIVIA-8-250"
 dial_mhz = 28.126
-hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial)"
+hinweis = "Olivia 8/250 (signal center at the RX frequency above dial)"
 
 [[band]]
 name = "10 m"
 modus = "HELL"
 dial_mhz = 28.0615
-hinweis = "Feld-Hell, Feld Hell Club 28,063 MHz; CW-Segment – nur im Contest-Modus"
+hinweis = "Feld-Hell, Feld Hell Club 28.063 MHz; CW segment – contest mode only"
 
 [[band]]
 name = "10 m"
 modus = "KG-STV"
 dial_mhz = 28.68
-hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+hinweis = "KG-STV (digital still images, MSK/4-FSK, tones 1200 … 1800 Hz above dial; SSTV frequency)"
 
 [[band]]
 name = "10 m"
 modus = "FREEDV"
 dial_mhz = 28.33
-hinweis = "FreeDV (digitale Sprache, USB), IARU-Aktivitätszentrum für digitale Sprache"
+hinweis = "FreeDV (digital voice, USB), IARU centre of activity for digital voice"
 
 # --- 6 m ---------------------------------------------------------------------------------------
 [[band]]
@@ -567,7 +567,7 @@ hinweis = "Ionoscatter/EME"
 name = "6 m"
 modus = "MSK144"
 dial_mhz = 50.38
-hinweis = "Meteorscatter (Region 1)"
+hinweis = "meteor scatter (Region 1)"
 
 [[band]]
 name = "6 m"
@@ -579,31 +579,31 @@ hinweis = "SSTV (USB)"
 name = "6 m"
 modus = "PSK31"
 dial_mhz = 50.29
-hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial)"
+hinweis = "PSK31 (BPSK, signal at the RX frequency above dial)"
 
 [[band]]
 name = "6 m"
 modus = "RTTY"
 dial_mhz = 50.3
-hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben)"
+hinweis = "RTTY 45.45 Bd / 170 Hz (mark high)"
 
 [[band]]
 name = "6 m"
 modus = "OLIVIA-16-500"
 dial_mhz = 50.305
-hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "Olivia 16/500 (signal center at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "6 m"
 modus = "KG-STV"
 dial_mhz = 50.51
-hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+hinweis = "KG-STV (digital still images, MSK/4-FSK, tones 1200 … 1800 Hz above dial; SSTV frequency)"
 
 [[band]]
 name = "6 m"
 modus = "HELL"
 dial_mhz = 50.2845
-hinweis = "Feld-Hell, Feld Hell Club 50,286 MHz; SSB/CW-Segment – nur im Contest-Modus"
+hinweis = "Feld-Hell, Feld Hell Club 50.286 MHz; SSB/CW segment – contest mode only"
 
 # --- 4 m ---------------------------------------------------------------------------------------
 [[band]]
@@ -638,13 +638,13 @@ hinweis = "EME"
 name = "2 m"
 modus = "MSK144-30"
 dial_mhz = 144.36
-hinweis = "Meteorscatter (Region 1)"
+hinweis = "meteor scatter (Region 1)"
 
 [[band]]
 name = "2 m"
 modus = "CW"
 dial_mhz = 144.05
-hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
+hinweis = "CW beacon/antenna alignment: brief, with callsign, outside the beacon segment; check the frequency against the band plan"
 
 [[band]]
 name = "2 m"
@@ -656,37 +656,37 @@ hinweis = "SSTV (USB)"
 name = "2 m"
 modus = "PSK31"
 dial_mhz = 144.138
-hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "PSK31 (BPSK, signal at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "2 m"
 modus = "RTTY"
 dial_mhz = 144.14
-hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
+hinweis = "RTTY 45.45 Bd / 170 Hz (mark high); check the frequency against the band plan"
 
 [[band]]
 name = "2 m"
 modus = "OLIVIA-16-500"
 dial_mhz = 144.142
-hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "Olivia 16/500 (signal center at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "2 m"
 modus = "HELL"
 dial_mhz = 144.1455
-hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "Feld-Hell (signal center at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "2 m"
 modus = "KG-STV"
 dial_mhz = 144.5
-hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+hinweis = "KG-STV (digital still images, MSK/4-FSK, tones 1200 … 1800 Hz above dial; SSTV frequency)"
 
 [[band]]
 name = "2 m"
 modus = "PACKET"
 dial_mhz = 144.8
-hinweis = "APRS Europa: AX.25 1200 Bd AFSK über FM (±3 kHz), Dial = Kanalmitte"
+hinweis = "APRS Europe: AX.25 1200 Bd AFSK via FM (±3 kHz), dial = channel center"
 laender = ["EU"]
 
 # --- 70 cm -------------------------------------------------------------------------------------
@@ -695,7 +695,7 @@ name = "70 cm"
 modus = "PACKET-9600"
 dial_mhz = 430.675
 experimentell = true
-hinweis = "Packet 9600 Bd G3RUH über FM (±3 kHz, 16 kHz breit), Dial = Kanalmitte; Kanal mit der Gegenstation absprechen, Frequenz nach Bandplan prüfen"
+hinweis = "Packet 9600 Bd G3RUH via FM (±3 kHz, 16 kHz wide), dial = channel center; agree on the channel with the DX station, check the frequency against the band plan"
 
 [[band]]
 name = "70 cm"
@@ -718,49 +718,49 @@ hinweis = "EME"
 name = "70 cm"
 modus = "MSK144-30"
 dial_mhz = 432.36
-hinweis = "Meteorscatter"
+hinweis = "meteor scatter"
 
 [[band]]
 name = "70 cm"
 modus = "CW"
 dial_mhz = 432.05
-hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
+hinweis = "CW beacon/antenna alignment: brief, with callsign, outside the beacon segment; check the frequency against the band plan"
 
 [[band]]
 name = "70 cm"
 modus = "SSTV"
 dial_mhz = 432.5
-hinweis = "SSTV (USB); Frequenz nach Bandplan prüfen"
+hinweis = "SSTV (USB); check the frequency against the band plan"
 
 [[band]]
 name = "70 cm"
 modus = "PSK31"
 dial_mhz = 432.088
-hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "PSK31 (BPSK, signal at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "70 cm"
 modus = "RTTY"
 dial_mhz = 432.14
-hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
+hinweis = "RTTY 45.45 Bd / 170 Hz (mark high); check the frequency against the band plan"
 
 [[band]]
 name = "70 cm"
 modus = "OLIVIA-16-500"
 dial_mhz = 432.142
-hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "Olivia 16/500 (signal center at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "70 cm"
 modus = "HELL"
 dial_mhz = 432.1455
-hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "Feld-Hell (signal center at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "70 cm"
 modus = "KG-STV"
 dial_mhz = 432.5
-hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+hinweis = "KG-STV (digital still images, MSK/4-FSK, tones 1200 … 1800 Hz above dial; SSTV frequency)"
 
 # --- 23 cm -------------------------------------------------------------------------------------
 [[band]]
@@ -784,49 +784,49 @@ hinweis = "EME"
 name = "23 cm"
 modus = "JT4F"
 dial_mhz = 1296.065
-hinweis = "EME (Frequenz nach Absprache)"
+hinweis = "EME (frequency by arrangement)"
 
 [[band]]
 name = "23 cm"
 modus = "CW"
 dial_mhz = 1296.05
-hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
+hinweis = "CW beacon/antenna alignment: brief, with callsign, outside the beacon segment; check the frequency against the band plan"
 
 [[band]]
 name = "23 cm"
 modus = "SSTV"
 dial_mhz = 1296.5
-hinweis = "SSTV (USB); Frequenz nach Bandplan prüfen"
+hinweis = "SSTV (USB); check the frequency against the band plan"
 
 [[band]]
 name = "23 cm"
 modus = "PSK31"
 dial_mhz = 1296.138
-hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "PSK31 (BPSK, signal at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "23 cm"
 modus = "RTTY"
 dial_mhz = 1296.14
-hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
+hinweis = "RTTY 45.45 Bd / 170 Hz (mark high); check the frequency against the band plan"
 
 [[band]]
 name = "23 cm"
 modus = "OLIVIA-16-500"
 dial_mhz = 1296.142
-hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "Olivia 16/500 (signal center at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "23 cm"
 modus = "HELL"
 dial_mhz = 1296.1455
-hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "Feld-Hell (signal center at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "23 cm"
 modus = "KG-STV"
 dial_mhz = 1296.5
-hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+hinweis = "KG-STV (digital still images, MSK/4-FSK, tones 1200 … 1800 Hz above dial; SSTV frequency)"
 
 # --- 13 cm -------------------------------------------------------------------------------------
 [[band]]
@@ -834,105 +834,105 @@ name = "13 cm"
 modus = "FT8"
 dial_mhz = 2320.065
 experimentell = true
-hinweis = "Drift ESP32-C5 (siehe docs/bericht-phase0.md); Senden über HackRF; Frequenz nach Bandplan prüfen"
+hinweis = "Drift ESP32-C5 (see docs/bericht-phase0.md); TX via HackRF; check the frequency against the band plan"
 
 [[band]]
 name = "13 cm"
 modus = "FT4"
 dial_mhz = 2320.075
 experimentell = true
-hinweis = "Senden über HackRF; Frequenz nach Bandplan prüfen"
+hinweis = "TX via HackRF; check the frequency against the band plan"
 
 [[band]]
 name = "13 cm"
 modus = "JT4F"
 dial_mhz = 2320.065
 experimentell = true
-hinweis = "EME/Regenstreuung; Senden über HackRF; Frequenz nach Bandplan prüfen"
+hinweis = "EME/rain scatter; TX via HackRF; check the frequency against the band plan"
 
 [[band]]
 name = "13 cm"
 modus = "JT65C"
 dial_mhz = 2320.065
 experimentell = true
-hinweis = "EME; Senden über HackRF; Frequenz nach Bandplan prüfen"
+hinweis = "EME; TX via HackRF; check the frequency against the band plan"
 
 [[band]]
 name = "13 cm"
 modus = "Q65-60D"
 dial_mhz = 2320.065
 experimentell = true
-hinweis = "EME; Senden über HackRF; Frequenz nach Bandplan prüfen"
+hinweis = "EME; TX via HackRF; check the frequency against the band plan"
 
 [[band]]
 name = "13 cm"
 modus = "Q65-30B"
 dial_mhz = 2320.065
 experimentell = true
-hinweis = "Regenstreuung; Senden über HackRF; Frequenz nach Bandplan prüfen"
+hinweis = "rain scatter; TX via HackRF; check the frequency against the band plan"
 
 [[band]]
 name = "13 cm"
 modus = "MSK144-30"
 dial_mhz = 2320.36
 experimentell = true
-hinweis = "Flugzeugscatter; Senden über HackRF; Frequenz nach Bandplan prüfen"
+hinweis = "airplane scatter; TX via HackRF; check the frequency against the band plan"
 
 [[band]]
 name = "13 cm"
 modus = "JTTY"
 dial_mhz = 2320.09
 experimentell = true
-hinweis = "JTTY (Release-Kandidat); Senden über HackRF; Frequenz nach Bandplan prüfen"
+hinweis = "JTTY (release candidate); TX via HackRF; check the frequency against the band plan"
 
 [[band]]
 name = "13 cm"
 modus = "CW"
 dial_mhz = 2320.1
 experimentell = true
-hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
+hinweis = "CW beacon/antenna alignment: brief, with callsign, outside the beacon segment; check the frequency against the band plan"
 
 [[band]]
 name = "13 cm"
 modus = "SSTV"
 dial_mhz = 2320.5
 experimentell = true
-hinweis = "SSTV (USB); Frequenz nach Bandplan prüfen"
+hinweis = "SSTV (USB); check the frequency against the band plan"
 
 [[band]]
 name = "13 cm"
 modus = "PSK31"
 dial_mhz = 2320.138
 experimentell = true
-hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "PSK31 (BPSK, signal at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "13 cm"
 modus = "RTTY"
 dial_mhz = 2320.14
 experimentell = true
-hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
+hinweis = "RTTY 45.45 Bd / 170 Hz (mark high); check the frequency against the band plan"
 
 [[band]]
 name = "13 cm"
 modus = "OLIVIA-16-500"
 dial_mhz = 2320.142
 experimentell = true
-hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "Olivia 16/500 (signal center at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "13 cm"
 modus = "HELL"
 dial_mhz = 2320.1455
 experimentell = true
-hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "Feld-Hell (signal center at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "13 cm"
 modus = "KG-STV"
 dial_mhz = 2320.5
 experimentell = true
-hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+hinweis = "KG-STV (digital still images, MSK/4-FSK, tones 1200 … 1800 Hz above dial; SSTV frequency)"
 
 # --- 9 cm --------------------------------------------------------------------------------------
 [[band]]
@@ -955,98 +955,98 @@ name = "6 cm"
 modus = "FT8"
 dial_mhz = 5760.065
 experimentell = true
-hinweis = "Drift ESP32-C5 ×2,5 gegenüber 13 cm; Senden über HackRF; Frequenz nach Bandplan prüfen"
+hinweis = "Drift ESP32-C5 ×2.5 compared to 13 cm; TX via HackRF; check the frequency against the band plan"
 
 [[band]]
 name = "6 cm"
 modus = "FT4"
 dial_mhz = 5760.075
 experimentell = true
-hinweis = "Senden über HackRF; Frequenz nach Bandplan prüfen"
+hinweis = "TX via HackRF; check the frequency against the band plan"
 
 [[band]]
 name = "6 cm"
 modus = "JT4G"
 dial_mhz = 5760.065
 experimentell = true
-hinweis = "EME/Regenstreuung; Senden über HackRF; Frequenz nach Bandplan prüfen"
+hinweis = "EME/rain scatter; TX via HackRF; check the frequency against the band plan"
 
 [[band]]
 name = "6 cm"
 modus = "JT65C"
 dial_mhz = 5760.065
 experimentell = true
-hinweis = "EME; Senden über HackRF; Frequenz nach Bandplan prüfen"
+hinweis = "EME; TX via HackRF; check the frequency against the band plan"
 
 [[band]]
 name = "6 cm"
 modus = "Q65-60D"
 dial_mhz = 5760.2
 experimentell = true
-hinweis = "EME; Senden über HackRF; Frequenz nach Bandplan prüfen"
+hinweis = "EME; TX via HackRF; check the frequency against the band plan"
 
 [[band]]
 name = "6 cm"
 modus = "Q65-30C"
 dial_mhz = 5760.065
 experimentell = true
-hinweis = "Regenstreuung; Senden über HackRF; Frequenz nach Bandplan prüfen"
+hinweis = "rain scatter; TX via HackRF; check the frequency against the band plan"
 
 [[band]]
 name = "6 cm"
 modus = "JTTY"
 dial_mhz = 5760.09
 experimentell = true
-hinweis = "JTTY (Release-Kandidat); Senden über HackRF; Frequenz nach Bandplan prüfen"
+hinweis = "JTTY (release candidate); TX via HackRF; check the frequency against the band plan"
 
 [[band]]
 name = "6 cm"
 modus = "CW"
 dial_mhz = 5760.05
 experimentell = true
-hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
+hinweis = "CW beacon/antenna alignment: brief, with callsign, outside the beacon segment; check the frequency against the band plan"
 
 [[band]]
 name = "6 cm"
 modus = "SSTV"
 dial_mhz = 5760.5
 experimentell = true
-hinweis = "SSTV (USB); Frequenz nach Bandplan prüfen"
+hinweis = "SSTV (USB); check the frequency against the band plan"
 
 [[band]]
 name = "6 cm"
 modus = "PSK31"
 dial_mhz = 5760.138
 experimentell = true
-hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "PSK31 (BPSK, signal at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "6 cm"
 modus = "RTTY"
 dial_mhz = 5760.14
 experimentell = true
-hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
+hinweis = "RTTY 45.45 Bd / 170 Hz (mark high); check the frequency against the band plan"
 
 [[band]]
 name = "6 cm"
 modus = "OLIVIA-16-500"
 dial_mhz = 5760.142
 experimentell = true
-hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "Olivia 16/500 (signal center at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "6 cm"
 modus = "HELL"
 dial_mhz = 5760.1455
 experimentell = true
-hinweis = "Feld-Hell (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "Feld-Hell (signal center at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "6 cm"
 modus = "KG-STV"
 dial_mhz = 5760.5
 experimentell = true
-hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+hinweis = "KG-STV (digital still images, MSK/4-FSK, tones 1200 … 1800 Hz above dial; SSTV frequency)"
 
 # --- 3 cm --------------------------------------------------------------------------------------
 [[band]]
@@ -1054,77 +1054,77 @@ name = "3 cm"
 modus = "JT4G"
 dial_mhz = 10368.2
 experimentell = true
-hinweis = "EME/Regenstreuung; Transverter"
+hinweis = "EME/rain scatter; Transverter"
 
 [[band]]
 name = "3 cm"
 modus = "Q65-60D"
 dial_mhz = 10368.2
 experimentell = true
-hinweis = "EME/Regenstreuung; Transverter"
+hinweis = "EME/rain scatter; Transverter"
 
 [[band]]
 name = "3 cm"
 modus = "CW"
 dial_mhz = 10368.05
 experimentell = true
-hinweis = "CW-Bake/Antennen ausrichten: kurz, mit Rufzeichen, außerhalb des Bakensegments; Frequenz nach Bandplan prüfen"
+hinweis = "CW beacon/antenna alignment: brief, with callsign, outside the beacon segment; check the frequency against the band plan"
 
 [[band]]
 name = "3 cm"
 modus = "FT8"
 dial_mhz = 10368.165
 experimentell = true
-hinweis = "terrestrisch (Schmalbandsegment um 10368,2); Transverter; Frequenz nach Bandplan prüfen"
+hinweis = "terrestrial (narrowband segment around 10368.2); Transverter; check the frequency against the band plan"
 
 [[band]]
 name = "3 cm"
 modus = "Q65-30C"
 dial_mhz = 10368.200
 experimentell = true
-hinweis = "Regenstreuung; Transverter"
+hinweis = "rain scatter; Transverter"
 
 [[band]]
 name = "3 cm"
 modus = "MSK144-30"
 dial_mhz = 10368.360
 experimentell = true
-hinweis = "Flugzeugscatter; Transverter; Frequenz nach Bandplan prüfen"
+hinweis = "airplane scatter; Transverter; check the frequency against the band plan"
 
 [[band]]
 name = "3 cm"
 modus = "SSTV"
 dial_mhz = 10368.5
 experimentell = true
-hinweis = "SSTV (USB); Frequenz nach Bandplan prüfen"
+hinweis = "SSTV (USB); check the frequency against the band plan"
 
 [[band]]
 name = "3 cm"
 modus = "PSK31"
 dial_mhz = 10368.138
 experimentell = true
-hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "PSK31 (BPSK, signal at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "3 cm"
 modus = "RTTY"
 dial_mhz = 10368.14
 experimentell = true
-hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
+hinweis = "RTTY 45.45 Bd / 170 Hz (mark high); check the frequency against the band plan"
 
 [[band]]
 name = "3 cm"
 modus = "OLIVIA-16-500"
 dial_mhz = 10368.142
 experimentell = true
-hinweis = "Olivia 16/500 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "Olivia 16/500 (signal center at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "3 cm"
 modus = "KG-STV"
 dial_mhz = 10368.5
 experimentell = true
-hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+hinweis = "KG-STV (digital still images, MSK/4-FSK, tones 1200 … 1800 Hz above dial; SSTV frequency)"
 
 # --- QO-100 Schmalband-Transponder -------------------------------------------------------------
 # Empfang des Downlinks (10489,5–10490 MHz) über LNB (lo_mhz = 9750, ZF ≈ 739,5–740 MHz), Senden auf dem
@@ -1140,7 +1140,7 @@ lo_mhz = 9750.0
 sende_versatz_mhz = 8089.5
 bake_mhz = 10489.75
 experimentell = true
-hinweis = "Digimodes-Segment; Uplink 2400,040 MHz"
+hinweis = "digimode segment; uplink 2400.040 MHz"
 
 [[band]]
 name = "QO-100"
@@ -1150,7 +1150,7 @@ lo_mhz = 9750.0
 sende_versatz_mhz = 8089.5
 bake_mhz = 10489.75
 experimentell = true
-hinweis = "Uplink 2400,045 MHz"
+hinweis = "uplink 2400.045 MHz"
 
 [[band]]
 name = "QO-100"
@@ -1160,7 +1160,7 @@ lo_mhz = 9750.0
 sende_versatz_mhz = 8089.5
 bake_mhz = 10489.75
 experimentell = true
-hinweis = "Uplink 2400,060 MHz; Frequenz nach Bandplan prüfen"
+hinweis = "uplink 2400.060 MHz; check the frequency against the band plan"
 
 [[band]]
 name = "QO-100"
@@ -1170,7 +1170,7 @@ lo_mhz = 9750.0
 sende_versatz_mhz = 8089.5
 bake_mhz = 10489.75
 experimentell = true
-hinweis = "CW (Bake-Test kurz, mit Rufzeichen); Uplink 2400,050 MHz"
+hinweis = "CW (beacon test brief, with callsign); uplink 2400.050 MHz"
 
 [[band]]
 name = "QO-100"
@@ -1180,7 +1180,7 @@ lo_mhz = 9750.0
 sende_versatz_mhz = 8089.5
 bake_mhz = 10489.75
 experimentell = true
-hinweis = "SSTV; Uplink 2400,200 MHz"
+hinweis = "SSTV; uplink 2400.200 MHz"
 
 [[band]]
 name = "QO-100"
@@ -1190,7 +1190,7 @@ experimentell = true
 lo_mhz = 9750.0
 sende_versatz_mhz = 8089.5
 bake_mhz = 10489.75
-hinweis = "PSK31 (BPSK, Signal bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "PSK31 (BPSK, signal at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "QO-100"
@@ -1200,7 +1200,7 @@ experimentell = true
 lo_mhz = 9750.0
 sende_versatz_mhz = 8089.5
 bake_mhz = 10489.75
-hinweis = "RTTY 45,45 Bd / 170 Hz (Mark oben); Frequenz nach Bandplan prüfen"
+hinweis = "RTTY 45.45 Bd / 170 Hz (mark high); check the frequency against the band plan"
 
 [[band]]
 name = "QO-100"
@@ -1210,7 +1210,7 @@ experimentell = true
 lo_mhz = 9750.0
 sende_versatz_mhz = 8089.5
 bake_mhz = 10489.75
-hinweis = "Olivia 8/250 (Signalmitte bei der RX-Frequenz über Dial); Frequenz nach Bandplan prüfen"
+hinweis = "Olivia 8/250 (signal center at the RX frequency above dial); check the frequency against the band plan"
 
 [[band]]
 name = "QO-100"
@@ -1220,7 +1220,7 @@ experimentell = true
 lo_mhz = 9750.0
 sende_versatz_mhz = 8089.5
 bake_mhz = 10489.75
-hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über Dial; SSTV-Frequenz)"
+hinweis = "KG-STV (digital still images, MSK/4-FSK, tones 1200 … 1800 Hz above dial; SSTV frequency)"
 
 # --- FreeDATA -------------------------------------------------------------------------------------
 # Bis 2,5 kHz (Signal 230 … 2770 Hz über Dial): nur in IARU-Segmenten mit 2700 Hz Bandbreite, jeweils an deren
@@ -1231,43 +1231,43 @@ hinweis = "KG-STV (digitale Standbilder, MSK/4-FSK, Töne 1200 … 1800 Hz über
 name = "80 m"
 modus = "FREEDATA"
 dial_mhz = 3.6025
-hinweis = "FreeDATA (Daten, ARQ) – Vorschlag am unteren Rand des 2,7-kHz-Segments, Frequenz mit der Gegenstation absprechen"
+hinweis = "FreeDATA (data, ARQ) – suggestion at the lower edge of the 2.7 kHz segment, agree on the frequency with the DX station"
 
 [[band]]
 name = "40 m"
 modus = "FREEDATA"
 dial_mhz = 7.0535
-hinweis = "FreeDATA (Daten, ARQ) – Vorschlag am unteren Rand des 2,7-kHz-Segments, Frequenz mit der Gegenstation absprechen"
+hinweis = "FreeDATA (data, ARQ) – suggestion at the lower edge of the 2.7 kHz segment, agree on the frequency with the DX station"
 
 [[band]]
 name = "20 m"
 modus = "FREEDATA"
 dial_mhz = 14.1015
-hinweis = "FreeDATA (Daten, ARQ) – Vorschlag am unteren Rand des 2,7-kHz-Segments, Frequenz mit der Gegenstation absprechen"
+hinweis = "FreeDATA (data, ARQ) – suggestion at the lower edge of the 2.7 kHz segment, agree on the frequency with the DX station"
 
 [[band]]
 name = "17 m"
 modus = "FREEDATA"
 dial_mhz = 18.1115
-hinweis = "FreeDATA (Daten, ARQ) – Vorschlag am unteren Rand des 2,7-kHz-Segments, Frequenz mit der Gegenstation absprechen"
+hinweis = "FreeDATA (data, ARQ) – suggestion at the lower edge of the 2.7 kHz segment, agree on the frequency with the DX station"
 
 [[band]]
 name = "15 m"
 modus = "FREEDATA"
 dial_mhz = 21.1105
-hinweis = "FreeDATA (Daten, ARQ) – Vorschlag am unteren Rand des 2,7-kHz-Segments, Frequenz mit der Gegenstation absprechen"
+hinweis = "FreeDATA (data, ARQ) – suggestion at the lower edge of the 2.7 kHz segment, agree on the frequency with the DX station"
 
 [[band]]
 name = "12 m"
 modus = "FREEDATA"
 dial_mhz = 24.9315
-hinweis = "FreeDATA (Daten, ARQ) – Vorschlag am unteren Rand des 2,7-kHz-Segments, Frequenz mit der Gegenstation absprechen"
+hinweis = "FreeDATA (data, ARQ) – suggestion at the lower edge of the 2.7 kHz segment, agree on the frequency with the DX station"
 
 [[band]]
 name = "10 m"
 modus = "FREEDATA"
 dial_mhz = 28.2255
-hinweis = "FreeDATA (Daten, ARQ) – Vorschlag am unteren Rand des 2,7-kHz-Segments, Frequenz mit der Gegenstation absprechen"
+hinweis = "FreeDATA (data, ARQ) – suggestion at the lower edge of the 2.7 kHz segment, agree on the frequency with the DX station"
 
 # --- Airplane Scatter 23 cm ----------------------------------------------------------------------
 # Kurze Perioden für kurze Reflexionen an Flugzeugen (Reiter Airplane Scatter). Vorschläge zwischen den übrigen
@@ -1277,19 +1277,19 @@ hinweis = "FreeDATA (Daten, ARQ) – Vorschlag am unteren Rand des 2,7-kHz-Segme
 name = "23 cm"
 modus = "Q65-15A"
 dial_mhz = 1296.16
-hinweis = "Airplane Scatter – Vorschlag, Frequenz mit der Gegenstation absprechen"
+hinweis = "Airplane scatter – suggestion, agree on the frequency with the DX station"
 
 [[band]]
 name = "23 cm"
 modus = "Q65-30A"
 dial_mhz = 1296.165
-hinweis = "Airplane Scatter – Vorschlag, Frequenz mit der Gegenstation absprechen"
+hinweis = "Airplane scatter – suggestion, agree on the frequency with the DX station"
 
 [[band]]
 name = "23 cm"
 modus = "MSK144"
 dial_mhz = 1296.37
-hinweis = "Airplane Scatter – Vorschlag, Frequenz mit der Gegenstation absprechen"
+hinweis = "Airplane scatter – suggestion, agree on the frequency with the DX station"
 
 # --- APRS / Packet weitere Bänder ----------------------------------------------------------------
 # 1200 Bd AFSK über FM. Kurzwellen-APRS (300 Bd, SSB) ist nicht enthalten – andere Modulation.
@@ -1298,14 +1298,14 @@ hinweis = "Airplane Scatter – Vorschlag, Frequenz mit der Gegenstation absprec
 name = "70 cm"
 modus = "PACKET"
 dial_mhz = 432.5
-hinweis = "APRS 70 cm (Deutschland, Luxemburg): AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte (APRS-Kanal im DARC-Bandplan)"
+hinweis = "APRS 70 cm (Germany, Luxembourg): AX.25 1200 Bd AFSK via FM, dial = channel center (APRS channel in the DARC band plan)"
 laender = ["DL", "LX"]
 
 [[band]]
 name = "2 m ISS"
 modus = "PACKET"
 dial_mhz = 145.825
-hinweis = "APRS-Digipeater der ISS (Uplink und Downlink 145,825 MHz FM); Doppler bis ±3,5 kHz – Dial beim Überflug nachstellen"
+hinweis = "APRS digipeater of the ISS (uplink and downlink 145.825 MHz FM); Doppler up to ±3.5 kHz – readjust the dial during the pass"
 
 # APRS außerhalb Europas bzw. Testbetrieb: nur im jeweiligen Land angeboten (laender)
 
@@ -1313,42 +1313,42 @@ hinweis = "APRS-Digipeater der ISS (Uplink und Downlink 145,825 MHz FM); Doppler
 name = "2 m K"
 modus = "PACKET"
 dial_mhz = 144.39
-hinweis = "APRS USA: AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte"
+hinweis = "APRS USA: AX.25 1200 Bd AFSK via FM, dial = channel center"
 laender = ["K"]
 
 [[band]]
 name = "2 m JA"
 modus = "PACKET"
 dial_mhz = 144.64
-hinweis = "APRS Japan: AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte"
+hinweis = "APRS Japan: AX.25 1200 Bd AFSK via FM, dial = channel center"
 laender = ["JA"]
 
 [[band]]
 name = "2 m VK"
 modus = "PACKET"
 dial_mhz = 145.175
-hinweis = "APRS Australien: AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte"
+hinweis = "APRS Australia: AX.25 1200 Bd AFSK via FM, dial = channel center"
 laender = ["VK"]
 
 [[band]]
 name = "2 m HS"
 modus = "PACKET"
 dial_mhz = 145.525
-hinweis = "APRS Thailand: AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte"
+hinweis = "APRS Thailand: AX.25 1200 Bd AFSK via FM, dial = channel center"
 laender = ["HS"]
 
 [[band]]
 name = "70 cm OE"
 modus = "PACKET"
 dial_mhz = 433.8
-hinweis = "APRS-Testbetrieb Österreich (Innviertel, seit 2012): AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte"
+hinweis = "APRS trial operation Austria (Innviertel, since 2012): AX.25 1200 Bd AFSK via FM, dial = channel center"
 laender = ["OE"]
 
 [[band]]
 name = "70 cm PA"
 modus = "PACKET"
 dial_mhz = 430.5125
-hinweis = "APRS-Testbetrieb Niederlande: AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte"
+hinweis = "APRS trial operation Netherlands: AX.25 1200 Bd AFSK via FM, dial = channel center"
 laender = ["PA"]
 
 # APRS auf Kurzwelle: AX.25 300 Bd AFSK über SSB (Töne 1600/1800 Hz). Angaben aus der Literatur als LSB-Dial
@@ -1359,26 +1359,26 @@ laender = ["PA"]
 name = "40 m"
 modus = "PACKET-300"
 dial_mhz = 7.0316
-hinweis = "APRS Kurzwelle 300 Bd SSB (Literatur: 7,035 MHz LSB), Signal 7,0333 MHz"
-bandplan_ausnahme = "APRS-Frequenz liegt im CW-Segment (IARU-Bandplan 40 m)"
+hinweis = "APRS HF 300 Bd SSB (literature: 7.035 MHz LSB), signal 7.0333 MHz"
+bandplan_ausnahme = "APRS frequency is in the CW segment (IARU band plan 40 m)"
 
 [[band]]
 name = "30 m"
 modus = "PACKET-300"
 dial_mhz = 10.1476
-hinweis = "APRS Kurzwelle 300 Bd SSB (10,1476 MHz USB), Signal 10,1493 MHz"
+hinweis = "APRS HF 300 Bd SSB (10.1476 MHz USB), signal 10.1493 MHz"
 
 [[band]]
 name = "20 m"
 modus = "PACKET-300"
 dial_mhz = 14.0996
-hinweis = "APRS Kurzwelle 300 Bd SSB (Literatur: 14,103 MHz LSB), Signal 14,1013 MHz"
+hinweis = "APRS HF 300 Bd SSB (literature: 14.103 MHz LSB), signal 14.1013 MHz"
 
 [[band]]
 name = "10 m"
 modus = "PACKET"
 dial_mhz = 29.25
-hinweis = "APRS 10 m: AX.25 1200 Bd AFSK über FM, Dial = Kanalmitte"
+hinweis = "APRS 10 m: AX.25 1200 Bd AFSK via FM, dial = channel center"
 
 # --- FT2 (Decodium) ----------------------------------------------------------------------------------
 # Frequenzen aus Decodium (models/FrequencyList.cpp, IU8LMC). 3,75 s T/R, 167 Hz breit.
@@ -1470,249 +1470,249 @@ dial_mhz = 1296.177
 name = "160 m"
 modus = "JS8"
 dial_mhz = 1.842
-hinweis = "JS8 (JS8Call) – Chat, gerichtete Nachrichten, Relais und Postfach; Heartbeats 500 … 1000 Hz"
+hinweis = "JS8 (JS8Call) – chat, directed messages, relay and inbox; heartbeats 500 … 1000 Hz"
 
 [[band]]
 name = "80 m"
 modus = "JS8"
 dial_mhz = 3.578
-hinweis = "JS8 (JS8Call) – Chat, gerichtete Nachrichten, Relais und Postfach; Heartbeats 500 … 1000 Hz"
+hinweis = "JS8 (JS8Call) – chat, directed messages, relay and inbox; heartbeats 500 … 1000 Hz"
 
 [[band]]
 name = "60 m"
 modus = "JS8"
 dial_mhz = 5.357
-hinweis = "JS8 (JS8Call) – Chat, gerichtete Nachrichten, Relais und Postfach; Heartbeats 500 … 1000 Hz"
+hinweis = "JS8 (JS8Call) – chat, directed messages, relay and inbox; heartbeats 500 … 1000 Hz"
 
 [[band]]
 name = "40 m"
 modus = "JS8"
 dial_mhz = 7.078
-hinweis = "JS8 (JS8Call) – Chat, gerichtete Nachrichten, Relais und Postfach; Heartbeats 500 … 1000 Hz"
+hinweis = "JS8 (JS8Call) – chat, directed messages, relay and inbox; heartbeats 500 … 1000 Hz"
 
 [[band]]
 name = "30 m"
 modus = "JS8"
 dial_mhz = 10.13
-hinweis = "JS8 (JS8Call) – Chat, gerichtete Nachrichten, Relais und Postfach; Heartbeats 500 … 1000 Hz"
+hinweis = "JS8 (JS8Call) – chat, directed messages, relay and inbox; heartbeats 500 … 1000 Hz"
 
 [[band]]
 name = "20 m"
 modus = "JS8"
 dial_mhz = 14.078
-hinweis = "JS8 (JS8Call) – Chat, gerichtete Nachrichten, Relais und Postfach; Heartbeats 500 … 1000 Hz"
+hinweis = "JS8 (JS8Call) – chat, directed messages, relay and inbox; heartbeats 500 … 1000 Hz"
 
 [[band]]
 name = "17 m"
 modus = "JS8"
 dial_mhz = 18.104
-hinweis = "JS8 (JS8Call) – Chat, gerichtete Nachrichten, Relais und Postfach; Heartbeats 500 … 1000 Hz"
+hinweis = "JS8 (JS8Call) – chat, directed messages, relay and inbox; heartbeats 500 … 1000 Hz"
 
 [[band]]
 name = "15 m"
 modus = "JS8"
 dial_mhz = 21.078
-hinweis = "JS8 (JS8Call) – Chat, gerichtete Nachrichten, Relais und Postfach; Heartbeats 500 … 1000 Hz"
+hinweis = "JS8 (JS8Call) – chat, directed messages, relay and inbox; heartbeats 500 … 1000 Hz"
 
 [[band]]
 name = "12 m"
 modus = "JS8"
 dial_mhz = 24.922
-hinweis = "JS8 (JS8Call) – Chat, gerichtete Nachrichten, Relais und Postfach; Heartbeats 500 … 1000 Hz"
+hinweis = "JS8 (JS8Call) – chat, directed messages, relay and inbox; heartbeats 500 … 1000 Hz"
 
 [[band]]
 name = "10 m"
 modus = "JS8"
 dial_mhz = 28.078
-hinweis = "JS8 (JS8Call) – Chat, gerichtete Nachrichten, Relais und Postfach; Heartbeats 500 … 1000 Hz"
+hinweis = "JS8 (JS8Call) – chat, directed messages, relay and inbox; heartbeats 500 … 1000 Hz"
 
 [[band]]
 name = "6 m"
 modus = "JS8"
 dial_mhz = 50.318
-hinweis = "JS8 (JS8Call) – Chat, gerichtete Nachrichten, Relais und Postfach; Heartbeats 500 … 1000 Hz"
+hinweis = "JS8 (JS8Call) – chat, directed messages, relay and inbox; heartbeats 500 … 1000 Hz"
 
 [[band]]
 name = "2 m"
 modus = "JS8"
 dial_mhz = 144.178
-hinweis = "JS8 (JS8Call) – Chat, gerichtete Nachrichten, Relais und Postfach; Heartbeats 500 … 1000 Hz"
+hinweis = "JS8 (JS8Call) – chat, directed messages, relay and inbox; heartbeats 500 … 1000 Hz"
 
 # --- WSPR und FST4W (Bake, Fenster 1400–1600 Hz über Dial), FST4 (Langsam-QSO) -------------------------
 [[band]]
 name = "160 m"
 modus = "WSPR"
 dial_mhz = 1.8366
-hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+hinweis = "WSPR beacon (120 s, window 1400–1600 Hz above dial); reports to wsprnet.org optional"
 
 [[band]]
 name = "160 m"
 modus = "FST4W-120"
 dial_mhz = 1.8366
-hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+hinweis = "FST4W beacon (period selectable in the header: 2, 5, 15, 30 min), WSPR window 1400–1600 Hz above dial"
 
 [[band]]
 name = "80 m"
 modus = "WSPR"
 dial_mhz = 3.5686
-hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+hinweis = "WSPR beacon (120 s, window 1400–1600 Hz above dial); reports to wsprnet.org optional"
 
 [[band]]
 name = "80 m"
 modus = "FST4W-120"
 dial_mhz = 3.5686
-hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+hinweis = "FST4W beacon (period selectable in the header: 2, 5, 15, 30 min), WSPR window 1400–1600 Hz above dial"
 
 [[band]]
 name = "60 m"
 modus = "WSPR"
 dial_mhz = 5.3647
-hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+hinweis = "WSPR beacon (120 s, window 1400–1600 Hz above dial); reports to wsprnet.org optional"
 
 [[band]]
 name = "60 m"
 modus = "FST4W-120"
 dial_mhz = 5.3647
-hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+hinweis = "FST4W beacon (period selectable in the header: 2, 5, 15, 30 min), WSPR window 1400–1600 Hz above dial"
 
 [[band]]
 name = "40 m"
 modus = "WSPR"
 dial_mhz = 7.0386
-hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+hinweis = "WSPR beacon (120 s, window 1400–1600 Hz above dial); reports to wsprnet.org optional"
 
 [[band]]
 name = "40 m"
 modus = "FST4W-120"
 dial_mhz = 7.0386
-hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+hinweis = "FST4W beacon (period selectable in the header: 2, 5, 15, 30 min), WSPR window 1400–1600 Hz above dial"
 
 [[band]]
 name = "30 m"
 modus = "WSPR"
 dial_mhz = 10.1387
-hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+hinweis = "WSPR beacon (120 s, window 1400–1600 Hz above dial); reports to wsprnet.org optional"
 
 [[band]]
 name = "30 m"
 modus = "FST4W-120"
 dial_mhz = 10.1387
-hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+hinweis = "FST4W beacon (period selectable in the header: 2, 5, 15, 30 min), WSPR window 1400–1600 Hz above dial"
 
 [[band]]
 name = "20 m"
 modus = "WSPR"
 dial_mhz = 14.0956
-hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+hinweis = "WSPR beacon (120 s, window 1400–1600 Hz above dial); reports to wsprnet.org optional"
 
 [[band]]
 name = "20 m"
 modus = "FST4W-120"
 dial_mhz = 14.0956
-hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+hinweis = "FST4W beacon (period selectable in the header: 2, 5, 15, 30 min), WSPR window 1400–1600 Hz above dial"
 
 [[band]]
 name = "17 m"
 modus = "WSPR"
 dial_mhz = 18.1046
-hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+hinweis = "WSPR beacon (120 s, window 1400–1600 Hz above dial); reports to wsprnet.org optional"
 
 [[band]]
 name = "17 m"
 modus = "FST4W-120"
 dial_mhz = 18.1046
-hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+hinweis = "FST4W beacon (period selectable in the header: 2, 5, 15, 30 min), WSPR window 1400–1600 Hz above dial"
 
 [[band]]
 name = "15 m"
 modus = "WSPR"
 dial_mhz = 21.0946
-hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+hinweis = "WSPR beacon (120 s, window 1400–1600 Hz above dial); reports to wsprnet.org optional"
 
 [[band]]
 name = "15 m"
 modus = "FST4W-120"
 dial_mhz = 21.0946
-hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+hinweis = "FST4W beacon (period selectable in the header: 2, 5, 15, 30 min), WSPR window 1400–1600 Hz above dial"
 
 [[band]]
 name = "12 m"
 modus = "WSPR"
 dial_mhz = 24.9246
-hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+hinweis = "WSPR beacon (120 s, window 1400–1600 Hz above dial); reports to wsprnet.org optional"
 
 [[band]]
 name = "12 m"
 modus = "FST4W-120"
 dial_mhz = 24.9246
-hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+hinweis = "FST4W beacon (period selectable in the header: 2, 5, 15, 30 min), WSPR window 1400–1600 Hz above dial"
 
 [[band]]
 name = "10 m"
 modus = "WSPR"
 dial_mhz = 28.1246
-hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+hinweis = "WSPR beacon (120 s, window 1400–1600 Hz above dial); reports to wsprnet.org optional"
 
 [[band]]
 name = "10 m"
 modus = "FST4W-120"
 dial_mhz = 28.1246
-hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+hinweis = "FST4W beacon (period selectable in the header: 2, 5, 15, 30 min), WSPR window 1400–1600 Hz above dial"
 
 [[band]]
 name = "6 m"
 modus = "WSPR"
 dial_mhz = 50.293
-hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+hinweis = "WSPR beacon (120 s, window 1400–1600 Hz above dial); reports to wsprnet.org optional"
 
 [[band]]
 name = "6 m"
 modus = "FST4W-120"
 dial_mhz = 50.293
-hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+hinweis = "FST4W beacon (period selectable in the header: 2, 5, 15, 30 min), WSPR window 1400–1600 Hz above dial"
 
 [[band]]
 name = "2 m"
 modus = "WSPR"
 dial_mhz = 144.489
-hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+hinweis = "WSPR beacon (120 s, window 1400–1600 Hz above dial); reports to wsprnet.org optional"
 
 [[band]]
 name = "2 m"
 modus = "FST4W-120"
 dial_mhz = 144.489
-hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+hinweis = "FST4W beacon (period selectable in the header: 2, 5, 15, 30 min), WSPR window 1400–1600 Hz above dial"
 
 [[band]]
 name = "70 cm"
 modus = "WSPR"
 dial_mhz = 432.3
-hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+hinweis = "WSPR beacon (120 s, window 1400–1600 Hz above dial); reports to wsprnet.org optional"
 
 [[band]]
 name = "70 cm"
 modus = "FST4W-120"
 dial_mhz = 432.3
-hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+hinweis = "FST4W beacon (period selectable in the header: 2, 5, 15, 30 min), WSPR window 1400–1600 Hz above dial"
 
 [[band]]
 name = "23 cm"
 modus = "WSPR"
 dial_mhz = 1296.5
-hinweis = "WSPR-Bake (120 s, Fenster 1400–1600 Hz über Dial); Meldungen an wsprnet.org wählbar"
+hinweis = "WSPR beacon (120 s, window 1400–1600 Hz above dial); reports to wsprnet.org optional"
 
 [[band]]
 name = "23 cm"
 modus = "FST4W-120"
 dial_mhz = 1296.5
-hinweis = "FST4W-Bake (Periode im Kopf wählbar: 2, 5, 15, 30 min), WSPR-Fenster 1400–1600 Hz über Dial"
+hinweis = "FST4W beacon (period selectable in the header: 2, 5, 15, 30 min), WSPR window 1400–1600 Hz above dial"
 
 [[band]]
 name = "160 m"
 modus = "FST4-60"
 dial_mhz = 1.8366
 experimentell = true
-hinweis = "FST4 Langsam-QSO (Periode im Kopf wählbar); üblich vor allem auf 2200/630 m (mit dem HackRF nicht erreichbar) – Frequenz mit der Gegenstation absprechen, außerhalb des WSPR-Fensters (z. B. Audio 800 Hz)"
+hinweis = "FST4 slow QSO (period selectable in the header); common mainly on 2200/630 m (not reachable with the HackRF) – agree on the frequency with the DX station, outside the WSPR window (e.g. audio 800 Hz)"
 
 # --- M17 (digitale Sprache über FM, 4FSK 4800 Bd) ------------------------------------------------------------
 [[band]]
@@ -1720,117 +1720,117 @@ name = "2 m"
 modus = "M17"
 dial_mhz = 145.375
 experimentell = true
-hinweis = "M17 (Codec2 3200, FM ±2,4 kHz, rund 9 kHz breit), Dial = Kanalmitte; DV-Anruffrequenz nach IARU-R1-Bandplan"
+hinweis = "M17 (Codec2 3200, FM ±2.4 kHz, about 9 kHz wide), dial = channel center; DV calling frequency per IARU R1 band plan"
 
 [[band]]
 name = "70 cm"
 modus = "M17"
 dial_mhz = 433.45
 experimentell = true
-hinweis = "M17 (Codec2 3200, FM ±2,4 kHz, rund 9 kHz breit), Dial = Kanalmitte; DV-Anruffrequenz nach IARU-R1-Bandplan"
+hinweis = "M17 (Codec2 3200, FM ±2.4 kHz, about 9 kHz wide), dial = channel center; DV calling frequency per IARU R1 band plan"
 
 # --- Hörbetrieb (nur Empfang): USB, LSB, AM, FM ----------------------------------------------------------
 [[band]]
 name = "160 m"
 modus = "LSB"
 dial_mhz = 1.843
-hinweis = "Hörbetrieb LSB: SSB-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+hinweis = "Listen LSB: SSB activity; dial free within the band, HAM Operator Toolbox does not transmit here"
 
 [[band]]
 name = "80 m"
 modus = "LSB"
 dial_mhz = 3.7
-hinweis = "Hörbetrieb LSB: SSB-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+hinweis = "Listen LSB: SSB activity; dial free within the band, HAM Operator Toolbox does not transmit here"
 
 [[band]]
 name = "80 m"
 modus = "AM"
 dial_mhz = 3.625
-hinweis = "Hörbetrieb AM: AM-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+hinweis = "Listen AM: AM activity; dial free within the band, HAM Operator Toolbox does not transmit here"
 
 [[band]]
 name = "60 m"
 modus = "USB"
 dial_mhz = 5.36
-hinweis = "Hörbetrieb USB: SSB (60 m, USB); Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+hinweis = "Listen USB: SSB (60 m, USB); dial free within the band, HAM Operator Toolbox does not transmit here"
 
 [[band]]
 name = "40 m"
 modus = "LSB"
 dial_mhz = 7.1
-hinweis = "Hörbetrieb LSB: SSB-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+hinweis = "Listen LSB: SSB activity; dial free within the band, HAM Operator Toolbox does not transmit here"
 
 [[band]]
 name = "40 m"
 modus = "AM"
 dial_mhz = 7.195
-hinweis = "Hörbetrieb AM: AM-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+hinweis = "Listen AM: AM activity; dial free within the band, HAM Operator Toolbox does not transmit here"
 
 [[band]]
 name = "20 m"
 modus = "USB"
 dial_mhz = 14.2
-hinweis = "Hörbetrieb USB: SSB-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+hinweis = "Listen USB: SSB activity; dial free within the band, HAM Operator Toolbox does not transmit here"
 
 [[band]]
 name = "17 m"
 modus = "USB"
 dial_mhz = 18.13
-hinweis = "Hörbetrieb USB: SSB-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+hinweis = "Listen USB: SSB activity; dial free within the band, HAM Operator Toolbox does not transmit here"
 
 [[band]]
 name = "15 m"
 modus = "USB"
 dial_mhz = 21.25
-hinweis = "Hörbetrieb USB: SSB-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+hinweis = "Listen USB: SSB activity; dial free within the band, HAM Operator Toolbox does not transmit here"
 
 [[band]]
 name = "12 m"
 modus = "USB"
 dial_mhz = 24.95
-hinweis = "Hörbetrieb USB: SSB-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+hinweis = "Listen USB: SSB activity; dial free within the band, HAM Operator Toolbox does not transmit here"
 
 [[band]]
 name = "10 m"
 modus = "USB"
 dial_mhz = 28.5
-hinweis = "Hörbetrieb USB: SSB-Aktivität; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+hinweis = "Listen USB: SSB activity; dial free within the band, HAM Operator Toolbox does not transmit here"
 
 [[band]]
 name = "10 m"
 modus = "FM"
 dial_mhz = 29.6
-hinweis = "Hörbetrieb FM: FM-Anruf; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+hinweis = "Listen FM: FM calling; dial free within the band, HAM Operator Toolbox does not transmit here"
 
 [[band]]
 name = "6 m"
 modus = "USB"
 dial_mhz = 50.15
-hinweis = "Hörbetrieb USB: SSB-Anruf; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+hinweis = "Listen USB: SSB calling; dial free within the band, HAM Operator Toolbox does not transmit here"
 
 [[band]]
 name = "2 m"
 modus = "USB"
 dial_mhz = 144.3
-hinweis = "Hörbetrieb USB: SSB-Anruf; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+hinweis = "Listen USB: SSB calling; dial free within the band, HAM Operator Toolbox does not transmit here"
 
 [[band]]
 name = "2 m"
 modus = "FM"
 dial_mhz = 145.5
-hinweis = "Hörbetrieb FM: FM-Anruf; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+hinweis = "Listen FM: FM calling; dial free within the band, HAM Operator Toolbox does not transmit here"
 
 [[band]]
 name = "70 cm"
 modus = "USB"
 dial_mhz = 432.2
-hinweis = "Hörbetrieb USB: SSB-Anruf; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+hinweis = "Listen USB: SSB calling; dial free within the band, HAM Operator Toolbox does not transmit here"
 
 [[band]]
 name = "70 cm"
 modus = "FM"
 dial_mhz = 433.5
-hinweis = "Hörbetrieb FM: FM-Anruf; Dial frei im Band, HAM Operator Toolbox sendet hier nicht"
+hinweis = "Listen FM: FM calling; dial free within the band, HAM Operator Toolbox does not transmit here"
 
 # --- LoRa APRS (SF 12, 125 kHz, CR 4/5, Sync-Wort 0x12) -------------------------------------------------
 [[band]]
@@ -1838,4 +1838,4 @@ name = "70 cm"
 modus = "PACKET-LORA"
 dial_mhz = 433.775
 experimentell = true
-hinweis = "LoRa APRS (SF 12, 125 kHz, CR 4/5), Dial = Kanalmitte; Bit-Konventionen noch nicht an einem LoRa-Chip bestätigt"
+hinweis = "LoRa APRS (SF 12, 125 kHz, CR 4/5), dial = channel center; bit conventions not yet confirmed on a LoRa chip"

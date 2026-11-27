@@ -45,7 +45,7 @@ class LogDialog(QDialog):
                  vorgaben: LogVorgaben | None = None):
         super().__init__(parent)
         v = vorgaben or LogVorgaben()
-        self.setWindowTitle("QSO ins Log eintragen")
+        self.setWindowTitle("Log QSO")
         lay = QVBoxLayout(self)
         reiter = QTabWidget()
         lay.addWidget(reiter)
@@ -73,13 +73,13 @@ class LogDialog(QDialog):
         self.kommentar = QLineEdit("")
         self.beginn = qso.beginn or time.time()
         self.ende = time.time()
-        for name, w in (("Rufzeichen", self.ruf), ("Locator", self.loc), ("Rapport gesendet", self.gesendet),
-                        ("Rapport empfangen", self.empfangen), ("Betriebsart", self.modus),
-                        ("Frequenz (Senden)", self.freq), ("Leistung", self.leistung), ("Kommentar", self.kommentar)):
+        for name, w in (("Callsign", self.ruf), ("Locator", self.loc), ("Report sent", self.gesendet),
+                        ("Report received", self.empfangen), ("Mode", self.modus),
+                        ("Frequency (TX)", self.freq), ("Power", self.leistung), ("Comment", self.kommentar)):
             f.addRow(name, w)
-        f.addRow("Zeit (UTC)", QLabel(time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(self.beginn)) + " – "
+        f.addRow("Time (UTC)", QLabel(time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(self.beginn)) + " – "
                                       + time.strftime("%H:%M:%S", time.gmtime(self.ende))))
-        f.addRow("Logdatei", QLabel(str(adif.datei())))
+        f.addRow("Log file", QLabel(str(adif.datei())))
 
         c = seite("Contest")
         self.contest_id = QLineEdit(v.contest_id)
@@ -89,14 +89,14 @@ class LogDialog(QDialog):
         self.stx_string = QLineEdit("")
         self.srx_string = QLineEdit("")
         self.dok = QLineEdit("")
-        self.dok.setPlaceholderText("DOK der Gegenstation (DARC_DOK)")
+        self.dok.setPlaceholderText("DOK of the DX station (DARC_DOK)")
         self.eigener_dok = QLineEdit(v.eigener_dok)
-        for name, w in (("Contest", self.contest_id), ("Nr. gesendet (STX)", self.stx), ("Nr. empfangen (SRX)", self.srx),
-                        ("Austausch gesendet (frei)", self.stx_string), ("Austausch empfangen (frei)", self.srx_string),
-                        ("DOK Gegenstation", self.dok), ("Eigener DOK", self.eigener_dok)):
+        for name, w in (("Contest", self.contest_id), ("No. sent (STX)", self.stx), ("No. received (SRX)", self.srx),
+                        ("Exchange sent (free)", self.stx_string), ("Exchange received (free)", self.srx_string),
+                        ("DX DOK", self.dok), ("Own DOK", self.eigener_dok)):
             c.addRow(name, w)
 
-        a = seite("Ausbreitung")
+        a = seite("Propagation")
         self.prop = QComboBox()
         for k, t in adif.AUSBREITUNG.items():
             self.prop.addItem(f"{k} – {t}" if k else t, k)
@@ -110,7 +110,7 @@ class LogDialog(QDialog):
         self.freq_rx.setSpecialValueText("–")
         self.freq_rx.setValue((v.freq_rx_hz or 0.0) / 1e6)
         self.ms_shower = QLineEdit(v.ms_shower)
-        self.ms_shower.setPlaceholderText("Meteorstrom, z. B. Geminiden")
+        self.ms_shower.setPlaceholderText("Meteor shower, e.g. Geminids")
         self.bursts = QSpinBox()
         self.bursts.setRange(0, 9999)
         self.bursts.setSpecialValueText("–")
@@ -127,30 +127,30 @@ class LogDialog(QDialog):
         self.ant_el.setDecimals(1)
         self.ant_el.setSpecialValueText("–")
         self.ant_el.setValue(v.ant_el if v.ant_el is not None else -91)
-        for name, w in (("Ausbreitung (PROP_MODE)", self.prop), ("Satellit (SAT_NAME)", self.sat_name),
-                        ("Satellitenbetriebsart (SAT_MODE)", self.sat_mode), ("Empfangsfrequenz (FREQ_RX)", self.freq_rx),
-                        ("Meteorstrom (MS_SHOWER)", self.ms_shower), ("Bursts (NR_BURSTS)", self.bursts),
-                        ("Pings (NR_PINGS)", self.pings), ("Antenne Azimut (ANT_AZ)", self.ant_az),
-                        ("Antenne Elevation (ANT_EL)", self.ant_el)):
+        for name, w in (("Propagation (PROP_MODE)", self.prop), ("Satellite (SAT_NAME)", self.sat_name),
+                        ("Satellite mode (SAT_MODE)", self.sat_mode), ("RX frequency (FREQ_RX)", self.freq_rx),
+                        ("Meteor shower (MS_SHOWER)", self.ms_shower), ("Bursts (NR_BURSTS)", self.bursts),
+                        ("Pings (NR_PINGS)", self.pings), ("Antenna azimuth (ANT_AZ)", self.ant_az),
+                        ("Antenna elevation (ANT_EL)", self.ant_el)):
             a.addRow(name, w)
 
-        w_ = seite("Weitere")
+        w_ = seite("More")
         self.name = QLineEdit(v.name)
         self.qth = QLineEdit(v.qth)
         self.anlage = QLineEdit(v.anlage)
         self.operator = QLineEdit(v.operator)
-        self.operator.setPlaceholderText("nur wenn anders als das Stationsrufzeichen")
+        self.operator.setPlaceholderText("only if different from the station callsign")
         self.antenne = QLineEdit(v.antenne)
         self.notizen = QLineEdit("")
         for name, w in (("Name", self.name), ("QTH", self.qth), ("Operator (OPERATOR)", self.operator),
-                        ("Eigene Anlage (MY_RIG)", self.anlage),
-                        ("Eigene Antenne (MY_ANTENNA)", self.antenne), ("Notizen (NOTES)", self.notizen)):
+                        ("Own rig (MY_RIG)", self.anlage),
+                        ("Own antenna (MY_ANTENNA)", self.antenne), ("Notes (NOTES)", self.notizen)):
             w_.addRow(name, w)
         self.felder = QTableWidget(4, 2)
-        self.felder.setHorizontalHeaderLabels(["ADIF-Feld", "Wert"])
+        self.felder.setHorizontalHeaderLabels(["ADIF field", "Wert"])
         self.felder.horizontalHeader().setStretchLastSection(True)
         self.felder.verticalHeader().hide()
-        w_.addRow("Weitere Felder", self.felder)
+        w_.addRow("More fields", self.felder)
         self.automatisch = QLabel("")
         self.automatisch.setWordWrap(True)
         self.automatisch.setStyleSheet("color: gray")
@@ -185,7 +185,7 @@ class LogDialog(QDialog):
 
     def _auto_anzeigen(self) -> None:
         a = self.automatische_felder()
-        self.automatisch.setText("Automatisch: " + ", ".join(f"{k} {v}" for k, v in a.items()) if a else "")
+        self.automatisch.setText("Automatic: " + ", ".join(f"{k} {v}" for k, v in a.items()) if a else "")
 
     def qso(self) -> adif.Qso:
         extra = dict(self.automatische_felder())
@@ -220,12 +220,12 @@ class BakeDialog(QDialog):
 
     def __init__(self, eigen: str, locator: str, audio_hz: int, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("CW-Bake")
+        self.setWindowTitle("CW beacon")
         self.eigen = eigen.upper()
         lay = QVBoxLayout(self)
-        hinweis = QLabel("Sendet über das gewählte Sendegerät. Nur über Kabel mit Dämpfung oder im Rahmen der eigenen "
-                         "Genehmigung; die Kennung muss das eigene Rufzeichen enthalten. Dauerbetrieb einer Bake im "
-                         "Bakensegment nur mit Koordinierung – zum Ausrichten kurz und außerhalb des Bakensegments.")
+        hinweis = QLabel("Transmits via the selected transmitter. Only via cable with attenuation or within your own "
+                         "license; the identification must contain your own callsign. Continuous beacon operation in the "
+                         "beacon segment only with coordination – for alignment briefly and outside the beacon segment.")
         hinweis.setWordWrap(True)
         lay.addWidget(hinweis)
         f = QFormLayout()
@@ -237,21 +237,21 @@ class BakeDialog(QDialog):
         self.traeger = QSpinBox()
         self.traeger.setRange(0, 600)
         self.traeger.setValue(20)
-        self.traeger.setSuffix(" s Träger")
+        self.traeger.setSuffix(" s carrier")
         self.audio = QSpinBox()
         self.audio.setRange(200, 3000)
         self.audio.setSuffix(" Hz")
         self.audio.setValue(audio_hz)
         self.anzahl = QSpinBox()
         self.anzahl.setRange(0, 1000)
-        self.anzahl.setSpecialValueText("endlos (bis Halt Tx)")
+        self.anzahl.setSpecialValueText("endless (until Halt Tx)")
         self.anzahl.setValue(0)
-        for name, w in (("Kennung", self.text), ("Tempo", self.wpm), ("Danach", self.traeger),
-                        ("Audiofrequenz", self.audio), ("Durchgänge", self.anzahl)):
+        for name, w in (("Identification", self.text), ("Tempo", self.wpm), ("Then", self.traeger),
+                        ("Audio frequency", self.audio), ("Repetitions", self.anzahl)):
             f.addRow(name, w)
         lay.addLayout(f)
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        bb.button(QDialogButtonBox.StandardButton.Ok).setText("Bake starten")
+        bb.button(QDialogButtonBox.StandardButton.Ok).setText("Start beacon")
         bb.accepted.connect(self._pruefen)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
@@ -267,7 +267,7 @@ class BakeDialog(QDialog):
         from hamtoolbox.modi import cw
         t = self.text.text().strip().upper()
         if not self.eigen or self.eigen not in t.split():
-            self.fehler.setText("Die Kennung muss das eigene Rufzeichen enthalten.")
+            self.fehler.setText("The identification must contain your own callsign.")
             return
         try:
             cw.tastung(t, cw.modus_aus_name(self.modus))
@@ -282,10 +282,10 @@ class TestgeneratorDialog(QDialog):
 
     def __init__(self, eigen: str, locator: str, audio_hz: int, modus: str, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Testgenerator")
+        self.setWindowTitle("Test generator")
         lay = QVBoxLayout(self)
-        hinweis = QLabel("Sendet über das gewählte Sendegerät. Nur über Kabel mit Dämpfung oder im Rahmen der eigenen "
-                         "Genehmigung, mit Rufzeichen in der Nachricht.")
+        hinweis = QLabel("Transmits via the selected transmitter. Only via cable with attenuation or within your own "
+                         "license, with a callsign in the message.")
         hinweis.setWordWrap(True)
         lay.addWidget(hinweis)
         f = QFormLayout()
@@ -307,7 +307,7 @@ class TestgeneratorDialog(QDialog):
         self.drift.setRange(-50, 50)
         self.drift.setDecimals(1)
         self.drift.setSuffix(" Hz/s")
-        self.snr_an = QCheckBox("Rauschen zufügen")
+        self.snr_an = QCheckBox("Add noise")
         self.snr = QSpinBox()
         self.snr.setRange(-30, 30)
         self.snr.setValue(-15)
@@ -316,14 +316,14 @@ class TestgeneratorDialog(QDialog):
         self.anzahl.setRange(1, 40)
         self.anzahl.setValue(1)
         self.gerade = QComboBox()
-        self.gerade.addItems(["even/1st", "odd/2nd", "jeder Slot"])
-        for name, w in (("Nachricht", self.text), ("Betriebsart", self.modus), ("Audiofrequenz", self.audio),
-                        ("Frequenzversatz", self.versatz), ("Drift", self.drift), ("", self.snr_an), ("S/N", self.snr),
-                        ("Aussendungen", self.anzahl), ("Slots", self.gerade)):
+        self.gerade.addItems(["even/1st", "odd/2nd", "every slot"])
+        for name, w in (("Message", self.text), ("Mode", self.modus), ("Audio frequency", self.audio),
+                        ("Frequency offset", self.versatz), ("Drift", self.drift), ("", self.snr_an), ("S/N", self.snr),
+                        ("Transmissions", self.anzahl), ("Slots", self.gerade)):
             f.addRow(name, w)
         lay.addLayout(f)
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        bb.button(QDialogButtonBox.StandardButton.Ok).setText("Senden")
+        bb.button(QDialogButtonBox.StandardButton.Ok).setText("Transmit")
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)

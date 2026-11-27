@@ -170,9 +170,9 @@ class Dvbs2Parameter:
 
     def __post_init__(self):
         if (self.modulation, self.coderate) not in MODCOD:
-            raise ValueError(f"DVB-S2: {self.modulation} {self.coderate} nicht vorgesehen")
+            raise ValueError(f"DVB-S2: {self.modulation} {self.coderate} not provided")
         if self.coderate not in (KURZ if self.kurz else NORMAL):
-            raise ValueError(f"DVB-S2: Rate {self.coderate} gibt es nicht für Kurzrahmen")
+            raise ValueError(f"DVB-S2: rate {self.coderate} does not exist for short frames")
 
     @property
     def bits_je_symbol(self) -> int:

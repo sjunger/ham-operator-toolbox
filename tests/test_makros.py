@@ -67,13 +67,13 @@ def test_cq_schleife_durchgaenge_und_antwort(tmp_path):
     sch.knopf.setChecked(True)
     assert gesendet and "DO6SJR" in gesendet[0]
     assert _warten(app, lambda: not sch.aktiv, 60)
-    assert len(gesendet) == 2 and "2 Durchgänge" in sch.stand.text()
+    assert len(gesendet) == 2 and "2 repetitions" in sch.stand.text()
     # Antwort während der Pause hält die Schleife an
     sch.anzahl.setValue(5)
     sch.knopf.setChecked(True)
     assert _warten(app, lambda: sch._timer.isActive(), 60)
     f.klartext.zeichen("DO6SJR de DL1ABC pse k")
-    assert not sch.aktiv and "Antwort" in sch.stand.text()
+    assert not sch.aktiv and "Reply" in sch.stand.text()
     # Halt Tx beendet die Schleife
     sch.knopf.setChecked(True)
     f.halt_tx()

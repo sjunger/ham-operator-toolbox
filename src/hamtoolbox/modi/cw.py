@@ -52,11 +52,11 @@ def ist_cw(modus: str) -> bool:
 def modus_aus_name(name: str) -> CwModus:
     m = _NAME.match(name.upper())
     if not m:
-        raise ValueError(f"Unbekannte Betriebsart {name!r} (CW, CW-<WpM>-<Trägersekunden>)")
+        raise ValueError(f"Unknown mode {name!r} (CW, CW-<WpM>-<carrier seconds>)")
     wpm = int(m.group(1) or 12)
     traeger = float(m.group(2) or 20.0)
     if not 5 <= wpm <= 40 or not 0 <= traeger <= 600:
-        raise ValueError("CW: 5 … 40 WpM, Träger 0 … 600 s")
+        raise ValueError("CW: 5 … 40 WpM, carrier 0 … 600 s")
     return CwModus(wpm, traeger)
 
 
@@ -69,7 +69,7 @@ def tastung(text: str, modus: CwModus) -> list[tuple[bool, float]]:
         for zi, z in enumerate(wort):
             code = MORSE.get(z)
             if code is None:
-                raise ValueError(f"CW: Zeichen {z!r} nicht darstellbar")
+                raise ValueError(f"CW: character {z!r} cannot be represented")
             for ei, e in enumerate(code):
                 folge.append((True, p if e == "." else 3 * p))
                 if ei < len(code) - 1:

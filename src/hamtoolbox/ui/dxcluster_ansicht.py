@@ -8,7 +8,7 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
                                QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
-SPALTEN = ["UTC", "kHz", "DX", "Land", "Betriebsart", "Spotter", "Kommentar"]
+SPALTEN = ["UTC", "kHz", "DX", "Country", "Mode", "Spotter", "Comment"]
 FARBEN = {"wunsch": "#2e7d32", "dxped": "#7b1fa2", "neu": "#1565c0", "gearbeitet": "#9e9e9e"}
 HOECHSTENS = 500
 
@@ -23,11 +23,11 @@ class DXClusterFenster(QWidget):
         lay = QVBoxLayout(self)
         leiste = QHBoxLayout()
         self.suche = QLineEdit()
-        self.suche.setPlaceholderText("Suche: Rufzeichen, Land, Betriebsart …")
+        self.suche.setPlaceholderText("Search: callsign, country, mode …")
         self.suche.setClearButtonEnabled(True)
-        self.nur_band = QCheckBox("nur aktuelles Band")
-        self.nur_besondere = QCheckBox("nur Wish-List, DXpedition, neues DXCC")
-        self.zustand = QLabel("Aus – Einstellungen → Dienste → DX-Cluster")
+        self.nur_band = QCheckBox("current band only")
+        self.nur_besondere = QCheckBox("only Wish List, DXpedition, new DXCC")
+        self.zustand = QLabel("Off – Settings → Services → DX-Cluster")
         self.zustand.setStyleSheet("color: gray")
         for w in (self.suche, self.nur_band, self.nur_besondere):
             leiste.addWidget(w)
@@ -45,11 +45,11 @@ class DXClusterFenster(QWidget):
         self.menue_zusatz = None                     # (Menü, Rufzeichen, Locator) → weitere Einträge (Rotor)
         from hamtoolbox.ui import tabellen_menue
         tabellen_menue(self.tabelle, self, self._eintrag,
-                       vorne=lambda m, z: m.addAction("Abstimmen (wie Doppelklick)", lambda: self._doppelklick(z, 0)))
+                       vorne=lambda m, z: m.addAction("Tune (like double-click)", lambda: self._doppelklick(z, 0)))
         lay.addWidget(self.tabelle, 1)
-        hinweis = QLabel("Grün: Wish-List · Violett: DXpedition · Blau: neues DXCC · Grau: schon gearbeitet. "
-                         "Doppelklick stellt Betriebsart, Band und Frequenz ein; gesendet wird nur, wo Bandplan und "
-                         "Klasse es erlauben.")
+        hinweis = QLabel("Green: Wish List · violet: DXpedition · blue: new DXCC · gray: already worked. "
+                         "Double-click sets mode, band and frequency; transmission only where band plan and "
+                         "class allow it.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         lay.addWidget(hinweis)

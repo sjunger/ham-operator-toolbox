@@ -55,7 +55,7 @@ class KgstvAnsicht(QWidget):
         self._tx: np.ndarray | None = None
         lay = QHBoxLayout(self)
         rx = QVBoxLayout()
-        self.rx_titel = QLabel("Empfang: wartet auf Signal …")
+        self.rx_titel = QLabel("Receive: waiting for signal …")
         rx.addWidget(self.rx_titel)
         self.rx_bild = QLabel()
         self.rx_bild.setMinimumSize(320, 240)
@@ -65,48 +65,48 @@ class KgstvAnsicht(QWidget):
         self.texte = QPlainTextEdit()
         self.texte.setReadOnly(True)
         self.texte.setMaximumHeight(90)
-        self.texte.setPlaceholderText("Kurznachrichten")
+        self.texte.setPlaceholderText("Short messages")
         rx.addWidget(self.texte)
         lay.addLayout(rx, 3)
 
         tx = QVBoxLayout()
-        tx.addWidget(QLabel("Senden"))
+        tx.addWidget(QLabel("Transmit"))
         zeile = QHBoxLayout()
         self.modulation = QComboBox()
         self.modulation.addItems(["MSK", "4-FSK"])
-        self.modulation.setToolTip("4-FSK überträgt doppelt so schnell, braucht aber rund 6 dB mehr Signal")
+        self.modulation.setToolTip("4-FSK transmits twice as fast but needs about 6 dB more signal")
         zeile.addWidget(self.modulation)
         self.faltung = QCheckBox("CONV")
-        self.faltung.setToolTip("Faltungscode (K = 7): doppelte Dauer, rund 5 dB robuster")
+        self.faltung.setToolTip("Convolutional code (K = 7): double duration, about 5 dB more robust")
         zeile.addWidget(self.faltung)
         self.skala = QComboBox()
         for i, s in enumerate(kachel.SKALEN):
-            self.skala.addItem(f"Skala {s:g}", i)
+            self.skala.addItem(f"Scale {s:g}", i)
         self.skala.setCurrentIndex(10)
-        self.skala.setToolTip("Bildqualität wie im Original: kleinere Skala = feiner, aber länger")
+        self.skala.setToolTip("Image quality as in the original: smaller scale = finer, but longer")
         zeile.addWidget(self.skala)
         tx.addLayout(zeile)
         self.text = QLineEdit("")
-        self.text.setPlaceholderText("Text im Bild bzw. Kurznachricht")
+        self.text.setPlaceholderText("Text in the image or short message")
         self.text.editingFinished.connect(self._vorschau_neu)
         tx.addWidget(self.text)
-        wahl = QPushButton("Bild wählen …")
+        wahl = QPushButton("Choose image …")
         wahl.clicked.connect(self._waehlen)
         tx.addWidget(wahl)
-        self.tx_bild = QLabel("kein Bild")
+        self.tx_bild = QLabel("no picture")
         self.tx_bild.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.tx_bild.setMinimumSize(240, 180)
         tx.addWidget(self.tx_bild)
         knoepfe = QHBoxLayout()
-        self.senden_knopf = QPushButton("Bild senden")
+        self.senden_knopf = QPushButton("Send image")
         self.senden_knopf.setEnabled(False)
         self.senden_knopf.clicked.connect(self._senden)
         knoepfe.addWidget(self.senden_knopf)
-        txt = QPushButton("Text senden")
+        txt = QPushButton("Send text")
         txt.clicked.connect(lambda: self.text.text().strip() and self.text_senden.emit(
             self.text.text().strip(), self.modulation.currentIndex() == 1, self.faltung.isChecked()))
         knoepfe.addWidget(txt)
-        stopp = QPushButton("Stopp")
+        stopp = QPushButton("Stop")
         stopp.clicked.connect(self.stopp.emit)
         knoepfe.addWidget(stopp)
         tx.addLayout(knoepfe)
@@ -118,8 +118,8 @@ class KgstvAnsicht(QWidget):
 
     # --- Senden ---------------------------------------------------------------------------------
     def _waehlen(self) -> None:
-        pfad, _ = QFileDialog.getOpenFileName(self, "Bild wählen", str(Path.home()),
-                                              "Bilder (*.png *.jpg *.jpeg *.bmp *.gif)")
+        pfad, _ = QFileDialog.getOpenFileName(self, "Choose image", str(Path.home()),
+                                              "Images (*.png *.jpg *.jpeg *.bmp *.gif)")
         if pfad:
             self.setze_quelle(Image.open(pfad))
 
@@ -142,16 +142,16 @@ class KgstvAnsicht(QWidget):
 
     # --- Empfang --------------------------------------------------------------------------------
     def kachel(self, b) -> None:
-        self.rx_titel.setText(f"Empfang: {b.rufzeichen or '?'} – {b.kacheln}/300 Kacheln, {b.modulation}, "
-                              f"Skala {kachel.SKALEN[b.sc]:g}" + (f", {b.fehlerhaft} fehlerhaft" if b.fehlerhaft else ""))
+        self.rx_titel.setText(f"Receive: {b.rufzeichen or '?'} – {b.kacheln}/300 tiles, {b.modulation}, "
+                              f"scale {kachel.SKALEN[b.sc]:g}" + (f", {b.fehlerhaft} with errors" if b.fehlerhaft else ""))
         self.rx_bild.setPixmap(_pixmap(Image.fromarray(b.bild), max(320, self.rx_bild.width() - 8)))
 
     def nachricht(self, text: str) -> None:
         self.texte.appendPlainText(f"{time.strftime('%H:%M:%S', time.gmtime())}  {text}")
 
     def fertig(self, b) -> Path:
-        name = time.strftime("%Y%m%d_%H%M%S", time.gmtime()) + f"_{(b.rufzeichen or 'unbekannt').replace('/', '-')}.png"
+        name = time.strftime("%Y%m%d_%H%M%S", time.gmtime()) + f"_{(b.rufzeichen or 'unknown').replace('/', '-')}.png"
         pfad = kgstv_ordner() / name
         Image.fromarray(b.bild).save(pfad)
-        self.rx_titel.setText(self.rx_titel.text() + f" – gespeichert: {pfad.name}")
+        self.rx_titel.setText(self.rx_titel.text() + f" – saved: {pfad.name}")
         return pfad

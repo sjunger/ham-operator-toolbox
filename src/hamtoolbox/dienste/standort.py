@@ -28,7 +28,7 @@ def maidenhead_to_latlon(locator: str) -> tuple[float, float]:
     """Mittelpunkt des Locator-Feldes (2, 4, 6 oder 8 Stellen) als (lat, lon)."""
     loc = locator.strip()
     if not is_maidenhead(loc):
-        raise ValueError(f"Ungültiger Maidenhead-Locator: {locator!r}")
+        raise ValueError(f"Invalid Maidenhead locator: {locator!r}")
     loc = loc[:2].upper() + loc[2:4] + loc[4:6].lower() + loc[6:8]
 
     lon = (ord(loc[0]) - ord("A")) * 20.0 - 180.0
@@ -52,7 +52,7 @@ def maidenhead_to_latlon(locator: str) -> tuple[float, float]:
 def latlon_to_maidenhead(lat: float, lon: float, precision: int = 6) -> str:
     """Wandelt Koordinaten in einen Locator mit 4, 6 oder 8 Stellen."""
     if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
-        raise ValueError("Koordinaten außerhalb des gültigen Bereichs")
+        raise ValueError("Coordinates outside the valid range")
     # Rand bei +90/+180 in das letzte Feld legen
     lon_r = min(lon + 180.0, 359.999999)
     lat_r = min(lat + 90.0, 179.999999)
@@ -93,7 +93,7 @@ def parse_coordinates(text: str) -> tuple[float, float] | None:
         a, b = b, a
     lat, lon = a, b
     if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
-        raise ValueError("Koordinaten außerhalb des gültigen Bereichs")
+        raise ValueError("Coordinates outside the valid range")
     return lat, lon
 
 
@@ -113,7 +113,7 @@ def parse_location(text: str, altitude_m: float = 0.0) -> Location:
     city = find_city(text)
     if city:
         return Location(city.display_name, city.latitude, city.longitude, altitude_m)
-    raise ValueError(f"Standort nicht erkannt: {text!r}")
+    raise ValueError(f"Location not recognized: {text!r}")
 
 
 ERDRADIUS_KM = 6371.0

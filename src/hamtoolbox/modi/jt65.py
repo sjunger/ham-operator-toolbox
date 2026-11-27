@@ -85,7 +85,7 @@ def ist_jt(modus: str) -> bool:
 def modus_aus_name(name: str) -> JtModus:
     m = _NAME.match(name.upper())
     if not m or (m.group(1) == "JT65" and m.group(2) not in "ABC"):
-        raise ValueError(f"Unbekannte Betriebsart {name!r} (JT65A–C, JT4A–G)")
+        raise ValueError(f"Unknown mode {name!r} (JT65A–C, JT4A–G)")
     return JtModus(f"{m.group(1)}{m.group(2)}", m.group(1), m.group(2))
 
 
@@ -104,7 +104,7 @@ def bibliothek():
         if _lib is None:
             p = _pfad()
             if not p.exists():
-                raise RuntimeError(f"JT65/JT4-Bibliothek fehlt ({p}) – native/bauen.sh mit gfortran ausführen")
+                raise RuntimeError(f"JT65/JT4 library missing ({p}) – run native/bauen.sh with gfortran")
             lib = ctypes.CDLL(str(p))
             for n in ("jt65_c_encode", "jt4_c_encode"):
                 getattr(lib, n).argtypes = [ctypes.c_char_p, ctypes.POINTER(ctypes.c_int), ctypes.c_char_p]
@@ -132,7 +132,7 @@ def kodieren(text: str, modus: JtModus) -> tuple[np.ndarray, str]:
         typ = (lib.jt65_c_encode if modus.familie == "JT65" else lib.jt4_c_encode)(roh, toene, gesendet)
     norm = gesendet.value.decode(errors="replace").strip()
     if typ <= 0 or not norm:
-        raise ValueError(f"{modus.familie}: Nachricht nicht sendbar: {text!r}")
+        raise ValueError(f"{modus.familie}: message cannot be sent: {text!r}")
     return np.array(toene[:], dtype=np.int32), norm
 
 

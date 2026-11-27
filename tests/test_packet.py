@@ -84,8 +84,8 @@ def test_aprs():
     assert aprs.locator_aus(lat, lon) == "JO31jf"
     assert aprs.auswerten(aprs.position(lat, lon, "x").encode()).lat == pytest.approx(lat, abs=1e-3)
     n = aprs.auswerten(aprs.nachricht("DL1ABC-9", "Hallo", "12").encode())
-    assert (n.art, n.an, n.text, n.nummer) == ("Nachricht", "DL1ABC-9", "Hallo", "12")
-    assert aprs.auswerten(b":DO6SJR   :ack12").art == "Bestätigung"
+    assert (n.art, n.an, n.text, n.nummer) == ("Message", "DL1ABC-9", "Hallo", "12")
+    assert aprs.auswerten(b":DO6SJR   :ack12").art == "Ack"
     assert aprs.auswerten(b">Status").text == "Status"
     k = aprs.auswerten(b"!/5L!!<*e7>{?!")                  # komprimiert (Beispiel aus der APRS-Spezifikation)
     assert k.art == "Position" and abs(k.lat - 49.5) < 0.01 and abs(k.lon + 72.75) < 0.01
@@ -116,10 +116,10 @@ def test_senden_ueber_datei_senke_und_empfang(tmp_path):
     assert f.kopf.aktuelles_band.modus == "PACKET"
     f.packet._position()
     ende = time.time() + 30
-    while time.time() < ende and f.packet.zustand.text() != "Gesendet":
+    while time.time() < ende and f.packet.zustand.text() != "Sent":
         app.processEvents()
         time.sleep(0.05)
-    assert f.packet.zustand.text() == "Gesendet"
+    assert f.packet.zustand.text() == "Sent"
     y, rate, mitte = lade_iq(tmp_path / "pk.sigmf-meta")
     dial = 144.8e6
     n = np.arange(len(y))

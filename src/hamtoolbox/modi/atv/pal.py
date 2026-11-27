@@ -30,7 +30,7 @@ BURST_BEGINN_US, BURST_US, BURST_V = 5.6, 2.25, 0.15
 def zeilenlaenge(rate: float) -> int:
     n = rate / ZEILENFREQUENZ
     if abs(n - round(n)) > 1e-6:
-        raise ValueError(f"Abtastrate {rate} ist kein Vielfaches der Zeilenfrequenz")
+        raise ValueError(f"Sample rate {rate} is not a multiple of the line frequency")
     return int(round(n))
 
 
@@ -106,7 +106,7 @@ class FbasErzeuger:
     def vollbild(self, rgb: np.ndarray) -> np.ndarray:
         """RGB-Bild (576 × breite × 3, uint8) → FBAS eines Vollbilds (625 · n_zeile Samples, Volt)."""
         if rgb.shape[:2] != (AKTIV_ZEILEN, self.breite):
-            raise ValueError(f"Bild muss {AKTIV_ZEILEN} × {self.breite} sein, nicht {rgb.shape[:2]}")
+            raise ValueError(f"Image must be {AKTIV_ZEILEN} × {self.breite}, not {rgb.shape[:2]}")
         f = rgb.astype(np.float32) / 255.0
         y = 0.299 * f[..., 0] + 0.587 * f[..., 1] + 0.114 * f[..., 2]
         v = self._geruest.astype(np.float32)

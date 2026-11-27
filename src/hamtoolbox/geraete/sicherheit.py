@@ -88,7 +88,7 @@ def empfangsmitte(dial_hz: float, abstand_hz: float, nutz_hz: float = 3_000.0, m
             unten = dial_hz - mindest
             if unten >= band[0] + rand:
                 return unten
-    raise SendeSperre(f"Kein Platz für die Empfängermitte im Band {band[2]} um {dial_hz / 1e6:.6f} MHz")
+    raise SendeSperre(f"No room for the receiver center in band {band[2]} around {dial_hz / 1e6:.6f} MHz")
 
 
 #: Abstand der Durchlasskante zur Bandkante (Hz)
@@ -115,7 +115,7 @@ def pruefe(mitte_hz: float, belegt_von_hz: float, belegt_bis_hz: float, durchlas
         band = amateurband(mitte_hz)
         for f in (mitte_hz, belegt_von_hz, belegt_bis_hz):
             if band is None or not band[0] <= f <= band[1]:
-                raise SendeSperre(f"Kabeltest: {f / 1e6:.6f} MHz liegt nicht im selben Amateurband wie die Mitte")
+                raise SendeSperre(f"Cable test: {f / 1e6:.6f} MHz is not in the same amateur band as the center")
         return
     spiegel_von = 2 * mitte_hz - belegt_bis_hz
     spiegel_bis = 2 * mitte_hz - belegt_von_hz
@@ -125,8 +125,8 @@ def pruefe(mitte_hz: float, belegt_von_hz: float, belegt_bis_hz: float, durchlas
     band = _grenzen(mitte_hz)
     for f in punkte:
         if band is None or not band[0] <= f <= band[1]:
-            raise SendeSperre(f"Senden auf {f / 1e6:.6f} MHz nicht freigegeben "
-                              f"(erlaubt: {', '.join(n for *_, n in baender_der_region())})")
+            raise SendeSperre(f"Transmitting on {f / 1e6:.6f} MHz not allowed "
+                              f"(allowed: {', '.join(n for *_, n in baender_der_region())})")
 
 
 def sendemitte(belegt_von_hz: float, belegt_bis_hz: float, wunsch_hz: float, durchlass_hz: float,
@@ -136,7 +136,7 @@ def sendemitte(belegt_von_hz: float, belegt_bis_hz: float, wunsch_hz: float, dur
     if kabeltest:
         band = amateurband(belegt_von_hz)
         if band is None or not band[0] <= belegt_bis_hz <= band[1]:
-            raise SendeSperre(f"Kabeltest: {belegt_von_hz / 1e6:.6f} MHz liegt in keinem Amateurband")
+            raise SendeSperre(f"Cable test: {belegt_von_hz / 1e6:.6f} MHz is not in an amateur band")
         lo, hi = band[0], band[1]
         # zuerst wie im Betrieb: ganzer Durchlassbereich im Band, wenn das Band breit genug ist
         halb = durchlass_hz / 2
@@ -151,16 +151,16 @@ def sendemitte(belegt_von_hz: float, belegt_bis_hz: float, wunsch_hz: float, dur
             for m in (belegt_bis_hz + abstand, belegt_von_hz - abstand):
                 if lo <= m <= hi:
                     return m
-        raise SendeSperre("Kabeltest: kein Platz für die Sendemitte im Band")
+        raise SendeSperre("Cable test: no room for the transmitter center in the band")
     band = _grenzen(belegt_von_hz)
     if band is None or not band[0] <= belegt_bis_hz <= band[1]:
-        raise SendeSperre(f"Senden auf {belegt_von_hz / 1e6:.6f} MHz nicht freigegeben "
-                          f"(erlaubt: {', '.join(n for *_, n in baender_der_region())})")
+        raise SendeSperre(f"Transmitting on {belegt_von_hz / 1e6:.6f} MHz not allowed "
+                          f"(allowed: {', '.join(n for *_, n in baender_der_region())})")
     if durchlass_hz <= 0:
         return wunsch_hz
     halb = durchlass_hz / 2
     mitte = min(max(wunsch_hz, band[0] + halb + rand_hz), band[1] - halb - rand_hz)
     if belegt_von_hz < mitte - halb + rand_hz or belegt_bis_hz > mitte + halb - rand_hz:
-        raise SendeSperre(f"Signal bei {belegt_von_hz / 1e6:.6f} MHz liegt zu nah an der Bandkante {band[2]}: "
-                          f"der Durchlassbereich des Sendegeräts ({durchlass_hz / 1e3:.0f} kHz) passt nicht ins Band")
+        raise SendeSperre(f"Signal at {belegt_von_hz / 1e6:.6f} MHz is too close to the band edge {band[2]}: "
+                          f"the passband of the transmitter ({durchlass_hz / 1e3:.0f} kHz) does not fit into the band")
     return mitte

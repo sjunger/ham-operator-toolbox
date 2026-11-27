@@ -163,7 +163,7 @@ class Himmelsansicht(QWidget):
             p.drawEllipse(QPointF(x, y), r, r)
             p.setPen(c)
             p.drawText(QPointF(x + r + 3, y - 2), f"{s.strom.code}  ZHR {s.zhr:.0f}"
-                       + ("" if s.alt > 0 else " (unter Horizont)"))
+                       + ("" if s.alt > 0 else " (below horizon)"))
         # Apex
         if lg.apex_alt > -5:
             x, y = self._x(lg.apex_az), self._y(lg.apex_alt)
@@ -178,14 +178,14 @@ class Himmelsansicht(QWidget):
             p.setBrush(QColor("#e8e4d4"))
             p.drawEllipse(QPointF(x, y), 7, 7)
             p.setPen(QColor("#e8e4d4"))
-            p.drawText(QPointF(x + 10, y + 4), f"Mond {lg.mond_beleuchtet:.0%}")
+            p.drawText(QPointF(x + 10, y + 4), f"Moon {lg.mond_beleuchtet:.0%}")
         if lg.sonne_alt > -2:
             x, y = self._x(lg.sonne_az), self._y(lg.sonne_alt)
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(QColor("#ffd166"))
             p.drawEllipse(QPointF(x, y), 9, 9)
         p.setPen(QColor("#dfe8f2"))
-        p.drawText(QPointF(w - 230, 16), f"Blick {self.blick:.0f}° · Antenne {self.antenne:.0f}°")
+        p.drawText(QPointF(w - 230, 16), f"View {self.blick:.0f}° · antenna {self.antenne:.0f}°")
         p.end()
 
 
@@ -295,7 +295,7 @@ class Kompass(QWidget):
             p.drawLine(c, punkt(self.ziel, r))
         p.setPen(QColor("#e8f1f8"))
         p.drawText(QRectF(0, h - 18, w, 16), Qt.AlignmentFlag.AlignCenter,
-                   f"Antenne {self.antenne:.0f}°" + (f" · Empfehlung {lg.beste_az:.0f}° / "
+                   f"Antenna {self.antenne:.0f}°" + (f" · recommendation {lg.beste_az:.0f}° / "
                                                      f"{astro.wrap360(lg.beste_az + 180):.0f}°" if lg else "")
-                   + (f" · Öffnung {self.oeffnung:.0f}°" if self.oeffnung is not None else ""))
+                   + (f" · opening {self.oeffnung:.0f}°" if self.oeffnung is not None else ""))
         p.end()

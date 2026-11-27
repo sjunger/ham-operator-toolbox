@@ -12,8 +12,8 @@ from PySide6.QtWidgets import (QAbstractItemView, QGridLayout, QHeaderView, QLab
 
 from hamtoolbox.modi.qso import QsoDaten
 
-SPALTEN = [("QSO_DATE", "Datum"), ("TIME_ON", "UTC"), ("BAND", "Band"), ("MODE", "Betriebsart"),
-           ("RST_SENT", "gesendet"), ("RST_RCVD", "empfangen"), ("NAME", "Name")]
+SPALTEN = [("QSO_DATE", "Date"), ("TIME_ON", "UTC"), ("BAND", "Band"), ("MODE", "Mode"),
+           ("RST_SENT", "sent"), ("RST_RCVD", "rcvd"), ("NAME", "Name")]
 
 
 def _datum(r: dict) -> str:
@@ -36,17 +36,17 @@ class QsoBereich(QWidget):
         for w, breite in ((self.gegen, 110), (self.loc, 80), (self.rapport, 50), (self.empfangen, 50)):
             w.setMaximumWidth(breite)
         self.loc.setPlaceholderText("JO31jf")
-        felder = (("Gegenstation", self.gegen), ("Name", self.name), ("QTH", self.qth), ("Locator", self.loc),
-                  ("gesendet", self.rapport), ("empfangen", self.empfangen))
+        felder = (("DX station", self.gegen), ("Name", self.name), ("QTH", self.qth), ("Locator", self.loc),
+                  ("sent", self.rapport), ("rcvd", self.empfangen))
         for i, (text, w) in enumerate(felder):
             g.addWidget(QLabel(text), 0, i)
             g.addWidget(w, 1, i)
         self.beginn_text = QLabel("")
         g.addWidget(self.beginn_text, 0, len(felder))
-        log = QPushButton("Loggen …")
+        log = QPushButton("Log …")
         log.clicked.connect(lambda _c=False: self.loggen.emit())
-        neu = QPushButton("Neu")
-        neu.setToolTip("Felder leeren für das nächste QSO")
+        neu = QPushButton("New")
+        neu.setToolTip("Clear the fields for the next QSO")
         neu.clicked.connect(lambda _c=False: self.neu())
         g.addWidget(log, 1, len(felder))
         g.addWidget(neu, 1, len(felder) + 1)
@@ -72,7 +72,7 @@ class QsoBereich(QWidget):
             self.beginn = time.time()
         if not ruf:
             self.beginn = 0.0
-        self.beginn_text.setText(time.strftime("Beginn %H:%M UTC", time.gmtime(self.beginn)) if self.beginn else "")
+        self.beginn_text.setText(time.strftime("Start %H:%M UTC", time.gmtime(self.beginn)) if self.beginn else "")
         self.frueher_zeigen()
 
     def frueher_zeigen(self) -> None:
@@ -98,7 +98,7 @@ class QsoBereich(QWidget):
         if not ruf or len(ruf) < 3:
             self.frueher_text.setText("")
         elif saetze:
-            self.frueher_text.setText(f"{ruf} bereits {len(saetze)}× gearbeitet, zuletzt {_datum(saetze[0])}")
+            self.frueher_text.setText(f"{ruf} already worked {len(saetze)}×, last {_datum(saetze[0])}")
             letzte = saetze[0]
             if not self.name.text().strip() and letzte.get("NAME"):
                 self.name.setText(letzte["NAME"])
@@ -107,7 +107,7 @@ class QsoBereich(QWidget):
             if not self.loc.text().strip() and letzte.get("GRIDSQUARE"):
                 self.loc.setText(letzte["GRIDSQUARE"])
         else:
-            self.frueher_text.setText(f"{ruf}: noch nicht gearbeitet")
+            self.frueher_text.setText(f"{ruf}: not worked yet")
 
     def daten(self, freq_hz: float = 0.0) -> QsoDaten:
         return QsoDaten(dx=self.gegen.text().strip().upper(), dx_locator=self.loc.text().strip(),

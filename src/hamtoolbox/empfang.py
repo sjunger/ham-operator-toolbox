@@ -64,7 +64,7 @@ class Empfang:
         self.art = einstellung.kennung.split(":", 1)[0]
         d = geraete.erzeuge(einstellung.kennung, einstellung.ppm, einstellung.verstaerkung)
         if not isinstance(d, RxQuelle):
-            raise geraete.GeraeteFehler(f"{einstellung.kennung} kann nicht empfangen")
+            raise geraete.GeraeteFehler(f"{einstellung.kennung} cannot receive")
         d.oeffnen()
         rate, abstand = ABSTIMMUNG.get(self.art, (0.0, 0.0))
         if self.art == "datei":
@@ -112,7 +112,7 @@ class Empfang:
                 self.geraet.stoppe_empfang()
                 self.geraet.schliessen()
             except Exception:
-                log.exception("Fehler beim Beenden des Empfangs")
+                log.exception("Error while stopping the reception")
             self.geraet = None
         self.pausiert = False
 

@@ -80,9 +80,9 @@ def bewerten(ruf: str, text: str, snr: int, band: str, modus: str, eigen: str, l
     if ruf and any(trifft(e, ruf, locator, laender) for e in r.blacklist):
         return Bewertung(False, b.art, "Blacklist")
     if r.nur_cq and not cq:
-        return Bewertung(False, b.art, "nur CQ")
+        return Bewertung(False, b.art, "CQ only")
     if snr < r.min_snr:
-        return Bewertung(False, b.art, f"SNR unter {r.min_snr} dB")
+        return Bewertung(False, b.art, f"SNR below {r.min_snr} dB")
     if ruf and any(trifft(e, ruf, locator, laender) for e in r.wunschliste):
         return Bewertung(True, "wunsch", "Wish-List", True)
     if ruf and dxped is not None and r.dxpeditionen:
@@ -92,17 +92,17 @@ def bewerten(ruf: str, text: str, snr: int, band: str, modus: str, eigen: str, l
     if ruf and r.neues_dxcc and laender and g.dxcc is not None:
         geb = laender.gebiet(ruf)
         if geb and geb.praefix not in g.dxcc:
-            return Bewertung(True, "neu", f"neues DXCC: {geb.name}")
+            return Bewertung(True, "neu", f"new DXCC: {geb.name}")
     if basis and basis in g.tag:
         if r.tag_ausblenden:
-            return Bewertung(False, b.art, "heute gearbeitet")
+            return Bewertung(False, b.art, "worked today")
         if r.tag_markieren:
-            return Bewertung(True, "gearbeitet", "heute (UTC) schon gearbeitet")
+            return Bewertung(True, "gearbeitet", "already worked today (UTC)")
     if basis and (basis, band.lower(), modus.upper()) in g.band_modus:
         if r.band_ausblenden:
-            return Bewertung(False, b.art, "auf Band/Betriebsart gearbeitet")
+            return Bewertung(False, b.art, "worked on band/mode")
         if r.band_markieren:
-            return Bewertung(True, "gearbeitet", "auf diesem Band in dieser Betriebsart schon gearbeitet")
+            return Bewertung(True, "gearbeitet", "already worked on this band in this mode")
     return b
 
 

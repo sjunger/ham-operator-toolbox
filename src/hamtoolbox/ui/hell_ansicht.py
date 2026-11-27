@@ -31,7 +31,7 @@ class HellAnsicht(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         lay = QVBoxLayout(self)
-        self.kopf = QLabel("Band mit Betriebsart HELL wählen")
+        self.kopf = QLabel("Choose a band with mode HELL")
         lay.addWidget(self.kopf)
         self.bild = QLabel()
         self.bild.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
@@ -52,7 +52,7 @@ class HellAnsicht(QWidget):
         self.qso.loggen.connect(self.loggen)
         lay.addWidget(self.qso)
         felder = QHBoxLayout()
-        leeren = QPushButton("Leeren")
+        leeren = QPushButton("Clear")
         leeren.clicked.connect(self.leeren)
         felder.addWidget(leeren)
         felder.addStretch(1)
@@ -72,20 +72,20 @@ class HellAnsicht(QWidget):
         # Hell wird mit dem Auge gelesen: keine automatische Erkennung einer Antwort
         self.schleife = CqSchleife(lambda: self.makro_fuellen(self.makros[0][1]), erkennung=False)
         schleife.addWidget(self.schleife, 1)
-        bearbeiten = QPushButton("Makros …")
+        bearbeiten = QPushButton("Macros …")
         bearbeiten.clicked.connect(self._makros_bearbeiten)
         schleife.addWidget(bearbeiten)
         lay.addLayout(schleife)
 
         zeile = QHBoxLayout()
         self.text = QLineEdit()
-        self.text.setPlaceholderText("Text eingeben, Eingabetaste sendet (Großbuchstaben, Ziffern, . , / ? - = + ' ( ) : !)")
+        self.text.setPlaceholderText("Enter text, Enter sends (capital letters, digits, . , / ? - = + ' ( ) : !)")
         self.text.returnPressed.connect(self._senden)
         zeile.addWidget(self.text, 1)
-        knopf = QPushButton("Senden")
+        knopf = QPushButton("Send")
         knopf.clicked.connect(self._senden)
         zeile.addWidget(knopf)
-        halt = QPushButton("Stopp")
+        halt = QPushButton("Stop")
         halt.clicked.connect(self.stopp)
         zeile.addWidget(halt)
         lay.addLayout(zeile)
@@ -113,7 +113,7 @@ class HellAnsicht(QWidget):
 
     def _makro(self, vorlage: str) -> None:
         if "%H" in vorlage and not self.gegen.text().strip():
-            self.zustand.setText("Gegenstation fehlt")
+            self.zustand.setText("DX station missing")
             return
         self.senden.emit(self.makro_fuellen(vorlage))
 

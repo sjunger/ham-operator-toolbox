@@ -65,7 +65,7 @@ def adresse(text: str) -> tuple[str, int]:
     """„host:port“ (ohne Port: 23) → (host, port)."""
     t = text.strip()
     if not t:
-        raise ValueError("Keine Adresse für den DX-Cluster")
+        raise ValueError("No address for the DX cluster")
     host, _, port = t.rpartition(":") if ":" in t else (t, "", "23")
     if not host:
         host, port = t, "23"
@@ -99,7 +99,7 @@ class ClusterVerbindung:
         warte = 10.0
         while not self._stop.is_set():
             try:
-                self._zustand(f"Verbinde mit {self.host}:{self.port} …")
+                self._zustand(f"Connecting to {self.host}:{self.port} …")
                 with _verbinden((self.host, self.port), timeout=20) as s:
                     self._sock = s
                     s.settimeout(300)
@@ -108,13 +108,13 @@ class ClusterVerbindung:
             except OSError as exc:
                 if self._stop.is_set():
                     break
-                self._zustand(f"Getrennt ({exc}) – neuer Versuch in {warte:.0f} s")
+                self._zustand(f"Disconnected ({exc}) – retry in {warte:.0f} s")
             finally:
                 self._sock = None
             if self._stop.wait(warte):
                 break
             warte = min(120.0, warte * 2)
-        self._zustand("Aus")
+        self._zustand("Off")
 
     def _sitzung(self, s: socket.socket) -> None:
         angemeldet = False
@@ -122,13 +122,13 @@ class ClusterVerbindung:
         while not self._stop.is_set():
             daten = s.recv(4096)
             if not daten:
-                raise OSError("Verbindung vom Knoten beendet")
+                raise OSError("Connection closed by the node")
             rest += daten
             if not angemeldet and re.search(rb"(login|call|callsign)\s*[:?>]?\s*$", rest.lower()):
                 s.sendall(self.rufzeichen.encode() + b"\r\n")
                 angemeldet = True
                 rest = b""                                    # Anmeldeaufforderung nicht vor die erste Zeile
-                self._zustand(f"Verbunden mit {self.host} als {self.rufzeichen}")
+                self._zustand(f"Connected to {self.host} as {self.rufzeichen}")
             *zeilen, rest = rest.split(b"\n")
             for z in zeilen:
                 t = z.decode("latin-1", "replace").strip("\r\x07 ")
@@ -136,5 +136,5 @@ class ClusterVerbindung:
                 if sp is not None:
                     if not angemeldet:            # manche Knoten fragen nicht, sondern senden gleich
                         angemeldet = True
-                        self._zustand(f"Verbunden mit {self.host}")
+                        self._zustand(f"Connected to {self.host}")
                     self._spot(sp)

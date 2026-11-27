@@ -82,7 +82,7 @@ def _eintrag(text: str) -> tuple[np.ndarray, int]:
     with _lock:
         e = _cache.get(text.removeprefix("PACKET:"))
     if e is None:
-        raise ValueError("Packet: Aussendung nicht vorbereitet")
+        raise ValueError("Packet: transmission not prepared")
     return e
 
 

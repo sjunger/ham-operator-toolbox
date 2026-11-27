@@ -203,8 +203,8 @@ class Wasserfall(QWidget):
         super().__init__(parent)
         lay = QVBoxLayout(self)
         oben = QHBoxLayout()
-        self.breit_knopf = QRadioButton("Breitband")
-        self.schmal_knopf = QRadioButton("Schmal 0–5 kHz")
+        self.breit_knopf = QRadioButton("Wideband")
+        self.schmal_knopf = QRadioButton("Narrow 0–5 kHz")
         self.schmal_knopf.setChecked(True)
         gruppe = QButtonGroup(self)
         gruppe.addButton(self.breit_knopf)
@@ -212,20 +212,20 @@ class Wasserfall(QWidget):
         oben.addWidget(self.schmal_knopf)
         oben.addWidget(self.breit_knopf)
         oben.addSpacing(16)
-        oben.addWidget(QLabel("Korrektur"))
+        oben.addWidget(QLabel("Correction"))
         self.korrektur = QSpinBox()
         self.korrektur.setRange(-60_000, 60_000)
         self.korrektur.setSuffix(" Hz")
-        self.korrektur.setToolTip("Frequenzablage des Empfängers ausgleichen: positiv, wenn die Signale zu hoch "
-                                  "erscheinen (zusätzlich zur ppm-Kalibrierung des Geräts)")
+        self.korrektur.setToolTip("Compensate the frequency offset of the receiver: positive if the signals appear too high "
+                                  "(in addition to the ppm calibration of the device)")
         oben.addWidget(self.korrektur)
-        self.bake = QCheckBox("Bake")
-        self.bake.setToolTip("Korrektur laufend aus der Lage der Bake nachführen (QO-100: mittlere Bake "
-                             "10489,750 MHz, gleicht die Drift des LNB aus). Nur bei Bändern mit Bake.")
+        self.bake = QCheckBox("Beacon")
+        self.bake.setToolTip("Track the correction continuously from the beacon position (QO-100: middle beacon "
+                             "10489.750 MHz, compensates the LNB drift). Only for bands with a beacon.")
         self.bake.setEnabled(False)
         oben.addWidget(self.bake)
-        self.driftsuche = QCheckBox("Driftsuche")
-        self.driftsuche.setToolTip("Für Empfänger mit Frequenzdrift (ESP32-C5): mehrere Driftannahmen je Slot")
+        self.driftsuche = QCheckBox("Drift search")
+        self.driftsuche.setToolTip("For receivers with frequency drift (ESP32-C5): several drift assumptions per slot")
         oben.addWidget(self.driftsuche)
         self.drift = QLabel("Drift: –")
         oben.addWidget(self.drift)
@@ -233,8 +233,8 @@ class Wasserfall(QWidget):
         self.info = QLabel("")
         oben.addWidget(self.info)
         lay.addLayout(oben)
-        self.breit = Ansicht("Frequenz [MHz]", zeilen)
-        self.schmal = Ansicht("Audiofrequenz über Dial [Hz]", zeilen)
+        self.breit = Ansicht("Frequency [MHz]", zeilen)
+        self.schmal = Ansicht("Audio frequency above dial [Hz]", zeilen)
         lay.addWidget(self.schmal, 1)
         lay.addWidget(self.breit, 1)
         self.breit.hide()
@@ -248,8 +248,8 @@ class Wasserfall(QWidget):
         self.breit.station_gewaehlt.connect(self.station_gewaehlt)
         self.dial_hz = 0.0
         self.rx_audio_hz = 1500.0
-        self.korrektur.setToolTip(self.korrektur.toolTip() + ". Shift-Klick im Breitband auf ein bekanntes Signal "
-                                  "(Bake, Testsender) stellt die Korrektur so ein, dass es auf der RX-Frequenz liegt.")
+        self.korrektur.setToolTip(self.korrektur.toolTip() + ". Shift-click in the wideband view on a known signal "
+                                  "(beacon, test transmitter) sets the correction so that it is on the RX frequency.")
         self.stoerlinien_hz: list[float] = []
         self._schmal_rest = np.zeros(0, np.complex64)
         self._fenster = np.hanning(SCHMAL_FFT).astype(np.float32)
@@ -297,7 +297,7 @@ class Wasserfall(QWidget):
         x = (z.mitte_hz + np.fft.fftshift(np.fft.fftfreq(fft, 1 / z.rate))) / 1e6
         self.breit.zeige(x, z.db)
         if z.luecke:
-            self.info.setText("Lücke im Datenstrom")
+            self.info.setText("Gap in the data stream")
 
     def schmal_daten(self, basisband: np.ndarray, zeilen_pro_s: float = 6.0) -> None:
         """Komplexes 12-kS/s-Basisband (Dial = 0 Hz) → Zeilen 0 … 3 kHz."""

@@ -48,7 +48,7 @@ def test_anmeldung_und_spots_ueber_lokalen_knoten(monkeypatch):
     v.stoppen()
     srv.close()
     assert erhalten["login"] == b"DO6SJR\r\n"
-    assert [s.dx for s in spots] == ["JA1XYZ", "VK0EK"] and any("Verbunden" in z for z in zustaende)
+    assert [s.dx for s in spots] == ["JA1XYZ", "VK0EK"] and any("Connected" in z for z in zustaende)
 
 
 def test_fenster_und_abstimmen(tmp_path, monkeypatch):
@@ -83,7 +83,7 @@ def test_fenster_und_abstimmen(tmp_path, monkeypatch):
         assert (b.name, b.modus) == ("20 m", "FT8") and f.bedienung.rx_hz.value() == 1400
         assert f.bedienung.dx_ruf.text() == "JA1XYZ"
         f._cluster_abstimmen(dc.auswerten("DX de G4ABC:   144300.0  OZ1ABC       tnx qso   1200Z IO91"))
-        assert "unbekannt" in f.statusBar().currentMessage()
+        assert "unknown" in f.statusBar().currentMessage()
         e.dienste.dxcluster = True
         f._cluster_einrichten()                                    # Verbindung im Test gesperrt: neuer Versuch
         assert f._cluster is not None and (f._cluster.host, f._cluster.port) == ("dxc.ve7cc.net", 23)

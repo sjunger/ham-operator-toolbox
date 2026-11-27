@@ -46,10 +46,10 @@ class Profil:
         return par.symbolrate <= self.sr_empfang.get(self._norm(par), _OHNE)
 
     def grund(self) -> str:
-        return f"auf diesem Rechner ({self.name}) nicht in Echtzeit zu rechnen"
+        return f"cannot be computed in real time on this computer ({self.name})"
 
 
-VOLL = Profil("ohne Einschränkung")
+VOLL = Profil("without restriction")
 PI4 = Profil("Raspberry Pi 4",
              sr_senden={"DVB-S": 1_000_000, "DVB-S2": 500_000},
              sr_empfang={"DVB-S": 333_000, "DVB-S2": 333_000},

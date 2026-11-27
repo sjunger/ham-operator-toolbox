@@ -50,10 +50,10 @@ def anfrage(t_send: float) -> bytes:
 def auswerten(paket: bytes, t1: float, t4: float) -> tuple[float, float]:
     """(Abweichung, Laufzeit); t1/t4 = lokale Sende-/Empfangszeit."""
     if len(paket) < 48:
-        raise ValueError("NTP-Antwort zu kurz")
+        raise ValueError("NTP reply too short")
     modus, stratum = paket[0] & 0x7, paket[1]
     if modus not in (4, 5) or stratum == 0 or stratum > 15:
-        raise ValueError(f"Ungültige NTP-Antwort (Modus {modus}, Stratum {stratum})")
+        raise ValueError(f"Invalid NTP reply (mode {modus}, stratum {stratum})")
     t2, t3 = _aus_ntp(paket[32:40]), _aus_ntp(paket[40:48])
     return ((t2 - t1) + (t3 - t4)) / 2.0, (t4 - t1) - (t3 - t2)
 

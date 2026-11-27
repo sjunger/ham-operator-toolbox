@@ -72,7 +72,7 @@ def toene(text: str, wspr: bool) -> tuple[np.ndarray, str]:
         _lib().fst4_c_encode(text.upper().encode("ascii")[:37].ljust(37, b"\0"), int(wspr), t, gesendet)
     g = gesendet.raw[:37].decode("ascii", "replace").strip()
     if not g:
-        raise ValueError(f"Nachricht nicht kodierbar: „{text}“")
+        raise ValueError(f"Message cannot be encoded: “{text}”")
     return np.frombuffer(bytes(t), np.int32).astype(np.int64), g
 
 
@@ -87,10 +87,10 @@ def modus_aus_name(name: str) -> tuple[int, bool]:
     n = name.upper()
     wspr = n.startswith("FST4W-")
     if not (wspr or n.startswith("FST4-")):
-        raise ValueError(f"Keine FST4-Betriebsart: {name}")
+        raise ValueError(f"Not an FST4 mode: {name}")
     periode = int(n.split("-", 1)[1])
     if periode not in NSPS or (wspr and periode not in PERIODEN_FST4W):
-        raise ValueError(f"Periode {periode} s gibt es bei {name[:5]} nicht")
+        raise ValueError(f"Period {periode} s does not exist for {name[:5]}")
     return periode, wspr
 
 

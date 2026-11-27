@@ -23,9 +23,9 @@ def test_bereits_gearbeitet_und_vorschlag(app):
     b.gegen.setText("pa3xyz")
     assert b.frueher.rowCount() == 2 and b.frueher.item(0, 0).text() == "2026-11-20"
     assert b.frueher.item(0, 3).text() == "PSK31" and b.frueher.item(0, 1).text() == "10:15"
-    assert "2× gearbeitet" in b.frueher_text.text()
+    assert "worked 2×" in b.frueher_text.text()
     assert (b.name.text(), b.qth.text(), b.loc.text()) == ("Jan", "Utrecht", "JO22NC")
-    assert b.beginn > 0 and "Beginn" in b.beginn_text.text()
+    assert b.beginn > 0 and "Start" in b.beginn_text.text()
     b.empfangen.setText("569")
     q = b.daten(7.040e6)
     assert (q.dx, q.dx_locator, q.rst_gesendet, q.rst_empfangen, q.freq_hz) == ("PA3XYZ", "JO22NC", "599", "569",
@@ -33,7 +33,7 @@ def test_bereits_gearbeitet_und_vorschlag(app):
     b.neu()
     assert not b.gegen.text() and not b.name.text() and b.beginn == 0 and not b.frueher.isVisibleTo(b)
     b.gegen.setText("DK9ZZZ")
-    assert "noch nicht gearbeitet" in b.frueher_text.text()
+    assert "not worked yet" in b.frueher_text.text()
 
 
 @pytest.mark.parametrize("ansicht", ["klartext", "hell"])
@@ -59,6 +59,6 @@ def test_loggen_aus_dem_arbeitsplatz(app, tmp_path, monkeypatch, ansicht):
         assert len(saetze) == 2 and saetze[-1]["NAME"] == "Jan"
         assert not a.gegen.text()                                # bereit für das nächste QSO
         a.gegen.setText("PA3XYZ")
-        assert "2× gearbeitet" in a.qso.frueher_text.text()      # neuer Eintrag sofort berücksichtigt
+        assert "worked 2×" in a.qso.frueher_text.text()      # neuer Eintrag sofort berücksichtigt
     finally:
         f.close()

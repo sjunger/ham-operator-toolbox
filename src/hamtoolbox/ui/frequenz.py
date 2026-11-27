@@ -27,8 +27,8 @@ class FrequenzAnzeige(QWidget):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setMouseTracking(True)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        self.setToolTip("Mausrad über einer Ziffer: diese Stelle verstellen · Klick: Stelle wählen, ↑/↓ verstellen, "
-                        "←/→ Stelle wechseln · Doppelklick oder Eingabetaste: Frequenz eintippen (MHz)")
+        self.setToolTip("Mouse wheel over a digit: change this position · click: choose position, ↑/↓ change, "
+                        "←/→ change position · double-click or Enter: type the frequency (MHz)")
         self._eingabe = QLineEdit(self)
         self._eingabe.setFont(self.schrift)
         self._eingabe.hide()

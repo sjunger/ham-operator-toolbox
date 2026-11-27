@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QFormLayout, QGroup
 from hamtoolbox.modi.packet import aprs, ax25
 from hamtoolbox.modi.packet import verbindung as vb
 
-SPALTEN = ("UTC", "Von", "An", "Pfad", "Inhalt", "APRS")
+SPALTEN = ("UTC", "From", "To", "Path", "Content", "APRS")
 
 
 WIEDERHOLUNG_S = (30.0, 60.0, 120.0)        # APRS: eigene Nachricht bis zur Bestätigung wiederholen
@@ -30,7 +30,7 @@ class PacketAnsicht(QWidget):
         self.eigen = ""
         self.locator = ""
         lay = QVBoxLayout(self)
-        self.kopf = QLabel("Band mit Betriebsart PACKET wählen (2 m: APRS 144,800 MHz, FM, 1200 Bd)")
+        self.kopf = QLabel("Choose a band with mode PACKET (2 m: APRS 144.800 MHz, FM, 1200 Bd)")
         lay.addWidget(self.kopf)
         self.liste = QTableWidget(0, len(SPALTEN))
         self.liste.setHorizontalHeaderLabels(SPALTEN)
@@ -66,55 +66,55 @@ class PacketAnsicht(QWidget):
         self.ssid = QSpinBox()
         self.ssid.setRange(0, 15)
         self.ssid.setValue(7)
-        self.ssid.setToolTip("SSID des eigenen Rufzeichens (APRS: 7 Handfunk, 9 Mobil, 0/10 fest)")
+        self.ssid.setToolTip("SSID of your own callsign (APRS: 7 handheld, 9 mobile, 0/10 fixed)")
         self.ziel = QLineEdit(aprs.TOCALL)
         self.ziel.setMaximumWidth(110)
         self.pfad = QLineEdit("WIDE1-1,WIDE2-1")
-        g.addRow("SSID", zeile(self.ssid, QLabel("Ziel"), self.ziel, QLabel("Pfad"), (self.pfad, 1)))
+        g.addRow("SSID", zeile(self.ssid, QLabel("Destination"), self.ziel, QLabel("Path"), (self.pfad, 1)))
         self.kommentar = QLineEdit("HAM Operator Toolbox")
-        pos = QPushButton("Position senden")
-        pos.setToolTip("APRS-Position (Mitte des Locators, Symbol Haus) mit Kommentar")
+        pos = QPushButton("Send position")
+        pos.setToolTip("APRS position (center of the locator, house symbol) with comment")
         pos.clicked.connect(self._position)
-        st = QPushButton("Status senden")
+        st = QPushButton("Send status")
         st.clicked.connect(lambda: self._rahmen(aprs.status(self.kommentar.text())))
-        g.addRow("Kommentar", zeile((self.kommentar, 1), pos, st))
+        g.addRow("Comment", zeile((self.kommentar, 1), pos, st))
         self.an = QLineEdit()
         self.an.setMaximumWidth(110)
         self.an.setPlaceholderText("DL1ABC-9")
         self.nachricht = QLineEdit()
         self.nachricht.setMaxLength(67)
-        self.nachricht.setPlaceholderText("Nachricht (höchstens 67 Zeichen), Eingabetaste sendet")
+        self.nachricht.setPlaceholderText("Message (at most 67 characters), Enter sends")
         self.nachricht.returnPressed.connect(self._nachricht)
-        nb = QPushButton("Nachricht senden")
+        nb = QPushButton("Send message")
         nb.clicked.connect(self._nachricht)
-        g.addRow("Nachricht an", zeile(self.an, (self.nachricht, 1), nb))
+        g.addRow("Message to", zeile(self.an, (self.nachricht, 1), nb))
         self.text = QLineEdit()
-        self.text.setPlaceholderText("Freier Text als UI-Rahmen, Eingabetaste sendet")
+        self.text.setPlaceholderText("Free text as UI frame, Enter sends")
         self.text.returnPressed.connect(self._text)
-        tb = QPushButton("Senden")
+        tb = QPushButton("Send")
         tb.clicked.connect(self._text)
         g.addRow("Text (UI)", zeile((self.text, 1), tb))
         lay.addLayout(g)
 
         unten = QHBoxLayout()
-        self.bake = QCheckBox("Positionsbake alle")
+        self.bake = QCheckBox("Position beacon every")
         self.bake.toggled.connect(self._bake_umschalten)
         unten.addWidget(self.bake)
         self.bake_min = QSpinBox()
         self.bake_min.setRange(10, 120)
         self.bake_min.setValue(30)
         self.bake_min.setSuffix(" min")
-        self.bake_min.setToolTip("APRS-Gepflogenheit: fest nicht öfter als alle 10–30 Minuten")
+        self.bake_min.setToolTip("APRS custom: fixed stations not more often than every 10–30 minutes")
         unten.addWidget(self.bake_min)
-        self.auto_ack = QCheckBox("APRS-Bestätigungen")
-        self.auto_ack.setToolTip("Nachrichten an mich (mit Nummer) automatisch mit ack bestätigen und eigene "
-                                 "Nachrichten wiederholen, bis die Bestätigung kommt (nach 30, 60, 120 s). "
-                                 "Sendet ohne weiteren Klick – nur bei freigegebenem Senden.")
+        self.auto_ack = QCheckBox("APRS acknowledgements")
+        self.auto_ack.setToolTip("Acknowledge messages to me (with number) automatically with ack and repeat own "
+                                 "messages until the acknowledgement arrives (after 30, 60, 120 s). "
+                                 "Transmits without further click – only with TX enabled.")
         unten.addWidget(self.auto_ack)
-        halt = QPushButton("Stopp")
+        halt = QPushButton("Stop")
         halt.clicked.connect(self.stopp)
         unten.addWidget(halt)
-        leeren = QPushButton("Leeren")
+        leeren = QPushButton("Clear")
         leeren.clicked.connect(lambda: self.liste.setRowCount(0))
         unten.addWidget(leeren)
         unten.addStretch(1)
@@ -123,27 +123,27 @@ class PacketAnsicht(QWidget):
         lay.addWidget(self.zustand)
 
         # --- Verbindung (AX.25 verbindungsorientiert, Terminal) ---------------------------------------------
-        gv = QGroupBox("Verbindung (Terminal)")
+        gv = QGroupBox("Connection (terminal)")
         vl = QVBoxLayout(gv)
         z = QHBoxLayout()
-        z.addWidget(QLabel("Verbinden mit"))
+        z.addWidget(QLabel("Connect to"))
         self.v_gegen = QLineEdit()
         self.v_gegen.setPlaceholderText("DB0XYZ-1")
         self.v_gegen.setMaximumWidth(110)
         z.addWidget(self.v_gegen)
-        z.addWidget(QLabel("über"))
+        z.addWidget(QLabel("via"))
         self.v_ueber = QLineEdit()
-        self.v_ueber.setPlaceholderText("Digipeater, z. B. DB0ABC")
+        self.v_ueber.setPlaceholderText("Digipeater, e.g. DB0ABC")
         z.addWidget(self.v_ueber, 1)
-        self.v_verbinden = QPushButton("Verbinden")
+        self.v_verbinden = QPushButton("Connect")
         self.v_verbinden.clicked.connect(lambda _c=False: self._verbinden())
-        self.v_trennen = QPushButton("Trennen")
+        self.v_trennen = QPushButton("Disconnect")
         self.v_trennen.clicked.connect(lambda _c=False: self.verbindung.trennen())
         z.addWidget(self.v_verbinden)
         z.addWidget(self.v_trennen)
-        self.v_annehmen = QCheckBox("Anrufe annehmen")
-        self.v_annehmen.setToolTip("Verbindungswünsche an das eigene Rufzeichen mit SSID annehmen (sendet ohne weiteren "
-                                   "Klick UA und Quittungen – nur bei freigegebenem Senden)")
+        self.v_annehmen = QCheckBox("Accept calls")
+        self.v_annehmen.setToolTip("Accept connection requests to your own callsign with SSID (transmits UA and "
+                                   "acknowledgements without further click – only with TX enabled)")
         self.v_annehmen.toggled.connect(lambda an: setattr(self.verbindung, "annehmen", an))
         z.addWidget(self.v_annehmen)
         vl.addLayout(z)
@@ -156,7 +156,7 @@ class PacketAnsicht(QWidget):
         self.terminal.setFont(schrift)
         vl.addWidget(self.terminal)
         self.v_eingabe = QLineEdit()
-        self.v_eingabe.setPlaceholderText("Text an die Gegenstation, Eingabetaste sendet")
+        self.v_eingabe.setPlaceholderText("Text to the DX station, Enter sends")
         self.v_eingabe.returnPressed.connect(self._v_senden)
         vl.addWidget(self.v_eingabe)
         lay.addWidget(gv)
@@ -183,7 +183,7 @@ class PacketAnsicht(QWidget):
 
     def _eigen_setzen(self) -> bool:
         if not self.eigen:
-            self.zustand.setText("Ohne Rufzeichen wird nicht gesendet (Einstellungen → Station)")
+            self.zustand.setText("No transmission without a callsign (Settings → Station)")
             return False
         if self.verbindung.zustand == vb.GETRENNT:
             self.verbindung.eigen = self.quelle()
@@ -203,7 +203,7 @@ class PacketAnsicht(QWidget):
         if not t:
             return
         if self.verbindung.zustand != vb.VERBUNDEN:
-            self.zustand.setText("Nicht verbunden")
+            self.zustand.setText("Not connected")
             return
         self.verbindung.schreiben((t + "\r").encode("latin-1", errors="replace"))
         self._v_ausgabe(t + "\n", eigene=True)
@@ -241,7 +241,7 @@ class PacketAnsicht(QWidget):
 
     def _rahmen(self, info: str) -> None:
         if not self.eigen:
-            self.zustand.setText("Ohne Rufzeichen wird nicht gesendet (Einstellungen → Station)")
+            self.zustand.setText("No transmission without a callsign (Settings → Station)")
             return
         try:
             r = ax25.ui_rahmen(self.quelle(), self.ziel.text().strip() or aprs.TOCALL, self.pfad.text(), info)
@@ -254,14 +254,14 @@ class PacketAnsicht(QWidget):
         try:
             lat, lon = aprs.locator_mitte(self.locator)
         except (ValueError, IndexError):
-            self.zustand.setText("Locator fehlt (Einstellungen → Station)")
+            self.zustand.setText("Locator missing (Settings → Station)")
             return
         self._rahmen(aprs.position(lat, lon, self.kommentar.text()))
 
     def _nachricht(self) -> None:
         an, text = self.an.text().strip().upper(), self.nachricht.text().strip()
         if not an or not text:
-            self.zustand.setText("Empfänger und Text angeben")
+            self.zustand.setText("Enter recipient and text")
             return
         self._nummer = self._nummer % 99 + 1
         info = aprs.nachricht(an, text, str(self._nummer))
@@ -281,11 +281,11 @@ class PacketAnsicht(QWidget):
                 continue
             if versuche > len(WIEDERHOLUNG_S):
                 del self.offen[(an, nr)]
-                self.zustand.setText(f"Nachricht {nr} an {an} nicht bestätigt – aufgegeben")
+                self.zustand.setText(f"Message {nr} to {an} not acknowledged – given up")
                 continue
             self.offen[(an, nr)] = [info, versuche + 1,
                                     jetzt + WIEDERHOLUNG_S[min(versuche, len(WIEDERHOLUNG_S) - 1)]]
-            self.zustand.setText(f"Nachricht {nr} an {an}: Wiederholung {versuche}")
+            self.zustand.setText(f"Message {nr} to {an}: retry {versuche}")
             self._rahmen(info)
             return                                           # eine Aussendung je Takt
 
@@ -316,7 +316,7 @@ class PacketAnsicht(QWidget):
         info = r.info.decode("latin-1").replace("\r", "⏎").replace("\n", "⏎")
         werte = (time.strftime("%H:%M:%S", time.gmtime()), str(r.quelle), str(r.ziel),
                  ",".join(str(p) for p in r.pfad), info, a.kurz() or (a.text if not a.art else ""))
-        an_mich = bool(self.eigen) and a.art in ("Nachricht", "Bestätigung") and \
+        an_mich = bool(self.eigen) and a.art in ("Message", "Ack") and \
             a.an.split("-")[0] == self.eigen.upper()
         for i, w in enumerate(werte):
             item = QTableWidgetItem(w)
@@ -336,14 +336,14 @@ class PacketAnsicht(QWidget):
 
     def _bestaetigungen(self, r: ax25.Rahmen, a: aprs.Aprs) -> None:
         von = str(r.quelle).rstrip("*").upper()
-        if a.art == "Nachricht" and a.nummer and a.an.upper() == self.quelle().upper():
+        if a.art == "Message" and a.nummer and a.an.upper() == self.quelle().upper():
             self._rahmen(aprs.nachricht(von, f"ack{a.nummer}"))            # genau an meine SSID: bestätigen
-            self.zustand.setText(f"Nachricht {a.nummer} von {von} bestätigt")
-        elif a.art == "Bestätigung" and a.text.startswith("ack"):
+            self.zustand.setText(f"Message {a.nummer} from {von} acknowledged")
+        elif a.art == "Ack" and a.text.startswith("ack"):
             nr = a.text[3:].strip()
             if self.offen.pop((von.split("*")[0], nr), None) is not None or \
                     self.offen.pop((von.split("-")[0], nr), None) is not None:
-                self.zustand.setText(f"Nachricht {nr} an {von} bestätigt ✓")
+                self.zustand.setText(f"Message {nr} to {von} acknowledged ✓")
 
     def _doppelklick(self, zeile: int, _spalte: int) -> None:
         item = self.liste.item(zeile, 1)

@@ -102,7 +102,7 @@ class DatvEmpfang:
         if mit_bild:
             ff = ffmpeg or ffmpeg_pfad()
             if not ff:
-                raise RuntimeError("ffmpeg fehlt (brew install ffmpeg) – ohne ffmpeg kein Bild")
+                raise RuntimeError("ffmpeg missing (brew install ffmpeg) – no picture without ffmpeg")
             self._proc = subprocess.Popen(decoder_befehl(ff), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                           stderr=subprocess.DEVNULL)
             threading.Thread(target=self._bilder_lesen, daemon=True, name="datv-bild").start()
@@ -130,7 +130,7 @@ class DatvEmpfang:
             try:
                 pakete = self.strom(x)
             except Exception:
-                log.exception("DATV-Empfang: Rechenfehler")
+                log.exception("DATV receive: computation error")
                 continue
             if not pakete:
                 continue
@@ -143,7 +143,7 @@ class DatvEmpfang:
                     self._proc.stdin.write(daten)
                     self._proc.stdin.flush()
                 except (BrokenPipeError, OSError, ValueError):
-                    log.warning("DATV-Empfang: ffmpeg beendet")
+                    log.warning("DATV receive: ffmpeg ended")
                     self._proc = None
 
     def _bilder_lesen(self) -> None:

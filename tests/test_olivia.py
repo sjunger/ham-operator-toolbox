@@ -96,10 +96,10 @@ def test_olivia_senden_ueber_datei_senke(tmp_path):
     f.klartext.gegen.setText("DL1ABC")
     f.klartext._makro("%H de %M k")
     ende = time.time() + 60
-    while time.time() < ende and not f.klartext.zustand.text().startswith("Gesendet"):
+    while time.time() < ende and not f.klartext.zustand.text().startswith("Sent"):
         app.processEvents()
         time.sleep(0.05)
-    assert f.klartext.zustand.text() == "Gesendet"
+    assert f.klartext.zustand.text() == "Sent"
     y, rate, mitte = lade_iq(tmp_path / "ol.sigmf-meta")
     z = sp.resample_poly(y, 1, 4)
     a = np.real(z * np.exp(2j * np.pi * 1500 * np.arange(len(z)) / 12_000))

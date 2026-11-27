@@ -109,7 +109,7 @@ def factorize_decimation(ratio: int, max_stage: int = 10) -> list[int]:
                 remaining //= f
                 break
         else:
-            raise ValueError(f"Verhältnis {ratio} hat einen Primfaktor > {max_stage}")
+            raise ValueError(f"Ratio {ratio} has a prime factor > {max_stage}")
     return factors
 
 

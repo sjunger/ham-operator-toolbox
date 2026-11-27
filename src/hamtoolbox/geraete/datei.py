@@ -48,7 +48,7 @@ def lade_iq(pfad: Path, rate: float | None = None, mitte_hz: float | None = None
         elif typ in ("cf32_le", "cf32"):
             r = np.fromfile(roh_pfad, "<f4")
         else:
-            raise GeraeteFehler(f"SigMF-Format {typ} wird nicht unterstützt")
+            raise GeraeteFehler(f"SigMF format {typ} is not supported")
         x = (r[0::2] + 1j * r[1::2]).astype(np.complex64)
         caps = meta.get("captures", [{}])
         return x, float(g["core:sample_rate"]), float(caps[0].get("core:frequency", mitte_hz or 0.0))
@@ -60,14 +60,14 @@ def lade_iq(pfad: Path, rate: float | None = None, mitte_hz: float | None = None
     elif name.endswith(".wav"):
         with wave.open(str(pfad), "rb") as w:
             if w.getnchannels() != 2 or w.getsampwidth() != 2:
-                raise GeraeteFehler("I/Q-WAV braucht 2 Kanäle mit 16 bit")
+                raise GeraeteFehler("I/Q WAV needs 2 channels with 16 bit")
             rate = rate or float(w.getframerate())
             r = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float32) / 32768.0
         x = (r[0::2] + 1j * r[1::2]).astype(np.complex64)
     else:
-        raise GeraeteFehler(f"Unbekanntes Dateiformat: {pfad.name}")
+        raise GeraeteFehler(f"Unknown file format: {pfad.name}")
     if not rate:
-        raise GeraeteFehler(f"Abtastrate für {pfad.name} unbekannt (in der Kennung ?rate=… angeben)")
+        raise GeraeteFehler(f"Sample rate for {pfad.name} unknown (specify ?rate=… in the ID)")
     return x, float(rate), float(mitte_hz or 0.0)
 
 
@@ -85,7 +85,7 @@ class DateiQuelle(RxQuelle):
         super().__init__(ppm)
         self.kennung = kennung
         self.pfad, werte = zerlege_kennung(kennung)
-        self.name = f"Datei {self.pfad.name}"
+        self.name = f"File {self.pfad.name}"
         self._rate_vorgabe = float(werte["rate"]) if "rate" in werte else None
         self._f_vorgabe = float(werte["f"]) if "f" in werte else None
         self.schleife = werte.get("schleife", "1") not in ("0", "nein", "false")
@@ -100,11 +100,11 @@ class DateiQuelle(RxQuelle):
 
     @property
     def faehigkeiten(self) -> Faehigkeiten:
-        return Faehigkeiten(True, False, 0, 1e12, (self.rate,) if self.rate else (), hinweis="Aufnahme")
+        return Faehigkeiten(True, False, 0, 1e12, (self.rate,) if self.rate else (), hinweis="Recording")
 
     def oeffnen(self) -> None:
         if not self.pfad.exists():
-            raise GeraeteFehler(f"Datei nicht gefunden: {self.pfad}")
+            raise GeraeteFehler(f"File not found: {self.pfad}")
         self._daten, self.rate, self.mitte_hz = lade_iq(self.pfad, self._rate_vorgabe, self._f_vorgabe)
 
     def starte_empfang(self, mitte_hz: float, rate: float, beim_block: Callable[[IqBlock], None]) -> None:
@@ -160,7 +160,7 @@ class DateiSenke(TxSenke):
         super().__init__(ppm)
         self.kennung = kennung
         self.pfad, _ = zerlege_kennung(kennung)
-        self.name = f"Datei-Senke {self.pfad.name}"
+        self.name = f"File sink {self.pfad.name}"
         self._faden: threading.Thread | None = None
         self._halt = threading.Event()
         self.geschrieben = 0
@@ -184,7 +184,7 @@ class DateiSenke(TxSenke):
         jetzt = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         meta.write_text(json.dumps({
             "global": {"core:datatype": "cf32_le", "core:sample_rate": rate, "core:version": "1.0.0",
-                       "core:recorder": f"HAM Operator Toolbox {__version__}", "core:description": "Sendesignal"},
+                       "core:recorder": f"HAM Operator Toolbox {__version__}", "core:description": "Transmit signal"},
             "captures": [{"core:sample_start": 0, "core:frequency": mitte_hz, "core:datetime": jetzt}],
             "annotations": []}, indent=1), encoding="utf-8")
 

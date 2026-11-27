@@ -28,7 +28,7 @@ def test_klimatologie():
     winter = calendar.timegm((2026, 3, 1, 2, 0, 0))
     assert es.saison(sommer) > 0.9 and es.saison(winter) < 0.1
     assert es.tageszeit(sommer, 10) > 0.8 and es.tageszeit(winter, 10) < 0.3
-    assert es.aussicht(sommer).startswith("gut") and es.aussicht(winter).startswith("kaum")
+    assert es.aussicht(sommer).startswith("good") and es.aussicht(winter).startswith("hardly")
     # Südhalbkugel um ein halbes Jahr versetzt
     assert es.saison(sommer, breite=-35) < 0.3
 
@@ -63,7 +63,7 @@ def test_es_reiter_bei_ft8_auf_6m():
     assert sichtbar() and f.es.f_mhz == pytest.approx(50.313, abs=0.01)
     f.es.bericht(time.time() - 30, -8, "EA7XX", "IM87", 50.313)
     assert f.es.oeffnung.anzahl == 1 and "6 m" in f.es.oeffnung.offen
-    assert [f.es.unter.tabText(i) for i in range(f.es.unter.count())] == ["Betrieb", "Antenne", "Sked"]
+    assert [f.es.unter.tabText(i) for i in range(f.es.unter.count())] == ["Operation", "Antenna", "Sked"]
     f.kopf.band.setCurrentIndex(f.kopf.band.findData(next(b.schluessel for b in f.kopf._sichtbar if b.name == "20 m")))
     assert not sichtbar()
     f.kopf.band.setCurrentIndex(f.kopf.band.findData(next(b.schluessel for b in f.kopf._sichtbar if b.name == "2 m")))

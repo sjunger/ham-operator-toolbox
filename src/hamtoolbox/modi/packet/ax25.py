@@ -38,10 +38,10 @@ class Adresse:
         t = t.rstrip("*")
         ruf, _, ssid = t.partition("-")
         if not ruf or len(ruf) > 6 or not ruf.isalnum():
-            raise ValueError(f"Ungültiges Rufzeichen „{text}“")
+            raise ValueError(f"Invalid callsign “{text}”")
         n = int(ssid) if ssid else 0
         if not 0 <= n <= 15:
-            raise ValueError(f"SSID außerhalb 0–15: „{text}“")
+            raise ValueError(f"SSID outside 0–15: “{text}”")
         return Adresse(ruf, n, h)
 
     def __str__(self) -> str:
@@ -121,10 +121,10 @@ def ui_rahmen(quelle: str, ziel: str, pfad: str, info: str | bytes) -> Rahmen:
     """UI-Rahmen aus Texten, z. B. ui_rahmen("DO6SJR-7", "APZHOT", "WIDE1-1,WIDE2-1", "!5113.00N/00648.00E-")."""
     p = [Adresse.aus_text(t) for t in pfad.split(",") if t.strip()]
     if len(p) > 8:
-        raise ValueError("Höchstens 8 Digipeater")
+        raise ValueError("At most 8 digipeaters")
     daten = info.encode("latin-1", errors="replace") if isinstance(info, str) else info
     if len(daten) > 256:
-        raise ValueError("Info höchstens 256 Bytes")
+        raise ValueError("Info at most 256 bytes")
     return Rahmen(Adresse.aus_text(ziel), Adresse.aus_text(quelle), p, daten)
 
 

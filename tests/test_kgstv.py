@@ -107,10 +107,10 @@ def test_kgstv_senden_ueber_datei_senke(tmp_path):
     f.kgstv.modulation.setCurrentIndex(1)             # 4-FSK
     f.kgstv._senden()
     ende = time.time() + 120
-    while time.time() < ende and not f.kgstv.zustand.text().startswith("Gesendet"):
+    while time.time() < ende and not f.kgstv.zustand.text().startswith("Sent"):
         app.processEvents()
         time.sleep(0.05)
-    assert f.kgstv.zustand.text() == "Gesendet"
+    assert f.kgstv.zustand.text() == "Sent"
     y, rate, mitte = lade_iq(tmp_path / "kg.sigmf-meta")
     z = sp.resample_poly(y, 1, 4)
     fertig = []

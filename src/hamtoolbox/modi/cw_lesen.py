@@ -171,7 +171,7 @@ class CwDekoderKern:
         # Nur wechseln, wenn nichts Angefangenes da ist: mitten in einer Aussendung bräche sonst
         # das Zeichen ab, und die nachträgliche Auswertung gäbe Text doppelt aus
         if (self.ton_hz is None or abs(neu - self.ton_hz) > 15) and self._ruhig():
-            log.debug("CW-Ton: %.0f Hz (%.0f dB)", neu, self.suche_db)
+            log.debug("CW tone: %.0f Hz (%.0f dB)", neu, self.suche_db)
             self.ton_hz = neu
 
     @property
@@ -325,7 +325,7 @@ class CwDekoderKern:
         self._zeichenluecke_ms = max(self._zeichenluecke_ms, 2.5 * self.punkt_ms)
         self._toene = list(toene[-24:])
         self._eingelernt = True
-        log.debug("CW eingelernt: Punkt %.0f ms (%.0f WpM), Zeichenlücke %.0f ms",
+        log.debug("CW learned: dot %.0f ms (%.0f WpM), character gap %.0f ms",
                   self.punkt_ms, self.wpm, self._zeichenluecke_ms)
 
     def _ton(self, dauer_ms: float) -> str:

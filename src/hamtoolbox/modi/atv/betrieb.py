@@ -89,7 +89,7 @@ class AtvQuelle:
             self._bild = np.frombuffer(daten, np.uint8).reshape(pal.AKTIV_ZEILEN, self.breite, 3)
         if self._bild is None:
             fehler = self._proc.stderr.read().decode(errors="replace") if self._proc.stderr else ""
-            log.error("ATV: ffmpeg liefert kein Bild: %s", fehler.strip()[-300:])
+            log.error("ATV: ffmpeg delivers no picture: %s", fehler.strip()[-300:])
             self._ende.set()
 
     def _ton_lesen(self) -> None:
@@ -225,7 +225,7 @@ class AtvEmpfang:
             try:
                 a = self._ton_dem(x)
             except Exception:
-                log.exception("ATV: Tondemodulation fehlgeschlagen")
+                log.exception("ATV: sound demodulation failed")
                 continue
             if len(a):
                 with self._lock:
@@ -270,7 +270,7 @@ class AtvEmpfang:
                 v = self.dem(x)
                 b = self.raster.einspeisen(v)
             except Exception:
-                log.exception("ATV: Verarbeitung fehlgeschlagen")
+                log.exception("ATV: processing failed")
                 continue
             self.stand.halbbilder = self.raster.halbbilder
             self.stand.farbe = self.raster.farbe_erkannt

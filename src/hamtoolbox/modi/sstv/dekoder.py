@@ -131,11 +131,11 @@ class SstvDekoder:
             werte = [1 if b < 1200 else 0 for b in bits]
             vis = sum(w << k for k, w in enumerate(werte[:7]))
             if sum(werte) % 2:
-                log.debug("VIS 0x%02X: Paritätsfehler", vis)
+                log.debug("VIS 0x%02X: parity error", vis)
                 continue
             modus = MODI.get(vis)
             if modus is None:
-                log.info("SSTV: VIS 0x%02X – Modus nicht unterstützt", vis)
+                log.info("SSTV: VIS 0x%02X – mode not supported", vis)
                 continue
             # genaue Flanke im Sample-Raster
             s = i * ms
@@ -145,7 +145,7 @@ class SstvDekoder:
             self.ablage_hz = ablage
             self._frequenz[ab:] -= np.float32(ablage)
             if abs(ablage) > 20:
-                log.info("SSTV: Frequenzablage %+.0f Hz ausgeglichen", ablage)
+                log.info("SSTV: frequency offset %+.0f Hz compensated", ablage)
             self._starten(modus, self._basis + flanke + int(0.3 * self.rate))
             return
         self._ms_ab = self._basis + max(0, (n - 300)) * ms
@@ -160,7 +160,7 @@ class SstvDekoder:
         self._b = modus.periode_ms * self.rate / 1000
         self._a = t0 + modus.erster_sync_ms * self.rate / 1000
         self._ohne_sync = 0
-        log.info("SSTV: %s erkannt", modus.name)
+        log.info("SSTV: %s detected", modus.name)
         self.bei_beginn(self.bild)
 
     # --- Bild ---------------------------------------------------------------
@@ -186,7 +186,7 @@ class SstvDekoder:
             else:
                 self._ohne_sync += 1
                 if self._ohne_sync >= OHNE_SYNC_ENDE:
-                    log.info("SSTV: Signal verloren nach %d Zeilen", b.zeilen)
+                    log.info("SSTV: signal lost after %d lines", b.zeilen)
                     self._abschliessen()
                     return
             self._periode_dekodieren(k, self._a + self._b * k)
@@ -288,8 +288,8 @@ class SstvDekoder:
                 if self._ende_periode(k) - self._basis <= len(self._frequenz):
                     self._periode_dekodieren(k, self._a + self._b * k)
         b.vollstaendig = b.zeilen >= m.hoehe
-        log.info("SSTV: %s %s (%d von %d Zeilen, %d Syncs)", m.name,
-                 "vollständig" if b.vollstaendig else "abgebrochen", b.zeilen, m.hoehe, len(b.syncs))
+        log.info("SSTV: %s %s (%d of %d lines, %d syncs)", m.name,
+                 "complete" if b.vollstaendig else "aborted", b.zeilen, m.hoehe, len(b.syncs))
         self._ms_ab = int(self._ende_periode(max(0, b.zeilen // m.zeilen_je_periode - 1)))
         self.bild = None
         self.ablage_hz = 0.0

@@ -154,7 +154,7 @@ def test_arbeitsplatz_im_hauptfenster():
     f.freedata.ereignis_sig.connect(lambda art, d: meldungen.append((art, d)))
     f._fd_senden(M.signalling, [f._fd[0].fabrik.cq()])          # ohne Freigabe: unterdrückt
     app.processEvents()
-    assert any(art == "fehler" and "nicht freigegeben" in d["text"] for art, d in meldungen)
+    assert any(art == "fehler" and "not enabled" in d["text"] for art, d in meldungen)
     f.kopf.modus.setCurrentText("FT8")
     assert f._fd is None and f._ap_name == "slot"
     f.close()

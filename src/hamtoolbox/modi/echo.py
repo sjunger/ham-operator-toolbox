@@ -42,7 +42,7 @@ def plan(t0: float, laufzeit_s: float, umschalten_s: float = 0.0, kabel: bool = 
         return Plan(t0, t0 + dauer, t0 + 0.3, t0 + dauer - 0.2)
     dauer = min(TX_MAX_S, laufzeit_s - umschalten_s)
     if dauer < 0.5:
-        raise ValueError(f"Umschaltzeit {umschalten_s:.2f} s zu lang für die Laufzeit {laufzeit_s:.2f} s")
+        raise ValueError(f"Switching time {umschalten_s:.2f} s too long for the delay {laufzeit_s:.2f} s")
     return Plan(t0, t0 + dauer, t0 + laufzeit_s + RAND_S, t0 + laufzeit_s + dauer - RAND_S)
 
 
@@ -187,7 +187,7 @@ class Ablauf:
         warten = t0 - time.time()
         if warten > 0 and stopp.wait(warten):
             return False
-        self.melden("zustand", f"Zyklus {aus.zyklen + 1}: sende {p.tx_dauer:.2f} s Ton {self.ton_hz:.0f} Hz, "
+        self.melden("zustand", f"Cycle {aus.zyklen + 1}: transmitting {p.tx_dauer:.2f} s tone {self.ton_hz:.0f} Hz, "
                                f"Laufzeit {laufzeit:.3f} s, erwarte {f_erw:.1f} Hz (Doppler {doppler:+.1f} Hz)")
         self.senden(audio, p.tx_dauer)
         rest = p.rx_bis + 0.4 - time.time()
@@ -195,8 +195,8 @@ class Ablauf:
             return False
         self.sammler_setzen(None)
         if not sammler.fertig:
-            self.melden("zustand", f"Zyklus {aus.zyklen + 1}: Empfangsfenster unvollständig "
-                                   f"({sammler.gefuellt / max(1, sammler.n):.0%}) – Umschalten zu langsam?")
+            self.melden("zustand", f"Cycle {aus.zyklen + 1}: receive window incomplete "
+                                   f"({sammler.gefuellt / max(1, sammler.n):.0%}) – switching too slow?")
         else:
             einzel, mittel = aus.zufuegen(sammler.daten, f_erw)
             self.melden("ergebnis", {"einzel": einzel, "mittel": mittel, "f": aus.frequenzen,
@@ -209,6 +209,6 @@ class Ablauf:
         try:
             while not stopp.is_set() and self.zyklus(stopp):
                 pass
-            self.melden("ende", f"Echotest beendet nach {self.auswertung.zyklen} Zyklen.")
+            self.melden("ende", f"Echo test finished after {self.auswertung.zyklen} cycles.")
         finally:
             self.sammler_setzen(None)

@@ -46,7 +46,7 @@ class Band:
 
     @property
     def anzeige(self) -> str:
-        return f"{self.name} {self.modus}" + (" (experimentell)" if self.experimentell else "")
+        return f"{self.name} {self.modus}" + (" (experimental)" if self.experimentell else "")
 
 
 class BandFehler(ValueError):
@@ -61,12 +61,12 @@ def _band_aus(eintrag: dict, nr: int) -> Band:
             modus = "Q65-" + modus[3:]
         dial = float(eintrag["dial_mhz"])
     except (KeyError, TypeError, ValueError) as exc:
-        raise BandFehler(f"Eintrag {nr}: name, modus und dial_mhz sind Pflicht ({exc})") from exc
+        raise BandFehler(f"Entry {nr}: name, modus and dial_mhz are required ({exc})") from exc
     if not name or not modus or dial <= 0:
-        raise BandFehler(f"Eintrag {nr}: ungültige Angaben")
+        raise BandFehler(f"Entry {nr}: invalid values")
     lo = float(eintrag.get("lo_mhz", 0.0))
     if lo < 0 or lo >= dial:
-        raise BandFehler(f"Eintrag {nr}: lo_mhz muss kleiner als dial_mhz sein")
+        raise BandFehler(f"Entry {nr}: lo_mhz must be lower than dial_mhz")
     versatz = float(eintrag.get("sende_versatz_mhz", 0.0))
     bake = float(eintrag.get("bake_mhz", 0.0))
     laender = eintrag.get("laender", [])
@@ -82,11 +82,11 @@ def lade_text(text: str) -> list[Band]:
     daten = tomllib.loads(text)
     baender = [_band_aus(e, i + 1) for i, e in enumerate(daten.get("band", []))]
     if not baender:
-        raise BandFehler("Die Bandtabelle enthält keinen Eintrag [[band]]")
+        raise BandFehler("The band table contains no [[band]] entry")
     schluessel = [b.schluessel for b in baender]
     doppelt = {s for s in schluessel if schluessel.count(s) > 1}
     if doppelt:
-        raise BandFehler(f"Doppelte Einträge: {', '.join(sorted(doppelt))}")
+        raise BandFehler(f"Duplicate entries: {', '.join(sorted(doppelt))}")
     return baender
 
 
@@ -141,7 +141,7 @@ def ergaenzen(benutzer: str, vorlage: str) -> str:
         i = benutzer.find("[[band]]")
         text = benutzer[:i] + f"version = {v_neu}\n\n" + benutzer[i:]
     if neu:
-        text += f"\n# --- ergänzt aus Vorlage Version {v_neu} " + "-" * 50 + "\n" + "\n".join(neu)
+        text += f"\n# --- added from default version {v_neu} " + "-" * 50 + "\n" + "\n".join(neu)
     return text
 
 
@@ -206,8 +206,8 @@ def _mhz(hz: int) -> str:
 
 def als_text(baender: list[Band], version: int, entfernt: list[str] | None = None) -> str:
     """Bandtabelle als TOML (Reihenfolge wie übergeben)."""
-    z = ["# Bandtabelle von HAM Operator Toolbox – bearbeitet in Einstellungen → Bänder und Betriebsarten.",
-         "# Felder siehe Vorlage (hamtoolbox/data/baender.toml). Frequenzen in MHz (Dial, USB).", "",
+    z = ["# Band table of HAM Operator Toolbox – edited in Settings → Bands and modes.",
+         "# Fields see default (hamtoolbox/data/baender.toml). Frequencies in MHz (dial, USB).", "",
          f"version = {version}"]
     if entfernt:
         z.append("entfernt = [" + ", ".join(_toml_text(x) for x in sorted(set(entfernt))) + "]")
@@ -254,9 +254,9 @@ def pruefen(b: Band, klasse: str = "A", contest: bool = False) -> tuple[str, str
     from hamtoolbox.modi import betriebsarten as ba
     from hamtoolbox.modi import sender
     if not ba.gueltig(b.modus):
-        return "fehler", f"Betriebsart {b.modus} unbekannt"
+        return "fehler", f"Mode {b.modus} unknown"
     if b.lo_hz and b.lo_hz >= b.dial_hz:
-        return "fehler", "Konverter-Oszillator muss unter der Dial-Frequenz liegen"
+        return "fehler", "Converter oscillator must be below the dial frequency"
     if not b.lo_hz:
         # keine Abstimmung außerhalb der Amateurbänder: Dial und belegter Audiobereich im selben Band
         try:
@@ -269,10 +269,10 @@ def pruefen(b: Band, klasse: str = "A", contest: bool = False) -> tuple[str, str
             von, bis = b.dial_hz + 200.0 + min(0.0, unten), b.dial_hz + 3_000.0 + max(0.0, oben)
         band = sicherheit.amateurband(b.dial_hz)
         if band is None or sicherheit.amateurband(von) != band or sicherheit.amateurband(bis) != band:
-            return "fehler", "liegt nicht ganz in einem Amateurfunkband (Dial bis Ende des Audiobereichs)"
+            return "fehler", "is not completely within an amateur radio band (dial to end of the audio range)"
     anbieten, grund = sender.sendebewertung(b, klasse, contest)
     if not anbieten:
-        return "aus", "Bandplan sieht die Betriebsart hier nicht vor – wird nur im Labor-Modus angeboten"
+        return "aus", "Band plan does not provide for the mode here – offered only in lab mode"
     if grund:
         return "empfang", grund
     return "ok", ""

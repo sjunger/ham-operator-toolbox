@@ -15,11 +15,11 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QDialog, QDialogBut
 
 from hamtoolbox.dienste import logbuch, logserver
 
-SPALTEN = ("Datum", "UTC", "Rufzeichen", "Band", "Betriebsart", "Frequenz", "gesendet", "empfangen", "Locator",
-           "QRZ", "Club Log", "eQSL", "LoTW", "DCL", "Kommentar")
+SPALTEN = ("Date", "UTC", "Callsign", "Band", "Mode", "Frequency", "sent", "rcvd", "Locator",
+           "QRZ", "Club Log", "eQSL", "LoTW", "DCL", "Comment")
 STATUS = (("qrz", 9), ("clublog", 10), ("eqsl", 11), ("lotw", 12), ("dcl", 13))
 NAMEN = {"qrz": "QRZ.com", "clublog": "Club Log", "eqsl": "eQSL", "lotw": "LoTW (TQSL)",
-         "udp_wsjtx": "Lokal: WSJT-X-UDP", "udp_adif": "Lokal: ADIF-UDP"}
+         "udp_wsjtx": "Local: WSJT-X UDP", "udp_adif": "Local: ADIF UDP"}
 
 
 class LogFenster(QWidget):
@@ -31,7 +31,7 @@ class LogFenster(QWidget):
     def __init__(self, buch: logbuch.Logbuch, zugaenge: logserver.Zugaenge, rufzeichen: str = "", parent=None,
                  locator: str = "", cabrillo_vorgabe=None):
         super().__init__(parent, Qt.WindowType.Window)
-        self.setWindowTitle("Logbuch")
+        self.setWindowTitle("Log")
         self.resize(1100, 600)
         self.buch, self.z, self.rufzeichen = buch, zugaenge, rufzeichen
         self.locator = locator
@@ -40,7 +40,7 @@ class LogFenster(QWidget):
         lay = QVBoxLayout(self)
         oben = QHBoxLayout()
         self.suche = QLineEdit()
-        self.suche.setPlaceholderText("Suchen: Rufzeichen, Band, Betriebsart, Locator, Datum …")
+        self.suche.setPlaceholderText("Search: callsign, band, mode, locator, date …")
         self.suche.textChanged.connect(self._filtern)
         oben.addWidget(self.suche, 1)
         self.anzahl = QLabel("")
@@ -62,33 +62,33 @@ class LogFenster(QWidget):
         tabellen_menue(self.tabelle, self, lambda z: (self.tabelle.item(z, 2).text(), self.tabelle.item(z, 8).text())
                        if self.tabelle.item(z, 2) and self.tabelle.item(z, 8) else None)
         knoepfe = QHBoxLayout()
-        export = QPushButton("ADIF exportieren …")
+        export = QPushButton("Export ADIF …")
         export.clicked.connect(self._exportieren)
         knoepfe.addWidget(export)
-        imp = QPushButton("ADIF importieren …")
+        imp = QPushButton("Import ADIF …")
         imp.clicked.connect(self._importieren)
         knoepfe.addWidget(imp)
-        loeschen = QPushButton("Löschen")
+        loeschen = QPushButton("Delete")
         loeschen.setShortcut(QKeySequence.StandardKey.Delete)
         loeschen.clicked.connect(self._loeschen)
         knoepfe.addWidget(loeschen)
         knoepfe.addSpacing(16)
-        self.hoch = QPushButton("Hochladen ▾")
+        self.hoch = QPushButton("Upload ▾")
         self._hoch_menue = QMenu(self)
         self.hoch.setMenu(self._hoch_menue)
         self._hoch_menue.aboutToShow.connect(self._menue_fuellen)
         knoepfe.addWidget(self.hoch)
-        dcl = QPushButton("DCL-Datei …")
-        dcl.setToolTip("DCL (DARC) hat keine Upload-Schnittstelle: noch nicht gemeldete QSOs als ADIF speichern, auf "
-                       "dcl.darc.de hochladen und danach als gemeldet markieren")
+        dcl = QPushButton("DCL file …")
+        dcl.setToolTip("DCL (DARC) has no upload interface: save QSOs not yet reported as ADIF, upload them to "
+                       "dcl.darc.de and then mark them as reported")
         dcl.clicked.connect(self._dcl)
         knoepfe.addWidget(dcl)
         cab = QPushButton("Cabrillo …")
-        cab.setToolTip("Contest-Log im Cabrillo-Format 3.0 (Zeitraum oder markierte QSOs)")
+        cab.setToolTip("Contest log in Cabrillo format 3.0 (period or selected QSOs)")
         cab.clicked.connect(self._cabrillo)
         knoepfe.addWidget(cab)
         knoepfe.addStretch(1)
-        zug = QPushButton("Zugänge …")
+        zug = QPushButton("Accounts …")
         zug.clicked.connect(self._zugaenge)
         knoepfe.addWidget(zug)
         lay.addLayout(knoepfe)
@@ -132,7 +132,7 @@ class LogFenster(QWidget):
             ok = not t or all(teil in zeile for teil in t.split())
             self.tabelle.setRowHidden(z, not ok)
             sichtbar += ok
-        self.anzahl.setText(f"{sichtbar} von {len(self._saetze)} QSOs")
+        self.anzahl.setText(f"{sichtbar} of {len(self._saetze)} QSOs")
 
     def _auswahl(self) -> list[int]:
         """Indizes (im Logbuch) der markierten Zeilen; ohne Markierung die sichtbaren."""
@@ -145,51 +145,51 @@ class LogFenster(QWidget):
     def _exportieren(self) -> None:
         markiert = bool(self.tabelle.selectedIndexes())
         vorschlag = str(Path.home() / f"hamtoolbox_{time.strftime('%Y%m%d')}.adi")
-        pfad, _ = QFileDialog.getSaveFileName(self, "ADIF exportieren", vorschlag, "ADIF (*.adi *.adif)")
+        pfad, _ = QFileDialog.getSaveFileName(self, "Export ADIF", vorschlag, "ADIF (*.adi *.adif)")
         if pfad:
             n = self.buch.exportieren(Path(pfad), self._auswahl())
-            self.zustand.setText(f"{n} QSOs {'(Auswahl) ' if markiert else ''}exportiert: {pfad}")
+            self.zustand.setText(f"{n} QSOs {'(selection) ' if markiert else ''}exported: {pfad}")
 
     def _importieren(self) -> None:
-        pfad, _ = QFileDialog.getOpenFileName(self, "ADIF importieren", str(Path.home()), "ADIF (*.adi *.adif);;"
-                                              "Alle Dateien (*)")
+        pfad, _ = QFileDialog.getOpenFileName(self, "Import ADIF", str(Path.home()), "ADIF (*.adi *.adif);;"
+                                              "All files (*)")
         if pfad:
             neu, doppelt = self.buch.importieren(Path(pfad))
             self.neu_laden()
-            self.zustand.setText(f"{neu} QSOs übernommen, {doppelt} schon vorhanden")
+            self.zustand.setText(f"{neu} QSOs imported, {doppelt} already present")
 
     def _loeschen(self) -> None:
         idx = sorted({self.tabelle.item(i.row(), 0).data(Qt.ItemDataRole.UserRole)
                       for i in self.tabelle.selectedIndexes()})
         if not idx:
             return
-        if QMessageBox.question(self, "Löschen", f"{len(idx)} QSO(s) endgültig aus dem Logbuch löschen?") != \
+        if QMessageBox.question(self, "Delete", f"Permanently delete {len(idx)} QSO(s) from the log?") != \
                 QMessageBox.StandardButton.Yes:
             return
         self.buch.loeschen(idx)
         self.neu_laden()
-        self.zustand.setText(f"{len(idx)} QSO(s) gelöscht")
+        self.zustand.setText(f"{len(idx)} QSO(s) deleted")
 
     # --- Hochladen -----------------------------------------------------------------------------
     def _menue_fuellen(self) -> None:
         self._hoch_menue.clear()
         for d in ("qrz", "clublog", "eqsl", "lotw", "udp_wsjtx", "udp_adif"):
-            a = self._hoch_menue.addAction(f"{NAMEN[d]}: Auswahl bzw. sichtbare")
+            a = self._hoch_menue.addAction(f"{NAMEN[d]}: selection or visible")
             a.setEnabled(logserver.eingerichtet(d, self.z))
             a.triggered.connect(lambda _=False, d=d: self.hochladen(d, self._auswahl()))
             if d in logbuch.DIENSTE:
-                b = self._hoch_menue.addAction(f"{NAMEN[d]}: alle noch nicht hochgeladenen")
+                b = self._hoch_menue.addAction(f"{NAMEN[d]}: all not yet uploaded")
                 b.setEnabled(logserver.eingerichtet(d, self.z))
                 b.triggered.connect(lambda _=False, d=d: self.hochladen(d, self.buch.offen(d)))
             self._hoch_menue.addSeparator()
 
     def hochladen(self, dienst: str, idx: list[int]) -> None:
         if not idx:
-            self.zustand.setText("Nichts hochzuladen")
+            self.zustand.setText("Nothing to upload")
             return
         saetze = self.buch.lesen()
         auswahl = [saetze[i] for i in idx if 0 <= i < len(saetze)]
-        self.zustand.setText(f"{NAMEN[dienst]}: lade {len(auswahl)} QSO(s) hoch …")
+        self.zustand.setText(f"{NAMEN[dienst]}: uploading {len(auswahl)} QSO(s) …")
 
         def lauf() -> None:
             erg = logserver.senden(dienst, self.z, auswahl, self.rufzeichen)
@@ -206,21 +206,21 @@ class LogFenster(QWidget):
             self.z.gesperrt.append(dienst)
             self.zugaenge_geaendert.emit()
         self.neu_laden()
-        self.zustand.setText(f"{NAMEN[dienst]}: {sum(e.ok for e in erg)} von {len(erg)} erfolgreich"
+        self.zustand.setText(f"{NAMEN[dienst]}: {sum(e.ok for e in erg)} of {len(erg)} successful"
                              + (f" – {fehler[0].meldung}" if fehler else (f" – {erg[0].meldung}" if erg else "")))
 
     def _dcl(self) -> None:
         offen = self.buch.offen("dcl")
         if not offen:
-            self.zustand.setText("DCL: alle QSOs sind schon gemeldet")
+            self.zustand.setText("DCL: all QSOs have already been reported")
             return
-        pfad, _ = QFileDialog.getSaveFileName(self, "ADIF für DCL speichern",
+        pfad, _ = QFileDialog.getSaveFileName(self, "Save ADIF for DCL",
                                               str(Path.home() / f"dcl_{time.strftime('%Y%m%d')}.adi"), "ADIF (*.adi)")
         if not pfad:
             return
         n = self.buch.exportieren(Path(pfad), offen)
-        if QMessageBox.question(self, "DCL", f"{n} QSOs gespeichert: {pfad}\n\nDatei jetzt auf dcl.darc.de hochladen "
-                                "(Weboberfläche). Nach erfolgreichem Upload als gemeldet markieren?") == \
+        if QMessageBox.question(self, "DCL", f"{n} QSOs saved: {pfad}\n\nUpload the file to dcl.darc.de now "
+                                "(web interface). Mark as reported after a successful upload?") == \
                 QMessageBox.StandardButton.Yes:
             self.buch.status_setzen(offen, "dcl")
             self.neu_laden()
@@ -231,7 +231,7 @@ class LogFenster(QWidget):
             else []
         d = CabrilloDialog(alle, auswahl, self.rufzeichen, self.locator, self.cabrillo_vorgabe, self)
         if d.exec():
-            self.zustand.setText(f"Cabrillo mit {d.ergebnis.qsos} QSOs gespeichert: {d.pfad}")
+            self.zustand.setText(f"Cabrillo with {d.ergebnis.qsos} QSOs saved: {d.pfad}")
         self.zugaenge_geaendert.emit()            # Kopfangaben in den Einstellungen sichern
 
     def _zugaenge(self) -> None:
@@ -246,12 +246,12 @@ class ZugaengeDialog(QDialog):
 
     def __init__(self, z: logserver.Zugaenge, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Logserver und lokale Logprogramme")
+        self.setWindowTitle("Log services and local logging programs")
         self.z = z
         lay = QVBoxLayout(self)
-        hinweis = QLabel("Die Zugangsdaten stehen in der Einstellungsdatei (nur für dich lesbar). Club Log braucht "
-                         "zusätzlich einen Anwendungsschlüssel, den Club Log auf Anfrage vergibt; QRZ.com setzt ein "
-                         "Abonnement voraus. LoTW lädt über das installierte TQSL mit deinem Zertifikat hoch.")
+        hinweis = QLabel("The credentials are stored in the settings file (readable only by you). Club Log additionally "
+                         "needs an application key, which Club Log issues on request; QRZ.com requires a "
+                         "subscription. LoTW uploads via the installed TQSL with your certificate.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         lay.addWidget(hinweis)
@@ -270,47 +270,47 @@ class ZugaengeDialog(QDialog):
 
         f = gruppe("QRZ.com Logbook")
         self.qrz = feld(z.qrz_schluessel, True)
-        f.addRow("API-Schlüssel", self.qrz)
-        self.qrz_auto = QCheckBox("jedes neue QSO sofort hochladen")
+        f.addRow("API key", self.qrz)
+        self.qrz_auto = QCheckBox("upload every new QSO immediately")
         self.qrz_auto.setChecked(z.qrz_auto)
         f.addRow("", self.qrz_auto)
         f = gruppe("Club Log")
         self.cl_mail, self.cl_pw, self.cl_api = feld(z.clublog_email), feld(z.clublog_passwort, True), \
             feld(z.clublog_api, True)
         f.addRow("E-Mail", self.cl_mail)
-        f.addRow("Passwort (Anwendungspasswort)", self.cl_pw)
-        f.addRow("Anwendungsschlüssel", self.cl_api)
-        self.cl_auto = QCheckBox("jedes neue QSO sofort hochladen")
+        f.addRow("Password (application password)", self.cl_pw)
+        f.addRow("Application key", self.cl_api)
+        self.cl_auto = QCheckBox("upload every new QSO immediately")
         self.cl_auto.setChecked(z.clublog_auto)
         f.addRow("", self.cl_auto)
         f = gruppe("eQSL")
         self.eq_user, self.eq_pw, self.eq_qth = feld(z.eqsl_benutzer), feld(z.eqsl_passwort, True), feld(z.eqsl_qth)
-        f.addRow("Benutzer", self.eq_user)
-        f.addRow("Passwort", self.eq_pw)
-        f.addRow("QTH-Spitzname (optional)", self.eq_qth)
-        self.eq_auto = QCheckBox("jedes neue QSO sofort hochladen")
+        f.addRow("User", self.eq_user)
+        f.addRow("Password", self.eq_pw)
+        f.addRow("QTH nickname (optional)", self.eq_qth)
+        self.eq_auto = QCheckBox("upload every new QSO immediately")
         self.eq_auto.setChecked(z.eqsl_auto)
         f.addRow("", self.eq_auto)
-        f = gruppe("LoTW über TQSL")
+        f = gruppe("LoTW via TQSL")
         self.tqsl, self.lotw_ort = feld(z.tqsl_pfad), feld(z.lotw_standort)
         f.addRow("TQSL", self.tqsl)
         f.addRow("Station Location", self.lotw_ort)
-        self.lotw_auto = QCheckBox("jedes neue QSO sofort hochladen")
+        self.lotw_auto = QCheckBox("upload every new QSO immediately")
         self.lotw_auto.setChecked(z.lotw_auto)
         f.addRow("", self.lotw_auto)
-        f = gruppe("Lokale Logprogramme (UDP)")
-        self.wsjtx = QCheckBox("WSJT-X-Protokoll (Log4OM, N1MM, GridTracker, JTAlert → HRD, DXKeeper …)")
+        f = gruppe("Local logging programs (UDP)")
+        self.wsjtx = QCheckBox("WSJT-X protocol (Log4OM, N1MM, GridTracker, JTAlert → HRD, DXKeeper …)")
         self.wsjtx.setChecked(z.udp_wsjtx)
         self.wsjtx_ziel = feld(z.udp_wsjtx_ziel)
         f.addRow(self.wsjtx)
-        f.addRow("Ziel", self.wsjtx_ziel)
-        self.adifudp = QCheckBox("ADIF über UDP (z. B. QSO-Weiterleitung des HRD Logbook)")
+        f.addRow("Target", self.wsjtx_ziel)
+        self.adifudp = QCheckBox("ADIF via UDP (e.g. QSO forwarding of HRD Logbook)")
         self.adifudp.setChecked(z.udp_adif)
         self.adifudp_ziel = feld(z.udp_adif_ziel)
         f.addRow(self.adifudp)
-        f.addRow("Ziel", self.adifudp_ziel)
+        f.addRow("Target", self.adifudp_ziel)
         if z.gesperrt:
-            frei = QPushButton(f"Abgeschaltet nach Anmeldefehler: {', '.join(z.gesperrt)} – wieder einschalten")
+            frei = QPushButton(f"Disabled after login error: {', '.join(z.gesperrt)} – enable again")
             frei.clicked.connect(lambda: (z.gesperrt.clear(), frei.setEnabled(False)))
             lay.addWidget(frei)
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
@@ -344,7 +344,7 @@ class CabrilloDialog(QDialog):
 
         from hamtoolbox.dienste import cabrillo
         super().__init__(parent)
-        self.setWindowTitle("Cabrillo-Export (Contest-Log)")
+        self.setWindowTitle("Cabrillo export (contest log)")
         self.resize(980, 760)
         self.alle, self.auswahl, self.ruf, self.loc, self.v = saetze_alle, saetze_auswahl, rufzeichen, locator, vorgabe
         self._c = cabrillo
@@ -355,7 +355,7 @@ class CabrilloDialog(QDialog):
         self.contest.setEditable(True)
         self.contest.addItems([vorgabe.contest] if vorgabe.contest else [])
         self.contest.setCurrentText(vorgabe.contest)
-        self.contest.setToolTip("Contest-Kennung nach Ausschreibung (Cabrillo „CONTEST:“), z. B. WW-DIGI")
+        self.contest.setToolTip("Contest ID according to the rules (Cabrillo “CONTEST:”), e.g. WW-DIGI")
         links.addRow("Contest", self.contest)
         utc = QTimeZone.utc()
         heute = dt.datetime.now(dt.timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
@@ -369,8 +369,8 @@ class CabrilloDialog(QDialog):
         zr.addWidget(self.von)
         zr.addWidget(QLabel("bis"))
         zr.addWidget(self.bis)
-        links.addRow("Zeitraum", zr)
-        self.nur_auswahl = QCheckBox(f"nur die markierten QSOs ({len(saetze_auswahl)})")
+        links.addRow("Period", zr)
+        self.nur_auswahl = QCheckBox(f"only the selected QSOs ({len(saetze_auswahl)})")
         self.nur_auswahl.setEnabled(bool(saetze_auswahl))
         self.nur_auswahl.setChecked(bool(saetze_auswahl))
         links.addRow("", self.nur_auswahl)
@@ -378,12 +378,12 @@ class CabrilloDialog(QDialog):
         for k, t in cabrillo.AUSTAUSCH.items():
             self.austausch.addItem(t, k)
         self.austausch.setCurrentIndex(max(0, self.austausch.findData(vorgabe.austausch)))
-        links.addRow("Austausch", self.austausch)
+        links.addRow("Exchange", self.austausch)
         self.erste = QSpinBox()
         self.erste.setRange(1, 99999)
         self.erste.setValue(vorgabe.erste_nummer)
-        links.addRow("Erste eigene Nummer", self.erste)
-        self.snr = QCheckBox("S/N-Rapporte (dB) digitaler Betriebsarten als 599")
+        links.addRow("First own number", self.erste)
+        self.snr = QCheckBox("S/N reports (dB) of digital modes as 599")
         self.snr.setChecked(vorgabe.snr_als_599)
         links.addRow("", self.snr)
 
@@ -399,19 +399,19 @@ class CabrilloDialog(QDialog):
         kat = QHBoxLayout()
         for w in (self.operator, self.leistung, self.assistiert, self.sender):
             kat.addWidget(w)
-        links.addRow("Kategorie", kat)
+        links.addRow("Category", kat)
         oben.addLayout(links, 3)
         rechts = QFormLayout()
         self.name, self.email, self.location, self.operators = (QLineEdit(x) for x in (
             vorgabe.name, vorgabe.email, vorgabe.location, vorgabe.operators))
-        self.location.setPlaceholderText("z. B. DL (je nach Ausschreibung)")
+        self.location.setPlaceholderText("e.g. DL (depending on the rules)")
         self.operators.setPlaceholderText(rufzeichen)
         self.adresse = QPlainTextEdit(vorgabe.adresse)
         self.adresse.setMaximumHeight(60)
         self.soapbox = QPlainTextEdit(vorgabe.soapbox)
         self.soapbox.setMaximumHeight(50)
-        for t, w in (("Name", self.name), ("E-Mail", self.email), ("Adresse", self.adresse), ("LOCATION", self.location),
-                     ("Operatoren", self.operators), ("Soapbox", self.soapbox)):
+        for t, w in (("Name", self.name), ("E-Mail", self.email), ("Address", self.adresse), ("LOCATION", self.location),
+                     ("Operators", self.operators), ("Soapbox", self.soapbox)):
             rechts.addRow(t, w)
         oben.addLayout(rechts, 2)
         lay.addLayout(oben)
@@ -426,8 +426,8 @@ class CabrilloDialog(QDialog):
         self.warn.setStyleSheet("color: #f2a54a")
         lay.addWidget(self.warn)
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
-        bb.button(QDialogButtonBox.StandardButton.Save).setText("Speichern …")
-        bb.button(QDialogButtonBox.StandardButton.Cancel).setText("Abbrechen")
+        bb.button(QDialogButtonBox.StandardButton.Save).setText("Save …")
+        bb.button(QDialogButtonBox.StandardButton.Cancel).setText("Cancel")
         bb.accepted.connect(self._speichern)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
@@ -469,16 +469,16 @@ class CabrilloDialog(QDialog):
         self.ergebnis = self._c.erzeugen(self.saetze(), self.ruf, self.loc, self._vorgabe())
         self.vorschau.setPlainText(self.ergebnis.text.replace("\r\n", "\n"))
         w = self.ergebnis.warnungen
-        self.warn.setText(f"{self.ergebnis.qsos} QSOs. " + (f"{len(w)} {'Hinweis' if len(w) == 1 else 'Hinweise'}: "
+        self.warn.setText(f"{self.ergebnis.qsos} QSOs. " + (f"{len(w)} {'note' if len(w) == 1 else 'notes'}: "
                                                             + "; ".join(w[:6])
-                                                            + (" …" if len(w) > 6 else "") if w else "Keine Hinweise."))
+                                                            + (" …" if len(w) > 6 else "") if w else "No notes."))
 
     def _speichern(self) -> None:
         if not self.ergebnis or not self.ergebnis.qsos:
-            QMessageBox.information(self, "Cabrillo", "Keine QSOs im gewählten Zeitraum.")
+            QMessageBox.information(self, "Cabrillo", "No QSOs in the chosen period.")
             return
         vorschlag = str(Path.home() / f"{(self.ruf or 'log').replace('/', '-')}.log")
-        pfad, _ = QFileDialog.getSaveFileName(self, "Cabrillo speichern", vorschlag, "Cabrillo (*.log *.cbr)")
+        pfad, _ = QFileDialog.getSaveFileName(self, "Save Cabrillo", vorschlag, "Cabrillo (*.log *.cbr)")
         if not pfad:
             return
         Path(pfad).write_text(self.ergebnis.text, encoding="ascii", errors="replace", newline="")

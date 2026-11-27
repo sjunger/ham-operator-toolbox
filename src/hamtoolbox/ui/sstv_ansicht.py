@@ -37,7 +37,7 @@ class SstvAnsicht(QWidget):
         lay = QHBoxLayout(self)
         # Empfang
         rx = QVBoxLayout()
-        self.rx_titel = QLabel("Empfang: wartet auf VIS …")
+        self.rx_titel = QLabel("Receive: waiting for VIS …")
         rx.addWidget(self.rx_titel)
         self.rx_bild = QLabel()
         self.rx_bild.setMinimumSize(320, 256)
@@ -53,28 +53,28 @@ class SstvAnsicht(QWidget):
         lay.addLayout(rx, 3)
         # Senden
         tx = QVBoxLayout()
-        tx.addWidget(QLabel("Senden"))
+        tx.addWidget(QLabel("Transmit"))
         self.modus = QComboBox()
         self.modus.addItems(sender.SENDEMODI)
         self.modus.setCurrentText("Martin M1")
         self.modus.currentTextChanged.connect(lambda _: self._vorschau_neu())
         tx.addWidget(self.modus)
         self.text = QLineEdit("")
-        self.text.setPlaceholderText("Text im Bild (z. B. Rapport, Locator)")
+        self.text.setPlaceholderText("Text in the image (e.g. report, locator)")
         self.text.editingFinished.connect(self._vorschau_neu)
         tx.addWidget(self.text)
-        wahl = QPushButton("Bild wählen …")
+        wahl = QPushButton("Choose image …")
         wahl.clicked.connect(self._waehlen)
         tx.addWidget(wahl)
-        self.tx_bild = QLabel("kein Bild")
+        self.tx_bild = QLabel("no picture")
         self.tx_bild.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.tx_bild.setMinimumSize(240, 192)
         tx.addWidget(self.tx_bild)
         knoepfe = QHBoxLayout()
-        self.senden_knopf = QPushButton("Senden")
+        self.senden_knopf = QPushButton("Transmit")
         self.senden_knopf.setEnabled(False)
         self.senden_knopf.clicked.connect(self._senden)
-        stopp = QPushButton("Stopp")
+        stopp = QPushButton("Stop")
         stopp.clicked.connect(self.stopp.emit)
         knoepfe.addWidget(self.senden_knopf)
         knoepfe.addWidget(stopp)
@@ -90,8 +90,8 @@ class SstvAnsicht(QWidget):
 
     # --- Senden ------------------------------------------------------------------------------
     def _waehlen(self) -> None:
-        pfad, _ = QFileDialog.getOpenFileName(self, "Bild für SSTV", str(Path.home()),
-                                              "Bilder (*.png *.jpg *.jpeg *.bmp *.gif *.webp)")
+        pfad, _ = QFileDialog.getOpenFileName(self, "Image for SSTV", str(Path.home()),
+                                              "Images (*.png *.jpg *.jpeg *.bmp *.gif *.webp)")
         if pfad:
             self.bild_setzen(Image.open(pfad))
 
@@ -107,7 +107,7 @@ class SstvAnsicht(QWidget):
         self.tx_bild.setPixmap(_pixmap(self._vorbereitet, 240))
         self.senden_knopf.setEnabled(bool(self.eigen))
         self.zustand.setText(f"{m.name}: {sender.dauer_s(m.name):.0f} s" if self.eigen
-                             else "Rufzeichen in den Einstellungen fehlt")
+                             else "Callsign missing in the settings")
 
     def _senden(self) -> None:
         if self._vorbereitet is not None:
@@ -115,7 +115,7 @@ class SstvAnsicht(QWidget):
 
     # --- Empfang -----------------------------------------------------------------------------
     def bild_beginn(self, name: str) -> None:
-        self.rx_titel.setText(f"Empfang: {name} – {time.strftime('%H:%M:%S', time.gmtime())} UTC")
+        self.rx_titel.setText(f"Receive: {name} – {time.strftime('%H:%M:%S', time.gmtime())} UTC")
 
     def bild_zeigen(self, bild: Image.Image) -> None:
         self.rx_bild.setPixmap(_pixmap(bild, max(320, min(self.rx_bild.width(), 640))))
@@ -124,7 +124,7 @@ class SstvAnsicht(QWidget):
         self.bild_zeigen(bild)
         pfad = sstv_ordner() / f"{time.strftime('%Y%m%d_%H%M%S', time.gmtime())}_{name.replace(' ', '')}.png"
         bild.save(pfad)
-        self.rx_titel.setText(f"{name} {'vollständig' if vollstaendig else 'unvollständig'} – gespeichert: {pfad.name}")
+        self.rx_titel.setText(f"{name} {'complete' if vollstaendig else 'incomplete'} – saved: {pfad.name}")
         self._galerie_eintrag(pfad, oben=True)
         return pfad
 

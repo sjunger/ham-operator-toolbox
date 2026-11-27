@@ -81,7 +81,7 @@ def test_arbeitsplatz(tmp_path, monkeypatch):
         f.m17a.zeige_stand(st)
         assert "DL1ABC → @ALL" in f.m17a.gegen.text() and f.m17a.liste.item(0, 1).text() == "DL1ABC"
         f.m17a.zeige_stand(m17.M17Stand(False, "DL1ABC", "@ALL", 3, 0.1, True))
-        assert "Ende" in f.m17a.stand.text() and f.m17a.liste.item(0, 3).text().endswith("s")
+        assert "end" in f.m17a.stand.text() and f.m17a.liste.item(0, 3).text().endswith("s")
         f.kopf.modus.setCurrentText("FT8")
         f._dekodierung_einrichten()
         assert f._breit is None and not f.empfang.beobachter

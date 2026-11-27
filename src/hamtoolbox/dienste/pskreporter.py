@@ -71,8 +71,8 @@ def check_locator(locator: str) -> str:
     value = (locator or "").strip().upper()
     if not LOCATOR_RE.match(value):
         raise ReportError(
-            "%r ist kein gültiger Locator; erwartet werden vier oder sechs "
-            "Stellen nach dem Muster JO62 oder JO62QM" % (locator,))
+            "%r is not a valid locator; expected are four or six "
+            "characters like JO62 or JO62QM" % (locator,))
     return value
 
 
@@ -169,7 +169,7 @@ def spot_record(spot: Spot) -> bytes:
     """Ein Datensatz je gehörter Station, in der Reihenfolge der Schablone."""
     frequency = int(round(spot.frequency_hz))
     if not 0 <= frequency < 1 << 40:
-        raise ReportError("Frequenz %d passt nicht in 40 Bit" % frequency)
+        raise ReportError("Frequency %d does not fit into 40 bits" % frequency)
     snr = max(-128, min(127, int(round(spot.snr))))
     return (_string(spot.callsign, LIMITS["callsign"])
             + struct.pack(">BI", (frequency >> 32) & 0xFF, frequency & 0xFFFFFFFF)
@@ -240,7 +240,7 @@ class Reporter:
                  cache_timeout: float = CACHE_TIMEOUT,
                  enabled: bool = True):
         if not receiver.callsign:
-            raise ReportError("Für eine Meldung braucht es ein Rufzeichen")
+            raise ReportError("A report needs a callsign")
         receiver.locator = check_locator(receiver.locator)
         self.receiver = receiver
         self.host = host

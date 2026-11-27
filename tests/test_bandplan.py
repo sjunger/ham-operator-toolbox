@@ -37,7 +37,7 @@ def test_bandplan_segmente():
     assert bp.bandplan(14.0742e6, 14.0743e6, 50, "digital") is None          # FT8
     assert "CW" in bp.bandplan(14.0620e6, 14.0624e6, 350, "digital")        # Hell im CW-Segment
     assert "200 Hz" in bp.bandplan(3.5775e6, 3.5779e6, 350, "digital")      # 80 m: Digimodes bis 200 Hz
-    assert "Baken" in bp.bandplan(14.0995e6, 14.1e6, 50, "digital")
+    assert "beacons" in bp.bandplan(14.0995e6, 14.1e6, 50, "digital")
     assert bp.bandplan(144.5011e6, 144.5023e6, 1_400, "bild") is None        # 2 m Bildmitte
     assert bp.bandplan(144.1745e6, 144.1755e6, 1_400, "bild")                # SSB/MGM-Segment: kein Bild
     assert bp.bandplan(2349.775e6, 2350.225e6, 450_000, "tv") is None        # 13 cm ATV
@@ -64,7 +64,7 @@ def test_vorlage_angebot():
     assert bewertung["2 m|SSTV"] == (True, "")                # 144,500: Bildmitte
     assert bewertung["QO-100|FT8"] == (True, "")              # Uplink 2400 MHz
     n = {b.schluessel: sender.sendebewertung(b, "N") for b in vorlage}
-    assert n["20 m|FT8"] == (True, "Klasse N darf hier nicht senden")
+    assert n["20 m|FT8"] == (True, "Class N may not transmit here")
     assert n["2 m|FT8"] == (True, "")
 
 
@@ -76,7 +76,7 @@ def _auftrag(dial_hz, modus="FT8", audio=1_500.0):
 def test_aussendung_klasse_und_labor(tmp_path):
     senke = DateiSenke(f"datei:{tmp_path / 'x'}")
     sicherheit.FREIGABE.klasse = "E"
-    with pytest.raises(sicherheit.SendeSperre, match="Klasse E"):
+    with pytest.raises(sicherheit.SendeSperre, match="Class E"):
         sender.Aussendung(senke, "hackrf", _auftrag(7.074e6))
     sender.Aussendung(senke, "senke", _auftrag(3.573e6))               # 80 m: erlaubt
     with pytest.raises(sicherheit.SendeSperre, match="CW"):
@@ -99,11 +99,11 @@ def test_hauptfenster_bandliste_und_labor(monkeypatch):
     e.station.rufzeichen, e.station.klasse = "DO6SJR", "N"
     f = Hauptfenster(e, ntp_pruefen=False)
     texte = f.kopf.alle_eintraege()
-    assert "20 m FT8 – nur Empfang" in texte and "2 m FT8" in texte
+    assert "20 m FT8 – RX only" in texte and "2 m FT8" in texte
     assert not any(t.startswith("20 m HELL") for t in texte)
     monkeypatch.setattr(QMessageBox, "warning", lambda *a, **k: QMessageBox.StandardButton.Yes)
     f.labor_aktion.setChecked(True)
-    assert sicherheit.FREIGABE.labor and "LABOR" in f.windowTitle()
+    assert sicherheit.FREIGABE.labor and "LAB MODE" in f.windowTitle()
     texte = f.kopf.alle_eintraege()
     assert "20 m HELL" in texte and "20 m FT8" in texte
     f.labor_aktion.setChecked(False)
@@ -116,7 +116,7 @@ def test_contest_modus():
     assert bp.pruefen("A", 14.0628e6, 14.0632e6, 350, "digital")
     assert bp.pruefen("A", 14.0628e6, 14.0632e6, 350, "digital", contest=True) is None
     assert bp.pruefen("A", 50.2858e6, 50.2862e6, 350, "digital", contest=True) is None
-    assert "gesperrt" in bp.pruefen("A", 14.0998e6, 14.1002e6, 350, "digital", contest=True)
+    assert "blocked" in bp.pruefen("A", 14.0998e6, 14.1002e6, 350, "digital", contest=True)
     assert bp.pruefen("A", 10.140e6, 10.1414e6, 1_400, "bild", contest=True)     # 30 m: AFuV 800 Hz
     assert bp.pruefen("E", 14.0628e6, 14.0632e6, 350, "digital", contest=True)    # Klasse E: kein 20 m
     vorlage = {b.schluessel: b for b in baender.lade_text(baender.vorlage_text())}
@@ -137,7 +137,7 @@ def test_hauptfenster_contest(monkeypatch):
     texte = f.kopf.alle_eintraege
     assert "20 m HELL" not in texte()
     f.contest_aktion.setChecked(True)
-    assert sicherheit.FREIGABE.contest and e.sitzung.contest and "Contest" in f.windowTitle()
+    assert sicherheit.FREIGABE.contest and e.sitzung.contest and "contest" in f.windowTitle()
     assert "20 m HELL" in texte() and "6 m HELL" in texte()
     f.contest_aktion.setChecked(False)
     assert "20 m HELL" not in texte() and not sicherheit.FREIGABE.contest

@@ -39,8 +39,8 @@ def test_hauptfenster_kombi_reiter_und_station(tmp_path):
     e.station.rufzeichen, e.station.locator = "DO6SJR", "JO31jf"
     f = Hauptfenster(e, ntp_pruefen=False)
     kombi = f.reiter.indexOf(f._kombi)
-    assert [f.reiter.tabText(i) for i in range(5)] == ["Band Activity", "Band Activity + Wasserfall", "Wasserfall",
-                                                       "Karte", "Meteor-Scatter"]
+    assert [f.reiter.tabText(i) for i in range(5)] == ["Band Activity", "Band Activity + Waterfall", "Waterfall",
+                                                       "Map", "Meteor-Scatter"]
     f.reiter.setCurrentIndex(kombi)
     app.processEvents()
     assert f.wasserfall.parent() is f._kombi and f.activity.parent() is f._kombi

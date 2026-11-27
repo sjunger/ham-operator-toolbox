@@ -21,7 +21,7 @@ RADAR = "dwd:Radar_wn-product_1x1km_ger"
 GRUND = ("dwd:Laender",)                         # über dem Radar: Landes- und Staatsgrenzen
 KEIN_REGEN_DBZ = 5.0                             # darunter: kein Niederschlag (Radarrauschen, -64 = nichts)
 ZEITLIMIT_S = 20.0
-QUELLE = "Radar: Deutscher Wetterdienst"
+QUELLE = "Radar: Deutscher Wetterdienst (German Weather Service)"
 
 
 @dataclass(frozen=True)
@@ -90,7 +90,7 @@ def _holen(url: str) -> bytes:
     except OSError:                              # der Dienst bricht gelegentlich die Verbindung ab: einmal neu
         daten, art = _abruf(url)
     if "xml" in art or daten[:5] == b"<?xml":
-        raise OSError("DWD-Kartendienst meldet einen Fehler")
+        raise OSError("DWD map service reports an error")
     return daten
 
 

@@ -20,9 +20,9 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
 
 from hamtoolbox.himmel import flugscatter as fs
 
-QUELLEN = [("netz", "Netz (adsb.lol)"), ("sbs", "eigener Empfänger (SBS)"), ("beide", "Netz und eigener Empfänger")]
-FOLGEN = [("aus", "Rotor nicht nachführen"), ("mitte", "Mittelpunkt der Strecke"), ("flugzeug", "gewähltes Flugzeug")]
-SPALTEN = ["UTC", "in", "Dauer", "Flug", "Typ", "Höhe", "Abstand Pfad", "Doppler", "El hier/dort", "Güte"]
+QUELLEN = [("netz", "Network (adsb.lol)"), ("sbs", "own receiver (SBS)"), ("beide", "Network and own receiver")]
+FOLGEN = [("aus", "do not track the rotator"), ("mitte", "Path midpoint"), ("flugzeug", "selected aircraft")]
+SPALTEN = ["UTC", "in", "Duration", "Flight", "Typ", "Altitude", "Distance to path", "Doppler", "El here/there", "Quality"]
 
 
 def _farbe(g: float) -> str:
@@ -49,13 +49,13 @@ class FlugscatterAnsicht(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         kopf = QHBoxLayout()
-        kopf.addWidget(QLabel("Gegenstation"))
+        kopf.addWidget(QLabel("DX station"))
         self.g_loc = QLineEdit()
         self.g_loc.setPlaceholderText("Locator, z. B. JN58td")
         self.g_loc.setMinimumWidth(110)
         self.g_loc.setMaximumWidth(140)
         kopf.addWidget(self.g_loc)
-        kopf.addWidget(QLabel("Quelle"))
+        kopf.addWidget(QLabel("Source"))
         self.quelle = QComboBox()
         for k, t in QUELLEN:
             self.quelle.addItem(t, k)
@@ -63,17 +63,17 @@ class FlugscatterAnsicht(QWidget):
         self.sbs_host = QLineEdit()
         self.sbs_host.setMinimumWidth(110)
         self.sbs_host.setMaximumWidth(140)
-        self.sbs_host.setToolTip("dump1090/readsb: Rechner und SBS-Port (BaseStation, meist 30003)")
+        self.sbs_host.setToolTip("dump1090/readsb: host and SBS port (BaseStation, usually 30003)")
         self.sbs_port = QSpinBox()
         self.sbs_port.setRange(1, 65535)
         kopf.addWidget(self.sbs_host)
         kopf.addWidget(self.sbs_port)
-        kopf.addWidget(QLabel("höchstens"))
+        kopf.addWidget(QLabel("at most"))
         self.max_quer = QDoubleSpinBox()
         self.max_quer.setRange(2, 100)
-        self.max_quer.setSuffix(" km vom Pfad")
+        self.max_quer.setSuffix(" km from the path")
         kopf.addWidget(self.max_quer)
-        self.ton = QCheckBox("Ton vor Durchgang")
+        self.ton = QCheckBox("Sound before pass")
         kopf.addWidget(self.ton)
         kopf.addStretch(1)
         self.stand = QLabel("")
@@ -116,7 +116,7 @@ class FlugscatterAnsicht(QWidget):
         self.tabelle.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         self.tabelle.itemSelectionChanged.connect(self._zeile_gewaehlt)
         rechts.addWidget(self.tabelle, 1)
-        ant = QGroupBox("Antenne")
+        ant = QGroupBox("Antenna")
         af = QFormLayout(ant)
         self.richtungen = QLabel("–")
         self.richtungen.setStyleSheet("font-size: 15px; font-weight: bold")
@@ -124,16 +124,16 @@ class FlugscatterAnsicht(QWidget):
         self.folgen = QComboBox()
         for k, t in FOLGEN:
             self.folgen.addItem(t, k)
-        af.addRow("Rotor nachführen", self.folgen)
+        af.addRow("Rotator tracking", self.folgen)
         self.r_info = QLabel("")
         af.addRow("", self.r_info)
         self._ant_form = af
         rechts.addWidget(ant)
         mitte.addLayout(rechts, 2)
         lay.addLayout(mitte, 1)
-        hinweis = QLabel("Ein Durchgang: Flugzeug von beiden Stationen über dem Horizont (4/3-Erdradius) und nahe dem "
-                         "Pfad. Güte = Rangfolge aus Abstand zum Pfad, Lage zur Mitte, Größe (ADS-B-Kategorie) und Höhe. "
-                         "Netzquelle: abgefragt wird ein Umkreis um den Mittelpunkt der Strecke.")
+        hinweis = QLabel("A pass: aircraft above the horizon for both stations (4/3 earth radius) and close to the "
+                         "path. Quality = ranking from distance to path, position to the midpoint, size (ADS-B category) and altitude. "
+                         "Network source: an area around the path midpoint is queried.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         lay.addWidget(hinweis)
@@ -212,7 +212,7 @@ class FlugscatterAnsicht(QWidget):
             return
         st = self.stationen()
         if st is None:
-            self.stand.setText("Locator der Gegenstation eintragen")
+            self.stand.setText("Enter the locator of the DX station")
             return
         quelle = self.st.quelle
         if quelle in ("sbs", "beide"):
@@ -233,14 +233,14 @@ class FlugscatterAnsicht(QWidget):
             try:
                 if quelle in ("netz", "beide"):
                     liste = fs.laden_netz(lat_m, lon_m, radius_nm)
-                    meldung = f"Netz: {len(liste)} Flugzeuge"
+                    meldung = f"Network: {len(liste)} aircraft"
             except Exception as exc:  # Netz weg: eigener Empfänger reicht vielleicht
-                meldung = f"Netzquelle nicht erreichbar ({exc.__class__.__name__})"
+                meldung = f"Network source not reachable ({exc.__class__.__name__})"
             if self.sbs is not None:
                 eigene = self.sbs.liste()
                 bekannt = {f.hex for f in liste}
                 liste += [f for f in eigene if f.hex not in bekannt]
-                meldung += (" · " if meldung else "") + (self.sbs.fehler or f"eigener Empfänger: {len(eigene)}")
+                meldung += (" · " if meldung else "") + (self.sbs.fehler or f"own receiver: {len(eigene)}")
             self._daten_sig.emit(liste, meldung)
         threading.Thread(target=lauf, daemon=True, name="adsb").start()
 
@@ -310,7 +310,7 @@ class FlugscatterAnsicht(QWidget):
         for i, d in enumerate(kommend):
             f = d.flugzeug
             werte = (time.strftime("%H:%M:%S", time.gmtime(d.beginn)),
-                     "läuft" if d.beginn <= jetzt else f"{(d.beginn - jetzt) / 60:.1f} min", f"{d.dauer:.0f} s",
+                     "now" if d.beginn <= jetzt else f"{(d.beginn - jetzt) / 60:.1f} min", f"{d.dauer:.0f} s",
                      f.ruf or f.hex, f.typ, f"{f.hoehe_m / 1000:.1f} km", f"{d.quer_km:.1f} km",
                      f"{d.doppler_hz:+.0f} Hz", f"{d.el_hier:.1f}°/{d.el_dort:.1f}°", f"{d.guete:.2f}")
             for c, w in enumerate(werte):
@@ -346,7 +346,7 @@ class FlugscatterAnsicht(QWidget):
         lat_m, lon_m = fs.mittelpunkt(a, b)
         az_m = fs.richtung(a.lat, a.lon, lat_m, lon_m)
         el_m = fs.hoehenwinkel(a, lat_m, lon_m, 10_000)
-        text = f"Mitte: Az {az_m:.0f}° El {el_m:.1f}° (10 km Höhe)"
+        text = f"Midpoint: Az {az_m:.0f}° El {el_m:.1f}° (10 km altitude)"
         f = next((x for x in self.flugzeuge if x.hex == self.gewaehlt), None)
         if f is not None:
             az_f, el_f = fs.az_el(a, f, jetzt)
@@ -364,8 +364,8 @@ class FlugscatterAnsicht(QWidget):
                 if d.guete >= 0.35 and 0 < d.beginn - jetzt <= 30 and schl not in self._gemeldet:
                     self._gemeldet.add(schl)
                     QApplication.beep()
-                    self.stand.setText(f"Durchgang in {d.beginn - jetzt:.0f} s: {d.flugzeug.ruf or d.flugzeug.hex} "
-                                       f"(Güte {d.guete:.2f})")
+                    self.stand.setText(f"Pass in {d.beginn - jetzt:.0f} s: {d.flugzeug.ruf or d.flugzeug.hex} "
+                                       f"(quality {d.guete:.2f})")
         # Rotor
         if self.rotor is not None and self.st.folgen != "aus" and jetzt - self._letzte_rotor >= 5:
             if self.st.folgen == "flugzeug" and f is not None:
@@ -375,7 +375,7 @@ class FlugscatterAnsicht(QWidget):
             try:
                 self.rotor.setze(ziel[0], max(0.0, ziel[1]))
                 self._letzte_rotor = jetzt
-                self.r_info.setText(f"Rotor → Az {ziel[0]:.0f}° El {max(0.0, ziel[1]):.1f}°")
+                self.r_info.setText(f"Rotator → Az {ziel[0]:.0f}° El {max(0.0, ziel[1]):.1f}°")
             except OSError as exc:
                 self.r_info.setText(str(exc))
 

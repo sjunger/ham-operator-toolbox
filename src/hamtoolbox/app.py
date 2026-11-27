@@ -32,20 +32,11 @@ def main() -> int:
     pg.setConfigOptions(antialias=False, imageAxisOrder="row-major")
     app = QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
-    deutsch(app)
     with resources.as_file(resources.files("hamtoolbox.resources").joinpath("hamtoolbox.svg")) as symbol:
         app.setWindowIcon(QIcon(str(symbol)))
     fenster = Hauptfenster()
     fenster.zeigen()
     return app.exec()
-
-
-def deutsch(app) -> None:
-    """Qt-eigene Texte (OK/Abbrechen, Ja/Nein, Dateidialoge) auf Deutsch."""
-    from PySide6.QtCore import QLibraryInfo, QTranslator
-    uebersetzer = QTranslator(app)
-    if uebersetzer.load("qtbase_de", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
-        app.installTranslator(uebersetzer)
 
 
 if __name__ == "__main__":

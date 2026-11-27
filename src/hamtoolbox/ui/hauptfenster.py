@@ -89,7 +89,7 @@ class Hauptfenster(QMainWindow):
         try:
             self.baender = baender.lade()
         except baender.BandFehler as exc:
-            QMessageBox.warning(self, "Bandtabelle", f"{exc}\nEs wird die Vorlage verwendet.")
+            QMessageBox.warning(self, "Band table", f"{exc}\nUsing the default table.")
             self.baender = baender.lade_text(baender.vorlage_text())
 
         zentral = QWidget()
@@ -114,9 +114,9 @@ class Hauptfenster(QMainWindow):
         self._kombi.setChildrenCollapsible(False)       # keine Ansicht auf null Höhe zusammenklappen
         self._kombi_groessen: list[int] | None = None
         self.reiter.addTab(self._seite_ba, "Band Activity")
-        self.reiter.addTab(self._kombi, "Band Activity + Wasserfall")
-        self.reiter.addTab(self._seite_wf, "Wasserfall")
-        self.reiter.addTab(self._seite_karte, "Karte")
+        self.reiter.addTab(self._kombi, "Band Activity + Waterfall")
+        self.reiter.addTab(self._seite_wf, "Waterfall")
+        self.reiter.addTab(self._seite_karte, "Map")
         from hamtoolbox.ui.meteor_ansicht import MeteorAnsicht
         self.meteor = MeteorAnsicht()
         self.reiter.addTab(self.meteor, "Meteor-Scatter")
@@ -189,36 +189,36 @@ class Hauptfenster(QMainWindow):
         self.setCentralWidget(zentral)
 
         menue = self.menuBar().addMenu("HAM Operator Toolbox")
-        self.profil_menue = self.menuBar().addMenu("Profile")
+        self.profil_menue = self.menuBar().addMenu("Profiles")
         self.profil_menue.aboutToShow.connect(self._profil_menue_fuellen)
         from PySide6.QtWidgets import QMenu, QToolButton
         self._profil_anzeige = QToolButton()                    # Fußleiste: aktive Konfiguration, Klick schaltet um
         self._profil_anzeige.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self._profil_anzeige.setAutoRaise(True)
-        self._profil_anzeige.setToolTip("Konfiguration wechseln oder Profile bearbeiten")
+        self._profil_anzeige.setToolTip("Switch configuration or edit profiles")
         self._fuss_menue = QMenu(self._profil_anzeige)
         self._fuss_menue.aboutToShow.connect(lambda: self._konfig_menue(self._fuss_menue))
         self._profil_anzeige.setMenu(self._fuss_menue)
         self.statusBar().addPermanentWidget(self._profil_anzeige)
-        einst = QAction("Einstellungen …", self)
+        einst = QAction("Settings …", self)
         einst.setMenuRole(QAction.MenuRole.PreferencesRole)
         einst.triggered.connect(self.einstellungen)
         menue.addAction(einst)
-        baender_aktion = QAction("Bänder und Betriebsarten …", self)
+        baender_aktion = QAction("Bands and modes …", self)
         baender_aktion.triggered.connect(self.baender_bearbeiten)
         menue.addAction(baender_aktion)
-        test = QAction("Testgenerator …", self)
+        test = QAction("Test generator …", self)
         test.triggered.connect(self.testgenerator)
         menue.addAction(test)
-        logbuch_aktion = QAction("Logbuch …", self)
+        logbuch_aktion = QAction("Log …", self)
         logbuch_aktion.setShortcut("Ctrl+L")
         logbuch_aktion.triggered.connect(self.logbuch_zeigen)
         menue.addAction(logbuch_aktion)
-        listen_aktion = QAction("Blacklist und Wish-List …", self)
+        listen_aktion = QAction("Blacklist and Wish List …", self)
         listen_aktion.setShortcut("Ctrl+B")
         listen_aktion.triggered.connect(lambda: self.activity._listen())
         menue.addAction(listen_aktion)
-        dxped_aktion = QAction("DXpeditionen …", self)
+        dxped_aktion = QAction("DXpeditions …", self)
         dxped_aktion.setShortcut("Ctrl+D")
         dxped_aktion.triggered.connect(self.dxpeditionen_zeigen)
         menue.addAction(dxped_aktion)
@@ -226,7 +226,7 @@ class Hauptfenster(QMainWindow):
         cluster_aktion.setShortcut("Ctrl+K")
         cluster_aktion.triggered.connect(self.dxcluster_zeigen)
         menue.addAction(cluster_aktion)
-        self.rotor_aktion = QAction("Rotor …", self)
+        self.rotor_aktion = QAction("Rotator …", self)
         self.rotor_aktion.setShortcut("Ctrl+R")
         self.rotor_aktion.triggered.connect(self.rotor_zeigen)
         menue.addAction(self.rotor_aktion)
@@ -256,42 +256,42 @@ class Hauptfenster(QMainWindow):
         self._log_fenster = None
         self._log_pfad = (adif.datei(), getattr(self.e, "station_aktiv", ""))
         self._upload_fertig.connect(self._upload_ergebnis)
-        bake = QAction("CW-Bake …", self)
+        bake = QAction("CW beacon …", self)
         bake.triggered.connect(self.bake)
         menue.addAction(bake)
-        self.contest_aktion = QAction("Contest-Modus (Bandplan nur als Empfehlung)", self)
+        self.contest_aktion = QAction("Contest mode (band plan as recommendation only)", self)
         self.contest_aktion.setCheckable(True)
         self.contest_aktion.setChecked(sicherheit.FREIGABE.contest)
-        self.contest_aktion.setToolTip("Senden auch außerhalb der Bandplan-Segmente der Betriebsart, z. B. Feld-Hell "
-                                       "auf den Contest-Frequenzen des Feld Hell Club. Bänder, Klasse und Bandbreite "
-                                       "nach AFuV sowie Baken-, Relais- und FM-Segmente gelten weiter.")
+        self.contest_aktion.setToolTip("Transmit also outside the band plan segments of the mode, e.g. Feld-Hell "
+                                       "on the contest frequencies of the Feld Hell Club. Bands, license class and bandwidth "
+                                       "under the German amateur radio ordinance as well as beacon, repeater and FM segments still apply.")
         self.contest_aktion.toggled.connect(self._contest)
         menue.addAction(self.contest_aktion)
-        self.labor_aktion = QAction("Labor-Modus (Senden nur über Kabel)", self)
+        self.labor_aktion = QAction("Lab mode (transmit via cable only)", self)
         self.labor_aktion.setCheckable(True)
         self.labor_aktion.toggled.connect(self._labor)
         menue.addAction(self.labor_aktion)
-        self.es_aktion = QAction("Sporadic-E-Reiter (FT8/FT4/Q65 auf 10/6/4/2 m)", self)
+        self.es_aktion = QAction("Sporadic-E tab (FT8/FT4/Q65 on 10/6/4/2 m)", self)
         self.es_aktion.setCheckable(True)
         self.es_aktion.setChecked(self.e.sitzung.es_reiter)
         self.es_aktion.toggled.connect(self._es_reiter)
         menue.addAction(self.es_aktion)
-        self.eme_aktion = QAction("EME-Reiter (Q65/JT65/JT4 ab 6 m)", self)
+        self.eme_aktion = QAction("EME tab (Q65/JT65/JT4 from 6 m)", self)
         self.eme_aktion.setCheckable(True)
         self.eme_aktion.setChecked(self.e.sitzung.eme_reiter)
         self.eme_aktion.toggled.connect(self._eme_reiter)
         menue.addAction(self.eme_aktion)
-        self.as_aktion = QAction("Airplane-Scatter-Reiter (2 m bis 13 cm)", self)
+        self.as_aktion = QAction("Airplane scatter tab (2 m to 13 cm)", self)
         self.as_aktion.setCheckable(True)
         self.as_aktion.setChecked(self.e.sitzung.as_reiter)
         self.as_aktion.toggled.connect(self._as_reiter)
         menue.addAction(self.as_aktion)
-        self.rs_aktion = QAction("Rain-Scatter-Reiter (Q65/CW auf 3 cm, experimentell)", self)
+        self.rs_aktion = QAction("Rain scatter tab (Q65/CW on 3 cm, experimental)", self)
         self.rs_aktion.setCheckable(True)
         self.rs_aktion.setChecked(self.e.sitzung.rs_reiter)
         self.rs_aktion.toggled.connect(self._rs_reiter)
         menue.addAction(self.rs_aktion)
-        ueber = QAction("Über HAM Operator Toolbox", self)
+        ueber = QAction("About HAM Operator Toolbox", self)
         ueber.setMenuRole(QAction.MenuRole.AboutRole)
         ueber.triggered.connect(self.ueber)
         menue.addAction(ueber)
@@ -470,7 +470,7 @@ class Hauptfenster(QMainWindow):
             self.reiter.setCurrentIndex(self.e.sitzung.reiter)
         # Fenstergeometrie wird nicht mehr übernommen: Beim Öffnen füllt das Fenster den Bildschirm (zeigen())
 
-        self._labor_anzeige = QLabel("LABOR-MODUS – Senden nur über Kabel")
+        self._labor_anzeige = QLabel("LAB MODE – transmit via cable only")
         self._labor_anzeige.setStyleSheet("color:white; background:#b00020; font-weight:bold; padding:1px 6px")
         self._labor_anzeige.setVisible(False)
         self.statusBar().addPermanentWidget(self._labor_anzeige)
@@ -486,7 +486,7 @@ class Hauptfenster(QMainWindow):
             self._ntp = QTimer(self)
             self._ntp.timeout.connect(self._ntp_pruefen)
             self._ntp.start(15 * 60 * 1000)
-        self.statusBar().showMessage(f"HAM Operator Toolbox {__version__} – bereit")
+        self.statusBar().showMessage(f"HAM Operator Toolbox {__version__} – ready")
 
     def _himmel_laden(self, netz: bool) -> None:
         """Meteorströme, Länder und Sternbilder (Microsite) sowie die DXCC-Länderdatei (cty.dat), je 30 Tage
@@ -496,11 +496,11 @@ class Hauptfenster(QMainWindow):
         try:
             self._himmel_geladen.emit(daten.laden(netz=netz))
         except Exception:  # Anzeige ohne Daten statt Absturz
-            log.exception("Himmelsdaten nicht ladbar")
+            log.exception("Sky data could not be loaded")
         try:
             self._laender_geladen.emit(laender.laden(netz=netz))
         except Exception:
-            log.exception("Länderdatei nicht ladbar")
+            log.exception("Country file could not be loaded")
         self._dxped_holen(netz)
 
     def _dxped_holen(self, netz: bool, erzwingen: bool = False) -> None:
@@ -509,7 +509,7 @@ class Hauptfenster(QMainWindow):
         try:
             self._dxped_geladen.emit(dxpeditionen.laden(netz=netz, erzwingen=erzwingen))
         except Exception:
-            log.exception("DXpeditionskalender nicht ladbar")
+            log.exception("DXpedition calendar could not be loaded")
             self._dxped_geladen.emit(self._dxped)
 
     def _dxped_uebernehmen(self, k) -> None:
@@ -564,7 +564,7 @@ class Hauptfenster(QMainWindow):
             return
         self.rotor_dienst.fahren(az, 0.0, wer)
         self._rotor_fenster.zeige_ziel(az)
-        self.statusBar().showMessage(f"Rotor → {az:.0f}°" + (f" ({wer})" if wer else ""), 5000)
+        self.statusBar().showMessage(f"Rotator → {az:.0f}°" + (f" ({wer})" if wer else ""), 5000)
 
     def locator_fuer(self, ruf: str) -> str:
         """Zuletzt bekannter Locator einer Station: gehört (Karte: FT8, JS8, APRS …), sonst aus dem Logbuch."""
@@ -599,12 +599,12 @@ class Hauptfenster(QMainWindow):
         if w is None:
             return
         kurz, lang, km, quelle = w
-        zusatz = "" if quelle == "Locator" else f" (ca., {quelle})"
+        zusatz = "" if quelle == "Locator" else f" (approx., {quelle})"
         menue.addSeparator()
-        a = menue.addAction(f"Antenne drehen: kurzer Weg {kurz:.0f}°, {km:.0f} km{zusatz}")
+        a = menue.addAction(f"Turn antenna: short path {kurz:.0f}°, {km:.0f} km{zusatz}")
         a.triggered.connect(lambda: self.rotor_drehen(kurz, ruf))
-        b = menue.addAction(f"Antenne drehen: langer Weg {lang:.0f}°")
-        b.triggered.connect(lambda: self.rotor_drehen(lang, f"{ruf} langer Weg".strip()))
+        b = menue.addAction(f"Turn antenna: long path {lang:.0f}°")
+        b.triggered.connect(lambda: self.rotor_drehen(lang, f"{ruf} long path".strip()))
 
     def _rotor_zur_gegenstation(self, melden: bool = False) -> bool:
         """Antenne zur Gegenstation der Bedienung (DX Call/Grid; ohne Grid: gehört, Logbuch, Landesmitte)."""
@@ -617,7 +617,7 @@ class Hauptfenster(QMainWindow):
         w = richtung_zu(self.e.station.locator, loc or (self.locator_fuer(ruf) if ruf else ""), gebiet)
         if w is None:
             if melden:
-                self.statusBar().showMessage(f"Rotor: Richtung zu {ruf or loc} unbekannt", 5000)
+                self.statusBar().showMessage(f"Rotator: direction to {ruf or loc} unknown", 5000)
             return False
         self.rotor_drehen(w[0], ruf + ("" if w[3] == "Locator" else f", ca., {w[3]}"))
         return True
@@ -662,7 +662,7 @@ class Hauptfenster(QMainWindow):
         if self._cluster is not None:
             self._cluster.stoppen()
             self._cluster = None
-            self._cluster_fenster.setze_zustand("Aus")
+            self._cluster_fenster.setze_zustand("Off")
         if soll:
             try:
                 self._cluster = dxcluster.ClusterVerbindung(soll[0], soll[1], self._cluster_spot.emit,
@@ -708,7 +708,7 @@ class Hauptfenster(QMainWindow):
         self._cluster_fenster.spot(sp, land, bew.art, bew.grund)
         if bew.art in ("wunsch", "dxped") and time.time() - self._cluster_gemeldet.get(sp.dx, 0.0) > 600:
             self._cluster_gemeldet[sp.dx] = time.time()
-            self.statusBar().showMessage(f"DX-Cluster: {sp.dx} {sp.freq_hz / 1e3:.1f} kHz {sp.betriebsart} – "
+            self.statusBar().showMessage(f"DX cluster: {sp.dx} {sp.freq_hz / 1e3:.1f} kHz {sp.betriebsart} – "
                                          f"{bew.grund}", 30000)
 
     def _cluster_abstimmen(self, sp) -> None:
@@ -723,25 +723,25 @@ class Hauptfenster(QMainWindow):
         if not fam and passend:
             fam = familie(passend[0].modus)
         if not fam:
-            self.statusBar().showMessage(f"DX-Cluster: Betriebsart von {sp.dx} auf {sp.freq_hz / 1e3:.1f} kHz unbekannt")
+            self.statusBar().showMessage(f"DX cluster: mode of {sp.dx} on {sp.freq_hz / 1e3:.1f} kHz unknown")
             return
         dial = passend[0].dial_hz if passend else sp.freq_hz
         if not self.kopf.abstimmen(fam, dial):
-            self.statusBar().showMessage(f"DX-Cluster: {fam} gibt es auf {sp.freq_hz / 1e6:.3f} MHz nicht in der "
-                                         "Bandliste")
+            self.statusBar().showMessage(f"DX cluster: {fam} is not available on {sp.freq_hz / 1e6:.3f} MHz in the "
+                                         "band list")
             return
         if passend and 0 < sp.freq_hz - dial <= 4_000:
             self.bedienung.rx_hz.setValue(int(round(sp.freq_hz - dial)))
         if hasattr(self.bedienung, "dx_ruf") and familie(fam) in ("FT8", "FT4", "FT2", "Q65", "JT65", "JT4", "MSK144",
                                                                    "FST4"):
             self.bedienung.dx_ruf.setText(sp.dx)
-        self.statusBar().showMessage(f"DX-Cluster: {sp.dx} – {fam} auf {dial / 1e6:.6f} MHz eingestellt")
+        self.statusBar().showMessage(f"DX cluster: {sp.dx} – {fam} set to {dial / 1e6:.6f} MHz")
 
     def _dxped_abstimmen(self, fam: str, dial_hz: float) -> None:
         if self.kopf.abstimmen(fam, dial_hz):
-            self.statusBar().showMessage(f"{fam} auf Dial {dial_hz / 1e6:.6f} MHz eingestellt (DXpedition)")
+            self.statusBar().showMessage(f"{fam} set to dial {dial_hz / 1e6:.6f} MHz (DXpedition)")
         else:
-            self.statusBar().showMessage(f"{fam} gibt es auf {dial_hz / 1e6:.3f} MHz nicht in der Bandliste")
+            self.statusBar().showMessage(f"{fam} is not available on {dial_hz / 1e6:.3f} MHz in the band list")
 
     def _klartext_bewerten(self, ruf: str) -> str | None:
         """Markierung eines Rufzeichens im Klartext-Empfang (Blacklist, Wish-List, heute gearbeitet)."""
@@ -849,14 +849,14 @@ class Hauptfenster(QMainWindow):
         lay.addWidget(b.halt_tx)
         lay.addWidget(b.tune)
         lay.addSpacing(10)
-        lay.addWidget(QLabel("Sendepegel"))
+        lay.addWidget(QLabel("TX level"))
         lay.addWidget(b.txvga)
         self._audio_teile = [QLabel("RX"), b.rx_hz, QLabel("TX"), b.tx_hz, b.hold]
         lay.addSpacing(10)
         for w in self._audio_teile:
             lay.addWidget(w)
         lay.addSpacing(10)
-        lay.addWidget(QLabel("Pegel an RX"))
+        lay.addWidget(QLabel("Level at RX"))
         b.pegel_balken.setMaximumWidth(220)
         lay.addWidget(b.pegel_balken)
         lay.addWidget(b.pegel_text)
@@ -1060,7 +1060,7 @@ class Hauptfenster(QMainWindow):
         """Konfigurationen (Benutzer + Station + Ausrüstung) zum Umschalten, dazu „Profile bearbeiten …“."""
         from hamtoolbox.dienste import profile as pm
         m.clear()
-        m.addSection("Konfiguration")
+        m.addSection("Configuration")
         for k in self.e.konfigurationen:
             b, st = pm.benutzer(self.e, k.benutzer), pm.station(self.e, k.station)
             ruf = st.rufzeichen if st else ""
@@ -1072,21 +1072,21 @@ class Hauptfenster(QMainWindow):
             a.setChecked(k.name == self.e.konfig_aktiv)
             a.triggered.connect(lambda _c=False, n=k.name: self._konfig_wechseln(n))
         m.addSeparator()
-        m.addAction("Profile bearbeiten …", self._profile_verwalten)
+        m.addAction("Edit profiles …", self._profile_verwalten)
 
     def _konfig_wechseln(self, name: str) -> None:
         from hamtoolbox.dienste import profile as pm
         if name == self.e.konfig_aktiv:
             return
         if self.aussendung and self.aussendung.laeuft:
-            QMessageBox.information(self, "Profile", "Während einer Aussendung wird die Konfiguration nicht gewechselt.")
+            QMessageBox.information(self, "Profiles", "The configuration is not switched during a transmission.")
             return
         self.halt_tx()
         pm.wechseln(self.e, name)
         konfiguration.speichere(self.e)
         self._geraete_liste()
         self._profil_uebernehmen()
-        self.statusBar().showMessage(f"Konfiguration „{name}“: {pm.beschreibung(self.e)}, Log {adif.datei().name}")
+        self.statusBar().showMessage(f"Configuration “{name}”: {pm.beschreibung(self.e)}, log {adif.datei().name}")
 
     def _profil_uebernehmen(self) -> None:
         """Nach einem Profilwechsel: Station, Klasse, Region, Bänder, Contest und Anzeige neu setzen."""
@@ -1116,12 +1116,12 @@ class Hauptfenster(QMainWindow):
         teile = [pm.beschreibung(self.e)]
         if st.locator:
             teile.append(st.locator)
-        teile.append(f"Klasse {st.klasse}")
-        teile.append(f"Region {bp.ORT.region}" + (f", Gastland {bp.ORT.land}" if bp.ORT.land != "DL" else ""))
-        teile.append(f"Ausrüstung: {self.e.ausruestung_aktiv}")
+        teile.append(f"Class {st.klasse}")
+        teile.append(f"Region {bp.ORT.region}" + (f", guest country {bp.ORT.land}" if bp.ORT.land != "DL" else ""))
+        teile.append(f"Equipment: {self.e.ausruestung_aktiv}")
         teile.append(f"Log: {adif.datei().name}")
         if self.e.contest.art:
-            teile.append(f"Contest {self.e.contest.contest_id or self.e.contest.art} Nr. {self.e.contest.naechste_nr}")
+            teile.append(f"Contest {self.e.contest.contest_id or self.e.contest.art} No. {self.e.contest.naechste_nr}")
         self._profil_anzeige.setText(" · ".join(teile) + " ▾")
 
     def _profile_verwalten(self, reiter: int = 0) -> None:
@@ -1142,7 +1142,7 @@ class Hauptfenster(QMainWindow):
         konfiguration.speichere(self.e)
         self._geraete_liste()
         self._profil_uebernehmen()
-        self.statusBar().showMessage(f"Profile gespeichert – aktiv: {pm.beschreibung(self.e)}")
+        self.statusBar().showMessage(f"Profiles saved – active: {pm.beschreibung(self.e)}")
 
     def baender_bearbeiten(self) -> None:
         """Bandtabelle bearbeiten (Hinzufügen, Ändern, Entfernen mit Prüfung gegen Bandplan und Klasse)."""
@@ -1151,7 +1151,7 @@ class Hauptfenster(QMainWindow):
         if d.exec() and d.geaendert:
             self.baender = list(d.baender)
             self._baender_anbieten()
-            self.statusBar().showMessage(f"Bandtabelle gespeichert ({len(self.baender)} Einträge)")
+            self.statusBar().showMessage(f"Band table saved ({len(self.baender)} entries)")
 
     def _eigenes_land(self) -> tuple[str | None, str | None]:
         """DXCC-Hauptpräfix und Kontinent des eigenen Rufzeichens (cty.dat; ohne Daten: unbekannt)."""
@@ -1176,11 +1176,11 @@ class Hauptfenster(QMainWindow):
         text = ""
         if bp.ORT.land != "DL":
             from hamtoolbox.geraete import gastland
-            text = gastland.recht(bp.ORT.land, self.e.station.klasse or "A")[1] + " (Bestimmungen des Gastlands gehen vor)"
+            text = gastland.recht(bp.ORT.land, self.e.station.klasse or "A")[1] + " (regulations of the guest country take precedence)"
         if bp.ORT.region != 1:
             text += (" – " if text else "") + f"IARU-Region {bp.ORT.region}"
             if bp.ORT.region not in bp.REGIONEN_MIT_BANDPLAN:
-                text += ": Bandplan noch nicht hinterlegt, nur Empfang"
+                text += ": band plan not yet available, RX only"
         if text and getattr(self, "_ort_text", "") != text:
             self.statusBar().showMessage(text, 30000)
         self._ort_text = text
@@ -1226,16 +1226,16 @@ class Hauptfenster(QMainWindow):
         f = sicherheit.FREIGABE
         self._labor_anzeige.setVisible(f.labor or f.contest)
         if f.labor:
-            self._labor_anzeige.setText("LABOR-MODUS – Senden nur über Kabel")
+            self._labor_anzeige.setText("LAB MODE – transmit via cable only")
             self._labor_anzeige.setStyleSheet("color:white; background:#b00020; font-weight:bold; padding:1px 6px")
         else:
-            self._labor_anzeige.setText("Contest-Modus – Bandplan als Empfehlung")
+            self._labor_anzeige.setText("Contest mode – band plan as recommendation")
             self._labor_anzeige.setStyleSheet("color:black; background:#ffb300; font-weight:bold; padding:1px 6px")
         titel = f"HAM Operator Toolbox {__version__}"
         if f.labor:
-            titel += " – LABOR-MODUS (Senden nur über Kabel)"
+            titel += " – LAB MODE (transmit via cable only)"
         elif f.contest:
-            titel += " – Contest-Modus"
+            titel += " – contest mode"
         self.setWindowTitle(titel)
 
     def _labor(self, an: bool) -> None:
@@ -1244,13 +1244,13 @@ class Hauptfenster(QMainWindow):
             return
         if an:
             antwort = QMessageBox.warning(
-                self, "Labor-Modus",
-                "<b>Labor-Modus einschalten?</b><br><br>"
-                "Senden nur über Kabel mit ausreichender Dämpfung in Messempfänger oder Last – "
-                "<b>keine Antenne</b> am Sendegerät.<br><br>"
-                "Bandplan und Genehmigungsklasse werden nicht geprüft, alle Einträge der Bandtabelle "
-                "werden angeboten. Die Aussendung bleibt in einem Amateurfunkband.<br><br>"
-                "Der Labor-Modus endet mit dem Beenden von HAM Operator Toolbox.",
+                self, "Lab mode",
+                "<b>Enable lab mode?</b><br><br>"
+                "Transmit only via cable with sufficient attenuation into a measuring receiver or dummy load – "
+                "<b>no antenna</b> on the transmitter.<br><br>"
+                "Band plan and license class are not checked; all entries of the band table "
+                "are offered. The transmission stays within an amateur radio band.<br><br>"
+                "Lab mode ends when HAM Operator Toolbox is closed.",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
             if antwort != QMessageBox.StandardButton.Yes:
                 self.labor_aktion.blockSignals(True)
@@ -1263,11 +1263,11 @@ class Hauptfenster(QMainWindow):
         self._baender_anbieten()
 
     def ueber(self) -> None:
-        QMessageBox.about(self, "Über HAM Operator Toolbox",
-                          f"<b>HAM Operator Toolbox {__version__}</b><br>Digitale Betriebsarten für den Amateurfunk, 160 m bis 3 cm.<br>"
-                          "Copyright Stefan Junger – Weitere Informationen &amp; Impressum: "
-                          "<a href='https://j-lab.io'>j-lab.io</a><br><br>Lizenz GPL-3.0-or-later. "
-                          "Enthält Kartendaten von Natural Earth (gemeinfrei).")
+        QMessageBox.about(self, "About HAM Operator Toolbox",
+                          f"<b>HAM Operator Toolbox {__version__}</b><br>Digital modes for amateur radio, 160 m to 3 cm.<br>"
+                          "Copyright Stefan Junger – more information &amp; imprint: "
+                          "<a href='https://j-lab.io'>j-lab.io</a><br><br>License GPL-3.0-or-later. "
+                          "Contains map data from Natural Earth (public domain).")
 
     # --- Band, Frequenz, Gerät -----------------------------------------------------------------
     #: Bänder mit Reiter Airplane Scatter
@@ -1282,7 +1282,7 @@ class Hauptfenster(QMainWindow):
         fam = familie(betriebsart)
         zuordnung = {"JTTY": "jtty", "PSK31": "klartext", "PSK63": "klartext", "PSK125": "klartext",
                      "RTTY": "klartext", "Olivia": "klartext", "HELL": "hell", "SSTV": "sstv", "KG-STV": "kgstv",
-                     "APRS/Packet": "packet", "FreeDV": "freedv", "M17": "m17", "Hören": "hoeren", "DATV": "datv", "ATV": "atv", "CW": "cw",
+                     "APRS/Packet": "packet", "FreeDV": "freedv", "M17": "m17", "Listen": "hoeren", "DATV": "datv", "ATV": "atv", "CW": "cw",
                      "FreeDATA": "freedata", "JS8": "js8"}
         name = zuordnung.get(fam, "slot")
         # Meteor-Scatter-Planung nur bei MSK144 (Reiter links im Arbeitsplatz FT8 & Co.)
@@ -1335,19 +1335,19 @@ class Hauptfenster(QMainWindow):
             self.eme.echo_melden("ende", text)
         b = self.kopf.aktuelles_band
         if not self.empfang.laeuft:
-            return nein("Erst den Empfang starten.")
+            return nein("Start receiving first.")
         if not (b and self.reiter.isTabVisible(self.reiter.indexOf(self.eme))):
-            return nein("EME-Band mit Q65/JT65/JT4 wählen.")
+            return nein("Choose an EME band with Q65/JT65/JT4.")
         if self._echo_lauf is not None or (self.aussendung and self.aussendung.laeuft):
-            return nein("Es wird schon gesendet.")
+            return nein("Already transmitting.")
         if not self._sendefreigabe():
-            return nein("Keine Sendefreigabe.")
+            return nein("TX not enabled.")
         geraet = self._sendegeraet()
         if geraet is None:
-            return nein("Kein Sendegerät.")
+            return nein("No transmitter.")
         halb = isinstance(geraet[0], Halbduplex)
         if kabel and halb:
-            return nein("Prüfbetrieb über Kabel braucht getrennte Sende- und Empfangsgeräte.")
+            return nein("Testing via cable needs separate transmit and receive devices.")
         self._echo_lauf = threading.Event()
         threading.Thread(target=self._echo_lauf_faden, args=(geraet, ton_hz, kabel, halb, self._echo_lauf),
                          daemon=True, name="eme-echo").start()
@@ -1393,10 +1393,10 @@ class Hauptfenster(QMainWindow):
         try:
             ablauf.lauf(stopp)
         except (SendeSperre, ValueError, geraete.GeraeteFehler) as exc:
-            meld("ende", f"Echotest abgebrochen: {exc}")
+            meld("ende", f"Echo test aborted: {exc}")
         except Exception as exc:  # Faden: Fehler melden statt still zu enden
-            log.exception("Echotest")
-            meld("ende", f"Echotest abgebrochen: {exc}")
+            log.exception("Echo test")
+            meld("ende", f"Echo test aborted: {exc}")
         finally:
             self._echo_lauf = None
 
@@ -1419,17 +1419,17 @@ class Hauptfenster(QMainWindow):
         if aktion == "blacklist":
             r.blacklist.append(basis)
             r.wunschliste = [x for x in r.wunschliste if x.strip().upper() != basis.upper()]
-            text = f"{basis} steht auf der Blacklist und wird ausgeblendet (Strg+B zum Bearbeiten)"
+            text = f"{basis} is on the blacklist and hidden (Ctrl+B to edit)"
         elif aktion == "wunsch":
             r.wunschliste.append(basis)
             r.blacklist = [x for x in r.blacklist if x.strip().upper() != basis.upper()]
-            text = f"{basis} steht auf der Wish-List"
+            text = f"{basis} is on the Wish List"
         elif aktion == "entfernen_blacklist":
             r.blacklist = [x for x in r.blacklist if x.strip().upper() != basis.upper()]
-            text = f"{basis} von der Blacklist genommen"
+            text = f"{basis} removed from the blacklist"
         elif aktion == "entfernen_wunsch":
             r.wunschliste = [x for x in r.wunschliste if x.strip().upper() != basis.upper()]
-            text = f"{basis} von der Wish-List genommen"
+            text = f"{basis} removed from the Wish List"
         else:
             return
         self.activity.setze_regeln(r)
@@ -1536,14 +1536,14 @@ class Hauptfenster(QMainWindow):
             if self.jtty_empf:
                 self.jtty_empf.beenden()
                 self.jtty_empf = None
-            self.statusBar().showMessage("Empfang gestoppt")
+            self.statusBar().showMessage("Receive stopped")
             return
         self._datv_empfang_stoppen()                  # das Empfangsgerät kann nur einer nutzen
         self._atv_empfang_stoppen()
         kennung = self.kopf.empfaenger.currentData()
         einst = self.e.geraet(kennung) if kennung else None
         if not einst:
-            QMessageBox.information(self, "Empfang", "Kein Empfangsgerät eingerichtet (Einstellungen → Geräte).")
+            QMessageBox.information(self, "Receive", "No receiver set up (Settings → Devices).")
             self.kopf.start.setChecked(False)
             return
         b = self.kopf.aktuelles_band
@@ -1557,18 +1557,18 @@ class Hauptfenster(QMainWindow):
         try:
             self.empfang.starte(einst, dial)
         except Exception as exc:  # Gerätefehler verständlich anzeigen
-            log.exception("Empfang lässt sich nicht starten")
-            QMessageBox.warning(self, "Empfang", str(exc))
+            log.exception("Receiving could not be started")
+            QMessageBox.warning(self, "Receive", str(exc))
             self.kopf.start.blockSignals(True)
             self.kopf.start.setChecked(False)
-            self.kopf.start.setText("Empfang starten")
+            self.kopf.start.setText("Start RX")
             self.kopf.start.blockSignals(False)
             return
         self.empfang.kanal.setze_dial(dial + self.wasserfall.korrektur.value())
         self.wasserfall.driftsuche.setChecked(self.empfang.art == "esp32c5")
         self._dekodierung_einrichten()
         self._marker()
-        self.statusBar().showMessage(f"Empfang: {einst.name or kennung}, Mitte {self.empfang.mitte_hz / 1e6:.6f} MHz, "
+        self.statusBar().showMessage(f"RX: {einst.name or kennung}, center {self.empfang.mitte_hz / 1e6:.6f} MHz, "
                                      f"{self.empfang.rate / 1e3:.0f} kS/s")
 
     # --- Takt ----------------------------------------------------------------------------------
@@ -1629,8 +1629,8 @@ class Hauptfenster(QMainWindow):
         if self.klartext_empf and neu and hasattr(self.klartext_empf, "zustand"):
             z = self.klartext_empf.zustand
             b = self.kopf.aktuelles_band
-            self.klartext.kopf.setText(f"{b.modus if b else ''}: {z.freq_hz:.0f} Hz, Güte {z.qualitaet:.2f} "
-                                       f"{'● Signal' if z.offen else '○ kein Signal'}")
+            self.klartext.kopf.setText(f"{b.modus if b else ''}: {z.freq_hz:.0f} Hz, quality {z.qualitaet:.2f} "
+                                       f"{'● signal' if z.offen else '○ no signal'}")
 
     # --- Dekodierung ---------------------------------------------------------------------------
     def _bake_einrichten(self) -> None:
@@ -1650,9 +1650,9 @@ class Hauptfenster(QMainWindow):
     def _bake_messung(self, m) -> None:
         """Im GUI-Thread: Bakenmessung anzeigen und – falls eingeschaltet – die Korrektur nachführen."""
         if not m.eingerastet:
-            self.wasserfall.info.setText(f"Bake: nicht gefunden (S/N {m.snr_db:.0f} dB)")
+            self.wasserfall.info.setText(f"Beacon: not found (S/N {m.snr_db:.0f} dB)")
             return
-        self.wasserfall.info.setText(f"Bake: {m.ablage_hz:+.0f} Hz (geglättet {m.geglaettet_hz:+.0f} Hz), "
+        self.wasserfall.info.setText(f"Beacon: {m.ablage_hz:+.0f} Hz (smoothed {m.geglaettet_hz:+.0f} Hz), "
                                      f"S/N {m.snr_db:.0f} dB")
         if self.wasserfall.bake.isChecked():
             k = int(round(m.geglaettet_hz))
@@ -1694,7 +1694,7 @@ class Hauptfenster(QMainWindow):
             self.sammler = None
             self.klartext_empf = None
             if not m17modul.verfuegbar():
-                self.m17a.kopf.setText("libm17c oder libcodec2 fehlt (native/bauen.sh, brew install codec2)")
+                self.m17a.kopf.setText("libm17c or libcodec2 missing (native/bauen.sh, brew install codec2)")
                 return
             self._breit_empf = m17modul.M17Empfaenger()          # 4FSK 4800 Bd: Breitkanal mit 48 kS/s
             self._breit = Kanal(self.empfang.kanal.dial_hz, 48_000, 12_000)
@@ -1704,8 +1704,8 @@ class Hauptfenster(QMainWindow):
                 try:
                     self._freedv_ton = TonAusgabe()
                 except Exception as exc:  # kein Audioausgang: Anzeige trotzdem
-                    log.warning("M17: Tonausgabe nicht möglich: %s", exc)
-            self.m17a.kopf.setText(f"M17 – FM, Kanal {b.dial_hz / 1e6:.4f} MHz (4FSK 4800 Bd, Codec2 3200)")
+                    log.warning("M17: audio output not possible: %s", exc)
+            self.m17a.kopf.setText(f"M17 – FM, channel {b.dial_hz / 1e6:.4f} MHz (4FSK 4800 Bd, Codec2 3200)")
             return
         if not (b and freedvmodul.ist_freedv(b.modus)):
             self._freedv_ton_stoppen()
@@ -1715,7 +1715,7 @@ class Hauptfenster(QMainWindow):
                 self.jtty_empf.beenden()
                 self.jtty_empf = None
             if not freedvmodul.verfuegbar():
-                self.freedv.kopf.setText("libcodec2 fehlt (brew install codec2)")
+                self.freedv.kopf.setText("libcodec2 missing (brew install codec2)")
                 self.klartext_empf = None
                 return
             if isinstance(self.klartext_empf, freedvmodul.FreedvEmpfaenger):
@@ -1729,9 +1729,9 @@ class Hauptfenster(QMainWindow):
                 try:
                     self._freedv_ton = TonAusgabe()
                 except Exception as exc:  # kein Audioausgang: Anzeige trotzdem
-                    log.warning("FreeDV: Tonausgabe nicht möglich: %s", exc)
+                    log.warning("FreeDV: audio output not possible: %s", exc)
             self.freedv.kopf.setText(f"FreeDV {self.freedv.modus.currentText()} – USB, Dial {b.dial_hz / 1e6:.4f} MHz "
-                                     "(Modem um 1500 Hz)")
+                                     "(modem around 1500 Hz)")
             return
         if not (b and ba.ist_freedata(b.modus)):
             self._fd_beenden()
@@ -1750,7 +1750,7 @@ class Hauptfenster(QMainWindow):
             self._js8_einrichten(b)
             from hamtoolbox.modi.js8 import modem as js8modem
             if not js8modem.verfuegbar():
-                self.js8.kopf.setText("libjs8c fehlt – tools/js8_quellen.sh und native/bauen.sh ausführen")
+                self.js8.kopf.setText("libjs8c missing – run tools/js8_quellen.sh and native/bauen.sh")
                 self.sammler = None
                 return
             if self.e.js8.mehrfach:                    # alle Geschwindigkeiten, jede mit ihrer Periode
@@ -1775,7 +1775,7 @@ class Hauptfenster(QMainWindow):
                 self._breit_empf = lora.LoraAprsEmpfaenger(self._packet_empfangen)
                 self._breit = Kanal(self.empfang.kanal.dial_hz, lora.RATE_EMPFANG, 75_000)
                 self.empfang.beobachter.append(self._breit.verarbeite)
-                self.packet.kopf.setText(f"LoRa APRS – SF 12, 125 kHz, CR 4/5, Kanal {b.dial_hz / 1e6:.4f} MHz")
+                self.packet.kopf.setText(f"LoRa APRS – SF 12, 125 kHz, CR 4/5, channel {b.dial_hz / 1e6:.4f} MHz")
             elif packetmodul.ist_9600(b.modus):
                 from hamtoolbox.dsp.kanal import Kanal
                 from hamtoolbox.modi.packet.g3ruh import G3ruhEmpfaenger
@@ -1783,15 +1783,15 @@ class Hauptfenster(QMainWindow):
                 self._breit_empf = G3ruhEmpfaenger(self._packet_empfangen)
                 self._breit = Kanal(self.empfang.kanal.dial_hz, 48_000, 12_000)
                 self.empfang.beobachter.append(self._breit.verarbeite)
-                self.packet.kopf.setText(f"Packet 9600 Bd G3RUH, FM – Kanal {b.dial_hz / 1e6:.4f} MHz")
+                self.packet.kopf.setText(f"Packet 9600 Bd G3RUH, FM – channel {b.dial_hz / 1e6:.4f} MHz")
             elif packetmodul.ist_kw(b.modus):
                 self.klartext_empf = AfskEmpfaenger(self._packet_empfangen, fm=False, p=packetmodul.parameter(b.modus))
                 self._usb = UsbDemodulator()
-                self.packet.kopf.setText(f"Packet 300 Bd AFSK, SSB (Töne 1600/1800 Hz) – Dial USB {b.dial_hz / 1e6:.4f} MHz")
+                self.packet.kopf.setText(f"Packet 300 Bd AFSK, SSB (tones 1600/1800 Hz) – dial USB {b.dial_hz / 1e6:.4f} MHz")
             else:
                 self.klartext_empf = AfskEmpfaenger(self._packet_empfangen)
                 self._usb = lambda y: y                     # FM: komplexes Basisband um die Kanalmitte
-                self.packet.kopf.setText(f"Packet 1200 Bd AFSK, FM – Kanal {b.dial_hz / 1e6:.4f} MHz")
+                self.packet.kopf.setText(f"Packet 1200 Bd AFSK, FM – channel {b.dial_hz / 1e6:.4f} MHz")
             return
         if b and kgstvmodul.ist_kgstv(b.modus):
             self.sammler = None
@@ -1814,7 +1814,7 @@ class Hauptfenster(QMainWindow):
             self.sammler = None
             if self.jtty_empf is None:
                 if not jttymodul.verfuegbar():
-                    self.statusBar().showMessage("JTTY-Bibliothek fehlt (native/bauen.sh mit gfortran)")
+                    self.statusBar().showMessage("JTTY library missing (native/bauen.sh with gfortran)")
                     return
                 self.jtty_empf = jttymodul.JttyEmpfaenger(self._jtty_meldung.emit,
                                                           f0=float(self.bedienung.rx_hz.value()))
@@ -1846,8 +1846,8 @@ class Hauptfenster(QMainWindow):
         rx = self.bedienung.rx_hz.value()
         drift = f", Drift {erg.drift_hz_s:+.1f} Hz/s" if self.wasserfall.driftsuche.isChecked() else ""
         self.activity.liste.trennlinie(f"—— {time.strftime('%H:%M:%S', time.gmtime(erg.beginn))} {erg.modus} "
-                                       f"——  {len(erg.dekodierungen)} Dekodierungen, {erg.rechenzeit_s:.1f} s"
-                                       + drift + (f", nur {erg.fuellung:.0%} Daten" if erg.fuellung < 0.95 else ""))
+                                       f"——  {len(erg.dekodierungen)} decodes, {erg.rechenzeit_s:.1f} s"
+                                       + drift + (f", only {erg.fuellung:.0%} data" if erg.fuellung < 0.95 else ""))
         if self.wasserfall.driftsuche.isChecked():
             self.wasserfall.drift.setText(f"Drift: {erg.drift_hz_s:+.1f} Hz/s")
         dial = self.kopf.dial.value() * 1e6
@@ -1871,7 +1871,7 @@ class Hauptfenster(QMainWindow):
                     if self.e.filter.wunsch_ton:
                         QApplication.beep()
             elif bew.wunsch:
-                self.statusBar().showMessage(f"Wish-List: {d.sender} – {d.text}")
+                self.statusBar().showMessage(f"Wish List: {d.sender} – {d.text}")
                 if self.e.filter.wunsch_ton:
                     QApplication.beep()
             hinweis = ""
@@ -1904,7 +1904,7 @@ class Hauptfenster(QMainWindow):
         try:
             alltxt.anhaengen(zeilen)
         except OSError:
-            log.exception("ALL.TXT nicht schreibbar")
+            log.exception("ALL.TXT not writable")
         self._wsprnet_melden(erg, dial)
         self._kontrolle_eigene_aussendung(erg)
         if self.qso.auf_dekodierungen(erg.dekodierungen, erg.beginn, dial):
@@ -1919,7 +1919,7 @@ class Hauptfenster(QMainWindow):
         s = self.e.station
         spots = [wsprnet.spot_daten(d, erg.beginn, dial, erg.modus, s.rufzeichen, s.locator)
                  for d in erg.dekodierungen if d.sender]
-        wsprnet.melden(spots, lambda ok, fehler: log.info("wsprnet: %d gemeldet %s", ok, fehler))
+        wsprnet.melden(spots, lambda ok, fehler: log.info("wsprnet: %d reported %s", ok, fehler))
 
     def _psk_reporter(self) -> pskreporter.Reporter | None:
         """PSK Reporter nur, wenn eingeschaltet, Station vollständig und ein echter Empfänger läuft."""
@@ -1944,9 +1944,9 @@ class Hauptfenster(QMainWindow):
             try:
                 n = r.flush()
                 if n:
-                    log.info("PSK Reporter: %d Meldungen gesendet", n)
+                    log.info("PSK Reporter: %d reports sent", n)
             except OSError as exc:
-                log.warning("PSK Reporter: Senden fehlgeschlagen: %s", exc)
+                log.warning("PSK Reporter: sending failed: %s", exc)
 
         threading.Thread(target=senden, daemon=True).start()
 
@@ -2013,14 +2013,14 @@ class Hauptfenster(QMainWindow):
         """Sendegerät öffnen (einmal je Auswahl). Halbduplex mit dem Empfänger wird abgelehnt."""
         kennung = self.kopf.sender.currentData() or ""
         if not kennung:
-            QMessageBox.information(self, "Senden", "Kein Sendegerät gewählt (Kopfleiste „Sender“; Rolle in den "
-                                    "Einstellungen auf „Senden“ setzen).")
+            QMessageBox.information(self, "Transmit", "No transmitter selected (header “Transmitter”; set the role in "
+                                    "Settings to “Transmit”).")
             return None
         if self.empfang.laeuft and kennung == self.kopf.empfaenger.currentData():
             # Halbduplex an einem Gerät: senden über das Empfangsgerät, Empfang währenddessen pausiert
             from hamtoolbox.geraete.halbduplex import Halbduplex
             if not isinstance(self.empfang.geraet, TxSenke):
-                QMessageBox.warning(self, "Senden", f"{kennung} kann nicht senden")
+                QMessageBox.warning(self, "Transmit", f"{kennung} cannot transmit")
                 return None
             if not isinstance(self.tx_geraet, Halbduplex) or self.tx_geraet.geraet is not self.empfang.geraet:
                 if self.tx_geraet and not isinstance(self.tx_geraet, Halbduplex):
@@ -2036,7 +2036,7 @@ class Hauptfenster(QMainWindow):
             einst = self.e.geraet(kennung)
             d = geraete.erzeuge(kennung, einst.ppm if einst else 0.0, einst.verstaerkung if einst else {})
             if not isinstance(d, TxSenke):
-                QMessageBox.warning(self, "Senden", f"{kennung} kann nicht senden")
+                QMessageBox.warning(self, "Transmit", f"{kennung} cannot transmit")
                 return None
             self.tx_geraet, self._tx_kennung = d, kennung
         return self.tx_geraet, kennung.split(":", 1)[0]
@@ -2045,22 +2045,22 @@ class Hauptfenster(QMainWindow):
         """Rufzeichen vorhanden; bei experimentellen Bändern einmal je Sitzung bestätigen. `bandeintrag=False`
         (DATV, ATV mit eigener Frequenz): der Eintrag der Kopfleiste zählt nicht, geprüft wird beim Senden."""
         if not self.e.station.rufzeichen:
-            QMessageBox.information(self, "Senden", "Ohne Rufzeichen wird nicht gesendet (Einstellungen → Station).")
+            QMessageBox.information(self, "Transmit", "No transmission without a callsign (Settings → Station).")
             return False
         if not bandeintrag:
             return True
         b = self.kopf.aktuelles_band
         grund = getattr(self, "_nur_empfang", {}).get(b.schluessel) if b else None
         if grund and not sicherheit.FREIGABE.labor:
-            QMessageBox.information(self, "Senden", f"{b.anzeige}: nur Empfang – {grund}.")
+            QMessageBox.information(self, "Transmit", f"{b.anzeige}: RX only – {grund}.")
             return False
         if b and b.experimentell and b.schluessel not in self._experimentell_bestaetigt:
             antwort = QMessageBox.question(
-                self, "Experimentelles Senden",
-                f"<b>{b.anzeige}</b> ist experimentell.<br><br>"
-                "Nur senden über Kabel mit Dämpfung oder im Rahmen deiner Genehmigung (Band, Leistung), "
-                "nachdem die Nebenaussendungen geprüft sind. Der HackRF sendet ohne Vorverstärker; Leistung "
-                "über den Sendepegel.<br><br>Senden freigeben?")
+                self, "Experimental transmission",
+                f"<b>{b.anzeige}</b> is experimental.<br><br>"
+                "Transmit only via cable with attenuation or within your license (band, power), "
+                "after spurious emissions have been checked. The HackRF transmits without amplifier; power "
+                "via the TX level.<br><br>Enable TX?")
             if antwort != QMessageBox.StandardButton.Yes:
                 return False
             self._experimentell_bestaetigt.add(b.schluessel)
@@ -2079,7 +2079,7 @@ class Hauptfenster(QMainWindow):
         """DVB-S senden: ffmpeg → Modulator → Sendegerät (Signal 500 kHz neben der Gerätemitte)."""
         from hamtoolbox.modi.datv.sender import DatvQuelle, ffmpeg_befehl
         if self._datv or self._atv or (self.aussendung and self.aussendung.laeuft):
-            self.datv.zustand.setText("Es wird schon gesendet – erst Stopp")
+            self.datv.zustand.setText("Already transmitting – stop first")
             return
         if not self._sendefreigabe(bandeintrag=False):
             return
@@ -2108,10 +2108,10 @@ class Hauptfenster(QMainWindow):
             QMessageBox.warning(self, "DATV", str(exc))
             return
         self._datv = (geraet[0], quelle)
-        self.datv.zustand.setText(f"Sendet DVB-S {f_sig / 1e6:.3f} MHz, {par.symbolrate / 1e3:.0f} kS/s, FEC "
+        self.datv.zustand.setText(f"Transmitting DVB-S {f_sig / 1e6:.3f} MHz, {par.symbolrate / 1e3:.0f} kS/s, FEC "
                                   f"{par.coderate}")
         self.bedienung.sendezustand.setStyleSheet("color:#b00020")
-        self.bedienung.sendezustand.setText("DATV sendet")
+        self.bedienung.sendezustand.setText("DATV transmitting")
 
     def _datv_stoppen(self) -> None:
         if not self._datv:
@@ -2122,10 +2122,10 @@ class Hauptfenster(QMainWindow):
         try:
             geraet.stoppe_senden()
         except Exception:
-            log.exception("DATV: Stoppen fehlgeschlagen")
-        self.datv.zustand.setText("Gestoppt")
+            log.exception("DATV: stopping failed")
+        self.datv.zustand.setText("Stopped")
         self.bedienung.sendezustand.setStyleSheet("")
-        self.bedienung.sendezustand.setText("DATV gestoppt")
+        self.bedienung.sendezustand.setText("DATV stopped")
 
     # --- DATV-Empfang --------------------------------------------------------------------------
     def _datv_empfang_starten(self, par, f_sig: float, mitschnitt: bool) -> None:
@@ -2137,12 +2137,12 @@ class Hauptfenster(QMainWindow):
         self._datv_empfang_stoppen()
         self._atv_empfang_stoppen()                   # das Empfangsgerät kann nur einer nutzen
         if not nativ.verfuegbar():
-            QMessageBox.warning(self, "DATV", "Der DATV-Empfang braucht den C-Kern: native/bauen.sh ausführen.")
+            QMessageBox.warning(self, "DATV", "DATV receive needs the C core: run native/bauen.sh.")
             return
         kennung = self.kopf.empfaenger.currentData()
         einst = self.e.geraet(kennung) if kennung else None
         if not einst:
-            QMessageBox.information(self, "DATV", "Kein Empfangsgerät eingerichtet (Einstellungen → Geräte).")
+            QMessageBox.information(self, "DATV", "No receiver set up (Settings → Devices).")
             return
         if self.empfang.laeuft:
             self.kopf.start.setChecked(False)         # Gerät für den DATV-Empfang freigeben
@@ -2150,7 +2150,7 @@ class Hauptfenster(QMainWindow):
         try:
             d = geraete.erzeuge(einst.kennung, einst.ppm, einst.verstaerkung)
             if not isinstance(d, RxQuelle):
-                raise geraete.GeraeteFehler(f"{einst.kennung} kann nicht empfangen")
+                raise geraete.GeraeteFehler(f"{einst.kennung} cannot receive")
             d.oeffnen()
             if einst.kennung.startswith("datei:"):
                 a = Abstimmung(d.mitte_hz, d.rate, f_sig - d.mitte_hz)
@@ -2158,8 +2158,8 @@ class Hauptfenster(QMainWindow):
                 a = abstimmung(par, f_sig)
                 band = sicherheit.amateurband(a.mitte_hz)
                 if not band or not band[0] <= f_sig - par.bandbreite / 2 <= f_sig + par.bandbreite / 2 <= band[1]:
-                    raise geraete.GeraeteFehler(f"Empfangsmitte {a.mitte_hz / 1e6:.3f} MHz oder Signal liegt nicht "
-                                                "vollständig in einem Amateurfunkband")
+                    raise geraete.GeraeteFehler(f"RX center {a.mitte_hz / 1e6:.3f} MHz or signal is not "
+                                                "completely within an amateur radio band")
             ts = None
             if mitschnitt:
                 ordner = pfade.aufnahmen_dir() / "datv"
@@ -2168,20 +2168,20 @@ class Hauptfenster(QMainWindow):
             emp = DatvEmpfang(par, a, ts)
             d.starte_empfang(a.mitte_hz, a.rate, emp.block)
         except Exception as exc:  # Gerät, ffmpeg oder Bandgrenze verständlich melden
-            log.exception("DATV-Empfang lässt sich nicht starten")
+            log.exception("DATV receive could not be started")
             if emp:
                 emp.beenden()
             if d:
                 try:
                     d.schliessen()
                 except Exception:
-                    log.exception("DATV: Gerät ließ sich nicht schließen")
+                    log.exception("DATV: device could not be closed")
             QMessageBox.warning(self, "DATV", str(exc))
             return
         self._datv_rx = (d, emp, 0)
         self.datv.empfang_gestartet()
-        self.datv.rx_werte.setText(f"Empfang {f_sig / 1e6:.3f} MHz (Gerätemitte {a.mitte_hz / 1e6:.3f} MHz, "
-                                   f"{a.rate / 1e6:g} MS/s) – sucht Signal …")
+        self.datv.rx_werte.setText(f"RX {f_sig / 1e6:.3f} MHz (device center {a.mitte_hz / 1e6:.3f} MHz, "
+                                   f"{a.rate / 1e6:g} MS/s) – searching for signal …")
         self._datv_takt.start(200)
 
     def _datv_empfang_anzeigen(self) -> None:
@@ -2193,18 +2193,18 @@ class Hauptfenster(QMainWindow):
             self.datv.zeige_bild(bild)
             self._datv_rx = (d, emp, nr)
         st = emp.stand
-        teile = [("● Sync" if st.sync else "○ sucht Signal")]
+        teile = [("● Sync" if st.sync else "○ searching for signal")]
         if st.sync:
-            teile.append(f"MER {st.mer_db:.1f} dB, Ablage {st.ablage_hz - emp.abst.ablage_hz:+.0f} Hz")
+            teile.append(f"MER {st.mer_db:.1f} dB, offset {st.ablage_hz - emp.abst.ablage_hz:+.0f} Hz")
         if st.rahmen_ok:
-            teile.append(f"Rahmen {st.rahmen_ok}/{st.rahmen} (LDPC), Pakete {st.pakete}")
+            teile.append(f"Frames {st.rahmen_ok}/{st.rahmen} (LDPC), packets {st.pakete}")
         else:
-            teile.append(f"Pakete {st.pakete} (fehlerhaft {st.fehlerhaft}, korrigierte Bytes {st.korrigiert})")
-        teile.append(f"TS {emp.ts_rate / 1e3:.0f} kbit/s, Bilder {nr}")
+            teile.append(f"Packets {st.pakete} (errors {st.fehlerhaft}, corrected bytes {st.korrigiert})")
+        teile.append(f"TS {emp.ts_rate / 1e3:.0f} kbit/s, pictures {nr}")
         if emp.verworfen or emp.luecken:
-            teile.append(f"verworfene Blöcke {emp.verworfen}, Lücken {emp.luecken}")
+            teile.append(f"discarded blocks {emp.verworfen}, gaps {emp.luecken}")
         if emp.ts_datei:
-            teile.append(f"Mitschnitt: {emp.ts_datei.name}")
+            teile.append(f"Recording: {emp.ts_datei.name}")
         self.datv.rx_werte.setText(" · ".join(teile))
 
     def _datv_empfang_stoppen(self) -> None:
@@ -2217,7 +2217,7 @@ class Hauptfenster(QMainWindow):
             d.stoppe_empfang()
             d.schliessen()
         except Exception:
-            log.exception("DATV: Empfang ließ sich nicht stoppen")
+            log.exception("DATV: receive could not be stopped")
         emp.beenden()
         self.datv.empfang_beendet()
 
@@ -2229,13 +2229,13 @@ class Hauptfenster(QMainWindow):
         from hamtoolbox.modi.atv.modulation import FM
         from hamtoolbox.modi.datv.empfaenger import ffmpeg_pfad
         if self._atv or self._datv or (self.aussendung and self.aussendung.laeuft):
-            self.atv.zustand.setText("Es wird schon gesendet – erst Stopp")
+            self.atv.zustand.setText("Already transmitting – stop first")
             return
         if not self._sendefreigabe(bandeintrag=False):
             return
         ffmpeg = ffmpeg_pfad()
         if not ffmpeg:
-            QMessageBox.warning(self, "ATV", "ffmpeg fehlt (brew install ffmpeg).")
+            QMessageBox.warning(self, "ATV", "ffmpeg missing (brew install ffmpeg).")
             return
         geraet = self._sendegeraet()
         if geraet is None:
@@ -2258,16 +2258,16 @@ class Hauptfenster(QMainWindow):
                                tonbefehl=ton_befehl(ffmpeg, datei) if par.ton else None)
             geraet[0].starte_senden(mitte, quelle.rate, quelle, belegt_hz=(von, bis), kabeltest=labor)
         except Exception as exc:  # Gerät, ffmpeg oder Freigabe verständlich melden
-            log.exception("ATV: Senden lässt sich nicht starten")
+            log.exception("ATV: transmitting could not be started")
             if quelle:
                 quelle.beenden()
             QMessageBox.warning(self, "ATV", str(exc))
             return
         self._atv = (geraet[0], quelle)
-        self.atv.zustand.setText(f"Sendet {par.art} {f_traeger / 1e6:.3f} MHz (belegt {von / 1e6:.3f}–{bis / 1e6:.3f} MHz, "
+        self.atv.zustand.setText(f"Transmitting {par.art} {f_traeger / 1e6:.3f} MHz (occupied {von / 1e6:.3f}–{bis / 1e6:.3f} MHz, "
                                  f"{par.rate / 1e6:g} MS/s)")
         self.bedienung.sendezustand.setStyleSheet("color:#b00020")
-        self.bedienung.sendezustand.setText("ATV sendet")
+        self.bedienung.sendezustand.setText("ATV transmitting")
 
     def _atv_stoppen(self) -> None:
         if not self._atv:
@@ -2278,10 +2278,10 @@ class Hauptfenster(QMainWindow):
         try:
             geraet.stoppe_senden()
         except Exception:
-            log.exception("ATV: Stoppen fehlgeschlagen")
-        self.atv.zustand.setText("Gestoppt")
+            log.exception("ATV: stopping failed")
+        self.atv.zustand.setText("Stopped")
         self.bedienung.sendezustand.setStyleSheet("")
-        self.bedienung.sendezustand.setText("ATV gestoppt")
+        self.bedienung.sendezustand.setText("ATV stopped")
 
     def _atv_empfang_starten(self, par, f_traeger: float) -> None:
         """ATV empfangen: Empfangsgerät der Kopfleiste auf dieselbe Mitte wie beim Senden."""
@@ -2292,7 +2292,7 @@ class Hauptfenster(QMainWindow):
         kennung = self.kopf.empfaenger.currentData()
         einst = self.e.geraet(kennung) if kennung else None
         if not einst:
-            QMessageBox.information(self, "ATV", "Kein Empfangsgerät eingerichtet (Einstellungen → Geräte).")
+            QMessageBox.information(self, "ATV", "No receiver set up (Settings → Devices).")
             return
         if self.empfang.laeuft:
             self.kopf.start.setChecked(False)         # Gerät für den ATV-Empfang freigeben
@@ -2302,23 +2302,23 @@ class Hauptfenster(QMainWindow):
         try:
             band = sicherheit.amateurband(mitte)
             if not einst.kennung.startswith("datei:") and (not band or not band[0] <= von <= bis <= band[1]):
-                raise geraete.GeraeteFehler(f"Empfangsmitte {mitte / 1e6:.3f} MHz oder Signal liegt nicht "
-                                            "vollständig in einem Amateurfunkband")
+                raise geraete.GeraeteFehler(f"RX center {mitte / 1e6:.3f} MHz or signal is not "
+                                            "completely within an amateur radio band")
             d = geraete.erzeuge(einst.kennung, einst.ppm, einst.verstaerkung)
             if not isinstance(d, RxQuelle):
-                raise geraete.GeraeteFehler(f"{einst.kennung} kann nicht empfangen")
+                raise geraete.GeraeteFehler(f"{einst.kennung} cannot receive")
             d.oeffnen()
             emp = AtvEmpfang(par, farbe=self.atv.rx_farbe.isChecked(), ton=self.atv.rx_ton.isChecked())
             d.starte_empfang(mitte, par.rate, emp.block)
         except Exception as exc:  # Gerät oder Bandgrenze verständlich melden
-            log.exception("ATV-Empfang lässt sich nicht starten")
+            log.exception("ATV receive could not be started")
             if emp:
                 emp.beenden()
             if d:
                 try:
                     d.schliessen()
                 except Exception:
-                    log.exception("ATV: Gerät ließ sich nicht schließen")
+                    log.exception("ATV: device could not be closed")
             QMessageBox.warning(self, "ATV", str(exc))
             return
         self._atv_ton = None
@@ -2327,11 +2327,11 @@ class Hauptfenster(QMainWindow):
             try:
                 self._atv_ton = TonAusgabe()
             except Exception as exc:  # kein Audiogerät: Bild trotzdem
-                log.warning("ATV: Tonausgabe nicht möglich: %s", exc)
+                log.warning("ATV: audio output not possible: %s", exc)
         self._atv_rx = (d, emp, 0)
         self.atv.rx_start.setEnabled(False)
-        self.atv.rx_werte.setText(f"Empfang {par.art} {f_traeger / 1e6:.3f} MHz (Gerätemitte {mitte / 1e6:.3f} MHz, "
-                                  f"{par.rate / 1e6:g} MS/s) – sucht Synchronisation …")
+        self.atv.rx_werte.setText(f"RX {par.art} {f_traeger / 1e6:.3f} MHz (device center {mitte / 1e6:.3f} MHz, "
+                                  f"{par.rate / 1e6:g} MS/s) – searching for sync …")
         self._atv_takt.start(100)
 
     def _atv_empfang_anzeigen(self) -> None:
@@ -2345,15 +2345,15 @@ class Hauptfenster(QMainWindow):
         if getattr(self, "_atv_ton", None):
             self._atv_ton.schreiben(emp.ton_holen(), self.atv.lautstaerke.value() / 100)
         st = emp.stand
-        teile = ["● Bild" if st.bilder else "○ sucht Synchronisation", f"Pegel {st.pegel_db:.1f} dBFS",
-                 f"Halbbilder {st.halbbilder}, Bilder {st.bilder}"]
+        teile = ["● picture" if st.bilder else "○ searching for sync", f"Level {st.pegel_db:.1f} dBFS",
+                 f"Fields {st.halbbilder}, frames {st.bilder}"]
         if st.bilder:
-            teile.append("Farbe" if st.farbe else "schwarzweiß")
+            teile.append("color" if st.farbe else "black and white")
         if self.atv.rx_ton.isChecked():
-            teile.append(f"Ton {20 * np.log10(st.ton_pegel + 1e-6):.0f} dB" + ("" if getattr(self, "_atv_ton", None)
-                                                                             else " (kein Audioausgang)"))
+            teile.append(f"Audio {20 * np.log10(st.ton_pegel + 1e-6):.0f} dB" + ("" if getattr(self, "_atv_ton", None)
+                                                                             else " (no audio output)"))
         if st.verworfen:
-            teile.append(f"verworfene Blöcke {st.verworfen}")
+            teile.append(f"discarded blocks {st.verworfen}")
         self.atv.rx_werte.setText(" · ".join(teile))
 
     def _atv_empfang_stoppen(self) -> None:
@@ -2371,7 +2371,7 @@ class Hauptfenster(QMainWindow):
             d.stoppe_empfang()
             d.schliessen()
         except Exception:
-            log.exception("ATV: Empfang ließ sich nicht stoppen")
+            log.exception("ATV: receive could not be stopped")
         emp.beenden()
         self.atv.empfang_beendet()
 
@@ -2393,7 +2393,7 @@ class Hauptfenster(QMainWindow):
         self._atv_stoppen()
         self._testauftraege.clear()
         if self._bake:
-            self.cwa.zeige_zustand("Bake gestoppt")
+            self.cwa.zeige_zustand("Beacon stopped")
         self._bake = None
         self.bedienung.tune.blockSignals(True)
         self.bedienung.tune.setChecked(False)
@@ -2452,13 +2452,13 @@ class Hauptfenster(QMainWindow):
                                                     beim_ende=lambda a: self._tx_ende.emit((a, test)))
         except (SendeSperre, ValueError) as exc:
             self.halt_tx()
-            QMessageBox.warning(self, "Senden", str(exc))
+            QMessageBox.warning(self, "Transmit", str(exc))
             return
         self.aussendung.starte()
         self._letzte_tx = (slot, auftrag.text)
-        self.bedienung.sendezustand.setText(f"Sendet {time.strftime('%H:%M:%S', time.gmtime(slot))}: {auftrag.text}")
+        self.bedienung.sendezustand.setText(f"Transmitting {time.strftime('%H:%M:%S', time.gmtime(slot))}: {auftrag.text}")
         self.bedienung.sendezustand.setStyleSheet("color:#ff6b6b; font-weight:bold")
-        self.statusBar().showMessage(f"Senden: {auftrag.text} auf {auftrag.signal_hz / 1e6:.6f} MHz "
+        self.statusBar().showMessage(f"Transmit: {auftrag.text} on {auftrag.signal_hz / 1e6:.6f} MHz "
                                      f"({geraet[1]}, TX-VGA {self.bedienung.txvga.value()})")
 
     def _bake_planen(self, modus: str, jetzt: float) -> None:
@@ -2472,8 +2472,8 @@ class Hauptfenster(QMainWindow):
             self._bake_slot = slot
             self._bake_senden_jetzt = random.random() * 100 < self.bedienung.anteil.value()
             if not self._bake_senden_jetzt:
-                self.bedienung.sendezustand.setText(f"Empfang {time.strftime('%H:%M', time.gmtime(slot))} "
-                                                    f"(Tx-Anteil {self.bedienung.anteil.value()} %)")
+                self.bedienung.sendezustand.setText(f"RX {time.strftime('%H:%M', time.gmtime(slot))} "
+                                                    f"(TX share {self.bedienung.anteil.value()} %)")
         if not self._bake_senden_jetzt:
             return
         self._bake_senden_jetzt = False                   # je Periode höchstens einmal
@@ -2488,10 +2488,10 @@ class Hauptfenster(QMainWindow):
                                                     beim_ende=lambda a: self._tx_ende.emit((a, "wspr")))
         except (SendeSperre, ValueError) as exc:
             self.halt_tx()
-            QMessageBox.warning(self, "Senden", str(exc))
+            QMessageBox.warning(self, "Transmit", str(exc))
             return
         self.aussendung.starte()
-        self.bedienung.sendezustand.setText(f"Sendet {time.strftime('%H:%M', time.gmtime(slot))}: {text}")
+        self.bedienung.sendezustand.setText(f"Transmitting {time.strftime('%H:%M', time.gmtime(slot))}: {text}")
         self.bedienung.sendezustand.setStyleSheet("color:#ff6b6b; font-weight:bold")
 
     def _aussendung_fertig(self, daten) -> None:
@@ -2499,45 +2499,45 @@ class Hauptfenster(QMainWindow):
         self.bedienung.sendezustand.setStyleSheet("")
         a = aussendung.auftrag
         if aussendung.fehler:
-            self.bedienung.sendezustand.setText(f"Fehler: {aussendung.fehler}")
+            self.bedienung.sendezustand.setText(f"Error: {aussendung.fehler}")
             self.halt_tx()
-            QMessageBox.warning(self, "Senden", aussendung.fehler)
+            QMessageBox.warning(self, "Transmit", aussendung.fehler)
             return
-        richtung = "Tx" if not aussendung.abgebrochen.is_set() else "Tx abgebrochen"
+        richtung = "Tx" if not aussendung.abgebrochen.is_set() else "TX aborted"
         self.bedienung.sendezustand.setText(f"{richtung} {time.strftime('%H:%M:%S', time.gmtime(a.slot_beginn))}: "
                                             f"{a.text}")
         try:
             alltxt.anhaengen([alltxt.zeile(a.slot_beginn, a.dial_hz, "Tx", a.modus, 0, 0.0, a.audio_hz, a.text)])
         except OSError:
-            log.exception("ALL.TXT nicht schreibbar")
+            log.exception("ALL.TXT not writable")
         if test == "jtty":
-            self.jtty.zustand.setText(f"Gesendet: {a.text}")
+            self.jtty.zustand.setText(f"Sent: {a.text}")
             return
         if test == "klartext":
             ansicht = self.hell if ba.ist_hell(a.modus) else self.klartext
-            ansicht.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
+            ansicht.zustand.setText("Sent" if not aussendung.abgebrochen.is_set() else "Aborted")
             ansicht.schleife.ausgesendet(aussendung.abgebrochen.is_set())
             return
         if test == "packet":
-            self.packet.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
+            self.packet.zustand.setText("Sent" if not aussendung.abgebrochen.is_set() else "Aborted")
             warten, self._packet_warten = getattr(self, "_packet_warten", []), []
             if warten and not aussendung.abgebrochen.is_set():
                 QTimer.singleShot(300, lambda: self._packet_senden(warten))     # Empfänger der Gegenstation frei
             return
         if test == "kgstv":
-            self.kgstv.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
+            self.kgstv.zustand.setText("Sent" if not aussendung.abgebrochen.is_set() else "Aborted")
             return
         if test == "sstv":
-            self.sstv.zustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
+            self.sstv.zustand.setText("Sent" if not aussendung.abgebrochen.is_set() else "Aborted")
             return
         if test == "wspr":
-            self.bedienung.sendezustand.setText("Gesendet" if not aussendung.abgebrochen.is_set() else "Abgebrochen")
+            self.bedienung.sendezustand.setText("Sent" if not aussendung.abgebrochen.is_set() else "Aborted")
             return
         if test == "tune":
             self.bedienung.tune.blockSignals(True)
             self.bedienung.tune.setChecked(False)
             self.bedienung.tune.blockSignals(False)
-            self.bedienung.sendezustand.setText("Tune beendet")
+            self.bedienung.sendezustand.setText("Tune finished")
             return
         if test == "bake":
             if self._bake and not aussendung.abgebrochen.is_set():
@@ -2546,8 +2546,8 @@ class Hauptfenster(QMainWindow):
                     QTimer.singleShot(1000, self._bake_senden)
                     return
             self._bake = None
-            self.bedienung.sendezustand.setText("Bake beendet")
-            self.cwa.zeige_zustand("Bake beendet")
+            self.bedienung.sendezustand.setText("Beacon finished")
+            self.cwa.zeige_zustand("Beacon finished")
             return
         if test or aussendung.abgebrochen.is_set():
             return
@@ -2575,7 +2575,7 @@ class Hauptfenster(QMainWindow):
             try:
                 konfiguration.speichere(self.e)
             except OSError:
-                log.exception("Einstellungen konnten nicht gespeichert werden")
+                log.exception("Settings could not be saved")
 
     def _qso_eintragen(self, q) -> None:
         """QSO ins Logbuch; danach automatisch an die eingeschalteten Logserver und lokalen Programme."""
@@ -2587,10 +2587,10 @@ class Hauptfenster(QMainWindow):
         try:
             lb.hinzufuegen(satz)
         except OSError as exc:
-            QMessageBox.warning(self, "Log", f"Logdatei nicht schreibbar: {exc}")
+            QMessageBox.warning(self, "Log", f"Log file not writable: {exc}")
             return
         index = len(lb.lesen()) - 1
-        self.statusBar().showMessage(f"QSO mit {q.rufzeichen} geloggt ({lb.pfad})")
+        self.statusBar().showMessage(f"QSO with {q.rufzeichen} logged ({lb.pfad})")
         self.klartext.markierung_erneuern()
         if self._log_fenster is not None:
             self._log_fenster.neu_laden()
@@ -2611,8 +2611,8 @@ class Hauptfenster(QMainWindow):
         if any(e.abschalten for e in erg) and dienst not in self.e.logserver.gesperrt:
             self.e.logserver.gesperrt.append(dienst)
             self._zugaenge_speichern()
-            QMessageBox.warning(self, "Logserver", f"{erg[0].meldung}\n\nDer automatische Upload an diesen Dienst ist "
-                                "abgeschaltet, bis die Zugangsdaten geprüft sind (Logbuch → Zugänge).")
+            QMessageBox.warning(self, "Log services", f"{erg[0].meldung}\n\nAutomatic upload to this service is "
+                                "disabled until the credentials have been checked (Log → Accounts).")
         if erg:
             self.statusBar().showMessage(erg[-1].meldung)
         if self._log_fenster is not None:
@@ -2671,7 +2671,7 @@ class Hauptfenster(QMainWindow):
                          freq_hz=self.kopf.dial.value() * 1e6 + self.bedienung.tx_hz.value(),
                          stx=f"{self.e.contest.naechste_nr:03d}" if self.e.contest.art else "")
         elif not q.dx:
-            self.statusBar().showMessage("Log: kein DX Call – erst eine Station anrufen oder DX Call eintragen")
+            self.statusBar().showMessage("Log: no DX Call – call a station first or enter the DX Call")
             return
         else:
             q = _ersetzen(q)
@@ -2699,13 +2699,13 @@ class Hauptfenster(QMainWindow):
     def _jtty_empfangen(self, m) -> None:
         self.jtty.meldung(m)
         if self._letzte_tx and m.text == self._letzte_tx[1] and m.fertig:
-            self.jtty.zustand.setText(f"Kontrolle ✓ eigene Aussendung empfangen bei {m.freq_hz:.0f} Hz")
+            self.jtty.zustand.setText(f"Check ✓ own transmission received at {m.freq_hz:.0f} Hz")
         if m.fertig:
             try:
                 alltxt.anhaengen([alltxt.zeile(m.t_utc or time.time(), self.kopf.dial.value() * 1e6, "Rx", "JTTY",
                                                0, 0.0, m.freq_hz, m.text)])
             except OSError:
-                log.exception("ALL.TXT nicht schreibbar")
+                log.exception("ALL.TXT not writable")
 
     # --- PSK/RTTY -----------------------------------------------------------------------------
     def _klartext_einrichten(self, modus: str) -> None:
@@ -2746,10 +2746,10 @@ class Hauptfenster(QMainWindow):
         b = self.kopf.aktuelles_band
         ansicht = self.hell if b and ba.ist_hell(b.modus) else self.klartext
         if self.aussendung and self.aussendung.laeuft:
-            ansicht.zustand.setText("Sendet noch – bitte warten oder Stopp")
+            ansicht.zustand.setText("Still transmitting – please wait or stop")
             return False
         if not b or not ba.ist_klartext(b.modus):
-            ansicht.zustand.setText("Band mit PSK31/63/125, RTTY, Olivia oder HELL wählen")
+            ansicht.zustand.setText("Choose a band with PSK31/63/125, RTTY, Olivia or HELL")
             return False
         if ba.ist_hell(b.modus):
             norm = hellmodul.normalisieren(text)
@@ -2772,13 +2772,13 @@ class Hauptfenster(QMainWindow):
             self.aussendung = sendemodul.Aussendung(geraet[0], geraet[1], auftrag, 0.0,
                                                     beim_ende=lambda a: self._tx_ende.emit((a, "klartext")))
         except (SendeSperre, ValueError) as exc:
-            QMessageBox.warning(self, "Senden", str(exc))
+            QMessageBox.warning(self, "Transmit", str(exc))
             return False
         self.aussendung.starte()
         if ansicht is self.klartext:
             self.klartext.zeichen(("\n" if not self.klartext.empfang.toPlainText().endswith("\n") else "") + norm,
                                   eigene=True)
-        ansicht.zustand.setText(f"Sendet {b.modus}: {norm} ({self.aussendung.wellenform.dauer:.0f} s) …")
+        ansicht.zustand.setText(f"Transmitting {b.modus}: {norm} ({self.aussendung.wellenform.dauer:.0f} s) …")
         return True
 
     def _logsaetze(self) -> list[dict]:
@@ -2808,11 +2808,11 @@ class Hauptfenster(QMainWindow):
         """JTTY sofort senden (kein Zeitraster)."""
         self.jtty.eigen, self.jtty.locator = self.e.station.rufzeichen, self.e.station.locator
         if self.aussendung and self.aussendung.laeuft:
-            self.jtty.zustand.setText("Sendet noch – bitte warten oder Stopp")
+            self.jtty.zustand.setText("Still transmitting – please wait or stop")
             return
         b = self.kopf.aktuelles_band
         if not b or not ba.ist_jtty(b.modus):
-            self.jtty.zustand.setText("Band mit Betriebsart JTTY wählen")
+            self.jtty.zustand.setText("Choose a band with mode JTTY")
             return
         if not self._sendefreigabe():
             return
@@ -2831,13 +2831,13 @@ class Hauptfenster(QMainWindow):
             self.aussendung = sendemodul.Aussendung(geraet[0], geraet[1], auftrag, 0.0,
                                                     beim_ende=lambda a: self._tx_ende.emit((a, "jtty")))
         except (SendeSperre, ValueError) as exc:
-            QMessageBox.warning(self, "Senden", str(exc))
+            QMessageBox.warning(self, "Transmit", str(exc))
             return
         self.aussendung.starte()
         self._letzte_tx = (auftrag.slot_beginn, norm)
         self.jtty.meldung(jttymodul.JttyMeldung(-1, norm, auftrag.audio_hz, 0.0, True, auftrag.slot_beginn),
                           eigene=True)
-        self.jtty.zustand.setText(f"Sendet: {norm}")
+        self.jtty.zustand.setText(f"Transmitting: {norm}")
 
     def _kontrolle_eigene_aussendung(self, erg: SlotErgebnis) -> None:
         """Hört ein Empfänger die eigene Aussendung (Kabel, zweites Gerät), wird sie bestätigt."""
@@ -2846,17 +2846,17 @@ class Hauptfenster(QMainWindow):
         for d in erg.dekodierungen:
             if d.text == self._letzte_tx[1]:
                 self.bedienung.sendezustand.setText(
-                    f"Kontrolle ✓ eigene Aussendung empfangen: {d.snr_db:+d} dB, DT {d.dt:+.1f} s, {d.freq_hz:.0f} Hz")
+                    f"Check ✓ own transmission received: {d.snr_db:+d} dB, DT {d.dt:+.1f} s, {d.freq_hz:.0f} Hz")
                 return
 
     def _sstv_senden(self, bild, modus_name: str) -> None:
         """SSTV-Bild sofort senden (ohne Zeitraster)."""
         if self.aussendung and self.aussendung.laeuft:
-            self.sstv.zustand.setText("Sendet noch – bitte warten oder Stopp")
+            self.sstv.zustand.setText("Still transmitting – please wait or stop")
             return
         b = self.kopf.aktuelles_band
         if not b or not ba.ist_sstv(b.modus):
-            self.sstv.zustand.setText("Band mit Betriebsart SSTV wählen")
+            self.sstv.zustand.setText("Choose a band with mode SSTV")
             return
         if not self._sendefreigabe():
             return
@@ -2874,22 +2874,22 @@ class Hauptfenster(QMainWindow):
             return
         self.aussendung.starte()
         self.bedienung.sendezustand.setStyleSheet("color:#b00020")
-        self.sstv.zustand.setText(f"Sendet {modus_name} ({sstv_sender.dauer_s(modus_name):.0f} s) …")
+        self.sstv.zustand.setText(f"Transmitting {modus_name} ({sstv_sender.dauer_s(modus_name):.0f} s) …")
 
     # --- KG-STV -------------------------------------------------------------------------------
     def _kgstv_bild_senden(self, bild, sc: int, fsk4: bool, faltung: bool) -> None:
         self.kgstv.eigen = self.e.station.rufzeichen
         if not self.e.station.rufzeichen:
-            self.kgstv.zustand.setText("Rufzeichen fehlt (Einstellungen)")
+            self.kgstv.zustand.setText("Callsign missing (Settings)")
             return
         self._kgstv_senden(kgstvmodul.rahmen_bild(bild, self.e.station.rufzeichen, sc, fsk4, faltung))
 
     def _kgstv_text_senden(self, text: str, fsk4: bool, faltung: bool) -> None:
         if not self.e.station.rufzeichen:
-            self.kgstv.zustand.setText("Rufzeichen fehlt (Einstellungen)")
+            self.kgstv.zustand.setText("Callsign missing (Settings)")
             return
         rahmen = kgstvmodul.rahmen_text(self.e.station.rufzeichen, text, fsk4, faltung)
-        self.kgstv.nachricht(f"(gesendet) {self.e.station.rufzeichen.upper()}>{text}")
+        self.kgstv.nachricht(f"(sent) {self.e.station.rufzeichen.upper()}>{text}")
         self._kgstv_senden(rahmen)
 
     # --- FreeDV -------------------------------------------------------------------------------
@@ -2911,9 +2911,9 @@ class Hauptfenster(QMainWindow):
             self.freedata.setze_station(st)
         self.klartext_empf = self._fd[1]
         self._usb = UsbDemodulator()
-        self.freedata.kopf.setText(f"FreeDATA – USB, Dial {b.dial_hz / 1e6:.4f} MHz, Signal 230 … 2770 Hz "
+        self.freedata.kopf.setText(f"FreeDATA – USB, dial {b.dial_hz / 1e6:.4f} MHz, signal 230 … 2770 Hz "
                                    f"(Station {self._fd[0].fabrik.ruf}, {self._fd[0].fabrik.grid})"
-                                   + ("" if self.empfang.laeuft else " – Empfang starten"))
+                                   + ("" if self.empfang.laeuft else " – start RX"))
 
     def _fd_beenden(self) -> None:
         if self._fd is not None:
@@ -2947,7 +2947,7 @@ class Hauptfenster(QMainWindow):
         """Aus einem Faden der Station: Burst modulieren, über das Sendegerät senden, bis zum Ende warten."""
         from hamtoolbox.modi.freedata import funk, modem
         if self._fd_tx is None or self._fd is None:
-            self.freedata.melden("fehler", {"text": "Senden nicht freigegeben – Aussendung unterdrückt"})
+            self.freedata.melden("fehler", {"text": "TX not enabled – transmission suppressed"})
             return
         geraet, art = self._fd_tx
         emp = self._fd[1]
@@ -2967,7 +2967,7 @@ class Hauptfenster(QMainWindow):
                                           durchlass, kabeltest=labor)
             sicherheit.pruefe(mitte, von, bis, durchlass, kabeltest=labor)
         except (SendeSperre, ValueError) as exc:
-            self.freedata.melden("fehler", {"text": f"Senden gesperrt: {exc}"})
+            self.freedata.melden("fehler", {"text": f"TX blocked: {exc}"})
             return
         quelle = funk.BurstQuelle(audio, rate, dial - mitte)
         emp.sendet.set()
@@ -2999,8 +2999,8 @@ class Hauptfenster(QMainWindow):
             self.js8.vorschau_fn = lambda text, gewaehlt: sf.vorschau(text, gewaehlt)
             self.js8.aktualisieren()
         sm = self.e.js8.submodus
-        self.js8.kopf.setText(f"JS8 {sm} – USB, Dial {b.dial_hz / 1e6:.3f} MHz, Station {ruf or '(Rufzeichen fehlt)'}"
-                              f" {grid[:4]}" + ("" if self.empfang.laeuft else " – Empfang starten"))
+        self.js8.kopf.setText(f"JS8 {sm} – USB, dial {b.dial_hz / 1e6:.3f} MHz, station {ruf or '(callsign missing)'}"
+                              f" {grid[:4]}" + ("" if self.empfang.laeuft else " – start RX"))
 
     def _js8_beenden(self) -> None:
         if self._js8 is not None:
@@ -3034,7 +3034,7 @@ class Hauptfenster(QMainWindow):
         try:
             konfiguration.speichere(self.e)
         except OSError:
-            log.exception("Einstellungen nicht speicherbar")
+            log.exception("Settings could not be saved")
 
     def _js8_slot(self, slot) -> None:
         """Periode vollständig (GUI-Faden): im Hintergrund dekodieren."""
@@ -3048,7 +3048,7 @@ class Hauptfenster(QMainWindow):
             try:
                 erg = js8modem.dekodiere(entzerren(slot.daten, 0.0, 0.0), sm, 200, 3000, f_qso)
             except Exception:  # Faden: Fehler protokollieren statt still zu enden
-                log.exception("JS8-Dekodierung")
+                log.exception("JS8 decoding")
                 return
             self._js8_dekodiert.emit((sm, erg, dial, slot.beginn))
 
@@ -3068,7 +3068,7 @@ class Hauptfenster(QMainWindow):
             try:
                 alltxt.anhaengen(zeilen)
             except OSError:
-                log.exception("ALL.TXT nicht schreibbar")
+                log.exception("ALL.TXT not writable")
         self._js8_ereignisse(pr.verarbeiten())
         self._js8_spots(pr, dial, beginn)
         self.js8.aktualisieren()
@@ -3100,13 +3100,13 @@ class Hauptfenster(QMainWindow):
                     self.js8.verlauf_zeile(e.text, hervor=True, offset=off)
             elif e.art == "antwort":
                 if self._js8_tx is None:
-                    self.js8.zustand.setText(f"Antwort nicht gesendet (Senden nicht freigegeben): {e.text}")
+                    self.js8.zustand.setText(f"Reply not sent (TX not enabled): {e.text}")
                     continue
                 if not e.sofort:
                     self.js8.vorschlagen(e.text)
                     continue
                 if self.e.js8.antwort_bestaetigen and QMessageBox.question(
-                        self, "JS8 – automatische Antwort", f"Automatisch antworten?\n\n{e.text}") \
+                        self, "JS8 – automatic reply", f"Reply automatically?\n\n{e.text}") \
                         != QMessageBox.StandardButton.Yes:
                     continue
                 self._js8[1].einreihen(js8p.Aussendung(e.text, offset=e.offset, prioritaet=e.prioritaet,
@@ -3121,20 +3121,20 @@ class Hauptfenster(QMainWindow):
     def _js8_text_senden(self, text: str, gewaehlt: str) -> None:
         from hamtoolbox.modi.js8 import protokoll as js8p
         if self._js8 is None:
-            self.js8.zustand.setText("Band mit Betriebsart JS8 wählen")
+            self.js8.zustand.setText("Choose a band with mode JS8")
             return
         if self._js8_tx is None:
-            self.js8.zustand.setText("Erst „Senden freigeben“ – Nachricht nicht gesendet")
+            self.js8.zustand.setText("“Enable TX” first – message not sent")
             self.js8.eingabe.setPlainText(text)
             return
         self._js8[1].einreihen(js8p.Aussendung(text, gewaehlt=gewaehlt, prioritaet=js8p.HOCH))
-        self.js8.zustand.setText(f"Eingereiht: {text}")
+        self.js8.zustand.setText(f"Queued: {text}")
 
     def _js8_heartbeat(self, von_hand: bool = False) -> None:
         from hamtoolbox.modi.js8 import protokoll as js8p
         if self._js8 is None or self._js8_tx is None:
             if von_hand:
-                self.js8.zustand.setText("Erst „Senden freigeben“")
+                self.js8.zustand.setText("“Enable TX” first")
             return
         pr, sf = self._js8
         tx = int(self.bedienung.tx_hz.value())
@@ -3142,12 +3142,12 @@ class Hauptfenster(QMainWindow):
         sf.einreihen(js8p.Aussendung(f"{pr.rufzeichen}: HEARTBEAT {pr.grid[:4]}".strip(), offset=f,
                                      prioritaet=js8p.NIEDRIG + 1))
         self._js8_hb_zuletzt = time.time()
-        self.js8.zustand.setText(f"Heartbeat eingereiht ({f} Hz)")
+        self.js8.zustand.setText(f"Heartbeat queued ({f} Hz)")
 
     def _js8_cq(self) -> None:
         from hamtoolbox.modi.js8 import protokoll as js8p
         if self._js8 is None or self._js8_tx is None:
-            self.js8.zustand.setText("Erst „Senden freigeben“")
+            self.js8.zustand.setText("“Enable TX” first")
             return
         self.js8.abwaehlen()
         self._js8[1].einreihen(js8p.Aussendung(f"CQ CQ CQ {self._js8[0].grid[:4]}".strip(), prioritaet=js8p.HOCH))
@@ -3167,7 +3167,7 @@ class Hauptfenster(QMainWindow):
             self._js8[1].abbrechen()
         if self.aussendung and self.aussendung.laeuft and ba.ist_js8(self.aussendung.auftrag.modus):
             self.aussendung.abbrechen()
-        self.js8.zustand.setText("Abgebrochen")
+        self.js8.zustand.setText("Aborted")
 
     def _js8_takt(self) -> None:
         """200-ms-Takt: Puffer schließen, automatischer Heartbeat, nächsten Rahmen rechtzeitig vor der Periode
@@ -3208,13 +3208,13 @@ class Hauptfenster(QMainWindow):
                                                     beim_ende=lambda a: self._tx_ende.emit((a, "js8")))
         except (SendeSperre, ValueError) as exc:
             sf.abbrechen()
-            self.js8.zustand.setText(f"Senden gesperrt: {exc}")
+            self.js8.zustand.setText(f"TX blocked: {exc}")
             return
         self.aussendung.starte()
         letzter = bool(rahmen.art & 2)
         from hamtoolbox.modi.js8.protokoll import EOT
         self.js8.verlauf_zeile(klartext + (f" {EOT}" if letzter else ""), eigene=True, offset=int(audio))
-        self.js8.zustand.setText(f"Sendet {time.strftime('%H:%M:%S', time.gmtime(slot))} ({int(audio)} Hz): "
+        self.js8.zustand.setText(f"Transmitting {time.strftime('%H:%M:%S', time.gmtime(slot))} ({int(audio)} Hz): "
                                  f"{klartext}")
         if letzter:
             pr.letzte_aussendung = sf.text_gesendet
@@ -3228,7 +3228,7 @@ class Hauptfenster(QMainWindow):
         try:
             self._m17_starten()
         except Exception as exc:  # Gerät, Freigabe, Rufzeichen oder Datei verständlich melden
-            log.exception("M17: Senden lässt sich nicht starten")
+            log.exception("M17: transmitting could not be started")
             QMessageBox.warning(self, "M17", str(exc))
             self.m17a.ptt_loesen()
             self._m17_stoppen(sofort=True)
@@ -3239,12 +3239,12 @@ class Hauptfenster(QMainWindow):
         self.m17a.ptt_loesen()                         # erst nach erfolgreichem Start wieder eindrücken
         b = self.kopf.aktuelles_band
         if not b or not ba.ist_m17(b.modus):
-            self.m17a.zustand.setText("Band mit Betriebsart M17 wählen")
+            self.m17a.zustand.setText("Choose a band with mode M17")
             return
         if not m17modul.verfuegbar():
-            raise OSError("libm17c oder libcodec2 fehlt")
+            raise OSError("libm17c or libcodec2 missing")
         if not self.e.station.rufzeichen:
-            raise ValueError("Ohne Rufzeichen wird nicht gesendet (Einstellungen → Station)")
+            raise ValueError("No transmission without a callsign (Settings → Station)")
         if not self._sendefreigabe():
             return
         geraet = self._sendegeraet()
@@ -3264,7 +3264,7 @@ class Hauptfenster(QMainWindow):
         datei = None
         if self.m17a.quelle.currentIndex() == 1:
             if not self.m17a.datei:
-                raise ValueError("Keine Audiodatei gewählt")
+                raise ValueError("No audio file chosen")
             from hamtoolbox.modi import freedv as freedvmodul2
             datei = freedvmodul2.sprache_aus_datei(self.m17a.datei, ffmpeg_pfad() or "ffmpeg")
         ziel = self.m17a.ziel.text().strip().upper() or "@ALL"
@@ -3273,17 +3273,17 @@ class Hauptfenster(QMainWindow):
         geraet[0].starte_senden(mitte, rate, quelle, belegt_hz=(von, bis), kabeltest=labor)
         zeit = QTimer(self)
         zeit.setSingleShot(True)
-        zeit.timeout.connect(lambda: (self.m17a.zustand.setText("Nach 10 Minuten automatisch beendet"),
+        zeit.timeout.connect(lambda: (self.m17a.zustand.setText("Stopped automatically after 10 minutes"),
                                       self._m17_stoppen()))
         zeit.start(10 * 60 * 1000)
         self._m17_tx = (geraet[0], quelle, mikro, zeit)
         self.m17a.senden.blockSignals(True)
         self.m17a.senden.setChecked(True)
         self.m17a.senden.blockSignals(False)
-        self.m17a.zustand.setText(f"Sendet M17 {self.e.station.rufzeichen} → {ziel} auf {dial / 1e6:.4f} MHz "
-                                  f"({'Datei' if datei is not None else 'Mikrofon'}) …")
+        self.m17a.zustand.setText(f"Transmitting M17 {self.e.station.rufzeichen} → {ziel} on {dial / 1e6:.4f} MHz "
+                                  f"({'file' if datei is not None else 'microphone'}) …")
         self.bedienung.sendezustand.setStyleSheet("color:#b00020")
-        self.bedienung.sendezustand.setText("M17 sendet")
+        self.bedienung.sendezustand.setText("M17 transmitting")
 
     def _m17_stoppen(self, sofort: bool = False) -> None:
         """Sprechtaste los: Ende-Rahmen und EOT senden, dann das Gerät stoppen."""
@@ -3302,11 +3302,11 @@ class Hauptfenster(QMainWindow):
             try:
                 geraet.stoppe_senden()
             except Exception:
-                log.exception("M17: Stoppen fehlgeschlagen")
+                log.exception("M17: stopping failed")
             quelle.beenden()
-            self.m17a.zustand.setText("Empfang")
+            self.m17a.zustand.setText("Receiving")
             self.bedienung.sendezustand.setStyleSheet("")
-            self.bedienung.sendezustand.setText("M17 gestoppt")
+            self.bedienung.sendezustand.setText("M17 stopped")
         if sofort:
             aus()
         else:
@@ -3325,7 +3325,7 @@ class Hauptfenster(QMainWindow):
         try:
             self._freedv_starten()
         except Exception as exc:  # Gerät, Freigabe, Bibliothek oder Datei verständlich melden
-            log.exception("FreeDV: Senden lässt sich nicht starten")
+            log.exception("FreeDV: transmitting could not be started")
             QMessageBox.warning(self, "FreeDV", str(exc))
             self.freedv.ptt_loesen()
             self._freedv_stoppen()
@@ -3335,13 +3335,13 @@ class Hauptfenster(QMainWindow):
         self.freedv.ptt_loesen()                       # erst nach erfolgreichem Start wieder eindrücken
         b = self.kopf.aktuelles_band
         if self._freedv_tx or self._datv or self._atv or (self.aussendung and self.aussendung.laeuft):
-            self.freedv.zustand.setText("Es wird schon gesendet – erst Stopp")
+            self.freedv.zustand.setText("Already transmitting – stop first")
             return
         if not b or not freedvmodul.ist_freedv(b.modus):
-            self.freedv.zustand.setText("Band mit Betriebsart FREEDV wählen")
+            self.freedv.zustand.setText("Choose a band with mode FREEDV")
             return
         if not freedvmodul.verfuegbar():
-            raise OSError("libcodec2 fehlt (brew install codec2)")
+            raise OSError("libcodec2 missing (brew install codec2)")
         if not self._sendefreigabe():
             return
         geraet = self._sendegeraet()
@@ -3364,7 +3364,7 @@ class Hauptfenster(QMainWindow):
         datei = None
         if self.freedv.quelle.currentIndex() == 1:
             if not self.freedv.datei:
-                raise ValueError("Keine Audiodatei gewählt")
+                raise ValueError("No audio file chosen")
             datei = freedvmodul.sprache_aus_datei(self.freedv.datei, ffmpeg_pfad() or "ffmpeg")
         s = self.e.station
         text = self.freedv.text_tx.text().strip() or f"{s.rufzeichen} {s.locator[:6]}".strip()
@@ -3376,18 +3376,18 @@ class Hauptfenster(QMainWindow):
         geraet[0].starte_senden(mitte, rate, quelle, belegt_hz=(von, bis), kabeltest=labor)
         zeit = QTimer(self)
         zeit.setSingleShot(True)
-        zeit.timeout.connect(lambda: (self.freedv.zustand.setText("Nach 10 Minuten automatisch beendet"),
+        zeit.timeout.connect(lambda: (self.freedv.zustand.setText("Stopped automatically after 10 minutes"),
                                       self._freedv_stoppen()))
         zeit.start(10 * 60 * 1000)
         self._freedv_tx = (geraet[0], quelle, mikro, zeit)
         self.freedv.senden.blockSignals(True)
         self.freedv.senden.setChecked(True)
         self.freedv.senden.blockSignals(False)
-        herkunft = "Testrahmen" if self.freedv.testrahmen.isChecked() else ("Datei" if datei is not None else "Mikrofon")
-        self.freedv.zustand.setText(f"Sendet FreeDV {self.freedv.modus.currentText()} auf {dial / 1e6:.4f} MHz USB "
+        herkunft = "test frames" if self.freedv.testrahmen.isChecked() else ("file" if datei is not None else "microphone")
+        self.freedv.zustand.setText(f"Transmitting FreeDV {self.freedv.modus.currentText()} on {dial / 1e6:.4f} MHz USB "
                                     f"({herkunft}) …")
         self.bedienung.sendezustand.setStyleSheet("color:#b00020")
-        self.bedienung.sendezustand.setText("FreeDV sendet")
+        self.bedienung.sendezustand.setText("FreeDV transmitting")
 
     def _mikrofon_starten(self, quelle):
         """Mikrofon mit 8 kHz mono; die Abholung im 50-ms-Takt speist die Sendequelle."""
@@ -3398,7 +3398,7 @@ class Hauptfenster(QMainWindow):
         fmt.setSampleFormat(QAudioFormat.SampleFormat.Int16)
         geraet = QMediaDevices.defaultAudioInput()
         if geraet.isNull():
-            raise OSError("Kein Mikrofon gefunden")
+            raise OSError("No microphone found")
         src = QAudioSource(geraet, fmt)
         io = src.start()
         takt = QTimer(self)
@@ -3424,12 +3424,12 @@ class Hauptfenster(QMainWindow):
         try:
             geraet.stoppe_senden()                     # erst das Gerät, dann die Quelle (sie gibt Speicher frei)
         except Exception:
-            log.exception("FreeDV: Stoppen fehlgeschlagen")
+            log.exception("FreeDV: stopping failed")
         quelle.beenden()
         self.freedv.ptt_loesen()
-        self.freedv.zustand.setText("Empfang")
+        self.freedv.zustand.setText("Receiving")
         self.bedienung.sendezustand.setStyleSheet("")
-        self.bedienung.sendezustand.setText("FreeDV gestoppt")
+        self.bedienung.sendezustand.setText("FreeDV stopped")
 
     # --- Packet -------------------------------------------------------------------------------
     # --- CW lesen ------------------------------------------------------------------------------
@@ -3469,8 +3469,8 @@ class Hauptfenster(QMainWindow):
             try:
                 self._freedv_ton = TonAusgabe()
             except Exception as exc:  # kein Audioausgang: Pegel trotzdem
-                log.warning("Hörbetrieb: Tonausgabe nicht möglich: %s", exc)
-        self.hoera.kopf.setText(f"Hörbetrieb {art} – {self.hoera.breite.currentText()}, nur Empfang")
+                log.warning("Listen: audio output not possible: %s", exc)
+        self.hoera.kopf.setText(f"Listen {art} – {self.hoera.breite.currentText()}, RX only")
 
     def _hoer_fm_puffer(self, y) -> None:
         self._hoer_fm.append(y)
@@ -3512,7 +3512,7 @@ class Hauptfenster(QMainWindow):
             from hamtoolbox.modi.packet import aprs
             self.karte.melde_station(quelle, aprs.locator_aus(a.lat, a.lon), time.time())
         if self._letzte_packet and r.kodieren() in self._letzte_packet:
-            self.packet.zustand.setText("Kontrolle ✓ eigene Aussendung empfangen")
+            self.packet.zustand.setText("Check ✓ own transmission received")
         elif self.e.dienste.aprsis_igate and self.empfang.art not in ("", "datei"):
             from hamtoolbox.dienste import aprsis
             self._aprsis_melden(aprsis.igate_zeile(r.text(), self.e.station.rufzeichen))
@@ -3522,7 +3522,7 @@ class Hauptfenster(QMainWindow):
                                            0, 0.0, 0.0,
                                            r.text())])
         except OSError:
-            log.exception("ALL.TXT nicht schreibbar")
+            log.exception("ALL.TXT not writable")
 
     def _packet_senden(self, rahmen) -> None:
         """AX.25-Rahmen senden (FM, Kanalmitte = Dial). Läuft gerade eine Aussendung, warten sie und gehen danach
@@ -3530,11 +3530,11 @@ class Hauptfenster(QMainWindow):
         self.packet.eigen, self.packet.locator = self.e.station.rufzeichen, self.e.station.locator
         if self.aussendung and self.aussendung.laeuft:
             self._packet_warten = getattr(self, "_packet_warten", []) + list(rahmen)
-            self.packet.zustand.setText(f"Sendet noch – {len(self._packet_warten)} Rahmen warten")
+            self.packet.zustand.setText(f"Still transmitting – {len(self._packet_warten)} frames waiting")
             return
         b = self.kopf.aktuelles_band
         if not b or not packetmodul.ist_packet(b.modus):
-            self.packet.zustand.setText("Band mit Betriebsart PACKET wählen")
+            self.packet.zustand.setText("Choose a band with mode PACKET")
             return
         if not self._sendefreigabe():
             return
@@ -3554,16 +3554,16 @@ class Hauptfenster(QMainWindow):
         for r in rahmen:
             self.packet.rahmen(r, eigene=True)
         self.bedienung.sendezustand.setStyleSheet("color:#b00020")
-        self.packet.zustand.setText(f"Sendet ({packetmodul.dauer_s(rahmen, b.modus):.1f} s) …")
+        self.packet.zustand.setText(f"Transmitting ({packetmodul.dauer_s(rahmen, b.modus):.1f} s) …")
 
     def _kgstv_senden(self, rahmen) -> None:
         """KG-STV sofort senden (ohne Zeitraster)."""
         if self.aussendung and self.aussendung.laeuft:
-            self.kgstv.zustand.setText("Sendet noch – bitte warten oder Stopp")
+            self.kgstv.zustand.setText("Still transmitting – please wait or stop")
             return
         b = self.kopf.aktuelles_band
         if not b or not kgstvmodul.ist_kgstv(b.modus):
-            self.kgstv.zustand.setText("Band mit Betriebsart KG-STV wählen")
+            self.kgstv.zustand.setText("Choose a band with mode KG-STV")
             return
         if not self._sendefreigabe():
             return
@@ -3581,7 +3581,7 @@ class Hauptfenster(QMainWindow):
             return
         self.aussendung.starte()
         self.bedienung.sendezustand.setStyleSheet("color:#b00020")
-        self.kgstv.zustand.setText(f"Sendet ({kgstvmodul.dauer_s(rahmen):.0f} s) …")
+        self.kgstv.zustand.setText(f"Transmitting ({kgstvmodul.dauer_s(rahmen):.0f} s) …")
 
     def _tune(self, an: bool) -> None:
         """Tune: Dauerträger 500 Hz unter der Dial-Frequenz, höchstens 20 s (wie Minimal-FTx)."""
@@ -3596,7 +3596,7 @@ class Hauptfenster(QMainWindow):
             if text:
                 self.bedienung.sendezustand.setText(text)
         if self.aussendung and self.aussendung.laeuft:
-            zurueck("Erst nach der laufenden Aussendung abstimmen")
+            zurueck("Tune only after the current transmission")
             return
         b = self.kopf.aktuelles_band
         if b is None or not self._sendefreigabe():
@@ -3618,7 +3618,7 @@ class Hauptfenster(QMainWindow):
             return
         self.aussendung.starte()
         self.bedienung.sendezustand.setStyleSheet("color:#b00020")
-        self.bedienung.sendezustand.setText(f"Tune: Träger auf {(dial - cw.TUNE_UNTER_HZ) / 1e6:.6f} MHz (max. "
+        self.bedienung.sendezustand.setText(f"Tune: carrier on {(dial - cw.TUNE_UNTER_HZ) / 1e6:.6f} MHz (max. "
                                             f"{cw.TUNE_S:.0f} s)")
 
     def bake(self) -> None:
@@ -3655,12 +3655,12 @@ class Hauptfenster(QMainWindow):
                                                     beim_ende=lambda a: self._tx_ende.emit((a, "bake")))
         except (SendeSperre, ValueError) as exc:
             self._bake = None
-            QMessageBox.warning(self, "CW-Bake", str(exc))
+            QMessageBox.warning(self, "CW beacon", str(exc))
             return
         self.aussendung.starte()
         self.bedienung.sendezustand.setStyleSheet("color:#b00020")
-        self.bedienung.sendezustand.setText(f"Bake: {k['text']} ({k['modus']})"
-                                            + ("" if k["rest"] < 0 else f", noch {k['rest']}"))
+        self.bedienung.sendezustand.setText(f"Beacon: {k['text']} ({k['modus']})"
+                                            + ("" if k["rest"] < 0 else f", {k['rest']} left"))
         self.cwa.zeige_zustand(self.bedienung.sendezustand.text())
 
     def testgenerator(self) -> None:
@@ -3675,7 +3675,7 @@ class Hauptfenster(QMainWindow):
                 versatz=float(d.versatz.value()), drift=d.drift.value(),
                 snr=float(d.snr.value()) if d.snr_an.isChecked() else None,
                 gerade=d.gerade.currentIndex() == 0, jeder_slot=d.gerade.currentIndex() == 2))
-        self.statusBar().showMessage(f"Testgenerator: {d.anzahl.value()} Aussendung(en) geplant")
+        self.statusBar().showMessage(f"Test generator: {d.anzahl.value()} transmission(s) scheduled")
 
     def _ntp_pruefen(self) -> None:
         server = self.e.dienste.ntp_server
@@ -3687,8 +3687,8 @@ class Hauptfenster(QMainWindow):
         if self.isVisible() and QGuiApplication.platformName() != "offscreen":
             sendet = bool(self.aussendung and self.aussendung.laeuft)
             antwort = QMessageBox.question(
-                self, "HAM Operator Toolbox beenden",
-                "HAM Operator Toolbox wirklich beenden?" + ("\n\nEine Aussendung läuft gerade und wird abgebrochen." if sendet
+                self, "Quit HAM Operator Toolbox",
+                "Really quit HAM Operator Toolbox?" + ("\n\nA transmission is running and will be aborted." if sendet
                                                  else ""),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
             if antwort != QMessageBox.StandardButton.Yes:
@@ -3714,7 +3714,7 @@ class Hauptfenster(QMainWindow):
             try:
                 self.tx_geraet.schliessen()
             except Exception:
-                log.exception("Sendegerät ließ sich nicht schließen")
+                log.exception("Transmitter could not be closed")
         self.empfang.stoppe()
         s = self.e.sitzung
         s.rx_audio_hz = float(self.bedienung.rx_hz.value())
@@ -3726,5 +3726,5 @@ class Hauptfenster(QMainWindow):
             try:
                 konfiguration.speichere(self.e)
             except OSError:
-                log.exception("Einstellungen konnten nicht gespeichert werden")
+                log.exception("Settings could not be saved")
         super().closeEvent(ereignis)

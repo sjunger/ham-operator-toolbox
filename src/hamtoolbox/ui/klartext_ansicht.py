@@ -59,25 +59,25 @@ class KlartextAnsicht(QWidget):
         super().__init__(parent)
         lay = QVBoxLayout(self)
         oben = QHBoxLayout()
-        self.kopf = QLabel("Band mit PSK31/63/125, RTTY oder Olivia wählen")
+        self.kopf = QLabel("Choose a band with PSK31/63/125, RTTY or Olivia")
         oben.addWidget(self.kopf, 1)
-        self.sperre = QCheckBox("Rauschsperre")
+        self.sperre = QCheckBox("Squelch")
         self.sperre.setChecked(True)
-        self.sperre.setToolTip("Zeichen nur ausgeben, wenn ein Signal erkannt ist")
+        self.sperre.setToolTip("Print characters only when a signal is detected")
         self.afc = QCheckBox("AFC")
         self.afc.setChecked(True)
-        self.afc.setToolTip("Empfangsfrequenz dem Signal nachführen (PSK ±50 Hz, RTTY ±100 Hz)")
-        self.umkehren = QCheckBox("Umkehren")
-        self.umkehren.setToolTip("RTTY: Mark und Space tauschen (Gegenstation in LSB oder mit vertauschter Shift)")
+        self.afc.setToolTip("Track the RX frequency to the signal (PSK ±50 Hz, RTTY ±100 Hz)")
+        self.umkehren = QCheckBox("Reverse")
+        self.umkehren.setToolTip("RTTY: swap mark and space (DX station in LSB or with reversed shift)")
         self.usos = QCheckBox("Unshift on Space")
         self.usos.setChecked(True)
-        self.usos.setToolTip("RTTY: nach einem Leerzeichen auf Buchstaben zurückschalten. Ausschalten, wenn die "
-                             "Gegenstation danach kein neues Ziffernzeichen sendet (Ziffern erscheinen sonst als "
-                             "Buchstaben, z. B. „PPQ“ statt „001“).")
+        self.usos.setToolTip("RTTY: switch back to letters after a space. Switch off if the "
+                             "DX station does not send a new figures shift afterwards (figures otherwise appear as "
+                             "letters, e.g. “PPQ” instead of “001”).")
         for w in (self.sperre, self.afc, self.umkehren, self.usos):
             w.toggled.connect(self.einstellungen_geaendert)
             oben.addWidget(w)
-        leeren = QPushButton("Leeren")
+        leeren = QPushButton("Clear")
         leeren.clicked.connect(lambda: self.empfang.clear())
         oben.addWidget(leeren)
         lay.addLayout(oben)
@@ -93,8 +93,8 @@ class KlartextAnsicht(QWidget):
         self.empfang.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.empfang.customContextMenuRequested.connect(self._rechtsklick)
         lay.addWidget(self.empfang, 1)
-        legende = QLabel("Rufzeichen: grau = heute gearbeitet · durchgestrichen = Blacklist · grün = Wish-List · "
-                         "Doppelklick übernimmt, Rechtsklick für die Listen")
+        legende = QLabel("Callsigns: gray = worked today · struck through = blacklist · green = Wish List · "
+                         "double-click takes over, right-click for the lists")
         legende.setStyleSheet("color: gray")
         lay.addWidget(legende)
 
@@ -118,20 +118,20 @@ class KlartextAnsicht(QWidget):
         schleife = QHBoxLayout()
         self.schleife = CqSchleife(lambda: self.makro_fuellen(self.makros[0][1]))
         schleife.addWidget(self.schleife, 1)
-        bearbeiten = QPushButton("Makros …")
+        bearbeiten = QPushButton("Macros …")
         bearbeiten.clicked.connect(self._makros_bearbeiten)
         schleife.addWidget(bearbeiten)
         lay.addLayout(schleife)
 
         zeile = QHBoxLayout()
         self.text = QLineEdit()
-        self.text.setPlaceholderText("Text eingeben, Eingabetaste sendet")
+        self.text.setPlaceholderText("Enter text, Enter sends")
         self.text.returnPressed.connect(self._senden)
         zeile.addWidget(self.text, 1)
-        knopf = QPushButton("Senden")
+        knopf = QPushButton("Send")
         knopf.clicked.connect(self._senden)
         zeile.addWidget(knopf)
-        halt = QPushButton("Stopp")
+        halt = QPushButton("Stop")
         halt.clicked.connect(self.stopp)
         zeile.addWidget(halt)
         lay.addLayout(zeile)
@@ -158,7 +158,7 @@ class KlartextAnsicht(QWidget):
 
     def _makro(self, vorlage: str) -> None:
         if "%H" in vorlage and not self.gegen.text().strip():
-            self.zustand.setText("Gegenstation fehlt")
+            self.zustand.setText("DX station missing")
             return
         self.senden.emit(self.makro_fuellen(vorlage))
 

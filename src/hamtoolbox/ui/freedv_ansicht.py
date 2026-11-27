@@ -19,21 +19,21 @@ class FreedvAnsicht(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         lay = QVBoxLayout(self)
-        self.kopf = QLabel("Band mit Betriebsart FREEDV wählen (z. B. 20 m 14,236 MHz USB)")
+        self.kopf = QLabel("Choose a band with mode FREEDV (e.g. 20 m 14.236 MHz USB)")
         lay.addWidget(self.kopf)
         spalten = QHBoxLayout()
         lay.addLayout(spalten)
 
         # Empfang links
-        empfang = QGroupBox("Empfang")
+        empfang = QGroupBox("Receive")
         ev = QVBoxLayout(empfang)
         f = QFormLayout()
         self.modus = QComboBox()
         self.modus.addItems(MODI)
-        self.modus.setToolTip("700D: robust auf KW (OFDM, LDPC); 700E: schneller Schwund; 1600: ältester Modus, "
-                              "bessere Sprache bei gutem Signal")
+        self.modus.setToolTip("700D: robust on HF (OFDM, LDPC); 700E: fast fading; 1600: oldest mode, "
+                              "better speech with a good signal")
         self.modus.currentIndexChanged.connect(self.modus_geaendert)
-        self.sperre = QCheckBox("Rauschsperre")
+        self.sperre = QCheckBox("Squelch")
         self.sperre.setChecked(True)
         self.sperre.toggled.connect(self.modus_geaendert)
         self.lautstaerke = QSlider(Qt.Orientation.Horizontal)
@@ -42,44 +42,44 @@ class FreedvAnsicht(QWidget):
         zeile = QHBoxLayout()
         zeile.addWidget(self.modus)
         zeile.addWidget(self.sperre)
-        zeile.addWidget(QLabel("Lautstärke"))
+        zeile.addWidget(QLabel("Volume"))
         zeile.addWidget(self.lautstaerke, 1)
-        f.addRow("Modus", zeile)
-        self.stand = QLabel("○ keine Synchronisation")
-        f.addRow("Zustand", self.stand)
+        f.addRow("Mode", zeile)
+        self.stand = QLabel("○ no sync")
+        f.addRow("Status", self.stand)
         ev.addLayout(f)
         self.text_rx = QPlainTextEdit()
         self.text_rx.setReadOnly(True)
         self.text_rx.setMaximumHeight(70)
-        self.text_rx.setPlaceholderText("Textkanal der Gegenstation (Rufzeichen)")
+        self.text_rx.setPlaceholderText("Text channel of the DX station (callsign)")
         ev.addWidget(self.text_rx)
         spalten.addWidget(empfang, 1)
 
         # Senden rechts
-        senden = QGroupBox("Senden")
+        senden = QGroupBox("Transmit")
         sv = QVBoxLayout(senden)
         g = QFormLayout()
         self.text_tx = QLineEdit()
-        self.text_tx.setToolTip("Wird während der Aussendung im Textkanal wiederholt")
-        g.addRow("Eigener Text", self.text_tx)
+        self.text_tx.setToolTip("Repeated in the text channel during the transmission")
+        g.addRow("Own text", self.text_tx)
         quelle = QHBoxLayout()
         self.quelle = QComboBox()
-        self.quelle.addItems(["Mikrofon", "Audiodatei"])
+        self.quelle.addItems(["Microphone", "Audio file"])
         quelle.addWidget(self.quelle)
-        self.datei_knopf = QPushButton("Datei …")
+        self.datei_knopf = QPushButton("File …")
         self.datei_knopf.clicked.connect(self._waehlen)
         quelle.addWidget(self.datei_knopf)
         self.datei_text = QLabel("")
         quelle.addWidget(self.datei_text, 1)
-        g.addRow("Quelle", quelle)
-        self.testrahmen = QCheckBox("Testrahmen statt Sprache (Bitfehlermessung)")
+        g.addRow("Source", quelle)
+        self.testrahmen = QCheckBox("Test frames instead of speech (bit error measurement)")
         g.addRow("", self.testrahmen)
         sv.addLayout(g)
         knoepfe = QHBoxLayout()
-        self.senden = QPushButton("Senden (Sprechtaste)")
+        self.senden = QPushButton("Transmit (PTT)")
         self.senden.setCheckable(True)
         self.senden.setMinimumHeight(36)
-        self.senden.setToolTip("Einmal drücken: senden; nochmals: Empfang. Höchstens 10 Minuten am Stück.")
+        self.senden.setToolTip("Press once: transmit; again: receive. At most 10 minutes at a time.")
         self.senden.toggled.connect(self.ptt)
         knoepfe.addWidget(self.senden)
         self.zustand = QLabel("")
@@ -94,8 +94,8 @@ class FreedvAnsicht(QWidget):
         return "FREEDV-" + self.modus.currentText()
 
     def _waehlen(self) -> None:
-        pfad, _ = QFileDialog.getOpenFileName(self, "Audiodatei wählen", str(Path.home()),
-                                              "Audio (*.wav *.mp3 *.m4a *.aiff *.flac *.ogg);;Alle Dateien (*)")
+        pfad, _ = QFileDialog.getOpenFileName(self, "Choose audio file", str(Path.home()),
+                                              "Audio (*.wav *.mp3 *.m4a *.aiff *.flac *.ogg);;All files (*)")
         if pfad:
             self.datei = Path(pfad)
             self.datei_text.setText(self.datei.name)
@@ -108,9 +108,9 @@ class FreedvAnsicht(QWidget):
         self.senden.blockSignals(False)
 
     def zeige_stand(self, sync: bool, snr: float, text: str, bits: int, fehler: int) -> None:
-        teile = [("● Synchron" if sync else "○ keine Synchronisation") + (f", SNR {snr:.1f} dB" if sync else "")]
+        teile = [("● in sync" if sync else "○ no sync") + (f", SNR {snr:.1f} dB" if sync else "")]
         if bits:
-            teile.append(f"Bitfehler {fehler}/{bits} ({fehler / bits:.2%})")
+            teile.append(f"Bit errors {fehler}/{bits} ({fehler / bits:.2%})")
         self.stand.setText(" · ".join(teile))
         if text and text != self.text_rx.toPlainText():
             self.text_rx.setPlainText(text)

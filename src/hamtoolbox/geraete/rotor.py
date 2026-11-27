@@ -28,17 +28,17 @@ class Rotor:
                         break
                     antwort += teil
         except OSError as exc:
-            raise RotorFehler(f"rotctld {self.host}:{self.port} nicht erreichbar ({exc})") from exc
+            raise RotorFehler(f"rotctld {self.host}:{self.port} not reachable ({exc})") from exc
         return antwort.decode("ascii", "replace")
 
     def setze(self, az: float, el: float = 0.0) -> None:
         a = self._befehl(f"P {az % 360:.1f} {el:.1f}")
         if "RPRT" in a and "RPRT 0" not in a:
-            raise RotorFehler(f"rotctld meldet Fehler: {a.strip()}")
+            raise RotorFehler(f"rotctld reports an error: {a.strip()}")
 
     def _pruefen(self, a: str) -> None:
         if "RPRT" in a and "RPRT 0" not in a:
-            raise RotorFehler(f"rotctld meldet Fehler: {a.strip()}")
+            raise RotorFehler(f"rotctld reports an error: {a.strip()}")
 
     def stopp(self) -> None:
         self._pruefen(self._befehl("S"))

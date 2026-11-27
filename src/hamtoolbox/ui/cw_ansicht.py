@@ -32,11 +32,11 @@ class CwAnsicht(QWidget):
         aussen.addLayout(lay, 3)
 
         # Bake senden
-        bake = QGroupBox("CW-Bake senden")
+        bake = QGroupBox("Transmit CW beacon")
         bv = QVBoxLayout(bake)
         f = QFormLayout()
         self.text = QLineEdit()
-        self.text.setToolTip("Muss das eigene Rufzeichen enthalten")
+        self.text.setToolTip("Must contain your own callsign")
         self.wpm = QSpinBox()
         self.wpm.setRange(5, 40)
         self.wpm.setValue(12)
@@ -44,25 +44,25 @@ class CwAnsicht(QWidget):
         self.traeger = QSpinBox()
         self.traeger.setRange(0, 600)
         self.traeger.setValue(20)
-        self.traeger.setSuffix(" s Träger")
+        self.traeger.setSuffix(" s carrier")
         self.anzahl = QSpinBox()
         self.anzahl.setRange(0, 1000)
-        self.anzahl.setSpecialValueText("endlos (bis Stopp)")
+        self.anzahl.setSpecialValueText("endless (until stop)")
         self.anzahl.setMaximumWidth(220)
         tempo = QHBoxLayout()
         tempo.addWidget(self.wpm)
-        tempo.addWidget(QLabel("danach"))
+        tempo.addWidget(QLabel("then"))
         tempo.addWidget(self.traeger)
         tempo.addStretch(1)
-        f.addRow("Kennung", self.text)
-        f.addRow("Tempo", tempo)
-        f.addRow("Durchgänge", self.anzahl)
+        f.addRow("Identification", self.text)
+        f.addRow("Speed", tempo)
+        f.addRow("Repetitions", self.anzahl)
         bv.addLayout(f)
         knoepfe = QHBoxLayout()
-        self.start = QPushButton("Bake starten")
+        self.start = QPushButton("Start beacon")
         self.start.setMinimumHeight(34)
         self.start.clicked.connect(self._starten)
-        self.halt = QPushButton("Stopp")
+        self.halt = QPushButton("Stop")
         self.halt.setMinimumHeight(34)
         self.halt.clicked.connect(self.stopp)
         knoepfe.addWidget(self.start)
@@ -72,8 +72,8 @@ class CwAnsicht(QWidget):
         self.zustand = QLabel("")
         self.zustand.setWordWrap(True)
         bv.addWidget(self.zustand)
-        hinweis = QLabel("Tonhöhe = TX in der Sendeleiste. Nur über Kabel mit Dämpfung oder im Rahmen der eigenen "
-                         "Genehmigung; zum Ausrichten kurz und außerhalb des Bakensegments.")
+        hinweis = QLabel("Pitch = TX in the TX bar. Only via cable with attenuation or within your own "
+                         "license; for alignment briefly and outside the beacon segment.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         bv.addWidget(hinweis)
@@ -81,22 +81,22 @@ class CwAnsicht(QWidget):
         lay.addWidget(bake, 2)
 
         # Pegel an RX
-        pegel = QGroupBox("Pegel an der RX-Frequenz (50 Hz)")
+        pegel = QGroupBox("Level at the RX frequency (50 Hz)")
         pv = QVBoxLayout(pegel)
         zeile = QHBoxLayout()
         self.snr = QLabel("–")
         self.snr.setStyleSheet("font-size: 34px; font-weight: bold")
-        self.snr.setToolTip("S/N eines Trägers an der RX-Frequenz in 50 Hz Bandbreite, laufend (0,5 s)")
+        self.snr.setToolTip("S/N of a carrier at the RX frequency in 50 Hz bandwidth, continuous (0.5 s)")
         zeile.addWidget(self.snr)
         self.werte = QLabel("")
         self.werte.setStyleSheet("color: gray")
         zeile.addWidget(self.werte, 1)
-        neu = QPushButton("Maximum zurücksetzen")
+        neu = QPushButton("Reset maximum")
         neu.clicked.connect(self.max_zuruecksetzen)
         zeile.addWidget(neu)
         pv.addLayout(zeile)
         self.plot = pg.PlotWidget(background="#101418")
-        self.plot.setLabel("bottom", "Sekunden vor jetzt")
+        self.plot.setLabel("bottom", "Seconds before now")
         self.plot.setLabel("left", "S/N [dB]")
         self.plot.showGrid(x=True, y=True, alpha=0.2)
         self.plot.setXRange(-VERLAUF_S, 0)
@@ -109,18 +109,18 @@ class CwAnsicht(QWidget):
         lay.addWidget(pegel, 3)
 
         # CW lesen
-        lesen = QGroupBox("CW lesen")
+        lesen = QGroupBox("CW decoder")
         lv = QVBoxLayout(lesen)
         kopf = QHBoxLayout()
         self.lesen_info = QLabel("–")
-        self.lesen_info.setToolTip("Tonhöhe und Tempo der gelesenen Station")
+        self.lesen_info.setToolTip("Pitch and speed of the decoded station")
         kopf.addWidget(self.lesen_info, 1)
-        self.ton_auto = QCheckBox("Ton automatisch suchen")
-        self.ton_auto.setToolTip("Aus: Ton an der RX-Frequenz (Klick in den Wasserfall). "
-                                 "An: stärkster Ton zwischen 300 und 1500 Hz.")
+        self.ton_auto = QCheckBox("Find tone automatically")
+        self.ton_auto.setToolTip("Off: tone at the RX frequency (click in the waterfall). "
+                                 "On: strongest tone between 300 and 1500 Hz.")
         self.ton_auto.toggled.connect(self.lesen_geaendert)
         kopf.addWidget(self.ton_auto)
-        loeschen = QPushButton("Löschen")
+        loeschen = QPushButton("Clear")
         kopf.addWidget(loeschen)
         lv.addLayout(kopf)
         self.lesen_text = QPlainTextEdit()
@@ -146,7 +146,7 @@ class CwAnsicht(QWidget):
         from hamtoolbox.modi import cw
         t = self.text.text().strip().upper()
         if not self.eigen or self.eigen not in t.split():
-            self.zustand.setText("Die Kennung muss das eigene Rufzeichen enthalten.")
+            self.zustand.setText("The identification must contain your own callsign.")
             return
         try:
             cw.tastung(t, cw.modus_aus_name(self.modus))
@@ -161,7 +161,7 @@ class CwAnsicht(QWidget):
             self.lesen_text.moveCursor(QTextCursor.MoveOperation.End)
             self.lesen_text.insertPlainText(text)
             self.lesen_text.moveCursor(QTextCursor.MoveOperation.End)
-        ton = f"{ton_hz:.0f} Hz" if ton_hz else "kein Ton"
+        ton = f"{ton_hz:.0f} Hz" if ton_hz else "no tone"
         self.lesen_info.setText(f"{'●' if an else '○'} {ton} · {wpm:.0f} WpM")
 
     def zeige_zustand(self, text: str) -> None:
@@ -176,7 +176,7 @@ class CwAnsicht(QWidget):
         self._max = max(self._max, snr_db)
         self._verlauf = [(a, b) for a, b in self._verlauf if t - a <= VERLAUF_S] + [(t, snr_db)]
         self.snr.setText(f"{snr_db:+.1f} dB")
-        self.werte.setText(f"Pegel {pegel_db:.1f} dB · Maximum {self._max:+.1f} dB")
+        self.werte.setText(f"Level {pegel_db:.1f} dB · maximum {self._max:+.1f} dB")
         x = np.array([a - t for a, _ in self._verlauf])
         y = np.array([b for _, b in self._verlauf])
         self.kurve.setData(x, y)

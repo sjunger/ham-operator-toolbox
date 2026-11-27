@@ -65,7 +65,7 @@ def _block_symbols(codewords: list[int], rows: int, cw_bits: int, reduced: bool)
 
 def encode(payload: bytes, p: LoraParams) -> list[int]:
     if len(payload) > 255:
-        raise ValueError("LoRa-Nutzlast höchstens 255 Byte")
+        raise ValueError("LoRa payload at most 255 bytes")
     data_nibbles = _nibbles(coding.whiten(payload))
     if p.crc:
         data_nibbles += _nibbles(_crc_bytes(coding.payload_crc(payload)))
@@ -137,12 +137,12 @@ def decode(symbols: list[int], p: LoraParams, length: int | None = None) -> Deco
     if p.explicit:
         header, rest = decode_header(symbols, p)
         if not header.ok:
-            return Decoded(b"", header, None, notes=["Kopfprüfsumme falsch"])
+            return Decoded(b"", header, None, notes=["Header checksum wrong"])
         nibbles += rest
         pos = 8
         length, cr, crc = header.length, header.cr, header.crc
     if length is None:
-        raise ValueError("Implizite Kopfzeile braucht die Nutzlastlänge")
+        raise ValueError("Implicit header needs the payload length")
     q = LoraParams(p.sf, p.bandwidth, cr, crc, p.explicit, p.ldro, p.sync_word, p.preamble)
     rows = p.sf - 2 if q.low_data_rate else p.sf
     reduced = q.low_data_rate
@@ -157,7 +157,7 @@ def decode(symbols: list[int], p: LoraParams, length: int | None = None) -> Deco
             nibbles.append(nib)
         pos += cw_bits
     if len(nibbles) < need:
-        return Decoded(b"", header, None, corrected, pos, ["Rahmen unvollständig"])
+        return Decoded(b"", header, None, corrected, pos, ["Frame incomplete"])
     payload = coding.whiten(_bytes(nibbles[: 2 * length]))
     crc_ok = None
     if crc:

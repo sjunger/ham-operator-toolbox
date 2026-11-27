@@ -66,7 +66,7 @@ def bibliothek():
         if _lib is None:
             pfad = _bibliothek_pfad()
             if not pfad.exists():
-                raise RuntimeError(f"libftx fehlt ({pfad}) – bitte native/bauen.sh ausführen")
+                raise RuntimeError(f"libftx missing ({pfad}) – please run native/bauen.sh")
             lib = ctypes.CDLL(str(pfad))
             lib.ftx_decoder_new.restype = ctypes.c_void_p
             lib.ftx_decoder_free.argtypes = [ctypes.c_void_p]
@@ -115,7 +115,7 @@ class FtxDecoder:
                                      zeitbudget_s, f_min, f_max, self._puffer, _PUFFER)
             text = self._puffer.value.decode(errors="replace")
         if n < 0:
-            raise RuntimeError(f"libftx: Fehler {n}")
+            raise RuntimeError(f"libftx: error {n}")
         ergebnis = []
         for zeile in text.splitlines():
             f = zeile.split("\t")
@@ -135,7 +135,7 @@ def toene(text: str, modus: str = "FT8") -> np.ndarray:
         modus = "FT4"                      # gleiche Tonfolge (Decodium map_ft2_ft4_tones)
     n = bibliothek().ftx_encode_tones(modus.encode(), text.upper().encode(), puffer, 256)
     if n <= 0:
-        raise ValueError(f"Nachricht nicht kodierbar: {text!r}")
+        raise ValueError(f"Message cannot be encoded: {text!r}")
     return np.array(puffer[:n], dtype=np.int32)
 
 
@@ -151,5 +151,5 @@ def gfsk_phase(symbole: np.ndarray, modus: str = "FT8", ton0_hz: float = 1500.0,
                                     float(ton0_hz), int(rate), phase.ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
                                     maximal)
     if n <= 0:
-        raise RuntimeError(f"libftx gfsk_phase: Fehler {n} (Rate {rate} passt nicht zur Symbolrate?)")
+        raise RuntimeError(f"libftx gfsk_phase: error {n} (rate {rate} does not match the symbol rate?)")
     return phase[:n]

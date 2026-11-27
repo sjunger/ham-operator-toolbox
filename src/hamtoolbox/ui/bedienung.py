@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QComb
 
 from hamtoolbox.modi.nachrichten import standard
 
-SPALTEN = ("UTC", "dB", "DT", "Freq", "Nachricht")
+SPALTEN = ("UTC", "dB", "DT", "Freq", "Message")
 
 
 def stationsmenue(parent, ruf: str, regeln, global_pos, zusatz=None) -> str:
@@ -23,17 +23,17 @@ def stationsmenue(parent, ruf: str, regeln, global_pos, zusatz=None) -> str:
     from hamtoolbox.dienste.filter import _basis
     menue = QMenu(parent)
     basis = _basis(ruf) or ruf
-    anrufen = menue.addAction(f"{ruf} anrufen")
+    anrufen = menue.addAction(f"Call {ruf}")
     menue.addSeparator()
     auf_bl = in_bl = auf_wl = in_wl = None
     if basis.upper() in (e.strip().upper() for e in regeln.blacklist):
-        in_bl = menue.addAction(f"{basis} von der Blacklist nehmen")
+        in_bl = menue.addAction(f"Remove {basis} from the blacklist")
     else:
-        auf_bl = menue.addAction(f"{basis} auf die Blacklist (ausblenden)")
+        auf_bl = menue.addAction(f"Put {basis} on the blacklist (hide)")
     if basis.upper() in (e.strip().upper() for e in regeln.wunschliste):
-        in_wl = menue.addAction(f"{basis} von der Wish-List nehmen")
+        in_wl = menue.addAction(f"Remove {basis} from the Wish List")
     else:
-        auf_wl = menue.addAction(f"{basis} auf die Wish-List (gold, Ton)")
+        auf_wl = menue.addAction(f"Put {basis} on the Wish List (gold, sound)")
     if zusatz is not None:
         zusatz(menue)
     gewaehlt = menue.exec(global_pos)
@@ -131,23 +131,23 @@ class BandActivity(QWidget):
         lay = QVBoxLayout(self)
         leiste = QHBoxLayout()
         self.tag = QComboBox()
-        self.tag.addItems(["Heute gearbeitet: markieren", "Heute gearbeitet: ausblenden", "Heute gearbeitet: zeigen"])
-        self.tag.setToolTip("Stationen, die am heutigen UTC-Kalendertag schon im Log stehen")
+        self.tag.addItems(["Worked today: mark", "Worked today: hide", "Worked today: show"])
+        self.tag.setToolTip("Stations already in the log on the current UTC calendar day")
         self.band = QComboBox()
-        self.band.addItems(["Band/Betriebsart gearbeitet: markieren", "… ausblenden", "… zeigen"])
-        self.band.setToolTip("Stationen, die auf diesem Band in dieser Betriebsart schon im Log stehen")
-        self.nur_cq = QCheckBox("nur CQ")
-        self.neu = QCheckBox("neues DXCC")
-        self.neu.setToolTip("Stationen aus nie gearbeiteten DXCC-Gebieten hervorheben (blau)")
-        self.dxped = QCheckBox("DXpeditionen")
-        self.dxped.setToolTip("Rufzeichen aus dem DXpeditionskalender (NG3K, DX-World) violett hervorheben und mit "
-                              "Ton melden, solange sie auf diesem Band in dieser Betriebsart nicht im Log stehen")
+        self.band.addItems(["Worked band/mode: mark", "… hide", "… show"])
+        self.band.setToolTip("Stations already in the log on this band in this mode")
+        self.nur_cq = QCheckBox("CQ only")
+        self.neu = QCheckBox("new DXCC")
+        self.neu.setToolTip("Highlight stations from never worked DXCC entities (blue)")
+        self.dxped = QCheckBox("DXpeditions")
+        self.dxped.setToolTip("Highlight callsigns from the DXpedition calendar (NG3K, DX-World) in violet and announce them with a "
+                              "sound as long as they are not in the log on this band in this mode")
         self.min_snr = QSpinBox()
         self.min_snr.setRange(-30, 30)
-        self.min_snr.setPrefix("ab ")
+        self.min_snr.setPrefix("from ")
         self.min_snr.setSuffix(" dB")
-        self.listen = QPushButton("Blacklist / Wish-List …")
-        self.listen.setToolTip("Blacklist (ausblenden) und Wish-List (gold hervorheben, Ton)")
+        self.listen = QPushButton("Blacklist / Wish List …")
+        self.listen.setToolTip("Blacklist (hide) and Wish List (highlight gold, sound)")
         self.listen.clicked.connect(self._listen)
         # zwei Zeilen, damit die Leiste das Fenster nicht verbreitert
         for w in (self.tag, self.band, self.min_snr):
@@ -161,8 +161,8 @@ class BandActivity(QWidget):
         lay.addLayout(leiste2)
         self.liste = Meldungsliste()
         lay.addWidget(self.liste)
-        self.hinweis = QLabel("Doppelklick übernimmt Station und Frequenz, Rechtsklick: Blacklist/Wish-List. Gold: Wish-List · Violett: DXpedition · "
-                              "Blau: neues DXCC · Grau: schon gearbeitet")
+        self.hinweis = QLabel("Double-click takes over station and frequency, right-click: blacklist/Wish List. Gold: Wish List · violet: DXpedition · "
+                              "blue: new DXCC · gray: already worked")
         self.hinweis.setStyleSheet("color: gray")
         self.hinweis.setWordWrap(True)
         lay.addWidget(self.hinweis)
@@ -207,14 +207,14 @@ class ListenDialog(QDialog):
 
     def __init__(self, regeln, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Blacklist und Wish-List")
+        self.setWindowTitle("Blacklist and Wish List")
         self.resize(640, 460)
         self.regeln = regeln
         lay = QVBoxLayout(self)
-        hilfe = QLabel("Ein Eintrag je Zeile: Rufzeichen oder Muster mit * und ? (DL1ABC, VK0*, */P), "
-                       "dxcc: mit Hauptpräfix oder Name (dxcc:3D2, dxcc:Fiji), loc: mit Locatoranfang (loc:JO, "
-                       "loc:IO91). Zeilen mit # sind Bemerkungen. Die Blacklist blendet aus (Anrufe an dich nie), "
-                       "die Wish-List hebt gold hervor.")
+        hilfe = QLabel("One entry per line: callsign or pattern with * and ? (DL1ABC, VK0*, */P), "
+                       "dxcc: with main prefix or name (dxcc:3D2, dxcc:Fiji), loc: with locator start (loc:JO, "
+                       "loc:IO91). Lines with # are comments. The blacklist hides (calls to you never), "
+                       "the Wish List highlights in gold.")
         hilfe.setWordWrap(True)
         hilfe.setStyleSheet("color: gray")
         lay.addWidget(hilfe)
@@ -223,13 +223,13 @@ class ListenDialog(QDialog):
         links.addWidget(QLabel("Blacklist"))
         self.schwarz = QPlainTextEdit("\n".join(regeln.blacklist))
         links.addWidget(self.schwarz)
-        rechts.addWidget(QLabel("Wish-List"))
+        rechts.addWidget(QLabel("Wish List"))
         self.wunsch = QPlainTextEdit("\n".join(regeln.wunschliste))
         rechts.addWidget(self.wunsch)
         zeile.addLayout(links)
         zeile.addLayout(rechts)
         lay.addLayout(zeile, 1)
-        self.ton = QCheckBox("Signalton bei Wish-List-Treffer")
+        self.ton = QCheckBox("Sound on Wish List match")
         self.ton.setChecked(regeln.wunsch_ton)
         lay.addWidget(self.ton)
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
@@ -283,10 +283,10 @@ class Bedienung(QWidget):
         dx.addWidget(self.dx_loc)
         self.rotor_knopf = QPushButton("↻")
         self.rotor_knopf.setMaximumWidth(34)
-        self.rotor_knopf.setToolTip("Antenne zur Gegenstation drehen (kurzer Weg; Rotor in Einstellungen → Geräte)")
+        self.rotor_knopf.setToolTip("Turn the antenna to the DX station (short path; rotator in Settings → Devices)")
         self.rotor_knopf.hide()
         dx.addWidget(self.rotor_knopf)
-        dx.addWidget(QLabel("Rapport"))
+        dx.addWidget(QLabel("Report"))
         self.rapport = QSpinBox()
         self.rapport.setRange(-30, 30)
         self.rapport.setValue(-10)
@@ -294,7 +294,7 @@ class Bedienung(QWidget):
         dx.addStretch(1)
         lay.addLayout(dx)
 
-        tx = QGroupBox("Standardnachrichten")
+        tx = QGroupBox("Standard messages")
         g = QGridLayout(tx)
         self.tx_text: list[QLineEdit] = []
         self.tx_wahl = QButtonGroup(self)
@@ -321,30 +321,30 @@ class Bedienung(QWidget):
         self.auto_seq.setChecked(True)
         self.tune = QPushButton("Tune")
         self.tune.setCheckable(True)
-        self.tune.setToolTip("Dauerträger 500 Hz unter der Dial-Frequenz (außerhalb des Digimode-Bereichs), "
-                             "höchstens 20 s; erneut drücken oder Halt Tx beendet ihn.")
+        self.tune.setToolTip("Continuous carrier 500 Hz below the dial frequency (outside the digimode range), "
+                             "at most 20 s; press again or Halt Tx ends it.")
         self.tune.setStyleSheet("QPushButton:checked { background:#b00020; color:white; }")
         self.contest = QComboBox()
-        for art, text in (("", "Contest aus"), ("eu_vhf", "EU VHF (Nr. + Loc6)"), ("ww_digi", "WW Digi (Locator)")):
+        for art, text in (("", "Contest off"), ("eu_vhf", "EU VHF (No. + Loc6)"), ("ww_digi", "WW Digi (Locator)")):
             self.contest.addItem(text, art)
-        self.contest.setToolTip("Contest-Nachrichten wie WSJT-X: EU VHF mit Rapport, laufender Nummer und 6-stelligem "
-                                "Locator; WW Digi mit Locator als Austausch. Auto Seq übernimmt die empfangene Nummer.")
+        self.contest.setToolTip("Contest messages like WSJT-X: EU VHF with report, serial number and 6-character "
+                                "locator; WW Digi with locator as exchange. Auto Seq takes over the received number.")
         self.nummer = QSpinBox()
         self.nummer.setRange(1, 9999)
-        self.nummer.setPrefix("Nr. ")
-        self.nummer.setToolTip("Eigene laufende Nummer für das nächste Contest-QSO (STX)")
+        self.nummer.setPrefix("No. ")
+        self.nummer.setToolTip("Own serial number for the next contest QSO (STX)")
         self.contest_art = ""
         self.log_qso = QPushButton("Log")
-        self.log_qso.setToolTip("QSO von Hand ins Logbuch (auch ohne 73): Logdialog mit DX Call, Grid und Rapporten "
-                                "zum Prüfen. Automatisch fragt HAM Operator Toolbox erst nach dem 73.")
+        self.log_qso.setToolTip("Log a QSO by hand (also without 73): log dialog with DX Call, Grid and reports "
+                                "for checking. Automatically HAM Operator Toolbox only asks after the 73.")
         self.anteil = QSpinBox()
         self.anteil.setRange(0, 100)
         self.anteil.setSingleStep(5)
         self.anteil.setValue(20)
-        self.anteil.setPrefix("Tx-Anteil ")
+        self.anteil.setPrefix("TX share ")
         self.anteil.setSuffix(" %")
-        self.anteil.setToolTip("WSPR/FST4W: in so vielen Prozent der Perioden senden (zufällig verteilt, wie WSJT-X; "
-                               "20 % ist üblich), sonst empfangen")
+        self.anteil.setToolTip("WSPR/FST4W: transmit in this percentage of periods (randomly distributed, like WSJT-X; "
+                               "20 % is common), otherwise receive")
         self.anteil.hide()
         self.bake = False
         self.bake_dbm = 10
@@ -357,7 +357,7 @@ class Bedienung(QWidget):
         lay.addLayout(knoepfe)
         self.txvga = QSpinBox()
         self.txvga.setRange(0, 47)
-        self.txvga.setToolTip("Verstärkung des Sendegeräts (HackRF 0–47 dB). Vorverstärker bleibt immer aus.")
+        self.txvga.setToolTip("Gain of the transmitter (HackRF 0–47 dB). The preamplifier always stays off.")
         self.sendezustand = QLabel("")
         # lange Meldungen dürfen das Fenster nicht verbreitern
         self.sendezustand.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
@@ -365,8 +365,8 @@ class Bedienung(QWidget):
         self.pegel_balken = QProgressBar()
         self.pegel_balken.setRange(0, 60)
         self.pegel_balken.setFormat("%v dB S/N")
-        self.pegel_balken.setToolTip("S/N eines Trägers an der RX-Frequenz in 50 Hz Bandbreite, laufend (0,5 s). "
-                                     "Zum Ausrichten der Antenne auf eine Bake auf das Maximum drehen.")
+        self.pegel_balken.setToolTip("S/N of a carrier at the RX frequency in 50 Hz bandwidth, continuous (0.5 s). "
+                                     "Turn to the maximum to align the antenna on a beacon.")
         self.pegel_text = QLabel("–")
         self.pegel_text.setMinimumWidth(170)
         self._pegel_max = float("-inf")

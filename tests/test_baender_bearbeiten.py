@@ -18,7 +18,7 @@ def test_pruefen():
     assert bd.pruefen(Band("20 m", "FT8", 14_074_000)) == ("ok", "")
     assert bd.pruefen(Band("20 m", "JS8", 14_078_000), "A")[0] == "ok"
     stufe, grund = bd.pruefen(Band("20 m", "FT8", 14_349_000))       # Audio bis 14,352 MHz: über der Bandkante
-    assert stufe == "fehler" and "Amateurfunkband" in grund
+    assert stufe == "fehler" and "amateur radio band" in grund
     assert bd.pruefen(Band("20 m", "XYZ", 14_074_000))[0] == "fehler"
     assert bd.pruefen(Band("20 m", "OLIVIA-9-999", 14_074_000))[0] == "fehler"
     assert bd.pruefen(Band("20 m", "FT8", 14_000_500))[0] == "aus"     # CW-Segment
@@ -59,7 +59,7 @@ def test_dialoge(heim, monkeypatch):
     alle = bd.lade()
     d = EintragDialog(alle[0], ["20 m"], ["FT8"], {alle[0].schluessel}, "A", False)
     ok = d.knoepfe.button(QDialogButtonBox.StandardButton.Ok)
-    assert not ok.isEnabled() and "gibt es schon" in d.bewertung.text()
+    assert not ok.isEnabled() and "already exists" in d.bewertung.text()
     d.dial.setValue(d.dial.value() + 0.0005)
     d.modus.setCurrentText("JS8")
     assert ok.isEnabled() or "Fehler" in d.bewertung.text()

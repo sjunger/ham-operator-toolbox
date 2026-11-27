@@ -34,7 +34,7 @@ def suche() -> list[Gefunden]:
         for s in hackrf.seriennummern():
             gefunden.append(Gefunden(f"hackrf:{s}", f"HackRF One …{s[-8:]}", "hackrf", True, True))
     except GeraeteFehler as exc:
-        log.info("HackRF nicht verfügbar: %s", exc)
+        log.info("HackRF not available: %s", exc)
     from hamtoolbox.geraete import esp32c5
     for port in esp32c5.finde_ports():
         gefunden.append(Gefunden(f"esp32c5:{port}", f"ESP32-C5 ({port})", "esp32c5", True, True))
@@ -56,4 +56,4 @@ def erzeuge(kennung: str, ppm: float = 0.0, verstaerkung: dict | None = None) ->
     if art == "senke":
         from hamtoolbox.geraete.datei import DateiSenke
         return DateiSenke("datei:" + kennung.split(":", 1)[1], ppm)
-    raise GeraeteFehler(f"Unbekannte Gerätekennung: {kennung}")
+    raise GeraeteFehler(f"Unknown device ID: {kennung}")

@@ -70,10 +70,10 @@ def sendebewertung(band, klasse: str, contest: bool = False) -> tuple[bool, str]
     vorsieht; „nur Empfang“, wenn die eigene Genehmigungsklasse dort nicht senden darf."""
     from hamtoolbox.geraete import bandplan
     if ba.ist_hoeren(band.modus):
-        return True, "Hörbetrieb – nur Empfang"
+        return True, "Listen – RX only"
     tx = band.sende_dial_hz(band.dial_hz)
     if sicherheit.amateurband(tx) is None:
-        return True, "Sendefrequenz außerhalb der Amateurfunkbänder (Konverter)"
+        return True, "TX frequency outside the amateur radio bands (converter)"
     try:
         unten, oben = ba.belegt(band.modus)
         bw, art = ba.bandbreite(band.modus), ba.art(band.modus)
@@ -84,11 +84,11 @@ def sendebewertung(band, klasse: str, contest: bool = False) -> tuple[bool, str]
         ausnahme = getattr(band, "bandplan_ausnahme", "")
         if ausnahme:
             im_contest = not contest and bandplan.freie_audio("A", tx, unten, oben, bw, art, audio, contest=True)
-            return True, f"Bandplan: {ausnahme} – " + ("Senden nur im Contest-Modus" if im_contest else
-                                                         "nur Empfang (Senden über Kabel im Labor-Modus)")
+            return True, f"Band plan: {ausnahme} – " + ("transmit only in contest mode" if im_contest else
+                                                         "RX only (transmit via cable in lab mode)")
         return False, ""
     if not bandplan.freie_audio(klasse, tx, unten, oben, bw, art, audio, contest=contest):
-        return True, f"Klasse {klasse} darf hier nicht senden"
+        return True, f"Class {klasse} may not transmit here"
     return True, ""
 
 
@@ -153,7 +153,7 @@ class Aussendung:
                                               durchlass, kabeltest=kabeltest)
         ablage = auftrag.signal_hz - self.mitte_hz
         if abs(ablage) + auftrag.bandbreite_hz > self.rate / 2:
-            raise sicherheit.SendeSperre(f"Signal liegt außerhalb der Abtastbandbreite ({ablage / 1e3:.0f} kHz)")
+            raise sicherheit.SendeSperre(f"Signal is outside the sampling bandwidth ({ablage / 1e3:.0f} kHz)")
         self.wellenform = Wellenform(auftrag, self.rate, ablage)
         self.abgebrochen = threading.Event()
         self.gestartet_um: float | None = None   # Unix-Zeit des ersten Signalsamples (geplant)
@@ -197,12 +197,12 @@ class Aussendung:
             fertig.wait(gesamt)
         except Exception as exc:  # Gerät oder Freigabe
             self.fehler = str(exc)
-            log.exception("Aussendung fehlgeschlagen")
+            log.exception("Transmission failed")
         finally:
             try:
                 self.geraet.stoppe_senden()
             except Exception:
-                log.exception("Stoppen des Senders fehlgeschlagen")
+                log.exception("Stopping the transmitter failed")
             if self.beim_ende:
                 self.beim_ende(self)
 
@@ -211,7 +211,7 @@ class Aussendung:
         try:
             self.geraet.stoppe_senden()
         except Exception:
-            log.exception("Halt Tx: Stoppen fehlgeschlagen")
+            log.exception("Halt Tx: stopping failed")
 
     @property
     def laeuft(self) -> bool:

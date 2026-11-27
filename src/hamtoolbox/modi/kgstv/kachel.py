@@ -105,7 +105,7 @@ class _Leser:
             s = rueck.get((laenge, code))
             if s is not None:
                 return s
-        raise ValueError("ungültiger Huffman-Code")
+        raise ValueError("invalid Huffman code")
 
 
 def _erweitern(v: int, s: int) -> int:
@@ -127,7 +127,7 @@ def _block_lesen(r: _Leser, dc: dict, ac: dict) -> np.ndarray:
         k += rs >> 4
         s = rs & 15
         if k > 63:
-            raise ValueError("Koeffizient außerhalb des Blocks")
+            raise ValueError("Coefficient outside the block")
         zz[k] = _erweitern(r.zahl(s), s)
         k += 1
     nat = np.zeros(64)

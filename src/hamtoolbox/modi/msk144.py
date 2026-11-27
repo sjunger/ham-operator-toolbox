@@ -63,7 +63,7 @@ def bibliothek():
         if _lib is None:
             p = _pfad()
             if not p.exists():
-                raise RuntimeError(f"MSK144-Bibliothek fehlt ({p}) – native/bauen.sh mit gfortran ausführen")
+                raise RuntimeError(f"MSK144 library missing ({p}) – run native/bauen.sh with gfortran")
             lib = ctypes.CDLL(str(p))
             lib.msk_c_encode.argtypes = [ctypes.c_char_p, ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int),
                                          ctypes.c_char_p]
@@ -87,7 +87,7 @@ def kodieren(text: str) -> tuple[np.ndarray, str]:
         typ = lib.msk_c_encode(roh, toene, ctypes.byref(n), gesendet)
     norm = gesendet.value.decode(errors="replace").strip()
     if typ < 0 or not norm or n.value not in (40, 144):
-        raise ValueError(f"MSK144: Nachricht nicht sendbar: {text!r}")
+        raise ValueError(f"MSK144: message cannot be sent: {text!r}")
     return np.array(toene[:n.value], dtype=np.int32), norm
 
 

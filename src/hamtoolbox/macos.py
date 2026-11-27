@@ -30,4 +30,4 @@ def setze_prozessname(name: str) -> None:
             cf.CFDictionarySetValue(info, cf.CFStringCreateWithCString(None, schluessel, _UTF8),
                                     cf.CFStringCreateWithCString(None, name.encode(), _UTF8))
     except (OSError, AttributeError) as exc:
-        log.debug("Prozessname nicht gesetzt: %s", exc)
+        log.debug("Process name not set: %s", exc)

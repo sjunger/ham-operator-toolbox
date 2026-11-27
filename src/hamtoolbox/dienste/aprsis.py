@@ -143,7 +143,7 @@ class AprsIs:
         warte = 10.0
         while not self._stop.is_set():
             try:
-                self._zustand(f"Verbinde mit {self.host}:{self.port} …")
+                self._zustand(f"Connecting to {self.host}:{self.port} …")
                 with _verbinden((self.host, self.port), timeout=20) as s:
                     self._sock = s
                     self._sitzung(s)
@@ -151,13 +151,13 @@ class AprsIs:
             except OSError as exc:
                 if self._stop.is_set():
                     break
-                self._zustand(f"Getrennt ({exc}) – neuer Versuch in {warte:.0f} s")
+                self._zustand(f"Disconnected ({exc}) – retry in {warte:.0f} s")
             finally:
                 self._sock = None
             if self._stop.wait(warte):
                 break
             warte = min(120.0, warte * 2)
-        self._zustand("Aus")
+        self._zustand("Off")
 
     def _sitzung(self, s: socket.socket) -> None:
         s.settimeout(1.0)
@@ -169,7 +169,7 @@ class AprsIs:
             try:
                 daten = s.recv(4096)
                 if not daten:
-                    raise OSError("Verbindung vom Server beendet")
+                    raise OSError("Connection closed by the server")
                 zuletzt_rx = time.monotonic()
                 rest += daten
                 *zeilen, rest = rest.split(b"\n")
@@ -177,11 +177,11 @@ class AprsIs:
                     t = z.decode("latin-1", "replace").strip()
                     if t.startswith("# logresp"):
                         geprueft = " verified" in t and "unverified" not in t
-                        self._zustand(f"Verbunden mit {self.host} als {self.rufzeichen}"
-                                      + ("" if geprueft else " – Passcode nicht anerkannt, nur lesend"))
+                        self._zustand(f"Connected to {self.host} as {self.rufzeichen}"
+                                      + ("" if geprueft else " – passcode not accepted, read only"))
             except socket.timeout:
                 if time.monotonic() - zuletzt_rx > 180:
-                    raise OSError("keine Lebenszeichen vom Server")
+                    raise OSError("no sign of life from the server")
             while True:
                 try:
                     zeile = self._schlange.get_nowait()

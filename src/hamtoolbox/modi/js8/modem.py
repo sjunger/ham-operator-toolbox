@@ -83,7 +83,7 @@ def bibliothek():
         if _lib is None:
             pfad = _bibliothek_pfad()
             if not pfad.exists():
-                raise RuntimeError(f"libjs8c fehlt ({pfad}) – bitte tools/js8_quellen.sh und native/bauen.sh ausführen")
+                raise RuntimeError(f"libjs8c missing ({pfad}) – please run tools/js8_quellen.sh and native/bauen.sh")
             lib = ctypes.CDLL(str(pfad))
             lib.js8c_encode.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_char_p, ctypes.POINTER(ctypes.c_int)]
             lib.js8c_encode.restype = ctypes.c_int
@@ -105,10 +105,10 @@ def verfuegbar() -> bool:
 def toene(rahmen: str, typ: int, submodus: str = "Normal") -> np.ndarray:
     """12-Zeichen-Rahmen und Rahmentyp → 79 Töne (0–7)."""
     if len(rahmen) != 12 or any(c not in ALPHABET for c in rahmen):
-        raise ValueError(f"JS8-Rahmen muss 12 Zeichen aus dem JS8-Alphabet haben: {rahmen!r}")
+        raise ValueError(f"JS8 frame must have 12 characters from the JS8 alphabet: {rahmen!r}")
     puffer = (ctypes.c_int * SYMBOLE)()
     if bibliothek().js8c_encode(int(typ), int(SUBMODI[submodus].geaendert), rahmen.encode(), puffer) != 0:
-        raise ValueError(f"JS8-Rahmen nicht kodierbar: {rahmen!r}")
+        raise ValueError(f"JS8 frame cannot be encoded: {rahmen!r}")
     return np.array(puffer[:], dtype=np.int32)
 
 

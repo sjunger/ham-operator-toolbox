@@ -47,7 +47,7 @@ def rahmen_aus(nutz: bytes) -> ax25.Rahmen | None:
     try:
         return ax25.ui_rahmen(quelle, teile[0], ",".join(teile[1:]), info.rstrip("\r\n"))
     except ValueError as exc:
-        log.info("LoRa APRS: Rahmen nicht übernommen (%s): %s", exc, text)
+        log.info("LoRa APRS: frame not taken over (%s): %s", exc, text)
         return None
 
 

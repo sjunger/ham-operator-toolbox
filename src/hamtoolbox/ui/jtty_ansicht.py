@@ -22,8 +22,8 @@ class JttyAnsicht(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         lay = QVBoxLayout(self)
-        hinweis = QLabel("JTTY (WSJT-X 3.2.0-rc1): ohne UTC-Raster; ein Rahmen dauert 1,9 s. Release-Kandidat – "
-                         "das Format kann sich noch ändern.")
+        hinweis = QLabel("JTTY (WSJT-X 3.2.0-rc1): no UTC timing; one frame takes 1.9 s. Release candidate – "
+                         "the format may still change.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         lay.addWidget(hinweis)
@@ -43,11 +43,11 @@ class JttyAnsicht(QWidget):
         lay.addWidget(self.liste, 1)
 
         felder = QHBoxLayout()
-        felder.addWidget(QLabel("Gegenstation"))
+        felder.addWidget(QLabel("DX station"))
         self.gegen = QLineEdit()
         self.gegen.setMaximumWidth(120)
         felder.addWidget(self.gegen)
-        felder.addWidget(QLabel("Austausch"))
+        felder.addWidget(QLabel("Exchange"))
         self.austausch = QLineEdit("599 001")
         self.austausch.setMaximumWidth(120)
         felder.addWidget(self.austausch)
@@ -63,7 +63,7 @@ class JttyAnsicht(QWidget):
             fk.addWidget(b, i // 4, i % 4)
             self.f_tasten.append(b)
             QShortcut(QKeySequence(f"F{i + 1}"), self, activated=lambda i=i: self._vorlage(self.makros[i][1]))
-        bearbeiten = QPushButton("Makros …")
+        bearbeiten = QPushButton("Macros …")
         bearbeiten.clicked.connect(self._makros_bearbeiten)
         fk.addWidget(bearbeiten, 2, 3)
         self._tasten_beschriften()
@@ -71,14 +71,14 @@ class JttyAnsicht(QWidget):
 
         zeile = QHBoxLayout()
         self.text = QLineEdit()
-        self.text.setPlaceholderText("Text eingeben, Eingabetaste sendet (höchstens 80 Zeichen)")
+        self.text.setPlaceholderText("Enter text, Enter sends (at most 80 characters)")
         self.text.setMaxLength(80)
         self.text.returnPressed.connect(self._senden)
         zeile.addWidget(self.text, 1)
-        knopf = QPushButton("Senden")
+        knopf = QPushButton("Send")
         knopf.clicked.connect(self._senden)
         zeile.addWidget(knopf)
-        halt = QPushButton("Stopp")
+        halt = QPushButton("Stop")
         halt.clicked.connect(self.stopp)
         zeile.addWidget(halt)
         lay.addLayout(zeile)
@@ -104,7 +104,7 @@ class JttyAnsicht(QWidget):
         text = jtty.vorlage_fuellen(vorlage, self.eigen, self.gegen.text(), self.austausch.text(),
                                     locator=self.locator)
         if "%" in vorlage and (("%H" in vorlage or "%Q" in vorlage) and not self.gegen.text().strip()):
-            self.zustand.setText("Gegenstation fehlt")
+            self.zustand.setText("DX station missing")
             return
         self.senden.emit(text)
 

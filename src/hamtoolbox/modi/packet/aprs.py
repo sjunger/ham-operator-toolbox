@@ -12,7 +12,7 @@ TOCALL = "APZHOT"
 
 @dataclass
 class Aprs:
-    art: str                        # "Position", "Nachricht", "Status", "Bestätigung", "" (unbekannt)
+    art: str                        # "Position", "Message", "Status", "Ack", "" (unbekannt)
     lat: float | None = None
     lon: float | None = None
     symbol: str = ""
@@ -24,10 +24,10 @@ class Aprs:
     def kurz(self) -> str:
         if self.art == "Position" and self.lat is not None:
             return f"Position {self.lat:.4f}, {self.lon:.4f}" + (f" – {self.kommentar}" if self.kommentar else "")
-        if self.art == "Nachricht":
-            return f"Nachricht an {self.an}: {self.text}" + (f" {{{self.nummer}}}" if self.nummer else "")
-        if self.art == "Bestätigung":
-            return f"Bestätigung an {self.an}: {self.text}"
+        if self.art == "Message":
+            return f"Message to {self.an}: {self.text}" + (f" {{{self.nummer}}}" if self.nummer else "")
+        if self.art == "Ack":
+            return f"Ack to {self.an}: {self.text}"
         if self.art == "Status":
             return f"Status: {self.text}"
         return ""
@@ -73,9 +73,9 @@ def auswerten(info: bytes) -> Aprs:
     if kennung == ":" and len(rest) >= 10 and rest[9] == ":":
         an, inhalt = rest[:9].strip(), rest[10:]
         if inhalt.startswith(("ack", "rej")) and len(inhalt) <= 8:
-            return Aprs("Bestätigung", an=an, text=inhalt)
+            return Aprs("Ack", an=an, text=inhalt)
         text, _, nr = inhalt.partition("{")
-        return Aprs("Nachricht", an=an, text=text, nummer=nr.rstrip("}"))
+        return Aprs("Message", an=an, text=text, nummer=nr.rstrip("}"))
     if kennung == ">":
         return Aprs("Status", text=rest)
     return Aprs("")
@@ -85,7 +85,7 @@ def locator_mitte(locator: str) -> tuple[float, float]:
     """Mitte eines Maidenhead-Locators (4 oder 6 Zeichen) → (Breite, Länge)."""
     loc = locator.strip().upper()
     if len(loc) < 4:
-        raise ValueError("Locator zu kurz")
+        raise ValueError("Locator too short")
     lon = (ord(loc[0]) - 65) * 20 - 180 + int(loc[2]) * 2
     lat = (ord(loc[1]) - 65) * 10 - 90 + int(loc[3])
     if len(loc) >= 6:

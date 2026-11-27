@@ -428,7 +428,7 @@ class Protokoll:
                 b.gepuffert = True
                 self._befehle.append(b)
             else:
-                self._aus.append(Ereignis("hinweis", f"{b.von}: Prüfsumme falsch – Nachricht verworfen", befehl=b))
+                self._aus.append(Ereignis("hinweis", f"{b.von}: checksum wrong – message discarded", befehl=b))
             del self._puffer[off]
 
     def _auto_erlaubt(self, von: str) -> bool:
@@ -528,7 +528,7 @@ class Protokoll:
                                  snr=d.snr, offset=d.offset, dial=d.dial, bits=d.bits, zeit=d.zeit,
                                  submodus=d.submodus, relaispfad=d.relaispfad)
             nr = self.postfach.hinzufuegen("STORE", gespeichert)
-            self._aus.append(Ereignis("postfach", f"Nachricht von {d.von} für {gespeichert.an} gespeichert (#{nr})",
+            self._aus.append(Ereignis("postfach", f"Message from {d.von} for {gespeichert.an} stored (#{nr})",
                                       befehl=gespeichert))
             return f"{d.relaispfad if len(rufe) > 1 else d.von} ACK", None
         if b == " AGN?" and not allcall and not gruppe and self.letzte_aussendung:
@@ -555,10 +555,10 @@ class Protokoll:
             d.befehl = " MSG "
             d.relaispfad = ">".join(rufe)
             nr = self.postfach.hinzufuegen("UNREAD", d)
-            self._aus.append(Ereignis("postfach", f"Neue Nachricht von {d.von} (#{nr})", befehl=d, an_mich=True))
+            self._aus.append(Ereignis("postfach", f"New message from {d.von} (#{nr})", befehl=d, an_mich=True))
             return f"{d.relaispfad if len(rufe) > 1 else d.von} ACK", None
         if b == " ACK" and not allcall:
-            self._aus.append(Ereignis("quittung", f"{d.von} hat bestätigt", befehl=d))
+            self._aus.append(Ereignis("quittung", f"{d.von} has acknowledged", befehl=d))
             return None, None
         if b == " QUERY" and not allcall:
             wer, pfad = d.von, d.von

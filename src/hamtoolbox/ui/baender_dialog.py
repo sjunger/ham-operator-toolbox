@@ -19,7 +19,7 @@ from hamtoolbox.dienste import baender as bd
 from hamtoolbox.dienste.baender import Band
 
 FARBE = {"fehler": "#b00020", "aus": "#9e9e9e", "empfang": "#e65100", "ok": ""}
-TEXT = {"fehler": "Fehler", "aus": "nicht angeboten", "empfang": "nur Empfang", "ok": "Senden möglich"}
+TEXT = {"fehler": "Error", "aus": "not offered", "empfang": "RX only", "ok": "TX possible"}
 
 
 def _mhz_feld(wert_hz: int, maximum: float = 100_000.0) -> QDoubleSpinBox:
@@ -38,7 +38,7 @@ class EintragDialog(QDialog):
     def __init__(self, b: Band | None, namen: list[str], modi: list[str], vergeben: set[str], klasse: str,
                  contest: bool, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Eintrag der Bandtabelle")
+        self.setWindowTitle("Band table entry")
         self.vergeben, self.klasse, self.contest = vergeben, klasse, contest
         b = b or Band("20 m", "FT8", 14_074_000)
         f = QFormLayout(self)
@@ -51,32 +51,32 @@ class EintragDialog(QDialog):
         self.modus.addItems(modi)
         self.modus.setCurrentText(b.modus)
         self.dial = _mhz_feld(b.dial_hz)
-        self.experimentell = QCheckBox("experimentell (Hinweis vor dem Senden)")
+        self.experimentell = QCheckBox("experimental (notice before transmitting)")
         self.experimentell.setChecked(b.experimentell)
         self.lo = _mhz_feld(b.lo_hz)
-        self.lo.setSpecialValueText("kein Konverter")
+        self.lo.setSpecialValueText("no converter")
         self.versatz = _mhz_feld(b.sende_versatz_hz)
-        self.versatz.setSpecialValueText("keiner")
+        self.versatz.setSpecialValueText("none")
         self.bake = _mhz_feld(b.bake_hz)
-        self.bake.setSpecialValueText("keine")
+        self.bake.setSpecialValueText("none")
         self.hinweis = QLineEdit(b.hinweis)
         self.laender = QLineEdit(" ".join(b.laender))
-        self.laender.setPlaceholderText("leer = international; sonst z. B. DL LX oder EU (Präfix laut Rufzeichen, Kontinent)")
+        self.laender.setPlaceholderText("empty = international; otherwise e.g. DL LX or EU (prefix per callsign, continent)")
         self.ausnahme = QLineEdit(b.bandplan_ausnahme)
-        self.ausnahme.setPlaceholderText("nur bei etablierter Nutzung außerhalb des Bandplans (Begründung)")
+        self.ausnahme.setPlaceholderText("only for established use outside the band plan (reason)")
         f.addRow("Band", self.name)
-        f.addRow("Betriebsart", self.modus)
+        f.addRow("Mode", self.modus)
         f.addRow("Dial (USB)", self.dial)
         f.addRow("", self.experimentell)
-        f.addRow("Konverter-Oszillator", self.lo)
-        f.addRow("Sendeversatz (Satellit)", self.versatz)
-        f.addRow("Bake zur Nachführung", self.bake)
-        f.addRow("Hinweis", self.hinweis)
-        f.addRow("Nur in Ländern", self.laender)
-        f.addRow("Bandplan-Ausnahme", self.ausnahme)
+        f.addRow("Converter oscillator", self.lo)
+        f.addRow("TX offset (satellite)", self.versatz)
+        f.addRow("Beacon for tracking", self.bake)
+        f.addRow("Note", self.hinweis)
+        f.addRow("Only in countries", self.laender)
+        f.addRow("Band plan exception", self.ausnahme)
         self.bewertung = QLabel("")
         self.bewertung.setWordWrap(True)
-        f.addRow("Prüfung", self.bewertung)
+        f.addRow("Check", self.bewertung)
         self.knoepfe = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         self.knoepfe.accepted.connect(self.accept)
         self.knoepfe.rejected.connect(self.reject)
@@ -101,9 +101,9 @@ class EintragDialog(QDialog):
     def _pruefen(self) -> None:
         b = self.band()
         if not b.name:
-            stufe, grund = "fehler", "Bandname fehlt"
+            stufe, grund = "fehler", "Band name missing"
         elif b.schluessel in self.vergeben:
-            stufe, grund = "fehler", f"{b.name} {b.modus} gibt es schon"
+            stufe, grund = "fehler", f"{b.name} {b.modus} already exists"
         else:
             stufe, grund = bd.pruefen(b, self.klasse, self.contest)
         self.bewertung.setText(TEXT[stufe] + (f": {grund}" if grund else ""))
@@ -114,7 +114,7 @@ class EintragDialog(QDialog):
 class BaenderDialog(QDialog):
     def __init__(self, baender: list[Band], klasse: str = "A", contest: bool = False, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Bänder und Betriebsarten")
+        self.setWindowTitle("Bands and modes")
         self.resize(980, 600)
         self.klasse, self.contest = klasse, contest
         self.baender = list(baender)
@@ -122,7 +122,7 @@ class BaenderDialog(QDialog):
         self.geaendert = False
         lay = QVBoxLayout(self)
         oben = QHBoxLayout()
-        oben.addWidget(QLabel("Betriebsart"))
+        oben.addWidget(QLabel("Mode"))
         self.filter = QComboBox()
         self.filter.currentIndexChanged.connect(self._fuellen)
         oben.addWidget(self.filter)
@@ -131,8 +131,8 @@ class BaenderDialog(QDialog):
         oben.addWidget(self.zahl)
         lay.addLayout(oben)
         self.tabelle = QTableWidget(0, 6)
-        self.tabelle.setHorizontalHeaderLabels(["Band", "Betriebsart", "Dial MHz", "Länder",
-                                                f"Prüfung (Klasse {klasse})", "Hinweis"])
+        self.tabelle.setHorizontalHeaderLabels(["Band", "Mode", "Dial MHz", "Countries",
+                                                f"Check (class {klasse})", "Note"])
         self.tabelle.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
         self.tabelle.verticalHeader().hide()
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -140,16 +140,16 @@ class BaenderDialog(QDialog):
         self.tabelle.cellDoubleClicked.connect(lambda *_: self._aendern())
         lay.addWidget(self.tabelle, 1)
         knoepfe = QHBoxLayout()
-        for text, fn in (("Hinzufügen …", self._hinzufuegen), ("Ändern …", self._aendern),
-                         ("Kopieren …", self._kopieren), ("Entfernen", self._entfernen),
-                         ("Vorlage wiederherstellen …", self._vorlage)):
+        for text, fn in (("Add …", self._hinzufuegen), ("Change …", self._aendern),
+                         ("Copy …", self._kopieren), ("Remove", self._entfernen),
+                         ("Restore default …", self._vorlage)):
             k = QPushButton(text)
             k.clicked.connect(fn)
             knoepfe.addWidget(k)
         knoepfe.addStretch(1)
         lay.addLayout(knoepfe)
-        hinweis = QLabel("Gespeichert wird in die eigene Bandtabelle (baender.toml im Konfigurationsordner, vorher "
-                         "Sicherung baender.toml.bak). Eigene Kommentare in der Datei gehen dabei verloren.")
+        hinweis = QLabel("Saved into your own band table (baender.toml in the configuration folder, before that "
+                         "backup baender.toml.bak). Your own comments in the file get lost.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         lay.addWidget(hinweis)
@@ -193,7 +193,7 @@ class BaenderDialog(QDialog):
                     z.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                 self.tabelle.setItem(r, k, z)
         self.tabelle.resizeColumnsToContents()
-        self.zahl.setText(f"{self.tabelle.rowCount()} von {len(self.baender)} Einträgen")
+        self.zahl.setText(f"{self.tabelle.rowCount()} of {len(self.baender)} entries")
 
     def _gewaehlt(self) -> list[int]:
         return sorted({self.tabelle.item(x.row(), 0).data(Qt.ItemDataRole.UserRole)
@@ -248,7 +248,7 @@ class BaenderDialog(QDialog):
         if not g:
             return
         if len(g) >= len(self.baender):
-            QMessageBox.information(self, "Bänder", "Mindestens ein Eintrag muss bleiben.")
+            QMessageBox.information(self, "Bands", "At least one entry must remain.")
             return
         for i in reversed(g):
             self.entfernt.append(self.baender.pop(i).schluessel)
@@ -261,10 +261,10 @@ class BaenderDialog(QDialog):
         da = {b.schluessel for b in self.baender}
         fehlend = [b for b in vorlage if b.schluessel not in da]
         box = QMessageBox(self)
-        box.setWindowTitle("Vorlage wiederherstellen")
-        box.setText(f"{len(fehlend)} Einträge der Vorlage fehlen in der eigenen Tabelle.")
-        ergaenzen = box.addButton("Fehlende ergänzen", QMessageBox.ButtonRole.AcceptRole)
-        alles = box.addButton("Alles auf die Vorlage zurücksetzen", QMessageBox.ButtonRole.DestructiveRole)
+        box.setWindowTitle("Restore default")
+        box.setText(f"{len(fehlend)} entries of the default are missing in your own table.")
+        ergaenzen = box.addButton("Add missing", QMessageBox.ButtonRole.AcceptRole)
+        alles = box.addButton("Reset everything to the default", QMessageBox.ButtonRole.DestructiveRole)
         box.addButton(QMessageBox.StandardButton.Cancel)
         box.exec()
         if box.clickedButton() is ergaenzen:
@@ -285,6 +285,6 @@ class BaenderDialog(QDialog):
         try:
             bd.speichern(self.baender, self.entfernt)
         except (OSError, bd.BandFehler) as exc:
-            QMessageBox.warning(self, "Bänder", f"Speichern nicht möglich: {exc}")
+            QMessageBox.warning(self, "Bands", f"Saving not possible: {exc}")
             return
         self.accept()

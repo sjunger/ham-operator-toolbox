@@ -16,12 +16,12 @@ class MakroDialog(QDialog):
 
     def __init__(self, gruppe: str, liste: list[tuple[str, str]], parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Makros bearbeiten")
+        self.setWindowTitle("Edit macros")
         self.resize(640, 380)
         self.gruppe = gruppe
         self.liste = [list(m) for m in liste]
         lay = QVBoxLayout(self)
-        hilfe = QLabel("Platzhalter: " + makrodienst.PLATZHALTER[gruppe] + ". F1 ist das Makro der CQ-Schleife.")
+        hilfe = QLabel("Placeholders: " + makrodienst.PLATZHALTER[gruppe] + ". F1 is the macro of the CQ loop.")
         hilfe.setWordWrap(True)
         hilfe.setStyleSheet("color: gray")
         lay.addWidget(hilfe)
@@ -31,11 +31,11 @@ class MakroDialog(QDialog):
         mitte.addWidget(self.tasten)
         rechts = QVBoxLayout()
         self.name = QLineEdit()
-        self.name.setPlaceholderText("Name auf der Taste")
+        self.name.setPlaceholderText("Name on the key")
         rechts.addWidget(self.name)
         self.text = QPlainTextEdit()
         rechts.addWidget(self.text, 1)
-        vorgabe = QPushButton("Vorgabe für diese Taste")
+        vorgabe = QPushButton("Default for this key")
         vorgabe.clicked.connect(self._vorgabe)
         rechts.addWidget(vorgabe)
         mitte.addLayout(rechts, 1)
@@ -95,10 +95,10 @@ class CqSchleife(QWidget):
         self.eigen = ""
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        self.knopf = QPushButton("CQ-Schleife")
+        self.knopf = QPushButton("CQ loop")
         self.knopf.setCheckable(True)
-        self.knopf.setToolTip("F1 wiederholt senden; hält an bei Stopp, nach der Höchstzahl"
-                              + (" oder wenn jemand das eigene Rufzeichen sendet" if erkennung else ""))
+        self.knopf.setToolTip("Send F1 repeatedly; stops on stop, after the maximum number"
+                              + (" or when someone sends your own callsign" if erkennung else ""))
         self.knopf.toggled.connect(self._umschalten)
         lay.addWidget(self.knopf)
         lay.addWidget(QLabel("Pause"))
@@ -107,7 +107,7 @@ class CqSchleife(QWidget):
         self.pause.setValue(15)
         self.pause.setSuffix(" s")
         lay.addWidget(self.pause)
-        lay.addWidget(QLabel("höchstens"))
+        lay.addWidget(QLabel("at most"))
         self.anzahl = QSpinBox()
         self.anzahl.setRange(1, 100)
         self.anzahl.setValue(10)
@@ -132,12 +132,12 @@ class CqSchleife(QWidget):
             self._senden()
         else:
             self._timer.stop()
-            if not self.stand.text().startswith("Schleife beendet"):
+            if not self.stand.text().startswith("Loop finished"):
                 self.stand.setText("")
 
     def stoppen(self, grund: str = "") -> None:
         if self.aktiv:
-            self.stand.setText(f"Schleife beendet{': ' + grund if grund else ''}")
+            self.stand.setText(f"Loop finished{': ' + grund if grund else ''}")
             self.knopf.blockSignals(True)
             self.knopf.setChecked(False)
             self.knopf.blockSignals(False)
@@ -149,18 +149,18 @@ class CqSchleife(QWidget):
         if not self.aktiv:
             return
         if self._durchgang >= self.anzahl.value():
-            self.stoppen(f"{self._durchgang} Durchgänge gesendet")
+            self.stoppen(f"{self._durchgang} repetitions sent")
             return
         text = self.text_geber()
         if not text or self.senden_fn is None:
-            self.stoppen("kein Text")
+            self.stoppen("no text")
             return
         self._empfangen = ""
         if not self.senden_fn(text):
-            self.stoppen("Senden nicht möglich")
+            self.stoppen("Sending not possible")
             return
         self._durchgang += 1
-        self.stand.setText(f"Durchgang {self._durchgang}/{self.anzahl.value()}")
+        self.stand.setText(f"Repetition {self._durchgang}/{self.anzahl.value()}")
 
     def ausgesendet(self, abgebrochen: bool = False) -> None:
         """Vom Hauptfenster nach dem Ende einer Aussendung dieses Reiters."""
@@ -170,10 +170,10 @@ class CqSchleife(QWidget):
             self.stoppen("abgebrochen")
             return
         if self._durchgang >= self.anzahl.value():
-            self.stoppen(f"{self._durchgang} Durchgänge gesendet")
+            self.stoppen(f"{self._durchgang} repetitions sent")
             return
         self._empfangen = ""
-        self.stand.setText(f"Durchgang {self._durchgang}/{self.anzahl.value()} – nächster in {self.pause.value()} s")
+        self.stand.setText(f"Repetition {self._durchgang}/{self.anzahl.value()} – next in {self.pause.value()} s")
         self._timer.start(self.pause.value() * 1000)
 
     def empfangen(self, text: str) -> None:
@@ -182,4 +182,4 @@ class CqSchleife(QWidget):
             return
         self._empfangen = (self._empfangen + text.upper())[-400:]
         if self.eigen.upper() in self._empfangen.replace("\n", " "):
-            self.stoppen(f"Antwort mit {self.eigen.upper()} empfangen")
+            self.stoppen(f"Reply with {self.eigen.upper()} received")

@@ -104,5 +104,5 @@ def laden(netz: bool = True, quelle: str = QUELLE, zeitlimit_s: float = 15.0) ->
                 datei.write_text(neu, encoding="latin-1")
                 return Laender(neu)
         except Exception as exc:  # Netz: Zwischenspeicher oder leer
-            log.warning("Länderdatei nicht ladbar: %s", exc)
+            log.warning("Country file could not be loaded: %s", exc)
     return Laender(text)

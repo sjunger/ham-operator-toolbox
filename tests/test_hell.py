@@ -63,10 +63,10 @@ def test_hell_senden_ueber_datei_senke(tmp_path):
     f.bedienung.tx_hz.setValue(1500)
     f.hell._makro("CQ CQ CQ DE %M %M %M PSE K")
     ende = time.time() + 30
-    while time.time() < ende and not f.hell.zustand.text().startswith("Gesendet"):
+    while time.time() < ende and not f.hell.zustand.text().startswith("Sent"):
         app.processEvents()
         time.sleep(0.05)
-    assert f.hell.zustand.text() == "Gesendet"
+    assert f.hell.zustand.text() == "Sent"
     y, rate, mitte = lade_iq(tmp_path / "he.sigmf-meta")
     z = sp.resample_poly(y, 1, 4)
     a = np.real(z * np.exp(2j * np.pi * 1500 * np.arange(len(z)) / 12_000))

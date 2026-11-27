@@ -164,10 +164,10 @@ def test_jtty_senden_ueber_datei_senke(app, tmp_path):
     f.bedienung.tx_hz.setValue(1500)
     f.jtty._vorlage(jtty.VORLAGEN[0])           # F1: CQ %M CQ
     ende = time.time() + 15
-    while time.time() < ende and not f.jtty.zustand.text().startswith("Gesendet"):
+    while time.time() < ende and not f.jtty.zustand.text().startswith("Sent"):
         app.processEvents()
         time.sleep(0.05)
-    assert f.jtty.zustand.text() == "Gesendet: CQ DO6SJR CQ"
+    assert f.jtty.zustand.text() == "Sent: CQ DO6SJR CQ"
     y, rate, mitte = lade_iq(tmp_path / "jtty.sigmf-meta")
     from scipy import signal as sp
     z = sp.resample_poly(y, 1, 4)
@@ -197,10 +197,10 @@ def test_cw_bake_ueber_datei_senke(app, tmp_path):
     f._bake = dict(text="DE DO6SJR", modus="CW-25-1", audio=800.0, rest=1)
     f._bake_senden()
     ende = time.time() + 20
-    while time.time() < ende and f.bedienung.sendezustand.text() != "Bake beendet":
+    while time.time() < ende and f.bedienung.sendezustand.text() != "Beacon finished":
         app.processEvents()
         time.sleep(0.05)
-    assert f.bedienung.sendezustand.text() == "Bake beendet"
+    assert f.bedienung.sendezustand.text() == "Beacon finished"
     y, rate, mitte = lade_iq(tmp_path / "bake.sigmf-meta")
     an = (np.abs(y) > 0.45).astype(int)
     soll = (cw.huellkurve("DE DO6SJR", cw.modus_aus_name("CW-25-1"), rate) > 0.5).astype(int)
@@ -232,7 +232,7 @@ def test_tune_traeger_unter_dial(app, tmp_path):
         time.sleep(0.05)
     f.halt_tx()
     ende = time.time() + 5
-    while time.time() < ende and f.bedienung.sendezustand.text() != "Tune beendet":
+    while time.time() < ende and f.bedienung.sendezustand.text() != "Tune finished":
         app.processEvents()
         time.sleep(0.05)
     assert not f.bedienung.tune.isChecked()

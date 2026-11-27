@@ -85,10 +85,10 @@ def test_senden_ueber_datei_senke_und_empfangen(app, tmp_path):
     f._sstv_senden(f.sstv._vorbereitet, "Robot36")
     assert f.aussendung is not None
     ende = time.time() + 30
-    while time.time() < ende and f.sstv.zustand.text() != "Gesendet":
+    while time.time() < ende and f.sstv.zustand.text() != "Sent":
         app.processEvents()
         time.sleep(0.05)
-    assert f.sstv.zustand.text() == "Gesendet"
+    assert f.sstv.zustand.text() == "Sent"
     y, rate, mitte = lade_iq(tmp_path / "sstv.sigmf-meta")
     from scipy import signal as sp
     z = sp.resample_poly(y, 1, 4)                          # 48 k → 12 k, Dial bei (mitte − Ablage)

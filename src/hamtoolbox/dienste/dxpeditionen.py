@@ -93,10 +93,10 @@ class DXpedition:
         if self.aktiv(heute):
             return "QRV"
         if self.kommend(heute):
-            return "kommend"
+            return "upcoming"
         if self.vorbei(heute):
             return "vorbei"
-        return "angekündigt"
+        return "announced"
 
 
 # --- Hilfen ------------------------------------------------------------------------------------------
@@ -270,7 +270,7 @@ class Kalender:
         heute = heute or dt.datetime.now(dt.timezone.utc).date()
         aus = {}
         for d in self.eintraege:
-            if d.aktiv(heute) or d.zustand(heute) == "angekündigt":
+            if d.aktiv(heute) or d.zustand(heute) == "announced":
                 for r in d.rufzeichen:
                     aus[r] = d
         return aus
@@ -304,7 +304,7 @@ def laden(netz: bool = True, zeitlimit_s: float = 20.0, erzwingen: bool = False,
         try:
             alt = _aus_json(datei.read_text(encoding="utf-8"))
         except (ValueError, TypeError, KeyError) as exc:
-            log.warning("DXpeditionskalender im Zwischenspeicher unlesbar: %s", exc)
+            log.warning("DXpedition calendar in the cache unreadable: %s", exc)
         if not erzwingen and time.time() - alt.stand < GUELTIG_S and alt.eintraege:
             return alt
     if not netz:
@@ -314,7 +314,7 @@ def laden(netz: bool = True, zeitlimit_s: float = 20.0, erzwingen: bool = False,
         try:
             listen.append(leser(_holen(url, zeitlimit_s)))
         except Exception as exc:  # Netz: diese Quelle aus dem Zwischenspeicher
-            log.warning("DXpeditionen von %s nicht ladbar: %s", url, exc)
+            log.warning("DXpeditions from %s could not be loaded: %s", url, exc)
             listen.append([d for d in alt.eintraege if name in d.quellen])
     neu = Kalender(zusammenfuehren(*listen), time.time())
     if not neu.eintraege:
@@ -323,5 +323,5 @@ def laden(netz: bool = True, zeitlimit_s: float = 20.0, erzwingen: bool = False,
         datei.write_text(json.dumps({"stand": neu.stand, "eintraege": [asdict(d) for d in neu.eintraege]},
                                     ensure_ascii=False, indent=1), encoding="utf-8")
     except OSError as exc:
-        log.warning("DXpeditionskalender nicht speicherbar: %s", exc)
+        log.warning("DXpedition calendar could not be saved: %s", exc)
     return neu

@@ -147,10 +147,10 @@ def test_klartext_senden_ueber_datei_senke(modus, tmp_path):
     f.klartext.gegen.setText("DL1ABC")
     f.klartext._makro("%H de %M k")
     ende = time.time() + 30
-    while time.time() < ende and not f.klartext.zustand.text().startswith("Gesendet"):
+    while time.time() < ende and not f.klartext.zustand.text().startswith("Sent"):
         app.processEvents()
         time.sleep(0.05)
-    assert f.klartext.zustand.text() == "Gesendet"
+    assert f.klartext.zustand.text() == "Sent"
     assert "DL1ABC DE DO6SJR K" in f.klartext.empfang.toPlainText().upper()
     y, rate, mitte = lade_iq(tmp_path / "kt.sigmf-meta")
     z = sp.resample_poly(y, 1, 4)

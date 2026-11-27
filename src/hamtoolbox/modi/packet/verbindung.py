@@ -105,7 +105,7 @@ class Verbindung:
         self.pfad = [Adresse.aus_text(t) for t in ueber.replace(" ", ",").split(",") if t.strip()]
         self._ruecksetzen()
         self.zustand = VERBINDEN
-        self.meldung(f"Verbinde mit {self.gegen} …")
+        self.meldung(f"Connecting to {self.gegen} …")
         self.senden([self._u(SABM, True, True)])
         self._t1_starten()
 
@@ -115,12 +115,12 @@ class Verbindung:
             self._versuche = 0
             self.senden([self._u(DISC, True, True)])
             self._t1_starten()
-            self.meldung(f"Trenne von {self.gegen} …")
+            self.meldung(f"Disconnecting from {self.gegen} …")
 
     def schreiben(self, daten: bytes) -> None:
         """Daten in die Verbindung geben (werden in PACLEN-Stücke geteilt)."""
         if self.zustand != VERBUNDEN:
-            raise RuntimeError("Nicht verbunden")
+            raise RuntimeError("Not connected")
         self._warte += daten
         self._ausgeben()
 
@@ -163,7 +163,7 @@ class Verbindung:
                 self._ruecksetzen()
                 self.zustand = VERBUNDEN
                 self.senden([self._u(UA, pf, False)])
-                self.meldung(f"Verbunden mit {von} (Gegenstation hat angerufen)")
+                self.meldung(f"Connected to {von} (the DX station called)")
             else:
                 alt, self.gegen = self.gegen, von
                 self.senden([self._u(DM, pf, False)])
@@ -179,20 +179,20 @@ class Verbindung:
             if self.zustand == VERBINDEN:
                 self._ruecksetzen()
                 self.zustand = VERBUNDEN
-                self.meldung(f"Verbunden mit {von}")
+                self.meldung(f"Connected to {von}")
             elif self.zustand == TRENNEN:
-                self._getrennt(f"Getrennt von {von}")
+                self._getrennt(f"Disconnected from {von}")
             return
         if a == "DM":
             if self.zustand == VERBINDEN:
-                self._getrennt(f"{von} lehnt die Verbindung ab (DM)")
+                self._getrennt(f"{von} rejects the connection (DM)")
             elif self.zustand in (VERBUNDEN, TRENNEN):
-                self._getrennt(f"Getrennt von {von}")
+                self._getrennt(f"Disconnected from {von}")
             return
         if a == "DISC":
             self.senden([self._u(UA, pf, False)])
             if self.zustand != GETRENNT:
-                self._getrennt(f"{von} hat die Verbindung getrennt")
+                self._getrennt(f"{von} has disconnected")
             return
         if self.zustand != VERBUNDEN:
             return
@@ -254,7 +254,7 @@ class Verbindung:
         if self._versuche >= self.einst.n2:
             if self.zustand == VERBUNDEN:
                 self.senden([self._u(DISC, True, True)])
-            self._getrennt(f"Keine Antwort von {self.gegen} – Verbindung aufgegeben")
+            self._getrennt(f"No reply from {self.gegen} – connection given up")
             return
         if self.zustand == VERBINDEN:
             self.senden([self._u(SABM, True, True)])

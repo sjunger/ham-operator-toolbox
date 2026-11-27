@@ -109,15 +109,15 @@ def qrz(schluessel: str, satz: dict, url: str = QRZ_URL) -> Ergebnis:
     try:
         code, text = _post(url, {"KEY": schluessel, "ACTION": "INSERT", "ADIF": logbuch.datensatz(satz)})
     except OSError as exc:
-        return Ergebnis(False, f"QRZ.com nicht erreichbar: {exc}")
+        return Ergebnis(False, f"QRZ.com not reachable: {exc}")
     werte = dict(t.split("=", 1) for t in text.strip().split("&") if "=" in t)
     erg = werte.get("RESULT", "").upper()
     if erg in ("OK", "REPLACE"):
-        return Ergebnis(True, f"QRZ.com: eingetragen (LOGID {werte.get('LOGID', '?')})")
+        return Ergebnis(True, f"QRZ.com: logged (LOGID {werte.get('LOGID', '?')})")
     if erg == "AUTH" or "invalid api key" in text.lower():
-        return Ergebnis(False, f"QRZ.com: Schlüssel ohne Berechtigung ({werte.get('REASON', text.strip())})", True)
+        return Ergebnis(False, f"QRZ.com: key without permission ({werte.get('REASON', text.strip())})", True)
     if "duplicate" in werte.get("REASON", "").lower():
-        return Ergebnis(True, "QRZ.com: schon im Logbuch")
+        return Ergebnis(True, "QRZ.com: already in the log")
     return Ergebnis(False, f"QRZ.com: {werte.get('REASON', text.strip()) or code}")
 
 
@@ -126,12 +126,12 @@ def clublog(email: str, passwort: str, rufzeichen: str, api: str, satz: dict, ur
         code, text = _post(url, {"email": email, "password": passwort, "callsign": rufzeichen,
                                  "adif": logbuch.datensatz(satz), "api": api})
     except OSError as exc:
-        return Ergebnis(False, f"Club Log nicht erreichbar: {exc}")
+        return Ergebnis(False, f"Club Log not reachable: {exc}")
     import re
     if re.search(r"\bOK\b", text) or re.search(r"\bDupe\b", text) or "Updated QSO" in text:
         return Ergebnis(True, f"Club Log: {text.strip()[:80]}")
     if code == 403 or text.startswith("Login rejected"):
-        return Ergebnis(False, f"Club Log: Anmeldung abgelehnt – Upload abgeschaltet ({text.strip()[:80]})", True)
+        return Ergebnis(False, f"Club Log: login rejected – upload disabled ({text.strip()[:80]})", True)
     return Ergebnis(False, f"Club Log: HTTP {code} {text.strip()[:120]}")
 
 
@@ -143,15 +143,15 @@ def eqsl(benutzer: str, passwort: str, satz: dict, qth: str = "", url: str = EQS
         code, text = _post_datei(url, {"EQSL_USER": benutzer, "EQSL_PSWD": passwort}, "Filename", "hamtoolbox.adi",
                                  (adif.kopf() + logbuch.datensatz(s)).encode("utf-8"))
     except OSError as exc:
-        return Ergebnis(False, f"eQSL nicht erreichbar: {exc}")
+        return Ergebnis(False, f"eQSL not reachable: {exc}")
     import re
     m = re.search(r"Result:\s*(\d+)\s+out of\s+(\d+)\s+records added", text)
     if code == 200 and m and m.group(1) == m.group(2) and int(m.group(2)) > 0:
-        return Ergebnis(True, "eQSL: eingetragen")
+        return Ergebnis(True, "eQSL: logged")
     if "Duplicate" in text:
-        return Ergebnis(True, "eQSL: schon vorhanden")
+        return Ergebnis(True, "eQSL: already present")
     if "No match on eQSL_User/eQSL_Pswd" in text or "Missing eQSL" in text:
-        return Ergebnis(False, "eQSL: Benutzer oder Passwort falsch", True)
+        return Ergebnis(False, "eQSL: user or password wrong", True)
     fehler = re.search(r"(Error:[^<\n]*|Warning:[^<\n]*)", text)
     return Ergebnis(False, f"eQSL: {fehler.group(1).strip() if fehler else f'HTTP {code}'}")
 
@@ -159,9 +159,9 @@ def eqsl(benutzer: str, passwort: str, satz: dict, qth: str = "", url: str = EQS
 def lotw(tqsl: str, standort: str, saetze: list[dict], zeitlimit: float = 180.0) -> Ergebnis:
     """Mit TQSL signieren und hochladen (Datei, Batch-Betrieb)."""
     if not Path(tqsl).exists():
-        return Ergebnis(False, f"TQSL nicht gefunden ({tqsl}) – https://lotw.arrl.org (TQSL installieren)")
+        return Ergebnis(False, f"TQSL not found ({tqsl}) – https://lotw.arrl.org (install TQSL)")
     if not standort:
-        return Ergebnis(False, "LoTW: Station Location (TQSL) fehlt in den Einstellungen")
+        return Ergebnis(False, "LoTW: Station Location (TQSL) missing in the settings")
     with tempfile.TemporaryDirectory() as tmp:
         datei = Path(tmp) / "hamtoolbox_lotw.adi"
         datei.write_text(adif.kopf() + "".join(logbuch.datensatz(r) for r in saetze), encoding="utf-8")
@@ -170,10 +170,10 @@ def lotw(tqsl: str, standort: str, saetze: list[dict], zeitlimit: float = 180.0)
                                capture_output=True, text=True, timeout=zeitlimit)
         except (OSError, subprocess.TimeoutExpired) as exc:
             return Ergebnis(False, f"TQSL: {exc}")
-    texte = {0: "hochgeladen", 1: "abgebrochen", 2: "von LoTW abgelehnt", 3: "unerwartete Antwort", 4: "TQSL-Fehler",
-             5: "TQSLlib-Fehler", 6: "Datei nicht lesbar", 7: "Ausgabedatei nicht schreibbar",
-             8: "alles schon hochgeladen (Duplikate)", 9: "teils hochgeladen, teils Duplikate",
-             10: "Aufruffehler", 11: "LoTW nicht erreichbar"}
+    texte = {0: "uploaded", 1: "aborted", 2: "rejected by LoTW", 3: "unexpected reply", 4: "TQSL error",
+             5: "TQSLlib error", 6: "file not readable", 7: "output file not writable",
+             8: "everything already uploaded (duplicates)", 9: "partly uploaded, partly duplicates",
+             10: "command error", 11: "LoTW not reachable"}
     letzte = (p.stderr.strip().splitlines() or [""])[-1]
     return Ergebnis(p.returncode in (0, 8, 9), f"LoTW: {texte.get(p.returncode, f'Code {p.returncode}')} {letzte}"
                     .strip())
@@ -233,8 +233,8 @@ def udp_wsjtx(ziel: str, satz: dict) -> Ergebnis:
             for n in wsjtx_nachrichten(satz):
                 s.sendto(n, (host, port))
     except (OSError, ValueError) as exc:
-        return Ergebnis(False, f"WSJT-X-UDP {ziel}: {exc}")
-    return Ergebnis(True, f"WSJT-X-UDP an {ziel} gesendet")
+        return Ergebnis(False, f"WSJT-X UDP {ziel}: {exc}")
+    return Ergebnis(True, f"WSJT-X UDP sent to {ziel}")
 
 
 def udp_adif(ziel: str, satz: dict) -> Ergebnis:
@@ -243,8 +243,8 @@ def udp_adif(ziel: str, satz: dict) -> Ergebnis:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
             s.sendto(logbuch.datensatz(satz).encode("utf-8"), (host, port))
     except (OSError, ValueError) as exc:
-        return Ergebnis(False, f"ADIF-UDP {ziel}: {exc}")
-    return Ergebnis(True, f"ADIF-UDP an {ziel} gesendet")
+        return Ergebnis(False, f"ADIF UDP {ziel}: {exc}")
+    return Ergebnis(True, f"ADIF UDP sent to {ziel}")
 
 
 # --- zusammen ------------------------------------------------------------------------------------

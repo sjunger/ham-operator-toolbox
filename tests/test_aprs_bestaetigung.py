@@ -28,7 +28,7 @@ def test_ack_nur_mit_haken_und_genauer_ssid(ansicht):
     assert gesendet == []                                         # ohne Haken: nichts senden
     a.auto_ack.setChecked(True)
     a.rahmen(_von("DL1ABC-9", aprs.nachricht("DO6SJR-7", "Hallo", "12")))
-    assert [(g.art, g.an, g.text) for g in gesendet] == [("Bestätigung", "DL1ABC-9", "ack12")]
+    assert [(g.art, g.an, g.text) for g in gesendet] == [("Ack", "DL1ABC-9", "ack12")]
     a.rahmen(_von("DL1ABC-9", aprs.nachricht("DO6SJR-5", "andere SSID", "13")))
     a.rahmen(_von("DL1ABC-9", aprs.nachricht("DO6SJR-7", "ohne Nummer")))
     assert len(gesendet) == 1
@@ -45,9 +45,9 @@ def test_wiederholen_bis_bestaetigt(ansicht):
     a._wiederholen(t0 - 1)
     assert len(gesendet) == 1                                     # noch nicht fällig
     a._wiederholen(t0 + 1)
-    assert len(gesendet) == 2 and "Wiederholung 1" in a.zustand.text()
+    assert len(gesendet) == 2 and "retry 1" in a.zustand.text()
     a.rahmen(_von("DL1ABC-9", aprs.nachricht("DO6SJR-7", "ack1")))
-    assert not a.offen and "bestätigt ✓" in a.zustand.text()
+    assert not a.offen and "acknowledged ✓" in a.zustand.text()
     # ohne Bestätigung: nach drei Wiederholungen aufgeben
     a.nachricht.setText("Noch einer")
     a._nachricht()
@@ -55,4 +55,4 @@ def test_wiederholen_bis_bestaetigt(ansicht):
     for _ in range(10):
         t += 1000
         a._wiederholen(t)
-    assert not a.offen and "aufgegeben" in a.zustand.text() and len(gesendet) == 2 + 1 + 3
+    assert not a.offen and "given up" in a.zustand.text() and len(gesendet) == 2 + 1 + 3

@@ -10,7 +10,7 @@ def test_vorlage_bandtabelle_gueltig():
     ft8_13 = next(x for x in b if x.schluessel == "13 cm|FT8")
     assert ft8_13.dial_hz == 2_320_065_000
     assert ft8_13.experimentell
-    assert "(experimentell)" in ft8_13.anzeige
+    assert "(experimental)" in ft8_13.anzeige
     kw = next(x for x in b if x.schluessel == "20 m|FT8")
     assert not kw.experimentell
 

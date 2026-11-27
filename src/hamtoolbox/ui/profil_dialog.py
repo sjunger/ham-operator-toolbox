@@ -16,8 +16,8 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpin
 
 from hamtoolbox.dienste import profile as pm
 
-KLASSEN = [("A", "Klasse A"), ("E", "Klasse E"), ("N", "Klasse N")]
-REGIONEN = [(0, "Automatisch (aus dem Rufzeichen)"), (1, "Region 1"), (2, "Region 2"), (3, "Region 3")]
+KLASSEN = [("A", "Class A"), ("E", "Class E"), ("N", "Class N")]
+REGIONEN = [(0, "Automatic (from the callsign)"), (1, "Region 1"), (2, "Region 2"), (3, "Region 3")]
 
 
 class _Seite(QWidget):
@@ -34,8 +34,8 @@ class _Seite(QWidget):
         links.addWidget(QLabel(titel))
         links.addWidget(self.liste, 1)
         k = QHBoxLayout()
-        for text, fn in (("Neu …", self._neu), ("Kopieren …", self._kopieren), ("Umbenennen …", self._umbenennen),
-                         ("Löschen", self._loeschen)):
+        for text, fn in (("New …", self._neu), ("Copy …", self._kopieren), ("Rename …", self._umbenennen),
+                         ("Delete", self._loeschen)):
             b = QPushButton(text)
             b.clicked.connect(lambda _geklickt=False, f=fn: f())       # clicked liefert sonst „checked“ als Argument
             k.addWidget(b)
@@ -49,10 +49,10 @@ class _Seite(QWidget):
         rl.addStretch(1)
         unten = QHBoxLayout()                                      # Eintrag speichern bzw. verwerfen
         unten.addStretch(1)
-        self.abbrechen_knopf = QPushButton("Abbrechen")
-        self.abbrechen_knopf.setToolTip("Eingaben verwerfen (zurück zum zuletzt gespeicherten Stand)")
-        self.speichern_knopf = QPushButton("Speichern")
-        self.speichern_knopf.setToolTip("Eingaben dieses Eintrags dauerhaft speichern")
+        self.abbrechen_knopf = QPushButton("Cancel")
+        self.abbrechen_knopf.setToolTip("Discard input (back to the last saved state)")
+        self.speichern_knopf = QPushButton("Save")
+        self.speichern_knopf.setToolTip("Save the input of this entry permanently")
         self.abbrechen_knopf.clicked.connect(lambda _c=False: self.verwerfen())
         self.speichern_knopf.clicked.connect(lambda _c=False: self.sichern())
         unten.addWidget(self.abbrechen_knopf)
@@ -88,7 +88,7 @@ class _Seite(QWidget):
         """Vor einem Wechsel: ungespeicherte Eingaben speichern oder verwerfen (False: Wechsel abbrechen)."""
         if not self.offen or self._aktuell is None:
             return True
-        k = QMessageBox.question(self, "Profile", f"Änderungen an „{self._aktuell.name}“ speichern?",
+        k = QMessageBox.question(self, "Profiles", f"Save changes to “{self._aktuell.name}”?",
                                  QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard
                                  | QMessageBox.StandardButton.Cancel, QMessageBox.StandardButton.Save)
         if k == QMessageBox.StandardButton.Save:
@@ -179,11 +179,11 @@ class _Seite(QWidget):
     def _neu(self, vorlage=None) -> None:
         if not self.d.alle_pruefen():
             return
-        name = self._name("Neu" if vorlage is None else "Kopieren", "" if vorlage is None else vorlage.name + " (Kopie)")
+        name = self._name("New" if vorlage is None else "Copy", "" if vorlage is None else vorlage.name + " (copy)")
         if not name:
             return
         if any(p.name == name for p in self.eintraege()):
-            QMessageBox.warning(self, "Profile", f"„{name}“ gibt es schon")
+            QMessageBox.warning(self, "Profiles", f"“{name}” already exists")
             return
         self.neu_eintrag(name, vorlage)
         self.d.alle_fuellen({self.art: name})
@@ -197,12 +197,12 @@ class _Seite(QWidget):
         if self._aktuell is None or not self.d.alle_pruefen():
             return
         alt = self._aktuell.name
-        neu = self._name("Umbenennen", alt)
+        neu = self._name("Rename", alt)
         if neu and neu != alt:
             try:
                 pm.umbenennen(self.d.e, self.art, alt, neu)
             except ValueError as exc:
-                QMessageBox.warning(self, "Profile", str(exc))
+                QMessageBox.warning(self, "Profiles", str(exc))
                 return
             self.d.alle_fuellen({self.art: neu})
             self.d.speichern_eintrag()
@@ -211,12 +211,12 @@ class _Seite(QWidget):
         if self._aktuell is None or not self.d.alle_pruefen():
             return
         name = self._aktuell.name
-        if QMessageBox.question(self, "Profile", f"„{name}“ löschen?") != QMessageBox.StandardButton.Yes:
+        if QMessageBox.question(self, "Profiles", f"Delete “{name}”?") != QMessageBox.StandardButton.Yes:
             return
         try:
             pm.loeschen(self.d.e, self.art, name)
         except ValueError as exc:
-            QMessageBox.warning(self, "Profile", str(exc))
+            QMessageBox.warning(self, "Profiles", str(exc))
             return
         self.d.alle_fuellen({self.art: ""})
         self.d.speichern_eintrag()
@@ -224,16 +224,16 @@ class _Seite(QWidget):
 
 class _Konfigurationen(_Seite):
     def __init__(self, d):
-        super().__init__(d, "konfiguration", "Konfigurationen (Benutzer + Station + Ausrüstung)")
+        super().__init__(d, "konfiguration", "Configurations (operator + station + equipment)")
         self.benutzer, self.station, self.ausruestung = QComboBox(), QComboBox(), QComboBox()
-        self.form.addRow("Benutzer (Operator)", self.benutzer)
+        self.form.addRow("Operator", self.benutzer)
         self.form.addRow("Station", self.station)
-        self.form.addRow("Ausrüstung", self.ausruestung)
+        self.form.addRow("Equipment", self.ausruestung)
         self.info = QLabel("")
         self.info.setWordWrap(True)
         self.info.setStyleSheet("color: gray")
         self.form.addRow(self.info)
-        self.speichern_knopf.setToolTip("Auswahl speichern und diese Konfiguration verwenden")
+        self.speichern_knopf.setToolTip("Save selection and use this configuration")
         for c in (self.benutzer, self.station, self.ausruestung):
             c.currentIndexChanged.connect(self._info)
         self.beobachten(self.benutzer, self.station, self.ausruestung)
@@ -296,12 +296,12 @@ class _Konfigurationen(_Seite):
         if b is None or st is None:
             return
         kl = pm.engere_klasse(b.klasse, st.klasse)
-        self.info.setText(f"Sendet als {st.rufzeichen or '–'}" + (f", Operator {b.rufzeichen}" if b.rufzeichen and
+        self.info.setText(f"Transmits as {st.rufzeichen or '–'}" + (f", operator {b.rufzeichen}" if b.rufzeichen and
                                                                    b.rufzeichen != st.rufzeichen else "")
-                          + f"; Sendeprüfung mit Klasse {kl} (engere von Benutzer {b.klasse} und Station "
+                          + f"; TX check with class {kl} (stricter of operator {b.klasse} and station "
                             f"{st.klasse}); Log {st.logdatei or 'hamtoolbox_log.adi'}"
-                          + (" – aktiv" if self._aktuell is not None and self._aktuell.name == e.konfig_aktiv else
-                             " – nicht aktiv („Speichern“ oder Doppelklick aktiviert sie)"))
+                          + (" – active" if self._aktuell is not None and self._aktuell.name == e.konfig_aktiv else
+                             " – not active (“Save” or double-click activates it)"))
 
 
     def _aktivieren(self) -> None:
@@ -327,17 +327,17 @@ class _Konfigurationen(_Seite):
 
 class _Benutzer(_Seite):
     def __init__(self, d):
-        super().__init__(d, "benutzer", "Benutzer (Operator)")
+        super().__init__(d, "benutzer", "Operator")
         self.ruf, self.person, self.dok = QLineEdit(), QLineEdit(), QLineEdit()
         self.klasse = QComboBox()
         for k, t in KLASSEN:
             self.klasse.addItem(t, k)
-        self.ruf.setPlaceholderText("eigenes Rufzeichen ohne Präfix/Zusatz, z. B. DO6SJR")
-        self.ruf.setToolTip("Rufzeichen des Operators (ADIF OPERATOR). Gastland-Präfix (ON/…) und Zusätze (/P) gehören "
-                            "zur Station.")
-        self.form.addRow("Rufzeichen", self.ruf)
+        self.ruf.setPlaceholderText("own callsign without prefix/suffix, e.g. DO6SJR")
+        self.ruf.setToolTip("Callsign of the operator (ADIF OPERATOR). Guest country prefix (ON/…) and suffixes (/P) belong "
+                            "to the station.")
+        self.form.addRow("Callsign", self.ruf)
         self.form.addRow("Name", self.person)
-        self.form.addRow("Klasse", self.klasse)
+        self.form.addRow("Class", self.klasse)
         self.form.addRow("DOK", self.dok)
         self.beobachten(self.ruf, self.person, self.klasse, self.dok)
 
@@ -360,9 +360,9 @@ class _Benutzer(_Seite):
 
 class _Stationen(_Seite):
     def __init__(self, d):
-        super().__init__(d, "station", "Stationen (eigene oder Club)")
+        super().__init__(d, "station", "Stations (own or club)")
         self.ruf, self.standort, self.dok = QLineEdit(), QLineEdit(), QLineEdit()
-        self.standort.setPlaceholderText("Locator, Koordinaten oder Stadt")
+        self.standort.setPlaceholderText("Locator, coordinates or city")
         self.standort_info = QLabel("")
         self.klasse, self.region = QComboBox(), QComboBox()
         for k, t in KLASSEN:
@@ -370,16 +370,16 @@ class _Stationen(_Seite):
         for r, t in REGIONEN:
             self.region.addItem(t, r)
         self.log = QLabel("")
-        self.ruf.setPlaceholderText("so wie gesendet, z. B. DO6SJR, ON/DO6SJR, DL0ABC")
-        self.form.addRow("Stationsrufzeichen", self.ruf)
-        self.form.addRow("Standort", self.standort)
+        self.ruf.setPlaceholderText("as transmitted, e.g. DO6SJR, ON/DO6SJR, DL0ABC")
+        self.form.addRow("Station callsign", self.ruf)
+        self.form.addRow("Location", self.standort)
         self.form.addRow("", self.standort_info)
-        self.form.addRow("Klasse der Station", self.klasse)
+        self.form.addRow("Class of the station", self.klasse)
         self.form.addRow("IARU-Region", self.region)
-        self.form.addRow("DOK der Station", self.dok)
-        self.form.addRow("Logdatei", self.log)
-        hinweis = QLabel("Logserver-Zugänge (QRZ, LoTW …) dieser Station: Logbuch → Zugänge, wenn die Station aktiv "
-                         "ist. Beim Umbenennen bleibt die Logdatei.")
+        self.form.addRow("DOK of the station", self.dok)
+        self.form.addRow("Log file", self.log)
+        hinweis = QLabel("Log service accounts (QRZ, LoTW …) of this station: Log → Accounts when the station is active. "
+                         "Renaming keeps the log file.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         self.form.addRow(hinweis)
@@ -423,19 +423,19 @@ class _Stationen(_Seite):
 
 class _Ausruestung(_Seite):
     def __init__(self, d):
-        super().__init__(d, "ausruestung", "Ausrüstung")
+        super().__init__(d, "ausruestung", "Equipment")
         self.anlage, self.antenne = QLineEdit(), QLineEdit()
         self.leistung = QDoubleSpinBox()
         self.leistung.setRange(0, 1500)
         self.leistung.setSuffix(" W")
         self.sender = QComboBox()
-        self.sender.addItem("– unverändert –", "")
+        self.sender.addItem("– unchanged –", "")
         for kennung, name in d.sender:
             self.sender.addItem(name, kennung)
-        self.form.addRow("Anlage (MY_RIG)", self.anlage)
-        self.form.addRow("Antenne (MY_ANTENNA)", self.antenne)
-        self.form.addRow("Leistung (TX_PWR)", self.leistung)
-        self.form.addRow("Sendegerät", self.sender)
+        self.form.addRow("Rig (MY_RIG)", self.anlage)
+        self.form.addRow("Antenna (MY_ANTENNA)", self.antenne)
+        self.form.addRow("Power (TX_PWR)", self.leistung)
+        self.form.addRow("Transmitter", self.sender)
         self.beobachten(self.anlage, self.antenne, self.leistung, self.sender)
 
     def eintraege(self):
@@ -471,7 +471,7 @@ class ProfilEditor(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         self.reiter = QTabWidget()
         self.seiten = [_Konfigurationen(self), _Benutzer(self), _Stationen(self), _Ausruestung(self)]
-        for s, t in zip(self.seiten, ("Konfigurationen", "Benutzer", "Stationen", "Ausrüstung")):
+        for s, t in zip(self.seiten, ("Configurations", "Operators", "Stations", "Equipment")):
             self.reiter.addTab(s, t)
         lay.addWidget(self.reiter, 1)
         self.alle_fuellen()
@@ -528,13 +528,13 @@ class ProfilDialog(QDialog):
 
     def __init__(self, e, sender: list[tuple[str, str]], parent=None, reiter: int = 0, speichern=None):
         super().__init__(parent)
-        self.setWindowTitle("Profile")
+        self.setWindowTitle("Profiles")
         self.resize(980, 540)
         lay = QVBoxLayout(self)
         self.editor = ProfilEditor(e, sender, reiter, speichern=speichern)
         lay.addWidget(self.editor, 1)
         knoepfe = QDialogButtonBox()
-        self.schliessen = knoepfe.addButton("Schließen", QDialogButtonBox.ButtonRole.RejectRole)
+        self.schliessen = knoepfe.addButton("Close", QDialogButtonBox.ButtonRole.RejectRole)
         self.schliessen.clicked.connect(lambda _c=False: self.reject())
         lay.addWidget(knoepfe)
         from hamtoolbox.ui import formulare_ausrichten

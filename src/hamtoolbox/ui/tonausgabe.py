@@ -18,7 +18,7 @@ class TonAusgabe:
         fmt.setSampleFormat(QAudioFormat.SampleFormat.Int16)
         geraet = QMediaDevices.defaultAudioOutput()
         if geraet.isNull() or not geraet.isFormatSupported(fmt):
-            raise RuntimeError("Kein Audioausgang für 48 kHz mono gefunden")
+            raise RuntimeError("No audio output found for 48 kHz mono")
         self.sink = QAudioSink(geraet, fmt)
         self.sink.setBufferSize(int(RATE * puffer_s) * 2)
         self._io = self.sink.start()

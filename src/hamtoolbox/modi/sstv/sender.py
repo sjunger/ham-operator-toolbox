@@ -85,7 +85,7 @@ def phase12(text: str) -> np.ndarray:
     with _lock:
         ph = _cache.get(text.removeprefix("SSTV:"))
     if ph is None:
-        raise ValueError("SSTV: Bild nicht vorbereitet")
+        raise ValueError("SSTV: image not prepared")
     return ph
 
 

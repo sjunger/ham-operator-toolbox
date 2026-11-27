@@ -41,7 +41,7 @@ def test_austausch_rst_nummer_locator():
     # QSO: freq mo datum zeit eigen rst nr loc gegen rst nr loc
     assert q[0][5:9] == ["DO6SJR", "599", "005", "JO31JF"] and q[0][9:12] == ["DL1ABC", "599", "0"]
     assert q[1][7] == "006" and q[1][11] == "17" and q[2][12] == "JO22AB"
-    assert any("laufende Nummer fehlt" in w and "DL1ABC" in w for w in e.warnungen)
+    assert any("serial number missing" in w and "DL1ABC" in w for w in e.warnungen)
     assert all(len(x) == 13 for x in q)
 
 
@@ -63,7 +63,7 @@ def test_einzelband_und_eigene_nummern_aus_stx():
 
 def test_warnungen_ohne_contest_und_rufzeichen():
     e = c.erzeugen(SAETZE[:1], "", "JO31jf", c.CabrilloVorgabe())
-    assert e.warnungen[0].startswith("Eigenes Rufzeichen fehlt") and "Contest-Name fehlt" in e.warnungen[1]
+    assert e.warnungen[0].startswith("Own callsign missing") and "Contest name missing" in e.warnungen[1]
 
 
 def test_zeitraum():

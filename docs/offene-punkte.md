@@ -86,9 +86,10 @@ gelöscht, bis es im Changelog steht.
 - [x] **CW lesen** (27.11.) – Kern aus KV4P-HT, live V25 auf 40 m und 2 m mit 12/25/40 WpM
 - [x] **Rotorsteuerung** (Nutzer 27.11.) – Einstellungen → Geräte, Fenster, Rechtsklick überall, ↻, „folgt dem QSO“;
       gemeinsame Verbindung auch für EME/AS/Meteor. Nur gegen nachgebauten rotctld geprüft (Nutzer hat keinen Rotor)
-- [ ] **Oberfläche komplett auf Englisch** (Nutzer 27.11., ersetzt die Mehrsprachigkeit): weniger Aufwand, weniger
+- [x] **Oberfläche komplett auf Englisch** (Nutzer 27.11., ersetzt die Mehrsprachigkeit): weniger Aufwand, weniger
       fehleranfällig, manche Begriffe auf Englisch verständlicher, einfacher im Benutzersupport. Vor der
-      Veröffentlichung auf GitHub erledigen.
+      Veröffentlichung auf GitHub erledigen. – Erledigt 27.11.: alles Sichtbare, Log-Ausgaben, Bandtabelle, README und
+      CHANGELOG; Code-Namen, Kommentare und interne Doku bleiben Deutsch.
 - [ ] **CAT-Transceiver** – ausdrücklich zuletzt
 - [x] **Rain Scatter 3 cm** – experimentell: Reiter bei Q65/CW auf 3 cm (Nutzer 26.11.: „sofort einbauen“), PROP_MODE RS;
       Richtungen beider
@@ -100,7 +101,8 @@ gelöscht, bis es im Changelog steht.
 - [x] Packet Radio: verbindungsorientierter Betrieb (AX.25 2.0, Terminal im Packet-Arbeitsplatz) – live V20 mit 1200 und 9600 Bd
 - [x] QSO-Bereich mit Logbuch in den Klartext-Arbeitsplätzen (PSK, RTTY, Olivia, HELL): Gegenstation, Name, QTH,
       Locator, Rapporte, Beginn, Loggen/Neu, frühere QSOs („bereits gearbeitet“), Name/QTH aus dem Log vorgeschlagen
-- [ ] Veröffentlichung auf GitHub → erst dann Version 1.0.0 (bis dahin 0.x, zuletzt 0.15.0)
+- [ ] Veröffentlichung auf GitHub als Release Candidate (RC) – Nutzer 27.11.: 1.0.0 verschoben; vorher die übrigen
+      offenen Schritte (bis dahin 0.x, zuletzt 0.15.0)
 
 ## Tests, die noch ausstehen
 - [x] FreeDV live über die HackRF-Kabelstrecke (V21: 700D, 700E, 1600 ohne Bitfehler)

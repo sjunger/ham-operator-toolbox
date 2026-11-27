@@ -162,13 +162,13 @@ def test_cw_eigener_arbeitsplatz():
     f.cwa.starten.connect(lambda *a: gestartet.append(a))
     f.cwa.text.setText("VVV DE DL1XYZ")                  # fremdes Rufzeichen: abgelehnt
     f.cwa.start.click()
-    assert not gestartet and "eigene Rufzeichen" in f.cwa.zustand.text()
+    assert not gestartet and "own callsign" in f.cwa.zustand.text()
     f.cwa.text.setText("VVV DE DO6SJR")
     f.cwa.start.click()
     assert gestartet and gestartet[-1][1] == "CW-12-20"
     f.cwa.zeige_pegel(-40.0, 12.5)
     f.cwa.zeige_pegel(-45.0, 7.0)
-    assert f.cwa.snr.text() == "+7.0 dB" and "Maximum +12.5" in f.cwa.werte.text()
+    assert f.cwa.snr.text() == "+7.0 dB" and "maximum +12.5" in f.cwa.werte.text()
     f.close()
 
 
@@ -178,7 +178,7 @@ def test_bandnamen_msk144_periode_und_aprs():
     k.modus.setCurrentText("APRS/Packet")
     texte = eintraege(k.band)
     # aufsteigend nach Frequenz; APRS 70 cm ist sendefähig (Kanal 432,500 im DARC-Bandplan)
-    assert texte == ["40 m – nur Empfang", "30 m", "20 m", "10 m", "2 m", "2 m ISS", "70 cm  9600 Bd (exp.)",
+    assert texte == ["40 m – RX only", "30 m", "20 m", "10 m", "2 m", "2 m ISS", "70 cm  9600 Bd (exp.)",
                      "70 cm  1200 Bd", "70 cm  LoRa (exp.)"]
     dial = [b.dial_hz for b in k._sichtbar]
     assert dial == sorted(dial)
@@ -222,13 +222,13 @@ def test_gruppen_mit_ueberschrift():
     app, f = _fenster()
     k = f.kopf
     texte = [k.modus.itemText(i) for i in range(k.modus.count())]
-    assert texte[0] == "Schwache Signale" and "Sprache" in texte
-    i = texte.index("Sprache")
+    assert texte[0] == "Weak signal" and "Voice" in texte
+    i = texte.index("Voice")
     assert k.modus.itemText(i - 1) == "" and not k.modus.model().item(i).isEnabled()      # Trennstrich, Überschrift
-    assert eintraege(k.modus)[:3] == ["FT8", "FT4", "FT2"] and "Sprache" not in eintraege(k.modus)
+    assert eintraege(k.modus)[:3] == ["FT8", "FT4", "FT2"] and "Voice" not in eintraege(k.modus)
     texte = [k.band.itemText(i) for i in range(k.band.count())]
-    assert texte[:2] == ["Mittelwelle", "160 m"] and texte[3] == "Kurzwelle"
-    assert texte.index("UKW") < texte.index("Mikrowelle")
-    k.band.setCurrentIndex(texte.index("UKW"))                 # Überschrift ist nicht wählbar
+    assert texte[:2] == ["MF", "160 m"] and texte[3] == "HF"
+    assert texte.index("VHF/UHF") < texte.index("Microwave")
+    k.band.setCurrentIndex(texte.index("VHF/UHF"))                 # Überschrift ist nicht wählbar
     assert k.aktuelles_band is not None and k.aktuelles_band.name == "20 m"
     f.close()

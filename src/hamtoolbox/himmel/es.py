@@ -99,8 +99,8 @@ def tageszeit(t: float | None = None, laenge: float = 10.0) -> float:
 def aussicht(t: float | None = None, breite: float = 50.0, laenge: float = 10.0) -> str:
     s, z = saison(t, breite), tageszeit(t, laenge)
     w = s * z
-    stufe = "gut" if w > 0.5 else "möglich" if w > 0.2 else "gering" if w > 0.05 else "kaum"
-    return f"{stufe} (Saison {s:.0%}, Tageszeit {z:.0%})"
+    stufe = "good" if w > 0.5 else "possible" if w > 0.2 else "low" if w > 0.05 else "hardly"
+    return f"{stufe} (season {s:.0%}, time of day {z:.0%})"
 
 
 # --- Auswertung von Empfangsberichten ------------------------------------------------------------

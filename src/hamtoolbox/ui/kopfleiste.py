@@ -20,27 +20,27 @@ from hamtoolbox.dienste.zeit import Zeitpruefung, slot
 from hamtoolbox.ui.frequenz import FrequenzAnzeige
 
 #: Betriebsarten ohne Bandeintrag (Frequenz im eigenen Reiter)
-SONDERMODI = ("DATV", "ATV", "Hören")
+SONDERMODI = ("DATV", "ATV", "Listen")
 #: Gruppen verwandter Betriebsarten in der Auswahl (kleine Überschrift, Trennstrich dazwischen)
-GRUPPEN = (("Schwache Signale", ("FT8", "FT4", "FT2", "Q65", "JT65", "JT4", "FST4", "MSK144")),
-           ("Baken", ("FST4W", "WSPR")),
+GRUPPEN = (("Weak signal", ("FT8", "FT4", "FT2", "Q65", "JT65", "JT4", "FST4", "MSK144")),
+           ("Beacons", ("FST4W", "WSPR")),
            ("Text", ("JS8", "JTTY", "PSK31", "PSK63", "PSK125", "RTTY", "Olivia", "HELL", "CW")),
-           ("Bild", ("SSTV", "KG-STV")),
-           ("Daten", ("APRS/Packet", "FreeDATA")),
-           ("Sprache", ("FreeDV", "M17", "Hören")),
-           ("Fernsehen", ("DATV", "ATV")))
+           ("Image", ("SSTV", "KG-STV")),
+           ("Data", ("APRS/Packet", "FreeDATA")),
+           ("Voice", ("FreeDV", "M17", "Listen")),
+           ("TV", ("DATV", "ATV")))
 #: Reihenfolge der Betriebsarten in der Auswahl
 REIHENFOLGE = tuple(m for _, gruppe in GRUPPEN for m in gruppe)
 #: Gruppen der Bandauswahl in dieser Reihenfolge
-BANDGRUPPEN = ("Mittelwelle", "Kurzwelle", "UKW", "Mikrowelle", "Satellit")
+BANDGRUPPEN = ("MF", "HF", "VHF/UHF", "Microwave", "Satellite")
 
 
 def bandgruppe(b: Band) -> str:
     if b.name.upper().startswith("QO-100"):
-        return "Satellit"
+        return "Satellite"
     if b.dial_hz < 3e6:
-        return "Mittelwelle"
-    return "Kurzwelle" if b.dial_hz < 30e6 else "UKW" if b.dial_hz < 1e9 else "Mikrowelle"
+        return "MF"
+    return "HF" if b.dial_hz < 30e6 else "VHF/UHF" if b.dial_hz < 1e9 else "Microwave"
 
 
 def ueberschrift(combo: QComboBox, titel: str) -> None:
@@ -87,7 +87,7 @@ def familie(modus: str) -> str:
     if m.startswith("PACKET"):
         return "APRS/Packet"
     if m in ("USB", "LSB", "AM", "FM"):
-        return "Hören"
+        return "Listen"
     return m
 
 
@@ -107,16 +107,16 @@ class Kopfleiste(QWidget):
         aussen.setSpacing(4)
         lay = QHBoxLayout()
         aussen.addLayout(lay)
-        lay.addWidget(QLabel("Empfänger"))
+        lay.addWidget(QLabel("Receiver"))
         self.empfaenger = QComboBox()
         self.empfaenger.setMinimumWidth(220)
         lay.addWidget(self.empfaenger)
-        self.start = QPushButton("Empfang starten")
+        self.start = QPushButton("Start RX")
         self.start.setCheckable(True)
         self.start.toggled.connect(self._start)
         lay.addWidget(self.start)
         lay.addSpacing(12)
-        lay.addWidget(QLabel("Sender"))
+        lay.addWidget(QLabel("Transmitter"))
         self.sender = QComboBox()
         self.sender.setMinimumWidth(200)
         lay.addWidget(self.sender)
@@ -132,20 +132,20 @@ class Kopfleiste(QWidget):
         self.periode.setMaximumWidth(170)
         self.periode.setTextVisible(True)
         lay.addWidget(self.periode)
-        self.zeitsync = QLabel("Zeit: ?")
+        self.zeitsync = QLabel("Time: ?")
         lay.addWidget(self.zeitsync)
 
         z2 = QHBoxLayout()
         aussen.addLayout(z2)
         gross = self.font()
         gross.setPointSize(gross.pointSize() + 3)
-        titel = QLabel("Betriebsart")
+        titel = QLabel("Mode")
         z2.addWidget(titel)
         self.modus = QComboBox()
         self.modus.setFont(gross)
         self.modus.setMinimumWidth(150)
         self.modus.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
-        self.modus.setToolTip("Betriebsart wählen; die Bandauswahl zeigt dann die Bänder dieser Betriebsart")
+        self.modus.setToolTip("Choose the mode; the band list then shows the bands of this mode")
         z2.addWidget(self.modus)
         z2.addSpacing(12)
         z2.addWidget(QLabel("Band"))
@@ -153,20 +153,20 @@ class Kopfleiste(QWidget):
         self.band.setFont(gross)
         self.band.setMinimumWidth(170)
         self.band.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
-        self.band.setToolTip("Band (Bandeintrag mit der üblichen Frequenz dieser Betriebsart)")
+        self.band.setToolTip("Band (band entry with the usual frequency of this mode)")
         z2.addWidget(self.band)
         self.tr = QComboBox()
         self.tr.setFont(gross)
         self.tr.addItems(["T/R 15 s", "T/R 30 s"])
         self.tr.setCurrentIndex(1)
-        self.tr.setToolTip("MSK144: Sende-/Empfangsperiode, gilt auf jedem Band (30 s ist üblich)")
+        self.tr.setToolTip("MSK144: TX/RX period, applies on every band (30 s is common)")
         self.tr.hide()
         self.tr.currentIndexChanged.connect(self._tr)
         z2.addWidget(self.tr)
         self.msk_periode = 30
         self.fst4_tr = QComboBox()
         self.fst4_tr.setFont(gross)
-        self.fst4_tr.setToolTip("FST4/FST4W: Sende-/Empfangsperiode, gilt auf jedem Band")
+        self.fst4_tr.setToolTip("FST4/FST4W: TX/RX period, applies on every band")
         self.fst4_tr.hide()
         self.fst4_tr.activated.connect(self._fst4_tr)
         z2.addWidget(self.fst4_tr)
@@ -175,11 +175,11 @@ class Kopfleiste(QWidget):
         self.dial = FrequenzAnzeige()
         self.dial.setRange(0.1, 20_000.0)
         z2.addWidget(self.dial)
-        self.experimentell = QLabel("EXPERIMENTELL")
+        self.experimentell = QLabel("EXPERIMENTAL")
         self.experimentell.setStyleSheet("background:#a05a00; color:white; padding:2px 6px; border-radius:3px")
         self.experimentell.hide()
         z2.addWidget(self.experimentell)
-        self.nur_empfang_marke = QLabel("NUR EMPFANG")
+        self.nur_empfang_marke = QLabel("RX ONLY")
         self.nur_empfang_marke.setStyleSheet("background:#555; color:white; padding:2px 6px; border-radius:3px")
         self.nur_empfang_marke.hide()
         z2.addWidget(self.nur_empfang_marke)
@@ -198,7 +198,7 @@ class Kopfleiste(QWidget):
         self.dial.valueChanged.connect(lambda v: self.dial_geaendert.emit(v * 1e6))
 
     def _start(self, an: bool) -> None:
-        self.start.setText("Empfang stoppen" if an else "Empfang starten")
+        self.start.setText("Stop RX" if an else "Start RX")
         self.empfang_umschalten.emit(an)
 
     # --- Betriebsart und Band ---------------------------------------------------------------------
@@ -213,7 +213,7 @@ class Kopfleiste(QWidget):
         self.modus.blockSignals(True)
         self.modus.clear()
         gruppen = [(t, [m for m in g if m in modi]) for t, g in GRUPPEN]
-        gruppen.append(("Weitere", [m for m in modi if m not in REIHENFOLGE]))
+        gruppen.append(("Other", [m for m in modi if m not in REIHENFOLGE]))
         for titel, liste in gruppen:
             if liste:
                 ueberschrift(self.modus, titel)
@@ -252,7 +252,7 @@ class Kopfleiste(QWidget):
         """Teil der Betriebsart, der über die Familie hinausgeht (Q65-60A → 60A, JT65B → B, PACKET → "")."""
         fam = familie(b.modus).upper()
         m = b.modus.upper()
-        if fam == "HÖREN":
+        if fam == "LISTEN":
             return b.modus
         if m.startswith("PACKET"):                       # Packet: Baudrate statt des internen Namens
             return {"PACKET": "1200 Bd", "PACKET-300": "300 Bd", "PACKET-9600": "9600 Bd",
@@ -306,11 +306,11 @@ class Kopfleiste(QWidget):
                 text += f"  {var}"                     # nur wenn es auf dem Band mehrere Varianten gibt
             grund = self._nur_empfang.get(b.schluessel)
             if grund:
-                text += " – nur Empfang"
+                text += " – RX only"
             if b.experimentell:
                 text += " (exp.)"
             self.band.addItem(text, b.schluessel)
-            tipp = "\n".join(t for t in (f"{b.name} {b.modus}", grund, ("Experimentell: " + (b.hinweis or ""))
+            tipp = "\n".join(t for t in (f"{b.name} {b.modus}", grund, ("Experimental: " + (b.hinweis or ""))
                                           if b.experimentell else b.hinweis) if t)
             self.band.setItemData(self.band.count() - 1, tipp, Qt.ItemDataRole.ToolTipRole)
         self.band.setEnabled(bool(self._sichtbar))
@@ -337,7 +337,7 @@ class Kopfleiste(QWidget):
             self._sichtbar = []
             self.band.blockSignals(True)
             self.band.clear()
-            self.band.addItem("Frequenz im Reiter")
+            self.band.addItem("Frequency in tab")
             self.band.setEnabled(False)
             self.band.blockSignals(False)
             self.dial.setEnabled(False)
@@ -418,7 +418,7 @@ class Kopfleiste(QWidget):
 
     def alle_eintraege(self) -> list[str]:
         """Alle angebotenen Einträge als Text „Band Betriebsart[ – nur Empfang]“ (für Prüfungen und Hilfe)."""
-        return [f"{b.name} {b.modus}" + (" – nur Empfang" if b.schluessel in self._nur_empfang else "")
+        return [f"{b.name} {b.modus}" + (" – RX only" if b.schluessel in self._nur_empfang else "")
                 for b in self._baender]
 
     def setze_geraete(self, eintraege: list[tuple[str, str]], aktiv: str) -> None:
@@ -433,7 +433,7 @@ class Kopfleiste(QWidget):
     def setze_sender(self, eintraege: list[tuple[str, str]], aktiv: str) -> None:
         self.sender.blockSignals(True)
         self.sender.clear()
-        self.sender.addItem("– keiner –", "")
+        self.sender.addItem("– none –", "")
         for kennung, name in eintraege:
             self.sender.addItem(name, kennung)
         i = self.sender.findData(aktiv)
@@ -451,9 +451,9 @@ class Kopfleiste(QWidget):
     def zeige_zeitpruefung(self, z: Zeitpruefung) -> None:
         farben = {"ok": "#2e7d32", "warnung": "#a05a00", "falsch": "#b00020", "unbekannt": "#666"}
         if z.abweichung_s is None:
-            text = f"Zeit: unbekannt ({z.fehler})"
+            text = f"Time: unknown ({z.fehler})"
         else:
-            text = f"Zeit: {z.abweichung_s * 1000:+.0f} ms"
+            text = f"Time: {z.abweichung_s * 1000:+.0f} ms"
         self.zeitsync.setText(text)
         self.zeitsync.setToolTip(f"NTP-Server {z.server}")
         self.zeitsync.setStyleSheet(f"color:white; background:{farben[z.zustand]}; padding:2px 6px; border-radius:3px")

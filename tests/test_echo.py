@@ -107,6 +107,6 @@ def test_hauptfenster_prueft_vor_dem_start():
     assert [f.eme.unter.tabText(i) for i in range(f.eme.unter.count())][-1] == "Echo"
     f.eme.e_start.setChecked(True)                       # ohne Empfang: abgelehnt, Knopf wieder aus
     app.processEvents()
-    assert meldungen and meldungen[-1][0] == "ende" and "Empfang" in meldungen[-1][1]
+    assert meldungen and meldungen[-1][0] == "ende" and "receiving" in meldungen[-1][1]
     assert not f.eme.e_start.isChecked() and f._echo_lauf is None
     f.close()

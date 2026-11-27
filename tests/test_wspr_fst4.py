@@ -86,7 +86,7 @@ def test_bedienung_bake_und_periode(tmp_path, monkeypatch):
         # Tx-Anteil 0 %: die Periode wird ausgelost und nicht gesendet
         f.bedienung.anteil.setValue(0)
         f._bake_planen("WSPR", (int(1e9 // 120) + 1) * 120 - 0.2)
-        assert f.aussendung is None and "Empfang" in f.bedienung.sendezustand.text()
+        assert f.aussendung is None and "RX" in f.bedienung.sendezustand.text()
         # wsprnet nur eingeschaltet und mit echtem Empfänger
         from hamtoolbox.dienste import wsprnet
         from hamtoolbox.modi.ablauf import SlotErgebnis

@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog
 from hamtoolbox.modi.atv.modulation import AM, FM, AtvParameter
 
 #: übliche Frequenzen (Bildträger bzw. Mitte, MHz) je Art
-VORGABEN = {AM: (434.25, "70 cm: Bildträger 434,250 MHz (Ton 439,750 MHz)"),
+VORGABEN = {AM: (434.25, "70 cm: video carrier 434.250 MHz (sound 439.750 MHz)"),
             FM: (2340.0, "13 cm: 2322–2355 / 2370–2392 MHz; 23 cm: 1272–1291 MHz")}
 
 
@@ -31,10 +31,10 @@ class AtvAnsicht(QWidget):
         aussen = QHBoxLayout(self)
         lay = QVBoxLayout()
         aussen.addLayout(lay, 2)
-        hinweis = QLabel("AM-ATV: PAL B/G in Farbe, Negativmodulation mit Restseitenband, FM-Ton 5,5 MHz. "
-                         "FM-ATV: PAL-FBAS mit Preemphase CCIR 405 und Ton-Unterträger 6,5 MHz. Ton: aus der "
-                         "Videodatei, bei Testbild und Standbild ein 1-kHz-Ton. Das Rufzeichen steht im Bild. "
-                         "Gesendet wird nur, wo Klasse, AFuV und Bandplan es zulassen, oder im Labor-Modus über Kabel.")
+        hinweis = QLabel("AM-ATV: PAL B/G in color, negative modulation with vestigial sideband, FM sound 5.5 MHz. "
+                         "FM-ATV: PAL CVBS with pre-emphasis CCIR 405 and sound subcarrier 6.5 MHz. Sound: from the "
+                         "video file, with test pattern and still image a 1 kHz tone. The callsign is in the picture. "
+                         "Transmission only where class, regulations and band plan allow it, or in lab mode via cable.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         lay.addWidget(hinweis)
@@ -42,40 +42,40 @@ class AtvAnsicht(QWidget):
         self.art = QComboBox()
         self.art.addItems([AM, FM])
         self.art.currentTextChanged.connect(self._art_gewechselt)
-        f.addRow("Art", self.art)
+        f.addRow("Type", self.art)
         self.frequenz = QDoubleSpinBox()
         self.frequenz.setDecimals(3)
         self.frequenz.setRange(1.0, 6000.0)
         self.frequenz.setSuffix(" MHz")
-        f.addRow("Träger", self.frequenz)
+        f.addRow("Carrier", self.frequenz)
         self.frequenz_info = QLabel("")
         self.frequenz_info.setStyleSheet("color: gray")
         f.addRow("", self.frequenz_info)
-        self.ton = QCheckBox("Tonträger (Ton der Videodatei, sonst 1-kHz-Ton)")
+        self.ton = QCheckBox("Sound carrier (sound of the video file, otherwise 1 kHz tone)")
         self.ton.setChecked(True)
         f.addRow("", self.ton)
-        self.preemphase = QCheckBox("Preemphase CCIR 405 (FM-ATV)")
+        self.preemphase = QCheckBox("Pre-emphasis CCIR 405 (FM-ATV)")
         self.preemphase.setChecked(True)
-        self.preemphase.setToolTip("Video-Preemphase nach CCIR-Empfehlung 405-1 (625 Zeilen); der Empfang macht die "
-                                   "passende Deemphase. Ausschalten für Empfänger ohne Deemphase.")
+        self.preemphase.setToolTip("Video pre-emphasis per CCIR recommendation 405-1 (625 lines); the receiver applies the "
+                                   "matching de-emphasis. Switch off for receivers without de-emphasis.")
         f.addRow("", self.preemphase)
         zeile = QHBoxLayout()
-        self.quelle_text = QLabel("Testbild")
+        self.quelle_text = QLabel("Test pattern")
         zeile.addWidget(self.quelle_text, 1)
-        wahl = QPushButton("Bild/Video …")
+        wahl = QPushButton("Image/video …")
         wahl.clicked.connect(self._waehlen)
         zeile.addWidget(wahl)
-        testbild = QPushButton("Testbild")
+        testbild = QPushButton("Test pattern")
         testbild.clicked.connect(lambda: self._setze_datei(None))
         zeile.addWidget(testbild)
-        f.addRow("Quelle", zeile)
+        f.addRow("Source", zeile)
         lay.addLayout(f)
         knoepfe = QHBoxLayout()
-        self.senden = QPushButton("Senden")
+        self.senden = QPushButton("Transmit")
         self.senden.clicked.connect(lambda: self.starten.emit(self.parameter(), self._datei,
                                                               self.frequenz.value() * 1e6))
         knoepfe.addWidget(self.senden)
-        stopp = QPushButton("Stopp")
+        stopp = QPushButton("Stop")
         stopp.clicked.connect(self.stoppen.emit)
         knoepfe.addWidget(stopp)
         lay.addLayout(knoepfe)
@@ -89,28 +89,28 @@ class AtvAnsicht(QWidget):
         rx = QVBoxLayout()
         aussen.addLayout(rx, 3)
         knoepfe = QHBoxLayout()
-        self.rx_start = QPushButton("Empfangen")
+        self.rx_start = QPushButton("Receive")
         self.rx_start.clicked.connect(lambda: self.empfangen.emit(self.parameter(), self.frequenz.value() * 1e6))
         knoepfe.addWidget(self.rx_start)
-        rx_stopp = QPushButton("Empfang stoppen")
+        rx_stopp = QPushButton("Stop RX")
         rx_stopp.clicked.connect(self.empfang_stoppen.emit)
         knoepfe.addWidget(rx_stopp)
-        self.rx_farbe = QCheckBox("Farbe")
+        self.rx_farbe = QCheckBox("Color")
         self.rx_farbe.setChecked(True)
-        self.rx_farbe.setToolTip("PAL-Farbdekodierung (ohne erkennbaren Burst bleibt das Bild schwarzweiß)")
+        self.rx_farbe.setToolTip("PAL color decoding (without a detectable burst the picture stays black and white)")
         knoepfe.addWidget(self.rx_farbe)
-        self.rx_ton = QCheckBox("Ton")
+        self.rx_ton = QCheckBox("Sound")
         self.rx_ton.setChecked(True)
-        self.rx_ton.setToolTip("Tonträger (AM-ATV 5,5 MHz) bzw. Ton-Unterträger (FM-ATV 6,5 MHz) wiedergeben")
+        self.rx_ton.setToolTip("Play sound carrier (AM-ATV 5.5 MHz) or sound subcarrier (FM-ATV 6.5 MHz)")
         knoepfe.addWidget(self.rx_ton)
         self.lautstaerke = QSlider(Qt.Orientation.Horizontal)
         self.lautstaerke.setRange(0, 100)
         self.lautstaerke.setValue(60)
         self.lautstaerke.setMaximumWidth(120)
-        self.lautstaerke.setToolTip("Lautstärke")
+        self.lautstaerke.setToolTip("Volume")
         knoepfe.addWidget(self.lautstaerke)
         rx.addLayout(knoepfe)
-        self.rx_bild = QLabel("kein Bild")
+        self.rx_bild = QLabel("no picture")
         self.rx_bild.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.rx_bild.setMinimumSize(384, 288)
         self.rx_bild.setStyleSheet("background:#111; color:#888")
@@ -128,15 +128,15 @@ class AtvAnsicht(QWidget):
         return AtvParameter(self.art.currentText(), self.ton.isChecked(), self.preemphase.isChecked())
 
     def _waehlen(self) -> None:
-        pfad, _ = QFileDialog.getOpenFileName(self, "Bild oder Video wählen", str(Path.home()),
-                                              "Bilder und Videos (*.png *.jpg *.jpeg *.bmp *.gif *.mp4 *.mov *.mkv "
-                                              "*.avi *.ts);;Alle Dateien (*)")
+        pfad, _ = QFileDialog.getOpenFileName(self, "Choose image or video", str(Path.home()),
+                                              "Images and videos (*.png *.jpg *.jpeg *.bmp *.gif *.mp4 *.mov *.mkv "
+                                              "*.avi *.ts);;All files (*)")
         if pfad:
             self._setze_datei(Path(pfad))
 
     def _setze_datei(self, p: Path | None) -> None:
         self._datei = p
-        self.quelle_text.setText(p.name if p else "Testbild")
+        self.quelle_text.setText(p.name if p else "Test pattern")
 
     def zeige_bild(self, bild: np.ndarray) -> None:
         """Bild 576 × Breite (× 3 für RGB); Anzeige im Seitenverhältnis 4:3."""
@@ -152,6 +152,6 @@ class AtvAnsicht(QWidget):
                                                            Qt.AspectRatioMode.IgnoreAspectRatio,
                                                            Qt.TransformationMode.SmoothTransformation))
 
-    def empfang_beendet(self, text: str = "Empfang gestoppt") -> None:
+    def empfang_beendet(self, text: str = "Receive stopped") -> None:
         self.rx_start.setEnabled(True)
         self.rx_werte.setText(text)

@@ -64,7 +64,7 @@ def test_betriebsart_und_bandplan():
     assert ba.belegt("FREEDV-700D") == (850.0, 2150.0)
     assert adif._adif_modus("FREEDV-700E") == ("DIGITALVOICE", "FREEDV")
     assert bp.pruefen("A", 14.237e6, 14.2385e6, 1300, "sprache") is None
-    assert "nicht für Sprechfunk" in bp.pruefen("A", 14.0745e6, 14.076e6, 1300, "sprache")    # Digimode-Segment
+    assert "not for voice" in bp.pruefen("A", 14.0745e6, 14.076e6, 1300, "sprache")    # Digimode-Segment
     assert bp.pruefen("A", 144.3e6, 144.3015e6, 1300, "sprache") is None                    # SSB/MGM (2 m)
 
 

@@ -78,7 +78,7 @@ def bibliothek():
             except OSError:
                 continue
         else:
-            raise GeraeteFehler("libhackrf nicht gefunden – bitte HackRF-Software installieren "
+            raise GeraeteFehler("libhackrf not found – please install the HackRF software "
                                 "(macOS: brew install hackrf)")
         lib.hackrf_device_list.restype = ctypes.POINTER(_Liste)
         lib.hackrf_device_list_free.argtypes = [ctypes.POINTER(_Liste)]
@@ -98,7 +98,7 @@ def bibliothek():
         lib.hackrf_start_tx.argtypes = [ctypes.c_void_p, _RUECKRUF, ctypes.c_void_p]
         rc = lib.hackrf_init()
         if rc != 0:
-            raise GeraeteFehler(f"hackrf_init fehlgeschlagen ({rc})")
+            raise GeraeteFehler(f"hackrf_init failed ({rc})")
         _lib = lib
         return lib
 
@@ -118,7 +118,7 @@ def seriennummern() -> list[str]:
 
 def _pruefen(rc: int, was: str) -> None:
     if rc != 0:
-        raise GeraeteFehler(f"HackRF: {was} fehlgeschlagen (Fehler {rc})")
+        raise GeraeteFehler(f"HackRF: {was} failed (error {rc})")
 
 
 #: Pause nach dem Schließen, bevor das Gerät für die andere Richtung neu geöffnet wird
@@ -147,7 +147,7 @@ class HackRF(RxQuelle, TxSenke):
     @property
     def faehigkeiten(self) -> Faehigkeiten:
         return Faehigkeiten(True, True, 1e6, 6e9, RATEN, vollduplex=False,
-                            hinweis="Vorverstärker und Antennenspeisung bleiben aus")
+                            hinweis="Preamplifier and antenna power stay off")
 
     # --- Verbindung ----------------------------------------------------------------------------
     def oeffnen(self) -> None:
@@ -157,8 +157,8 @@ class HackRF(RxQuelle, TxSenke):
         rc = lib.hackrf_open_by_serial(self.seriennummer.encode() or None, ctypes.byref(self._dev))
         if rc != 0:
             self._dev = ctypes.c_void_p()
-            raise GeraeteFehler(f"HackRF {self.seriennummer or ''} lässt sich nicht öffnen (Fehler {rc}) – "
-                                "angeschlossen und nicht von einem anderen Programm belegt?")
+            raise GeraeteFehler(f"HackRF {self.seriennummer or ''} cannot be opened (error {rc}) – "
+                                "connected and not used by another program?")
         lib.hackrf_set_amp_enable(self._dev, 0)
         lib.hackrf_set_antenna_enable(self._dev, 0)
 
@@ -186,22 +186,22 @@ class HackRF(RxQuelle, TxSenke):
 
     def _einstellen(self, mitte_hz: float, rate: float) -> None:
         lib = bibliothek()
-        _pruefen(lib.hackrf_set_sample_rate(self._dev, float(rate)), "Abtastrate")
-        _pruefen(lib.hackrf_set_freq(self._dev, self.korrigiert(mitte_hz)), "Frequenz")
+        _pruefen(lib.hackrf_set_sample_rate(self._dev, float(rate)), "sample rate")
+        _pruefen(lib.hackrf_set_freq(self._dev, self.korrigiert(mitte_hz)), "frequency")
         lib.hackrf_set_amp_enable(self._dev, 0)
         self.rate, self.mitte_hz = rate, mitte_hz
 
     # --- Empfang -------------------------------------------------------------------------------
     def starte_empfang(self, mitte_hz: float, rate: float, beim_block: Callable[[IqBlock], None]) -> None:
         if self._tx_aktiv:
-            raise GeraeteFehler(f"{self.name} sendet gerade (Halbduplex)")
+            raise GeraeteFehler(f"{self.name} is transmitting (half duplex)")
         self.oeffnen()
         self.stoppe_empfang()
         self._einstellen(mitte_hz, rate)
         lib = bibliothek()
         # Empfangsfilter passend zur Abtastrate (wie hackrf_transfer: 0,75 × Rate)
         _pruefen(lib.hackrf_set_baseband_filter_bandwidth(
-            self._dev, lib.hackrf_compute_baseband_filter_bw(int(0.75 * rate))), "Basisbandfilter")
+            self._dev, lib.hackrf_compute_baseband_filter_bw(int(0.75 * rate))), "baseband filter")
         lib.hackrf_set_lna_gain(self._dev, int(self.lna))
         lib.hackrf_set_vga_gain(self._dev, int(self.vga))
         self._index = 0
@@ -217,7 +217,7 @@ class HackRF(RxQuelle, TxSenke):
                                    self._zeit.utc(self._index)))
                 self._index += len(x)
             except Exception:  # Fehler im Rückruf dürfen libusb nicht abbrechen lassen
-                log.exception("Fehler im HackRF-Empfangsrückruf")
+                log.exception("Error in the HackRF receive callback")
             return 0 if self._rx_aktiv else 1
 
         self._rueckruf = _RUECKRUF(rueckruf)
@@ -225,7 +225,7 @@ class HackRF(RxQuelle, TxSenke):
         rc = lib.hackrf_start_rx(self._dev, self._rueckruf, None)
         if rc != 0:
             self._rx_aktiv = False
-            raise GeraeteFehler(f"HackRF: Empfang lässt sich nicht starten (Fehler {rc})")
+            raise GeraeteFehler(f"HackRF: receiving cannot be started (error {rc})")
 
     def stoppe_empfang(self) -> None:
         if self._rx_aktiv and self._dev:
@@ -234,7 +234,7 @@ class HackRF(RxQuelle, TxSenke):
 
     def setze_frequenz(self, mitte_hz: float) -> None:
         if self._dev:
-            _pruefen(bibliothek().hackrf_set_freq(self._dev, self.korrigiert(mitte_hz)), "Frequenz")
+            _pruefen(bibliothek().hackrf_set_freq(self._dev, self.korrigiert(mitte_hz)), "frequency")
             self.mitte_hz = mitte_hz
 
     def setze_verstaerkung(self, werte: dict) -> None:
@@ -263,13 +263,13 @@ class HackRF(RxQuelle, TxSenke):
         sicherheit.pruefe(mitte_hz, von, bis, durchlass_hz=max(filter_hz, rate if not belegt_hz else 0),
                           kabeltest=kabeltest)
         if self._rx_aktiv:
-            raise GeraeteFehler(f"{self.name} empfängt gerade (Halbduplex) – Empfang zuerst beenden")
+            raise GeraeteFehler(f"{self.name} is receiving (half duplex) – stop receiving first")
         if not 0 <= self.txvga <= 47:
-            raise GeraeteFehler("TX-VGA muss 0…47 sein")
+            raise GeraeteFehler("TX-VGA must be 0…47")
         self.oeffnen()
         self._einstellen(mitte_hz, rate)
         lib = bibliothek()
-        _pruefen(lib.hackrf_set_baseband_filter_bandwidth(self._dev, filter_hz), "Basisbandfilter")
+        _pruefen(lib.hackrf_set_baseband_filter_bandwidth(self._dev, filter_hz), "baseband filter")
         lib.hackrf_set_txvga_gain(self._dev, int(self.txvga))
         lib.hackrf_set_amp_enable(self._dev, 0)
         ende_gemeldet = threading.Event()
@@ -301,7 +301,7 @@ class HackRF(RxQuelle, TxSenke):
         rc = lib.hackrf_start_tx(self._dev, self._rueckruf, None)
         if rc != 0:
             self._tx_aktiv = self._tx_gestartet = False
-            raise GeraeteFehler(f"HackRF: Senden lässt sich nicht starten (Fehler {rc})")
+            raise GeraeteFehler(f"HackRF: transmitting cannot be started (error {rc})")
 
     def stoppe_senden(self) -> None:
         if self._dev and self._tx_gestartet:

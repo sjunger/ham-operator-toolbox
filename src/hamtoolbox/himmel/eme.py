@@ -275,13 +275,13 @@ BANDS = [
     EmeBand(2320.070, "13 cm · 2320 MHz", 0.60, 1.2, 0.033, "60C", "2320.000–2320.025 (CW)",
             "2320.065–2320.100 (Q65)", "2320.065–2320.080 (JT65C) · JT4D"),
     EmeBand(3400.100, "9 cm · 3400 MHz", 0.70, 1.0, 0.040, "60C", "3400.100 (CW)", "3400.100–3400.130 (Q65)",
-            "JT65 unüblich – JT4D/E · Q65-60D"),
+            "JT65 unusual – JT4D/E · Q65-60D"),
     EmeBand(5760.100, "6 cm · 5760 MHz", 0.80, 1.0, 0.055, "60D", "5760.100 (CW)", "5760.100–5760.130 (Q65)",
-            "JT65 unüblich – JT4F · Q65-60D"),
+            "JT65 unusual – JT4F · Q65-60D"),
     EmeBand(10368.100, "3 cm · 10368 MHz", 1.00, 0.8, 0.100, "60D", "10368.100 (CW)", "10368.100–10368.130 (Q65)",
-            "JT65 unüblich – JT4F · Q65-60D"),
+            "JT65 unusual – JT4F · Q65-60D"),
     EmeBand(24048.100, "1,2 cm · 24 GHz", 1.80, 0.8, 0.550, "120E", "24048.100 (CW)", "24048.100–24048.130 (Q65)",
-            "JT65 unüblich – JT4G · Q65-120E")]
+            "JT65 unusual – JT4G · Q65-120E")]
 
 #: HAM-Operator-Toolbox-Bandname → Index in BANDS
 BAND_INDEX = {"6 m": 0, "2 m": 1, "70 cm": 2, "23 cm": 3, "13 cm": 4, "9 cm": 5, "6 cm": 6, "3 cm": 7, "1,2 cm": 8}
@@ -289,8 +289,8 @@ BAND_INDEX = {"6 m": 0, "2 m": 1, "70 cm": 2, "23 cm": 3, "13 cm": 4, "9 cm": 5,
 DXREF = {"s": {"g": [9, 14, 18, 24, 27, 29, 33, 38, 42], "p": [300, 400, 300, 100, 60, 40, 25, 15, 5]},
          "m": {"g": [13, 20, 23, 30, 33, 35, 39, 44, 46], "p": [600, 800, 600, 300, 150, 120, 80, 50, 20]},
          "l": {"g": [17, 25, 28, 36, 39, 41, 44, 48, 50], "p": [1500, 1500, 1500, 600, 300, 250, 150, 100, 40]}}
-GEGEN = {"echo": "Eigenes Echo (gleiche Station)", "s": "Klein (Single Yagi / kleiner Spiegel)", "m": "Mittel",
-         "l": "Groß (DX-Contest-Station)"}
+GEGEN = {"echo": "Own echo (same station)", "s": "Small (single Yagi / small dish)", "m": "Medium",
+         "l": "Large (DX contest station)"}
 
 Q65TR = {15: (-22.2, 1.5, 6.667), 30: (-24.8, 1.8, 3.333), 60: (-27.6, 2.6, 1.667), 120: (-30.8, 1.7, 0.750),
          300: (-33.8, 3.6, 0.289)}
@@ -594,7 +594,7 @@ def fade_cw(spread: float, t_call: float) -> Schwund:
     q = clamp(0.5 / (1 + 0.35 * math.log(looks)), 0.12, 0.5)
     lvl = gamma_quantile(a, 1 - q) / a
     rasp = 4 * math.log10(per_dit) if per_dit > 1 else 0
-    regime = "zerhackt" if per_dit > 1 else ("steht still" if looks < 4 else "Spitzen nutzbar")
+    regime = "chopped" if per_dit > 1 else ("standing still" if looks < 4 else "peaks usable")
     return Schwund(tau, -10 * math.log10(lvl) + rasp, per_dit=per_dit, looks=looks, lvl=lvl, rasp=rasp,
                    regime=regime)
 
@@ -637,20 +637,20 @@ def recommend_mode(spread: float, band: int) -> str:
 
 def urteil(margin: float, dead: bool, sichtbar: bool) -> tuple[str, str]:
     if not sichtbar:
-        return "Mond nicht arbeitbar", "Unter Horizont oder hinter Hindernissen"
+        return "Moon not workable", "Below the horizon or behind obstacles"
     if dead:
-        return "Spreizung zu groß", "Submode mit größerem Tonabstand wählen"
+        return "Spread too large", "Choose a submode with larger tone spacing"
     if margin >= 10:
-        return "Ausgezeichnet", "Große Reserve – auch CW-Versuche lohnen"
+        return "Excellent", "Large reserve – CW attempts worthwhile too"
     if margin >= 6:
-        return "Sehr gut", "Sichere Dekodierung, auch im Schwund"
+        return "Very good", "Reliable decoding, even in fading"
     if margin >= 2:
-        return "Gut", "Dekodierung wahrscheinlich"
+        return "Gut", "Decoding likely"
     if margin >= 0:
-        return "Grenzwertig", "Etwa jeder zweite Durchgang – Geduld nötig"
+        return "Marginal", "About every second period – patience needed"
     if margin >= -4:
-        return "Knapp zu wenig", "Mit AP-Dekodierung oder längerem T/R möglich"
-    return "Nicht ausreichend", "Mehr Gewinn, Leistung oder empfindlichere Betriebsart"
+        return "Slightly too little", "Possible with AP decoding or longer T/R"
+    return "Not sufficient", "More gain, power or a more sensitive mode"
 
 
 def marge_farbe(m: float) -> str:

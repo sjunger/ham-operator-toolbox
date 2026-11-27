@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
 from hamtoolbox import geraete
 from hamtoolbox.dienste.konfiguration import Einstellungen, Geraet
 
-ROLLEN = [("empfang", "Empfang"), ("senden", "Senden"), ("empfang+senden", "Empfang + Senden"), ("aus", "nicht nutzen")]
+ROLLEN = [("empfang", "Receive"), ("senden", "Transmit"), ("empfang+senden", "Receive + Transmit"), ("aus", "not used")]
 
 
 def verstaerkung_text(v: dict) -> str:
@@ -32,7 +32,7 @@ def verstaerkung_aus(text: str) -> dict:
 class EinstellungenDialog(QDialog):
     def __init__(self, e: Einstellungen, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Einstellungen")
+        self.setWindowTitle("Settings")
         self.resize(980, 600)
         self.e = e
         lay = QVBoxLayout(self)
@@ -44,7 +44,7 @@ class EinstellungenDialog(QDialog):
             self.reiter.addTab(w, titel)
             return QVBoxLayout(w)
 
-        s_station, s_geraete, s_dienste = seite("Station"), seite("Geräte"), seite("Dienste")
+        s_station, s_geraete, s_dienste = seite("Station"), seite("Devices"), seite("Services")
         from hamtoolbox.dienste import profile as pm
         if not e.konfigurationen:
             pm.einrichten(e)
@@ -53,32 +53,32 @@ class EinstellungenDialog(QDialog):
                                     speichern=self._profile_speichern)
         s_station.addWidget(self.profile, 1)
         zeile = QHBoxLayout()
-        baender_knopf = QPushButton("Bänder und Betriebsarten …")
-        baender_knopf.setToolTip("Einträge der Bandauswahl hinzufügen, ändern oder entfernen")
+        baender_knopf = QPushButton("Bands and modes …")
+        baender_knopf.setToolTip("Add, change or remove entries of the band list")
         baender_knopf.clicked.connect(self._baender)
         zeile.addWidget(baender_knopf)
         zeile.addStretch(1)
         s_station.addLayout(zeile)
 
-        gb = QGroupBox("Geräte")
+        gb = QGroupBox("Devices")
         gl = QVBoxLayout(gb)
         self.tabelle = QTableWidget(0, 5)
-        self.tabelle.setHorizontalHeaderLabels(["Gerät", "Kennung", "Rolle", "Fehler [ppm]", "Verstärkung"])
+        self.tabelle.setHorizontalHeaderLabels(["Device", "ID", "Role", "Error [ppm]", "Gain"])
         self.tabelle.verticalHeader().hide()
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.tabelle.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         gl.addWidget(self.tabelle)
         knoepfe = QHBoxLayout()
-        suchen = QPushButton("Geräte suchen")
+        suchen = QPushButton("Search devices")
         suchen.clicked.connect(self._suchen)
-        datei = QPushButton("I/Q-Datei hinzufügen …")
+        datei = QPushButton("Add I/Q file …")
         datei.clicked.connect(self._datei)
         knoepfe.addWidget(suchen)
         knoepfe.addWidget(datei)
         knoepfe.addStretch(1)
         gl.addLayout(knoepfe)
-        hinweis = QLabel("Fehler in ppm: positiv, wenn das Gerät zu hoch liegt (z. B. HackRF gegen LTE kalibriert). "
-                         "Verstärkung: HackRF lna, vga, txvga; ESP32-C5 gain, dgain, txgain.")
+        hinweis = QLabel("Error in ppm: positive if the device is too high (e.g. HackRF calibrated against LTE). "
+                         "Gain: HackRF lna, vga, txvga; ESP32-C5 gain, dgain, txgain.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         gl.addWidget(hinweis)
@@ -88,12 +88,12 @@ class EinstellungenDialog(QDialog):
         if not e.geraete:
             self._suchen()
 
-        rotor = QGroupBox("Rotor")
+        rotor = QGroupBox("Rotator")
         rl = QFormLayout(rotor)
-        self.rotor_aktiv = QCheckBox("Rotor vorhanden (Hamlib rotctld)")
+        self.rotor_aktiv = QCheckBox("Rotator present (Hamlib rotctld)")
         self.rotor_aktiv.setChecked(e.rotor.aktiv)
-        self.rotor_aktiv.setToolTip("Blendet die Rotorsteuerung ein: Fenster HAM Operator Toolbox → Rotor (Strg+R), „Antenne "
-                                    "drehen“ im Rechtsklickmenü, Nachführung in EME, Airplane Scatter und Meteor/Es.")
+        self.rotor_aktiv.setToolTip("Shows the rotator control: window HAM Operator Toolbox → Rotator (Ctrl+R), “Turn "
+                                    "antenna” in the context menu, tracking in EME, Airplane Scatter and Meteor/Es.")
         rl.addRow(self.rotor_aktiv)
         rz = QHBoxLayout()
         self.rotor_host = QLineEdit(e.rotor.host)
@@ -108,15 +108,15 @@ class EinstellungenDialog(QDialog):
         self.rotor_park.setDecimals(0)
         self.rotor_park.setSuffix("°")
         self.rotor_park.setValue(e.rotor.park_az)
-        self.rotor_park.setToolTip("Für Rotoren ohne eigenen Park-Befehl")
-        rl.addRow("Parkrichtung", self.rotor_park)
-        t = QLabel("rotctld z. B. mit „rotctld -m 202 -r /dev/cu.usbserial-…“ starten (Modell laut „rotctl -l“).")
+        self.rotor_park.setToolTip("For rotators without their own park command")
+        rl.addRow("Park direction", self.rotor_park)
+        t = QLabel("Start rotctld e.g. with “rotctld -m 202 -r /dev/cu.usbserial-…” (model per “rotctl -l”).")
         t.setWordWrap(True)
         t.setStyleSheet("color: gray")
         rl.addRow(t)
         s_geraete.addWidget(rotor)
 
-        zeit = QGroupBox("Zeit")
+        zeit = QGroupBox("Time")
         df = QFormLayout(zeit)
         self.ntp = QLineEdit(e.dienste.ntp_server)
         df.addRow("NTP-Server", self.ntp)
@@ -124,27 +124,27 @@ class EinstellungenDialog(QDialog):
 
         psk = QGroupBox("PSK Reporter")
         pl = QVBoxLayout(psk)
-        self.psk = QCheckBox("Empfangsmeldungen an PSK Reporter senden (pskreporter.info)")
+        self.psk = QCheckBox("Send reception reports to PSK Reporter (pskreporter.info)")
         self.psk.setChecked(e.dienste.pskreporter)
         pl.addWidget(self.psk)
-        t = QLabel("Veröffentlicht Rufzeichen, Locator und gehörte Stationen. Nur echte Empfänger, keine I/Q-Dateien. "
-                   "Standardmäßig aus.")
+        t = QLabel("Publishes callsign, locator and heard stations. Real receivers only, no I/Q files. "
+                   "Off by default.")
         t.setWordWrap(True)
         t.setStyleSheet("color: gray")
         pl.addWidget(t)
-        self.wsprnet = QCheckBox("WSPR- und FST4W-Spots an wsprnet.org melden")
+        self.wsprnet = QCheckBox("Report WSPR and FST4W spots to wsprnet.org")
         self.wsprnet.setChecked(e.dienste.wsprnet)
-        self.wsprnet.setToolTip("Wie WSJT-X: empfangene Baken mit eigenem Rufzeichen und Locator an wsprnet.org; "
-                                "nur echte Empfänger. Standardmäßig aus.")
+        self.wsprnet.setToolTip("Like WSJT-X: received beacons with own callsign and locator to wsprnet.org; "
+                                "real receivers only. Off by default.")
         pl.addWidget(self.wsprnet)
         s_dienste.addWidget(psk)
 
         cluster = QGroupBox("DX-Cluster")
         cl = QHBoxLayout(cluster)
-        self.cluster = QCheckBox("Verbinden mit")
+        self.cluster = QCheckBox("Connect to")
         self.cluster.setChecked(e.dienste.dxcluster)
-        self.cluster.setToolTip("Telnet-Knoten eines DX-Clusters (Host:Port); Anmeldung mit dem eigenen Rufzeichen. "
-                                "Spots im Fenster HAM Operator Toolbox → DX-Cluster (Strg+K). Standardmäßig aus.")
+        self.cluster.setToolTip("Telnet node of a DX cluster (host:port); login with your own callsign. "
+                                "Spots in the window HAM Operator Toolbox → DX-Cluster (Ctrl+K). Off by default.")
         self.cluster_adresse = QLineEdit(e.dienste.dxcluster_adresse)
         self.cluster_adresse.setPlaceholderText("Host:Port, z. B. dxc.ve7cc.net:23")
         cl.addWidget(self.cluster)
@@ -155,51 +155,51 @@ class EinstellungenDialog(QDialog):
         aprs_box = QGroupBox("APRS-IS")
         al = QVBoxLayout(aprs_box)
         z1 = QHBoxLayout()
-        self.aprsis = QCheckBox("Verbinden mit")
+        self.aprsis = QCheckBox("Connect to")
         self.aprsis.setChecked(e.dienste.aprsis)
-        self.aprsis.setToolTip("APRS-Internet-System (Host:Port); Anmeldung mit dem eigenen Rufzeichen. Nur Richtung "
-                               "Internet – aus dem Internet wird nichts gesendet. Standardmäßig aus.")
+        self.aprsis.setToolTip("APRS Internet System (host:port); login with your own callsign. Only towards "
+                               "the internet – nothing is transmitted from the internet. Off by default.")
         self.aprsis_adresse = QLineEdit(e.dienste.aprsis_adresse)
-        self.aprsis_adresse.setPlaceholderText(f"Host:Port, z. B. {aprsis.STANDARD}")
+        self.aprsis_adresse.setPlaceholderText(f"host:port, e.g. {aprsis.STANDARD}")
         z1.addWidget(self.aprsis)
         z1.addWidget(self.aprsis_adresse, 1)
         al.addLayout(z1)
-        self.aprsis_igate = QCheckBox("Gehörte APRS-Rahmen weitergeben (Empfangs-iGate)")
+        self.aprsis_igate = QCheckBox("Forward heard APRS frames (RX iGate)")
         self.aprsis_igate.setChecked(e.dienste.aprsis_igate)
-        self.aprsis_igate.setToolTip("Packet/APRS über Funk; nicht bei I/Q-Dateien. Rahmen mit NOGATE, RFONLY oder "
-                                     "TCPIP im Pfad bleiben auf Funk.")
+        self.aprsis_igate.setToolTip("Packet/APRS over the air; not for I/Q files. Frames with NOGATE, RFONLY or "
+                                     "TCPIP in the path stay on RF.")
         al.addWidget(self.aprsis_igate)
-        self.aprsis_js8 = QCheckBox("JS8: Nachrichten an @APRSIS weitergeben (GRID als Position, CMD als Nachricht)")
+        self.aprsis_js8 = QCheckBox("JS8: forward messages to @APRSIS (GRID as position, CMD as message)")
         self.aprsis_js8.setChecked(e.dienste.aprsis_js8)
         al.addWidget(self.aprsis_js8)
         ruf = e.station.rufzeichen.strip().upper()
-        self.aprsis_pass = QLabel(f"Passcode für {ruf}: {aprsis.passcode(ruf)} (aus dem Rufzeichen berechnet)"
-                                  if ruf else "Passcode: erst ein Rufzeichen eintragen")
+        self.aprsis_pass = QLabel(f"Passcode for {ruf}: {aprsis.passcode(ruf)} (calculated from the callsign)"
+                                  if ruf else "Passcode: enter a callsign first")
         self.aprsis_pass.setStyleSheet("color: gray")
         al.addWidget(self.aprsis_pass)
         s_dienste.addWidget(aprs_box)
 
-        live = QGroupBox("Logeinträge live übertragen")
+        live = QGroupBox("Upload log entries live")
         ll = QVBoxLayout(live)
         from hamtoolbox.dienste import logserver
         z = e.logserver
         self.live: dict[str, QCheckBox] = {}
         for dienst, feld, text in (("qrz", "qrz_auto", "QRZ.com Logbook"), ("clublog", "clublog_auto", "Club Log"),
-                                   ("eqsl", "eqsl_auto", "eQSL"), ("lotw", "lotw_auto", "LoTW (über TQSL)"),
-                                   ("udp_wsjtx", "udp_wsjtx", "Lokale Programme (WSJT-X-Protokoll, UDP)"),
-                                   ("udp_adif", "udp_adif", "Lokale Programme (ADIF über UDP, z. B. HRD)")):
+                                   ("eqsl", "eqsl_auto", "eQSL"), ("lotw", "lotw_auto", "LoTW (via TQSL)"),
+                                   ("udp_wsjtx", "udp_wsjtx", "Local programs (WSJT-X protocol, UDP)"),
+                                   ("udp_adif", "udp_adif", "Local programs (ADIF via UDP, e.g. HRD)")):
             k = QCheckBox(text)
             k.setChecked(bool(getattr(z, feld)))
             bereit = dienst.startswith("udp") or logserver.eingerichtet(dienst, z)
             if not bereit:
-                k.setText(text + " – Zugang fehlt (Logbuch → Zugänge)")
+                k.setText(text + " – account missing (Log → Accounts)")
             if dienst in z.gesperrt:
-                k.setText(text + " – nach Anmeldefehler abgeschaltet")
+                k.setText(text + " – disabled after login error")
             self.live[feld] = k
             ll.addWidget(k)
-        t = QLabel("Jedes neue QSO geht sofort an die gewählten Dienste. Die Zugangsdaten stehen unter Logbuch → "
-                   "Zugänge; sie gelten für die Station der aktiven Konfiguration. DCL (DARC) hat keine Upload-Schnittstelle – "
-                   "dort die ADIF-Datei hochladen.")
+        t = QLabel("Every new QSO goes immediately to the chosen services. The credentials are under Log → "
+                   "Accounts; they apply to the station of the active configuration. DCL (DARC) has no upload interface – "
+                   "upload the ADIF file there.")
         t.setWordWrap(True)
         t.setStyleSheet("color: gray")
         ll.addWidget(t)
@@ -211,9 +211,9 @@ class EinstellungenDialog(QDialog):
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
         self.knopf_speichern = bb.button(QDialogButtonBox.StandardButton.Save)
         self.knopf_abbrechen = bb.button(QDialogButtonBox.StandardButton.Cancel)
-        self.knopf_speichern.setText("Speichern")
-        self.knopf_abbrechen.setText("Abbrechen")
-        self.knopf_schliessen = bb.addButton("Schließen", QDialogButtonBox.ButtonRole.RejectRole)
+        self.knopf_speichern.setText("Save")
+        self.knopf_abbrechen.setText("Cancel")
+        self.knopf_schliessen = bb.addButton("Close", QDialogButtonBox.ButtonRole.RejectRole)
         self.reiter.currentChanged.connect(lambda _i: self._unten())
         self._unten()
         bb.accepted.connect(self._ok)
@@ -274,13 +274,13 @@ class EinstellungenDialog(QDialog):
                 self._zeile(Geraet(gef.kennung, "empfang", gef.name, 0.0, v))
 
     def _datei(self) -> None:
-        pfad, _ = QFileDialog.getOpenFileName(self, "I/Q-Datei wählen", "",
-                                              "I/Q-Dateien (*.sigmf-meta *.npy *.cs8 *.wav)")
+        pfad, _ = QFileDialog.getOpenFileName(self, "Choose I/Q file", "",
+                                              "I/Q files (*.sigmf-meta *.npy *.cs8 *.wav)")
         if pfad:
             kennung = f"datei:{pfad}"
             if pfad.endswith(".cs8"):
                 kennung += "?rate=2000000"
-            self._zeile(Geraet(kennung, "empfang", "Datei", 0.0, {}))
+            self._zeile(Geraet(kennung, "empfang", "File", 0.0, {}))
 
     def _ok(self) -> None:
         e = self.e

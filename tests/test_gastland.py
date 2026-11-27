@@ -27,7 +27,7 @@ def test_rechte_nach_cept():
     assert gastland.recht("ON", "E")[0] and len(gastland.baender("ON", "E")) >= 14             # Klasse B: 160–10 m …
     assert not gastland.recht("LA", "E")[0] and gastland.recht("LA", "A")[0]
     assert not gastland.recht("ON", "N")[0]
-    assert "Näherung" in gastland.recht("ZZ", "A")[1]                            # unbekanntes Land
+    assert "approximation" in gastland.recht("ZZ", "A")[1]                            # unbekanntes Land
 
 
 def test_verifizierte_baender():
@@ -61,5 +61,5 @@ def test_hinweis_in_der_statuszeile(tmp_path, monkeypatch):
     e.station.rufzeichen, e.station.locator, e.station.klasse = "F/DO6SJR", "JN18", "E"
     e.sitzung.band = "20 m|FT8"
     f = Hauptfenster(e, ntp_pruefen=False)
-    assert "keine Gastrechte für CEPT-Einsteiger" in f._ort_text
+    assert "no guest privileges for CEPT novices" in f._ort_text
     f.close()

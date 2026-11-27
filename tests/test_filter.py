@@ -117,7 +117,7 @@ def test_stationsmenue_setzt_blacklist_und_wishlist(monkeypatch):
     antwort = ["blacklist"]
     monkeypatch.setattr(bedienung, "stationsmenue", lambda parent, ruf, regeln, pos, zusatz=None: antwort[0])
     f._stationsmenue(d, QPoint(0, 0))
-    assert e.filter.blacklist == ["DL1ABC"] and "Blacklist" in f.statusBar().currentMessage()
+    assert e.filter.blacklist == ["DL1ABC"] and "blacklist" in f.statusBar().currentMessage()
     b = fm.bewerten(d.sender, d.text, -5, "20m", "FT8", "DO6SJR", "JO62", e.filter, fm.Gearbeitet())
     assert not b.zeigen and b.grund == "Blacklist"
     antwort[0] = "wunsch"                                   # Wish-List nimmt sie von der Blacklist
@@ -132,5 +132,5 @@ def test_stationsmenue_setzt_blacklist_und_wishlist(monkeypatch):
     f.activity.liste.zeile("120000", -5, 0.1, 1200, d.text, daten=d)
     f.activity.liste._kontext(f.activity.liste.visualItemRect(f.activity.liste.item(0, 0)).center())
     assert gemeldet == [d]
-    assert f.activity.listen.text() == "Blacklist / Wish-List …"
+    assert f.activity.listen.text() == "Blacklist / Wish List …"
     f.close()

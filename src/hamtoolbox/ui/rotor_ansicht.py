@@ -42,7 +42,7 @@ def richtung_zu(eigen_loc: str, locator: str = "", gebiet=None) -> tuple[float, 
             return None
         kurz = richtung(la, lo, gebiet.breite, gebiet.laenge)
         return kurz, (kurz + 180) % 360, entfernung_m(la, lo, gebiet.breite, gebiet.laenge) / 1000, \
-            f"Landesmitte {gebiet.name}"
+            f"center of {gebiet.name}"
     return None
 
 
@@ -56,7 +56,7 @@ class Kompassrose(QWidget):
         self.ist: float | None = None
         self.ziel: float | None = None
         self.dx: float | None = None
-        self.setToolTip("Klick: Zielrichtung wählen")
+        self.setToolTip("Click: choose target direction")
 
     def _geometrie(self) -> tuple[QPointF, float]:
         r = min(self.width(), self.height()) / 2 - 22
@@ -79,7 +79,7 @@ class Kompassrose(QWidget):
         for az in range(0, 360, 10):
             lang = 10 if az % 30 == 0 else 4
             p.drawLine(self._punkt(m, r, az), self._punkt(m, r - lang, az))
-        for az, t in ((0, "N"), (90, "O"), (180, "S"), (270, "W")):
+        for az, t in ((0, "N"), (90, "E"), (180, "S"), (270, "W")):
             q = self._punkt(m, r + 12, az)
             p.drawText(QRectF(q.x() - 10, q.y() - 9, 20, 18), Qt.AlignmentFlag.AlignCenter, t)
         if self.dx is not None:
@@ -107,13 +107,13 @@ class RotorFenster(QWidget):
         super().__init__(parent, Qt.WindowType.Window)
         self.e = einst                               # konfiguration.RotorEinstellung
         self.dienst = dienst                         # rotor_dienst.RotorDienst
-        self.setWindowTitle("Rotor")
+        self.setWindowTitle("Rotator")
         self.eigen_loc = ""
         self.dx_ruf = self.dx_loc = ""
         lay = QVBoxLayout(self)
-        self.zustand = QLabel("nicht verbunden")
+        self.zustand = QLabel("not connected")
         self.zustand.setStyleSheet("color: gray")
-        self.zustand.setToolTip("Rotor einrichten: Einstellungen → Geräte → Rotor")
+        self.zustand.setToolTip("Set up the rotator: Settings → Devices → Rotator")
         lay.addWidget(self.zustand)
 
         mitte = QHBoxLayout()
@@ -124,7 +124,7 @@ class RotorFenster(QWidget):
         self.anzeige = QLabel("Az –  El –")
         self.anzeige.setStyleSheet("font-size: 28px; font-weight: bold")
         rechts.addWidget(self.anzeige)
-        ziel = QGroupBox("Ziel")
+        ziel = QGroupBox("Target")
         zf = QFormLayout(ziel)
         self.ziel_az = QDoubleSpinBox()
         self.ziel_az.setRange(0, 359.9)
@@ -135,30 +135,30 @@ class RotorFenster(QWidget):
         self.ziel_el.setRange(0, 90)
         self.ziel_el.setDecimals(0)
         self.ziel_el.setSuffix("°")
-        zf.addRow("Azimut", self.ziel_az)
+        zf.addRow("Azimuth", self.ziel_az)
         zf.addRow("Elevation", self.ziel_el)
         knoepfe = QHBoxLayout()
-        self.drehen = QPushButton("Drehen")
-        self.stopp = QPushButton("Stopp")
-        self.parken = QPushButton("Parken")
+        self.drehen = QPushButton("Turn")
+        self.stopp = QPushButton("Stop")
+        self.parken = QPushButton("Park")
         for k in (self.drehen, self.stopp, self.parken):
             knoepfe.addWidget(k)
         zf.addRow(knoepfe)
         rechts.addWidget(ziel)
-        gegen = QGroupBox("Gegenstation")
+        gegen = QGroupBox("DX station")
         gv = QVBoxLayout(gegen)
-        self.gegen_text = QLabel("Kein DX-Locator (DX Call und Locator in der Bedienung)")
+        self.gegen_text = QLabel("No DX locator (DX Call and Grid in the controls)")
         self.gegen_text.setWordWrap(True)
         gv.addWidget(self.gegen_text)
         gk = QHBoxLayout()
-        self.kurz = QPushButton("Kurzer Weg")
-        self.lang = QPushButton("Langer Weg")
+        self.kurz = QPushButton("Short path")
+        self.lang = QPushButton("Long path")
         gk.addWidget(self.kurz)
         gk.addWidget(self.lang)
         gv.addLayout(gk)
-        self.folgen = QCheckBox("Rotor folgt dem QSO")
-        self.folgen.setToolTip("Wird eine Gegenstation mit Locator übernommen (z. B. Doppelklick in Band Activity), "
-                               "dreht der Rotor auf den kurzen Weg.")
+        self.folgen = QCheckBox("Rotator follows the QSO")
+        self.folgen.setToolTip("When a DX station with a locator is taken over (e.g. double-click in Band Activity), "
+                               "the rotator turns to the short path.")
         self.folgen.setChecked(self.e.folgt_qso)
         self.folgen.toggled.connect(lambda an: setattr(self.e, "folgt_qso", an))
         gv.addWidget(self.folgen)
@@ -182,10 +182,10 @@ class RotorFenster(QWidget):
         self.rose.dx = w[0] if w else None
         if w:
             self.gegen_text.setText(f"{self.dx_ruf or 'DX'} {self.dx_loc.upper()} – {w[2]:.0f} km, "
-                                    f"kurzer Weg {w[0]:.0f}°, langer Weg {w[1]:.0f}°")
+                                    f"short path {w[0]:.0f}°, long path {w[1]:.0f}°")
         else:
-            self.gegen_text.setText("Kein DX-Locator (DX Call und Locator in der Bedienung)"
-                                    if self.eigen_loc else "Eigener Locator fehlt (Einstellungen → Station)")
+            self.gegen_text.setText("No DX locator (DX Call and Grid in the controls)"
+                                    if self.eigen_loc else "Own locator missing (Settings → Station)")
         self.aktualisieren()
 
     def _zur_gegenstation(self, lang: bool) -> None:
@@ -216,7 +216,7 @@ class RotorFenster(QWidget):
         w = an and peilung(self.eigen_loc, self.dx_loc) is not None
         self.kurz.setEnabled(w)
         self.lang.setEnabled(w)
-        self.zustand.setText(self.dienst.text if an else "nicht verbunden – Einstellungen → Geräte → Rotor")
+        self.zustand.setText(self.dienst.text if an else "not connected – Settings → Devices → Rotator")
         if not an:
             self.rose.ist = None
             self.anzeige.setText("Az –  El –")
