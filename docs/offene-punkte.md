@@ -88,7 +88,7 @@ gelöscht, bis es im Changelog steht.
 - [x] Packet Radio: verbindungsorientierter Betrieb (AX.25 2.0, Terminal im Packet-Arbeitsplatz) – live V20 mit 1200 und 9600 Bd
 - [x] QSO-Bereich mit Logbuch in den Klartext-Arbeitsplätzen (PSK, RTTY, Olivia, HELL): Gegenstation, Name, QTH,
       Locator, Rapporte, Beginn, Loggen/Neu, frühere QSOs („bereits gearbeitet“), Name/QTH aus dem Log vorgeschlagen
-- [ ] Veröffentlichung auf GitHub → erst dann Version 1.0.0 (bis dahin 0.x, zuletzt 0.13.0)
+- [ ] Veröffentlichung auf GitHub → erst dann Version 1.0.0 (bis dahin 0.x, zuletzt 0.14.0)
 
 ## Tests, die noch ausstehen
 - [x] FreeDV live über die HackRF-Kabelstrecke (V21: 700D, 700E, 1600 ohne Bitfehler)

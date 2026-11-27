@@ -6,6 +6,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [0.14.0] – 2026-11-27 – DX-Cluster, Hörbetrieb
+
 ### Hinzugefügt
 - **DX-Cluster** (Telnet, Einstellungen → Dienste, standardmäßig aus; Knoten frei wählbar, voreingestellt
   dxc.ve7cc.net:23): Anmeldung mit dem eigenen Rufzeichen, Wiederverbinden bei Abbruch. Fenster HAM Operator Toolbox → DX-Cluster
