@@ -900,3 +900,20 @@ Aufbau wie V19 (Kabel mit 10-dB-Glied, TX-VGA 40, RX LNA 24 / VGA 20, ppm wie K4
 Erster Lauf: alle Sprachrahmen richtig, aber vor dem LSF und nach dem EOT einige aus Rauschen „dekodierte“ Rahmen
 (Fehlermaß um 45, echte Rahmen < 7). Seither verwirft der Empfänger Rahmen mit einem Fehlermaß über 30 und gibt nach
 zwei solchen die Synchronisation auf.
+
+## V24 – Hörbetrieb USB/LSB/AM/FM über Kabel (27.11.2026)
+
+Aufbau wie V23 (RX LNA 24 / VGA 20, ppm wie K4). `werkzeuge/messung/hoeren_live.py --wav-ordner …`: Der Sender
+schickt je 4 s Testtöne, der Empfänger demoduliert wie in der App (Kanal 12 kS/s bzw. Breitkanal 48 kS/s →
+`hoeren.Demodulator`). SSB: gleichzeitig 1000 Hz im richtigen und 1700 Hz im falschen Seitenband.
+
+| Art | Dial MHz | TX-VGA | Ton Hz (soll) | Gegenseitenband | Pegel im Filter / Rauschen | Rauschsperre |
+|---|---|---|---|---|---|---|
+| USB | 144,300 | 40 | 990 (1000) | −55 dB | −4 / −77 dB | trennt |
+| LSB | 7,100 | 20 | 1020 (1000) | −59 dB | −21 / −76 dB | trennt |
+| AM | 7,195 | 20 | 800 (800) | – | −19 / −72 dB | trennt |
+| FM | 145,500 | 40 | 1000 (1000) | – | +1 / −70 dB | trennt |
+
+4 von 4. Die Ablage von 10–20 Hz bei SSB ist der Abstimmfehler des HackRF (wie V18). Das Skript maß im ersten Lauf das
+Seitenband nur ±1,5 Hz um die Sollfrequenz und meldete deshalb −27/−17 dB; ausgewertet sind hier die
+aufgenommenen WAVs mit ±40 Hz (seither auch im Skript).
