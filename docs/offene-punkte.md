@@ -72,7 +72,9 @@ gelöscht, bis es im Changelog steht.
 ## Später
 - [x] JS8: Mehrfachdekodierung aller Geschwindigkeiten gleichzeitig (Haken „alle dekodieren“)
 - [x] JS8: Spots an PSK Reporter (wie JS8Call, mit eingeschaltetem PSK Reporter)
-- [ ] JS8: @APRSIS-Meldungen an APRS-IS weiterleiten (Gateway, braucht Opt-in und Passcode)
+- [x] JS8: @APRSIS-Meldungen an APRS-IS weiterleiten (Nutzer 27.11.) – gemeinsamer APRS-IS-Anschluss, auch
+      Empfangs-iGate für Packet/APRS; Passcode aus dem Rufzeichen. Noch nicht gegen den echten Server geprüft
+- [ ] LoRa APRS (Nutzer 27.11.: braucht den APRS-IS-Anschluss ebenfalls)
 - [x] **WSPR, FST4W, FST4** (Nutzer 26.11.) – live V22 4/4
 - [x] **M17** (Nutzer 26.11.) – live V23 (2 m und 70 cm, alle Sprachrahmen bitgenau)
 - [x] **DX-Cluster** (Nutzer 27.11.) – Spots im Fenster, Bewertung, Abstimmen per Doppelklick

@@ -123,6 +123,34 @@ class EinstellungenDialog(QDialog):
         cl.addWidget(self.cluster_adresse, 1)
         s_dienste.addWidget(cluster)
 
+        from hamtoolbox.dienste import aprsis
+        aprs_box = QGroupBox("APRS-IS")
+        al = QVBoxLayout(aprs_box)
+        z1 = QHBoxLayout()
+        self.aprsis = QCheckBox("Verbinden mit")
+        self.aprsis.setChecked(e.dienste.aprsis)
+        self.aprsis.setToolTip("APRS-Internet-System (Host:Port); Anmeldung mit dem eigenen Rufzeichen. Nur Richtung "
+                               "Internet – aus dem Internet wird nichts gesendet. Standardmäßig aus.")
+        self.aprsis_adresse = QLineEdit(e.dienste.aprsis_adresse)
+        self.aprsis_adresse.setPlaceholderText(f"Host:Port, z. B. {aprsis.STANDARD}")
+        z1.addWidget(self.aprsis)
+        z1.addWidget(self.aprsis_adresse, 1)
+        al.addLayout(z1)
+        self.aprsis_igate = QCheckBox("Gehörte APRS-Rahmen weitergeben (Empfangs-iGate)")
+        self.aprsis_igate.setChecked(e.dienste.aprsis_igate)
+        self.aprsis_igate.setToolTip("Packet/APRS über Funk; nicht bei I/Q-Dateien. Rahmen mit NOGATE, RFONLY oder "
+                                     "TCPIP im Pfad bleiben auf Funk.")
+        al.addWidget(self.aprsis_igate)
+        self.aprsis_js8 = QCheckBox("JS8: Nachrichten an @APRSIS weitergeben (GRID als Position, CMD als Nachricht)")
+        self.aprsis_js8.setChecked(e.dienste.aprsis_js8)
+        al.addWidget(self.aprsis_js8)
+        ruf = e.station.rufzeichen.strip().upper()
+        self.aprsis_pass = QLabel(f"Passcode für {ruf}: {aprsis.passcode(ruf)} (aus dem Rufzeichen berechnet)"
+                                  if ruf else "Passcode: erst ein Rufzeichen eintragen")
+        self.aprsis_pass.setStyleSheet("color: gray")
+        al.addWidget(self.aprsis_pass)
+        s_dienste.addWidget(aprs_box)
+
         live = QGroupBox("Logeinträge live übertragen")
         ll = QVBoxLayout(live)
         from hamtoolbox.dienste import logserver
@@ -240,6 +268,10 @@ class EinstellungenDialog(QDialog):
         e.dienste.wsprnet = self.wsprnet.isChecked()
         e.dienste.dxcluster = self.cluster.isChecked()
         e.dienste.dxcluster_adresse = self.cluster_adresse.text().strip() or "dxc.ve7cc.net:23"
+        e.dienste.aprsis = self.aprsis.isChecked()
+        e.dienste.aprsis_adresse = self.aprsis_adresse.text().strip() or "rotate.aprs2.net:14580"
+        e.dienste.aprsis_igate = self.aprsis_igate.isChecked()
+        e.dienste.aprsis_js8 = self.aprsis_js8.isChecked()
         # PSK Reporter und Live-Upload gehören zur Station, die beim Öffnen aktiv war (Werte im Reiter Dienste)
         st = self.profile.start_station
         if st is not None:

@@ -11,6 +11,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   („Ton automatisch suchen“) als Text, mit Tonhöhe und Tempo. Dekoderkern aus dem Projekt KV4P-HT übernommen
   (Goertzel gegen Vergleichsfrequenzen, Tempo nach Einlernphase, Farnsworth, Betriebszeichen); neu: Dauerträger
   (Bake, Tune) zählen nicht als Strich.
+- **APRS-IS** (Einstellungen → Dienste, standardmäßig aus; voreingestellt rotate.aprs2.net:14580): Anmeldung mit
+  dem eigenen Rufzeichen und dem daraus berechneten Passcode, nur Richtung Internet. Empfangs-iGate für Packet/APRS
+  über Funk (qAR; NOGATE, RFONLY, TCPIP, Fremdverkehr und Abfragen bleiben auf Funk, Wiederholungen innerhalb 30 s
+  verworfen) und JS8-Gateway wie JS8Call: „@APRSIS GRID“ als Position, „@APRSIS CMD“ als APRS-Nachricht (APJ8CL, qAS).
+  Gemeinsamer Anschluss auch für LoRa APRS.
 
 ## [0.14.0] – 2026-11-27 – DX-Cluster, Hörbetrieb
 

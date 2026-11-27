@@ -95,6 +95,10 @@ class Dienste:
     wsprnet: bool = False      # WSPR/FST4W-Spots an wsprnet.org (aus)
     dxcluster: bool = False    # DX-Cluster (Telnet) verbinden (aus)
     dxcluster_adresse: str = "dxc.ve7cc.net:23"
+    aprsis: bool = False       # APRS-IS verbinden (aus)
+    aprsis_adresse: str = "rotate.aprs2.net:14580"
+    aprsis_igate: bool = True  # gehörte APRS-Rahmen weitergeben (Empfangs-iGate)
+    aprsis_js8: bool = True    # JS8-Nachrichten an @APRSIS weitergeben
 
 
 @dataclass

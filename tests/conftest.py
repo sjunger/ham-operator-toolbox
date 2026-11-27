@@ -40,3 +40,13 @@ def kein_dxcluster(monkeypatch):
     def _gesperrt(*a, **k):
         raise OSError("kein Netz im Test")
     monkeypatch.setattr(dxcluster, "_verbinden", _gesperrt)
+
+
+@pytest.fixture(autouse=True)
+def kein_aprsis(monkeypatch):
+    """Tests verbinden sich nie mit APRS-IS."""
+    from hamtoolbox.dienste import aprsis
+
+    def _gesperrt(*a, **k):
+        raise OSError("kein Netz im Test")
+    monkeypatch.setattr(aprsis, "_verbinden", _gesperrt)

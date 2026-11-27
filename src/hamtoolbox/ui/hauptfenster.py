@@ -70,6 +70,7 @@ class Hauptfenster(QMainWindow):
     _js8_dekodiert = Signal(object)                    # (Submodus, [Empfangen], Dial)
     _cluster_spot = Signal(object)                     # dxcluster.Spot (aus dem Verbindungsfaden)
     _cluster_zustand = Signal(str)
+    _aprsis_zustand = Signal(str)                      # aus dem APRS-IS-Faden
 
     def __init__(self, e: konfiguration.Einstellungen | None = None, ntp_pruefen: bool = True):
         super().__init__()
@@ -401,6 +402,9 @@ class Hauptfenster(QMainWindow):
         self._laender_geladen.connect(lambda l: (setattr(self, "_laender", l), setattr(self, "_gearbeitet_stand", ()),
                                                  self._baender_anbieten()))
         self._cluster_einrichten()                     # DX-Cluster nur, wenn eingeschaltet
+        self._aprsis = None
+        self._aprsis_zustand.connect(lambda t: self.statusBar().showMessage(f"APRS-IS: {t}", 8000))
+        self._aprsis_einrichten()                      # APRS-IS nur, wenn eingeschaltet
         from hamtoolbox.dienste.dxpeditionen import Kalender
         self._dxped = Kalender()
         self._dxped_fenster = None
@@ -540,6 +544,26 @@ class Hauptfenster(QMainWindow):
                 self._cluster_fenster.setze_zustand(str(exc))
                 return
             self._cluster.starten()
+
+    def _aprsis_einrichten(self) -> None:
+        """APRS-IS nach den Einstellungen (Dienste) verbinden oder trennen."""
+        from hamtoolbox.dienste import aprsis
+        d = self.e.dienste
+        ruf = self.e.station.rufzeichen.strip().upper()
+        soll = (aprsis.adresse(d.aprsis_adresse), ruf) if d.aprsis and aprsis.gueltiger_ruf(ruf) else None
+        ist = ((self._aprsis.host, self._aprsis.port), self._aprsis.rufzeichen) if self._aprsis else None
+        if soll == ist:
+            return
+        if self._aprsis is not None:
+            self._aprsis.stoppen()
+            self._aprsis = None
+        if soll:
+            self._aprsis = aprsis.AprsIs(d.aprsis_adresse, ruf, self._aprsis_zustand.emit, __version__)
+            self._aprsis.starten()
+
+    def _aprsis_melden(self, zeile: str | None) -> None:
+        if self._aprsis is not None and zeile and self._aprsis.senden(zeile):
+            self.statusBar().showMessage(f"APRS-IS ← {zeile}", 5000)
 
     def _cluster_neu(self, sp) -> None:
         """Spot bewerten (Wish-List, DXpedition, neues DXCC, gearbeitet) und ins Fenster; Wish-List-Treffer melden."""
@@ -898,6 +922,7 @@ class Hauptfenster(QMainWindow):
             self._geraete_liste()
             self._profil_uebernehmen()           # Station, Klasse, Region/Land, Bänder, Contest, Fußleiste
             self._cluster_einrichten()
+            self._aprsis_einrichten()
 
     # --- Profile ----------------------------------------------------------------------------
     def _profil_menue_fuellen(self) -> None:
@@ -2928,6 +2953,11 @@ class Hauptfenster(QMainWindow):
         for e in ereignisse:
             off = e.befehl.offset if e.befehl else None
             if e.art == "gerichtet":
+                b = e.befehl
+                if b is not None and b.an == "@APRSIS" and self.e.dienste.aprsis_js8 \
+                        and self.empfang.art not in ("", "datei"):
+                    from hamtoolbox.dienste import aprsis
+                    self._aprsis_melden(aprsis.js8_zeile(b.von, b.befehl, b.text, self.e.station.rufzeichen))
                 if e.an_mich:
                     self.js8.verlauf_zeile(e.text, hervor=True, offset=off)
             elif e.art == "antwort":
@@ -3345,6 +3375,9 @@ class Hauptfenster(QMainWindow):
             self.karte.melde_station(quelle, aprs.locator_aus(a.lat, a.lon), time.time())
         if self._letzte_packet and r.kodieren() in self._letzte_packet:
             self.packet.zustand.setText("Kontrolle ✓ eigene Aussendung empfangen")
+        elif self.e.dienste.aprsis_igate and self.empfang.art not in ("", "datei"):
+            from hamtoolbox.dienste import aprsis
+            self._aprsis_melden(aprsis.igate_zeile(r.text(), self.e.station.rufzeichen))
         try:
             alltxt.anhaengen([alltxt.zeile(time.time(), self.kopf.dial.value() * 1e6, "Rx",
                                            (self.kopf.aktuelles_band.modus if self.kopf.aktuelles_band else "PACKET"),
@@ -3527,6 +3560,9 @@ class Hauptfenster(QMainWindow):
         if getattr(self, "_cluster", None) is not None:
             self._cluster.stoppen()
             self._cluster = None
+        if getattr(self, "_aprsis", None) is not None:
+            self._aprsis.stoppen()
+            self._aprsis = None
         self._datv_empfang_stoppen()
         self._atv_empfang_stoppen()
         self._freedv_ton_stoppen()
