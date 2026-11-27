@@ -946,3 +946,18 @@ der App (250 kS/s) und `LoraAprsEmpfaenger` (SF 12, 125 kHz, CR 4/5, Sync-Wort 0
 
 Sender und Empfänger stammen aus demselben Code; die Bit-Konventionen gegenüber handelsüblichen LoRa-Chips
 (Weißung, Bitreihenfolge, CRC) sind damit noch nicht bestätigt.
+
+## V27 – APRS-IS: iGate und JS8-Gateway mit je einer Positionsmeldung (27.11.2026)
+
+`werkzeuge/messung/aprsis_live.py --rufzeichen DO6SJR --locator JO31jf`: je eine Meldung über Kabel empfangen und wie
+in der App an rotate.aprs2.net weitergegeben; eine zweite, nur lesende Verbindung (Filter b/DO6SJR*) bestätigt sie.
+
+| Weg | über Kabel | an APRS-IS | im Netz gesehen |
+|---|---|---|---|
+| iGate (LoRa APRS 433,775 MHz) | DO6SJR-7>APZHOT,WIDE1-1:!5113.75N/00647.50E-… | …,WIDE1-1,qAR,DO6SJR:… | ✓ unverändert |
+| JS8 20 m Normal „@APRSIS GRID JO31JF“ | 2 Rahmen, +27/+26 dB | DO6SJR>APJ8CL,qAS,DO6SJR:=5113.75N/00647.50EG#JS8 JO31JF | ✓ als …,TCPIP*,qAC,T2PERTH |
+
+Beim JS8-Weg schreibt der Server den Pfad um, weil Absender und angemeldetes Rufzeichen gleich sind (eigene Meldung
+des Clients → qAC); für fremde Absender bleibt qAS. Der erste Durchlauf dekodierte JS8 nicht (Empfänger im Skript ohne
+`oeffnen()` neu gestartet); die Wiederholung lief durch. Die Vergleichsprüfung im Skript verglich zuerst auch den Pfad
+und meldete deshalb ✗; seither Absender und Inhalt.

@@ -74,7 +74,8 @@ gelöscht, bis es im Changelog steht.
 - [x] JS8: Spots an PSK Reporter (wie JS8Call, mit eingeschaltetem PSK Reporter)
 - [x] JS8: @APRSIS-Meldungen an APRS-IS weiterleiten (Nutzer 27.11.) – gemeinsamer APRS-IS-Anschluss, auch
       Empfangs-iGate für Packet/APRS; Passcode aus dem Rufzeichen. Echt geprüft 27.11.: Anmeldung an rotate.aprs2.net
-      „verified“, Statusmeldung DO6SJR>APZHOT über einen zweiten Server wiedergefunden (qAC)
+      „verified“, Statusmeldung DO6SJR>APZHOT über einen zweiten Server wiedergefunden (qAC); iGate (LoRa) und JS8 @APRSIS GRID mit je einer
+      Positionsmeldung über Kabel → APRS-IS geprüft (V27)
 - [x] LoRa APRS (Nutzer 27.11.) – Variante von APRS/Packet, live V26 6/6 über Kabel
 - [ ] LoRa APRS: Gegenprobe mit einem echten LoRa-Chip (z. B. Heltec V4 aus MeshX mit RadioLib, 433,775 MHz
       über Kabel) – bestätigt Weißung, Bitreihenfolge und CRC; bis dahin Annahmen in `modi/lora/conventions.py`
