@@ -69,6 +69,19 @@ With a HackRF over cable and 40 dB, through the driver itself (2026-11-29):
 | Receive, 250 kS/s | 3.95 s without a gap, the HackRF's carrier at 2320.1 MHz 83 dB above the noise |
 | Transmit, 2350 MHz | FM test tone 1000.0 Hz, deviation 2531 Hz (2500 sent), SINAD 21.3 dB, 0 underruns |
 | Carrier | without a thermal model and with ppm 0: 5.7 kHz low, falling by 3.7 kHz in 5 s |
+| A strong carrier, centre 2320.090 MHz | there from the start: 82 dB above the floor (floor −40.4 dB); coming 3 s after the start: the watch starts the run once, after that the same 82 dB |
+| A carrier 60 kHz from the centre, later | the floor rises 4.5 dB, no restart, the carrier 62 dB above it |
+
+## Strong signals and the receive window
+
+The C5 delivers its samples with 4 bits through a ring whose window the firmware sets from the level when a run
+starts. A strong signal that comes later wraps the samples and lifts the noise floor across the whole band. The
+driver watches the floor (the median of each 10 ms block's spectrum): 10 dB above its baseline for 0.3 s starts the
+run again (at most every 2 s), the firmware measures the window anew, and the gap is marked in the stream.
+
+Even with the right window, a strong signal costs dynamic range: the floor rises with the window (about 16 dB for a
+carrier 80 dB up), so weak signals next to a very strong one are lost. The C5 has about 80 dB from the strongest
+signal to the floor.
 
 ## Limits
 
@@ -77,4 +90,7 @@ The C5's own limits, measured in esp32-sdr-trx (`firmware-c5/README.md`):
 * **Drift:** the carrier drifts strongly while transmitting, on 6 cm more than on 13 cm.
 * **SSB reception:** only partly intelligible.
 * **RTTY:** not yet decoded from its own transmission.
-* **Testing so far:** one board, macOS only. The driver is not yet tested from the user interface with a real mode.
+* **Testing so far:** one board, macOS only. Receive works from the user interface; transmit and a real mode (FT8)
+  are not yet tested from it.
+* **Open:** in the user interface a later carrier started the run five times instead of once (one in a script
+  through the same driver); not explained yet.

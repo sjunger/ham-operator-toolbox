@@ -81,3 +81,20 @@ def test_factory_and_refusals_without_hardware():
         g.starte_senden(2_350_000_000, 62_500, lambda n: None, belegt_hz=(2_349_970_000, 2_350_030_000))
     with pytest.raises(GeraeteFehler, match="rates"):
         g.starte_empfang(2_350_000_000, 100e3, lambda b: None)
+    with pytest.raises(GeraeteFehler, match="receives only"):         # the 2 m band: refused at once, not in the thread
+        g.starte_empfang(144_199_000, 250e3, lambda b: None)
+
+
+def test_wache_restarts_on_a_rising_floor_not_on_a_strong_carrier():
+    from hamtoolbox.geraete.espdr_c5 import Wache
+    rng = np.random.default_rng(3)
+
+    def rauschen(a):
+        return (a * (rng.standard_normal(2500) + 1j * rng.standard_normal(2500))).astype(np.complex64)
+
+    w = Wache()
+    assert not any(w(rauschen(0.01)) for _ in range(40))                      # baseline
+    stark = [w(rauschen(0.01) + ton(2500, 30_000, 250e3, a=0.9)) for _ in range(60)]
+    assert not any(stark)                                                     # a clean carrier, 40 dB up: no restart
+    ueber = [w(rauschen(0.2)) for _ in range(40)]                             # the floor 26 dB up: the ring wraps
+    assert any(ueber) and ueber.index(True) == Wache.HALTE_BLOECKE - 1

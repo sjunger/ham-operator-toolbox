@@ -42,6 +42,13 @@ RECORD_RATE = 40_000
 TX_DURCHLASS_HZ = 1_000_000
 BLOCK_S = 0.01
 GAIN_VORGABE = 60
+#: At most one restart for a new ring window in this time (a level that keeps changing must not stop the stream)
+NEUSTART_ABSTAND_S = 2.0
+
+
+def empfangsband(hz: float) -> bool:
+    """Whether the C5 tunes `hz` (its two receive ranges, as espdr's rtl_tcp bridge has them)."""
+    return 2.2e9 <= hz <= 2.6e9 or 4.9e9 <= hz <= 5.95e9
 
 
 def _espdr():
@@ -93,13 +100,51 @@ def iq_zu_records(z: np.ndarray, letzte: complex, peak: int, versatz_hz: float, 
     return txmodes.pack(f / txmodes.Q4_HZ, txmodes.codes_for_levels(env, peak)), complex(z[-1])
 
 
+class Wache:
+    """Watches the noise floor of the received blocks for the C5's 4-bit ring running over.
+
+    The firmware sets the ring's window from the level when a run starts. A signal that comes later and is far
+    stronger wraps the samples, and the noise floor across the whole band jumps (a strong but clean signal raises
+    only its own bins, not the median). The floor is the median of a block's spectrum; after a baseline of
+    BASIS_BLOECKE blocks, SPRUNG_DB above it for HALTE_BLOECKE blocks in a row means: start the run again, so the
+    firmware measures the window anew."""
+
+    BASIS_BLOECKE = 20
+    SPRUNG_DB = 10.0
+    HALTE_BLOECKE = 30
+
+    def __init__(self):
+        self.anfang: list[float] = []
+        self.basis: float | None = None
+        self.hoch = 0
+
+    def __call__(self, x: np.ndarray) -> bool:
+        n = 1 << int(np.log2(len(x))) if len(x) >= 64 else 0
+        if not n:
+            return False
+        boden = 10 * np.log10(np.median(np.abs(np.fft.fft(x[:n])) ** 2) / n + 1e-20)
+        if self.basis is None:
+            self.anfang.append(boden)
+            if len(self.anfang) >= self.BASIS_BLOECKE:
+                self.basis = float(np.median(self.anfang))
+            return False
+        if boden > self.basis + self.SPRUNG_DB:
+            self.hoch += 1
+        else:
+            self.hoch = 0
+            self.basis += 0.01 * (boden - self.basis)          # follows slow changes of the floor
+        return self.hoch >= self.HALTE_BLOECKE
+
+
 class _Sammler:
     """Turns the firmware's packets into IqBlocks: cs8 to complex64, LO minus RF to RF minus LO, the rest of the
     kHz moved, decimated to the wanted rate, 10 ms blocks; a jump in the sample index marks a gap."""
 
     def __init__(self, rate: float, verschiebung_hz: float, mitte_hz: float, zeit: Zeitbezug,
-                 beim_block: Callable[[IqBlock], None], index0: int):
+                 beim_block: Callable[[IqBlock], None], index0: int, bei_ueberlast: Callable[[], None] | None = None):
         self.rate, self.mitte_hz, self.zeit, self.beim_block = rate, mitte_hz, zeit, beim_block
+        self.wache = Wache()
+        self.bei_ueberlast = bei_ueberlast
         self.teiler = int(round(STREAM_RATE / rate))
         self.um = Umtaster(STREAM_RATE, rate)
         self.dreh = np.exp(-2j * np.pi * verschiebung_hz / STREAM_RATE)
@@ -140,6 +185,8 @@ class _Sammler:
         self.beim_block(IqBlock(x, self.index, self.rate, self.mitte_hz, self.zeit.utc(self.index), self.luecke))
         self.index += len(x)
         self.luecke = False
+        if self.bei_ueberlast is not None and self.wache(x):
+            self.bei_ueberlast()
 
 
 class EspdrC5(RxQuelle, TxSenke):
@@ -162,6 +209,8 @@ class EspdrC5(RxQuelle, TxSenke):
         self._tx_halt = threading.Event()
         self._sendet = False
         self.letzte_sendung: dict | None = None
+        self._letzter_neustart = 0.0
+        self.neustarts = 0          # runs started again because the level rose (Wache)
 
     @property
     def faehigkeiten(self) -> Faehigkeiten:
@@ -200,6 +249,8 @@ class EspdrC5(RxQuelle, TxSenke):
     def starte_empfang(self, mitte_hz: float, rate: float, beim_block: Callable[[IqBlock], None]) -> None:
         if rate not in RATEN:
             raise GeraeteFehler(f"ESP32-C5 (espdr) takes the rates {', '.join(f'{r / 1e3:g}' for r in RATEN)} kS/s")
+        if not empfangsband(mitte_hz):
+            raise GeraeteFehler(f"ESP32-C5 (espdr) receives only 2200-2600 and 4900-5950 MHz, not {mitte_hz / 1e6:.3f} MHz")
         self.oeffnen()
         self.stoppe_empfang()
         _, nb, *_ = _espdr()
@@ -210,16 +261,39 @@ class EspdrC5(RxQuelle, TxSenke):
 
         def lauf() -> None:
             index = 0
+            luecke_vor = False
             try:
                 while not self._rx_halt.is_set():
                     self._neu.clear()
                     mitte = self.mitte_hz
                     f = self.korrigiert(mitte)
-                    lo = nb.configure_receiver(self.link, f, 4, nb.FORMATS["cs8"], 4, self.gain)
-                    sammler = _Sammler(rate, lo * (1 + self.ppm * 1e-6) - mitte, mitte, zeit, beim_block, index)
-                    status, wert, stats = self.link.run(0, sammler, stop_flag=lambda: self._rx_halt.is_set() or self._neu.is_set())
+                    try:
+                        lo = nb.configure_receiver(self.link, f, 4, nb.FORMATS["cs8"], 4, self.gain)
+                    except nb.CommandError as exc:
+                        # A frequency the C5 cannot tune (another band chosen): wait for the next one, do not end
+                        log.warning("espdr: %.3f MHz refused (%s); waiting for another frequency", mitte / 1e6, exc)
+                        while not (self._rx_halt.is_set() or self._neu.is_set()):
+                            time.sleep(0.05)
+                        continue
+                    neu_messen = threading.Event()
+
+                    def ueberlast() -> None:
+                        # the ring runs over: a new run measures the window again (a gap of some 10 ms, marked)
+                        if time.monotonic() - self._letzter_neustart > NEUSTART_ABSTAND_S:
+                            log.info("espdr: the level rose; starting the run again to measure the ring's window")
+                            neu_messen.set()
+
+                    sammler = _Sammler(rate, lo * (1 + self.ppm * 1e-6) - mitte, mitte, zeit, beim_block, index, ueberlast)
+                    sammler.luecke = luecke_vor             # every run after the first follows a pause in the stream
+                    status, wert, stats = self.link.run(
+                        0, sammler, stop_flag=lambda: self._rx_halt.is_set() or self._neu.is_set() or neu_messen.is_set())
                     sammler.flush()
                     index = sammler.index
+                    luecke_vor = True
+                    if neu_messen.is_set():
+                        self._letzter_neustart = time.monotonic()
+                        self.neustarts += 1
+                        index += int(0.1 * rate)            # about the time the restart takes
                     if wert:
                         log.warning("espdr: run failed, code %s; restarting", wert)
                         time.sleep(0.3)

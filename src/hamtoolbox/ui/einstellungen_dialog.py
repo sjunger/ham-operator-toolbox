@@ -22,10 +22,17 @@ def verstaerkung_aus(text: str) -> dict:
     for teil in text.split(","):
         if "=" in teil:
             k, w = teil.split("=", 1)
-            try:
-                werte[k.strip()] = int(w)
-            except ValueError:
+            k, w = k.strip(), w.strip()
+            if not k or not w:
                 continue
+            for art in (int, float):            # whole numbers stay int (gain), others float (txpower_db) or text (thermal_model)
+                try:
+                    werte[k] = art(w)
+                    break
+                except ValueError:
+                    pass
+            else:
+                werte[k] = w
     return werte
 
 
@@ -270,7 +277,8 @@ class EinstellungenDialog(QDialog):
         vorhanden = self._kennungen()
         for gef in geraete.suche():
             if gef.kennung not in vorhanden:
-                v = {"lna": 24, "vga": 20, "txvga": 0} if gef.art == "hackrf" else {"gain": 40, "dgain": 42, "txgain": 0}
+                v = {"hackrf": {"lna": 24, "vga": 20, "txvga": 0},
+                     "espdr-c5": {"gain": 60, "txpower_db": -6.0}}.get(gef.art, {"gain": 40, "dgain": 42, "txgain": 0})
                 self._zeile(Geraet(gef.kennung, "empfang", gef.name, 0.0, v))
 
     def _datei(self) -> None:
