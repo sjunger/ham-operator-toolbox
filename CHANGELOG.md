@@ -6,6 +6,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.0] – 2026-11-29 – English user interface, ESP32-C5 with espdr firmware
+
 ### Added
 - **Device `espdr-c5`**: an ESP32-C5 running the espdr firmware of esp32-sdr-trx, next to the unchanged Zephyr
   firmware's device `esp32c5`. The driver loads the firmware into RAM (the flash is untouched) and uses it for both

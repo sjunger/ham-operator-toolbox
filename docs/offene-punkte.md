@@ -102,7 +102,7 @@ gelöscht, bis es im Changelog steht.
 - [x] QSO-Bereich mit Logbuch in den Klartext-Arbeitsplätzen (PSK, RTTY, Olivia, HELL): Gegenstation, Name, QTH,
       Locator, Rapporte, Beginn, Loggen/Neu, frühere QSOs („bereits gearbeitet“), Name/QTH aus dem Log vorgeschlagen
 - [ ] Veröffentlichung auf GitHub als Release Candidate (RC) – Nutzer 27.11.: 1.0.0 verschoben; vorher die übrigen
-      offenen Schritte (bis dahin 0.x, zuletzt 0.15.0)
+      offenen Schritte (bis dahin 0.x, zuletzt 0.16.0)
 
 ## Tests, die noch ausstehen
 - [x] FreeDV live über die HackRF-Kabelstrecke (V21: 700D, 700E, 1600 ohne Bitfehler)
