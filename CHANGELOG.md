@@ -6,6 +6,13 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Device `espdr-c5`**: an ESP32-C5 running the espdr firmware of esp32-sdr-trx, next to the unchanged Zephyr
+  firmware's device `esp32c5`. The driver loads the firmware into RAM (the flash is untouched) and uses it for both
+  directions, half duplex. Receive at 250 kS/s (lower rates decimated), transmit narrowband (±19 kHz) on 2320–2450
+  and 5650–5850 MHz by turning I/Q into the firmware's polar records, with an optional thermal model. Needs the espdr
+  package (`pip install -e path/to/esp32-sdr-trx`). See [docs/espdr-c5.md](docs/espdr-c5.md).
+
 ### Changed
 - **User interface in English**: all windows, menus, messages, error messages, log output and the hints of the
   band table. Qt's own texts (OK/Cancel, file dialogs) are no longer translated into German. Band plan segments,

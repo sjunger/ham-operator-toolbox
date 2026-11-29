@@ -50,7 +50,8 @@ native/bauen.sh
 ```
 
 Tests: `.venv/bin/pytest`. Requirements: `brew install hackrf` (libhackrf); for the ESP32-C5 the firmware from
-`firmware/esp32c5/` (see the README there).
+`firmware/esp32c5/` (see the README there), or the espdr firmware of esp32-sdr-trx as device `espdr-c5`
+([ESP32-C5 with the espdr firmware](docs/espdr-c5.md)).
 
 Internal documentation (in German):
 
@@ -60,6 +61,7 @@ Internal documentation (in German):
 - [Measurement log phase 0](docs/messprotokoll-phase0.md)
 - [Measurement log two HackRF](docs/messprotokoll-zwei-hackrf.md)
 - [Peculiarities of the HackRF One](docs/hackrf.md)
+- [ESP32-C5 with the espdr firmware](docs/espdr-c5.md) (in English)
 - [Clock options](docs/taktoptionen.md)
 
 ## Measurement tools
