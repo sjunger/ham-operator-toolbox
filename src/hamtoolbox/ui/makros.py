@@ -167,7 +167,7 @@ class CqSchleife(QWidget):
         if not self.aktiv:
             return
         if abgebrochen:
-            self.stoppen("abgebrochen")
+            self.stoppen("aborted")
             return
         if self._durchgang >= self.anzahl.value():
             self.stoppen(f"{self._durchgang} repetitions sent")

@@ -193,13 +193,13 @@ class EmeAnsicht(QWidget):
         self.b_d.setSingleStep(0.1)
         self.b_d.setSuffix(" m")
         self.b_typ = QComboBox()
-        for k, t in (("pf", "Prime Focus (η 0,55)"), ("off", "Offset (η 0,65)"), ("cas", "Cassegrain (η 0,62)"),
+        for k, t in (("pf", "Prime focus (η 0.55)"), ("off", "Offset (η 0.65)"), ("cas", "Cassegrain (η 0.62)"),
                      ("mesh", "Grid/mesh (η 0.45)")):
             self.b_typ.addItem(t, k)
         sz = QHBoxLayout()
         sz.addWidget(self.b_d)
         sz.addWidget(self.b_typ)
-        f.addRow("Spiegel", sz)
+        f.addRow("Dish", sz)
         self.b_p = QDoubleSpinBox()
         self.b_p.setRange(1, 5000)
         self.b_p.setSuffix(" W")
@@ -214,14 +214,14 @@ class EmeAnsicht(QWidget):
             sp.setSingleStep(0.05)
             sp.setSuffix(" dB")
         verl = QHBoxLayout()
-        for text, sp in (("TX", self.b_ktx), ("vor LNA", self.b_krx)):
+        for text, sp in (("TX", self.b_ktx), ("before LNA", self.b_krx)):
             verl.addWidget(QLabel(text))
             verl.addWidget(sp)
-        f.addRow("Kabel", verl)
+        f.addRow("Cable loss", verl)
         f.addRow("LNA noise figure", self.b_nf)
         f.addRow("Polarization", self.b_pol)
         self.b_wolken = QCheckBox("overcast (0.4 kg/m²)")
-        f.addRow("Wetter", self.b_wolken)
+        f.addRow("Weather", self.b_wolken)
         self.b_horizont = QDoubleSpinBox()
         self.b_horizont.setRange(0, 30)
         self.b_horizont.setSuffix(" °")
@@ -323,7 +323,7 @@ class EmeAnsicht(QWidget):
         self.g_ruf.setPlaceholderText("Callsign")
         s.addRow("DX station", self.g_ruf)
         self.g_loc = QLineEdit()
-        self.g_loc.setPlaceholderText("Locator, z. B. FN20")
+        self.g_loc.setPlaceholderText("Locator, e.g. FN20")
         s.addRow("Locator", self.g_loc)
         self.g_info = QLabel("")
         self.g_info.setWordWrap(True)
@@ -417,7 +417,7 @@ class EmeAnsicht(QWidget):
             w["Offset (vs. tone + Doppler)"].setText(f"{m.df_hz:+.1f} Hz (last cycle {e.df_hz:+.1f} Hz)")
             w["Width measured / expected"].setText(f"{m.breite_hz:.1f} Hz / {d['erwartet_breite']:.1f} Hz")
             w["Peak above noise (averaged)"].setText(f"{m.snr_db:.1f} dB in the 0.37 Hz bin")
-            w["Detected"].setText(("ja" if m.erkannt else "nein") + f" (last cycle {'yes' if e.erkannt else 'no'})")
+            w["Detected"].setText(("yes" if m.erkannt else "no") + f" (last cycle {'yes' if e.erkannt else 'no'})")
             f = d["f"]
             self.e_kurve.setData(f, 10 * np.log10(d["mittel_spektrum"] + 1e-30))
             self.e_einzel.setData(f, 10 * np.log10(d["einzel_spektrum"] + 1e-30))
@@ -693,7 +693,7 @@ class EmeAnsicht(QWidget):
         if best is None:
             self.f_info.setText("No usable window in the next 24 h.")
             return
-        self.f_info.setText(f"Best window in 24 h: {time.strftime('%d.%m. %H:%M UTC', time.gmtime(best.t))}, "
+        self.f_info.setText(f"Best window in 24 h: {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(best.t))}, "
                             f"moon elevation {best.alt:.0f}°, margin {best.margin:+.1f} dB")
 
     def _sked_anzeigen(self, t: float, dx) -> None:

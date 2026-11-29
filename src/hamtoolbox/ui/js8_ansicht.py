@@ -40,9 +40,9 @@ class Js8Einstellungen(QDialog):
         self.setWindowTitle("JS8 – station and automation")
         f = QFormLayout(self)
         self.info = QLineEdit(e.info)
-        self.info.setPlaceholderText("z. B. HACKRF 10MW DIPOL")
+        self.info.setPlaceholderText("e.g. HACKRF 10MW DIPOLE")
         self.status = QLineEdit(e.status)
-        self.status.setPlaceholderText("z. B. QRV, IDLE")
+        self.status.setPlaceholderText("e.g. QRV, IDLE")
         self.gruppen = QLineEdit(" ".join(e.gruppen))
         self.gruppen.setPlaceholderText("@GROUP/1 @NET …")
         self.sperr = QLineEdit(" ".join(e.sperrliste))
@@ -227,7 +227,7 @@ class Js8Ansicht(QWidget):
 
         teiler = QSplitter(Qt.Orientation.Horizontal)
         self.band = QTableWidget(0, 4)
-        self.band.setHorizontalHeaderLabels(["Hz", "Alter", "SNR", "Band activity"])
+        self.band.setHorizontalHeaderLabels(["Hz", "Age", "SNR", "Band activity"])
         self.band.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
         self.band.verticalHeader().hide()
         self.band.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -427,7 +427,7 @@ class Js8Ansicht(QWidget):
     def _relais(self) -> None:
         if not self._station:
             return
-        ziel, ok = QInputDialog.getText(self, "Relais", f"Forward via {self._station} to:")
+        ziel, ok = QInputDialog.getText(self, "Relay", f"Forward via {self._station} to:")
         if ok and ziel.strip():
             self.eingabe.setPlainText(f"{self._station}>{ziel.strip().upper()} ")
             self.eingabe.moveCursor(QTextCursor.MoveOperation.End)

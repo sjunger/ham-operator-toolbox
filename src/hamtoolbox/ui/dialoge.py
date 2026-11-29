@@ -83,7 +83,7 @@ class LogDialog(QDialog):
 
         c = seite("Contest")
         self.contest_id = QLineEdit(v.contest_id)
-        self.contest_id.setPlaceholderText("ADIF CONTEST_ID, z. B. EU-VHF, WW-DIGI, DARC-WAG")
+        self.contest_id.setPlaceholderText("ADIF CONTEST_ID, e.g. EU-VHF, WW-DIGI, DARC-WAG")
         self.stx = QLineEdit(qso.stx or v.stx)
         self.srx = QLineEdit(qso.srx or v.srx)
         self.stx_string = QLineEdit("")
@@ -147,7 +147,7 @@ class LogDialog(QDialog):
                         ("Own antenna (MY_ANTENNA)", self.antenne), ("Notes (NOTES)", self.notizen)):
             w_.addRow(name, w)
         self.felder = QTableWidget(4, 2)
-        self.felder.setHorizontalHeaderLabels(["ADIF field", "Wert"])
+        self.felder.setHorizontalHeaderLabels(["ADIF field", "Value"])
         self.felder.horizontalHeader().setStretchLastSection(True)
         self.felder.verticalHeader().hide()
         w_.addRow("More fields", self.felder)
@@ -246,7 +246,9 @@ class BakeDialog(QDialog):
         self.anzahl.setRange(0, 1000)
         self.anzahl.setSpecialValueText("endless (until Halt Tx)")
         self.anzahl.setValue(0)
-        for name, w in (("Identification", self.text), ("Tempo", self.wpm), ("Then", self.traeger),
+        self.text.setMinimumWidth(self.text.fontMetrics().horizontalAdvance(self.text.text() + "MMMMMM"))
+        self.anzahl.setMinimumWidth(self.anzahl.fontMetrics().horizontalAdvance("endless (until Halt Tx)") + 40)
+        for name, w in (("Identification", self.text), ("Speed", self.wpm), ("Then", self.traeger),
                         ("Audio frequency", self.audio), ("Repetitions", self.anzahl)):
             f.addRow(name, w)
         lay.addLayout(f)

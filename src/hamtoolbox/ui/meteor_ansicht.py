@@ -33,7 +33,8 @@ from hamtoolbox.himmel.daten import Himmelsdaten
 from hamtoolbox.ui.himmel_ansicht import Himmelsansicht, Kompass
 
 ES_MIN_KM, ES_MAX_KM = esmodell.EIN_SPRUNG_MIN_KM, round(esmodell.EIN_SPRUNG_MAX_KM, -1)
-SPRUNG_FARBE = {"kurz": "#ffc94a", "1 Sprung": "#5fd38d", "2 Sprünge": "#6ee7ff", "mehrfach": "#d58cff"}
+MONATE = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+SPRUNG_FARBE = {"short": "#ffc94a", "1 hop": "#5fd38d", "2 hops": "#6ee7ff", "multi-hop": "#d58cff"}
 
 
 class MeteorAnsicht(QWidget):
@@ -138,8 +139,8 @@ class MeteorAnsicht(QWidget):
         w = QWidget()
         v = QVBoxLayout(w)
         self.strom_liste = QTableWidget(0, 7)
-        self.strom_liste.setHorizontalHeaderLabels(["Strom", "Name", "ZHR now", "Maximum", "Radiant Az",
-                                                    "Elevation", "wirksam"])
+        self.strom_liste.setHorizontalHeaderLabels(["Shower", "Name", "ZHR now", "Maximum", "Radiant Az",
+                                                    "Elevation", "Effective"])
         self.strom_liste.verticalHeader().hide()
         self.strom_liste.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.strom_liste.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
@@ -149,8 +150,8 @@ class MeteorAnsicht(QWidget):
         self.vorschau.setLabel("left", "Rate (effective)")
         self.vorschau.showGrid(x=True, y=True, alpha=0.2)
         self.vorschau.addLegend()
-        self.kurve_ges = self.vorschau.plot(pen=pg.mkPen("#6ee7ff", width=2), name="gesamt")
-        self.kurve_spor = self.vorschau.plot(pen=pg.mkPen("#ffc94a", width=1), name="sporadisch")
+        self.kurve_ges = self.vorschau.plot(pen=pg.mkPen("#6ee7ff", width=2), name="total")
+        self.kurve_spor = self.vorschau.plot(pen=pg.mkPen("#ffc94a", width=1), name="sporadic")
         v.addWidget(self.vorschau, 1)
         self.unter.addTab(w, "Showers")
 
@@ -205,7 +206,7 @@ class MeteorAnsicht(QWidget):
         self.gegen_ruf.setPlaceholderText("Callsign")
         f.addRow("DX station", self.gegen_ruf)
         self.gegen_loc = QLineEdit()
-        self.gegen_loc.setPlaceholderText("Locator, z. B. IO91wm")
+        self.gegen_loc.setPlaceholderText("Locator, e.g. IO91wm")
         self.gegen_loc.textChanged.connect(self._sked_rechnen)
         f.addRow("Locator", self.gegen_loc)
         self.sked_info = QLabel("")
@@ -254,7 +255,7 @@ class MeteorAnsicht(QWidget):
         self.es_plot.addItem(self.es_punkte)
         oben.addWidget(self.es_plot, 3)
         self.es_baender = QTableWidget(len(esmodell.BAENDER), 3)
-        self.es_baender.setHorizontalHeaderLabels(["Band", "foEs needed", "jetzt"])
+        self.es_baender.setHorizontalHeaderLabels(["Band", "foEs needed", "now"])
         self.es_baender.verticalHeader().hide()
         self.es_baender.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.es_baender.setToolTip("foEs at which the band opens over a full hop (≈ 2350 km); shorter "
@@ -267,7 +268,7 @@ class MeteorAnsicht(QWidget):
         oben.addWidget(self.es_baender, 1)
         v.addLayout(oben, 2)
         self.es_liste = QTableWidget(0, 8)
-        self.es_liste.setHorizontalHeaderLabels(["UTC", "dB", "Station", "Locator", "km", "Direction", "Sprung",
+        self.es_liste.setHorizontalHeaderLabels(["UTC", "dB", "Station", "Locator", "km", "Direction", "Hops",
                                                  "foEs ≥ / center"])
         self.es_liste.verticalHeader().hide()
         self.es_liste.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -316,7 +317,7 @@ class MeteorAnsicht(QWidget):
 
     def _es_erneuern(self) -> None:
         t = self.jetzt()
-        self.zeit.setText(time.strftime("%d.%m.%Y %H:%M UTC", time.gmtime(t))
+        self.zeit.setText(time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(t))
                           + ("  (live)" if self.versatz_s == 0 else f"  (shifted {self.versatz_s / 3600:+.0f} h)"))
         jetzt = time.time()
         self._berichte = [b for b in self._berichte if jetzt - b.t < 3600]
@@ -335,7 +336,7 @@ class MeteorAnsicht(QWidget):
         self.es_info.setText(text + f"<br>Outlook: {aussicht}")
         for i, (name, f) in enumerate(esmodell.BAENDER.items()):
             offen = name in o.offen
-            item = QTableWidgetItem("offen" if offen else "–")
+            item = QTableWidgetItem("open" if offen else "–")
             if offen:
                 item.setBackground(pg.mkColor("#1f5f2a"))
             self.es_baender.setItem(i, 2, item)
@@ -349,7 +350,7 @@ class MeteorAnsicht(QWidget):
     def setze_daten(self, daten: Himmelsdaten) -> None:
         self.daten = daten
         self.himmel.sternbilder = daten.sternbilder
-        stand = time.strftime("%d.%m.%Y", time.localtime(daten.stand)) if daten.stand else ""
+        stand = time.strftime("%Y-%m-%d", time.localtime(daten.stand)) if daten.stand else ""
         self.quelle.setText({"netz": f"Data: meteor-scatter.j-lab.io ({stand})",
                              "zwischenspeicher": f"Data: cache ({stand})",
                              "eingebaut": "Data: built-in (without countries and constellations)"}[daten.herkunft])
@@ -376,7 +377,7 @@ class MeteorAnsicht(QWidget):
         t = self.jetzt()
         self.lage = meteor.lage(self.lat, self.lon, t, self.daten.stroeme)
         lg = self.lage
-        self.zeit.setText(time.strftime("%d.%m.%Y %H:%M UTC", time.gmtime(t))
+        self.zeit.setText(time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(t))
                           + ("  (live)" if self.versatz_s == 0 else f"  (shifted {self.versatz_s / 3600:+.0f} h)"))
         self.himmel.lage = lg
         self.himmel.update()
@@ -395,7 +396,7 @@ class MeteorAnsicht(QWidget):
             return
         self.strom_liste.setRowCount(len(lg.stroeme))
         for i, s in enumerate(lg.stroeme):
-            maximum = f"{s.strom.peak[1]:.1f}.{s.strom.peak[0]:02d}."
+            maximum = f"{MONATE[s.strom.peak[0] - 1]} {s.strom.peak[1]:.1f}"
             werte = (s.strom.code, s.strom.name + (" (daytime shower)" if s.strom.tag and "Tag" not in s.strom.name else ""),
                      f"{s.zhr:.0f}", maximum + f" ({s.tage:+.1f} d)", f"{s.az:.0f}°", f"{s.alt:+.0f}°",
                      f"{s.wirksam:.1f}")

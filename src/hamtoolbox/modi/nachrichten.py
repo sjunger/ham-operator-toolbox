@@ -5,7 +5,7 @@ from __future__ import annotations
 
 def standard(eigen: str, locator: str, gegen: str = "", rapport: int = -10) -> list[str]:
     """Tx1–Tx6. Ohne Gegenstation steht dort „<DX>“ als Platzhalter."""
-    eigen = eigen.strip().upper() or "<RUF>"
+    eigen = eigen.strip().upper() or "<CALL>"
     loc4 = locator.strip()[:4].upper() if len(locator.strip()) >= 4 else ""
     dx = gegen.strip().upper() or "<DX>"
     r = f"{rapport:+03d}"
@@ -29,7 +29,7 @@ def contest(art: str, eigen: str, locator: str, gegen: str = "", rapport: int = 
     Sonst die Standardnachrichten."""
     if art not in ("eu_vhf", "ww_digi"):
         return standard(eigen, locator, gegen, rapport)
-    eigen_u = eigen.strip().upper() or "<RUF>"
+    eigen_u = eigen.strip().upper() or "<CALL>"
     dx = gegen.strip().upper() or "<DX>"
     loc4 = locator.strip()[:4].upper()
     t = standard(eigen, locator, gegen, rapport)

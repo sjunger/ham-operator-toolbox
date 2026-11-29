@@ -67,8 +67,9 @@ def bauen(ordner: Path) -> Path:
             "CFBundleExecutable": "HAM Operator Toolbox", "CFBundleIconFile": "HAM Operator Toolbox",
             "LSMinimumSystemVersion": "12.0", "NSHighResolutionCapable": True,
             "NSHumanReadableCopyright": "Copyright Stefan Junger",
-            "NSMicrophoneUsageDescription": "HAM Operator Toolbox sendet Sprache vom Mikrofon in FreeDV (nur bei gedrückter "
-                                            "Sprechtaste).",
+            "NSMicrophoneUsageDescription": "HAM Operator Toolbox transmits voice from the microphone in FreeDV and M17 "
+                                            "(only while the PTT button is pressed).",
+            "CFBundleDevelopmentRegion": "en", "CFBundleLocalizations": ["en"],
         }, fh)
     starter = macos / "HAM Operator Toolbox"
     starter.write_text("#!/bin/sh\n# Starter für HAM Operator Toolbox aus der Entwicklungsumgebung\n"

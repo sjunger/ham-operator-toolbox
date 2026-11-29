@@ -101,8 +101,11 @@ def test_filter_hebt_dxpedition_hervor():
     assert b.art == "cq"
 
 
-def test_fenster_und_abstimmen():
+def test_fenster_und_abstimmen(monkeypatch):
     from PySide6.QtWidgets import QApplication, QPushButton
+
+    from hamtoolbox.ui.dxped_ansicht import DXpeditionFenster
+    monkeypatch.setattr(DXpeditionFenster, "_heute", lambda self: HEUTE)       # Beispieldaten gelten um HEUTE
 
     from hamtoolbox.dienste import konfiguration
     from hamtoolbox.ui.hauptfenster import Hauptfenster

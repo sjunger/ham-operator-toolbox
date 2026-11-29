@@ -375,7 +375,7 @@ class _Stationen(_Seite):
         self.form.addRow("Location", self.standort)
         self.form.addRow("", self.standort_info)
         self.form.addRow("Class of the station", self.klasse)
-        self.form.addRow("IARU-Region", self.region)
+        self.form.addRow("IARU region", self.region)
         self.form.addRow("DOK of the station", self.dok)
         self.form.addRow("Log file", self.log)
         hinweis = QLabel("Log service accounts (QRZ, LoTW …) of this station: Log → Accounts when the station is active. "

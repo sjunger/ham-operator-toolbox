@@ -367,7 +367,7 @@ class CabrilloDialog(QDialog):
             w.setCalendarPopup(True)
         zr = QHBoxLayout()
         zr.addWidget(self.von)
-        zr.addWidget(QLabel("bis"))
+        zr.addWidget(QLabel("to"))
         zr.addWidget(self.bis)
         links.addRow("Period", zr)
         self.nur_auswahl = QCheckBox(f"only the selected QSOs ({len(saetze_auswahl)})")

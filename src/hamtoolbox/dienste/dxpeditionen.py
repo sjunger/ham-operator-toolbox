@@ -95,7 +95,7 @@ class DXpedition:
         if self.kommend(heute):
             return "upcoming"
         if self.vorbei(heute):
-            return "vorbei"
+            return "over"
         return "announced"
 
 

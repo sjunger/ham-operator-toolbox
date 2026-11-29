@@ -165,7 +165,7 @@ class BaenderDialog(QDialog):
         alt = self.filter.currentText()
         self.filter.blockSignals(True)
         self.filter.clear()
-        self.filter.addItem("alle")
+        self.filter.addItem("all")
         self.filter.addItems(sorted({familie(b.modus) for b in self.baender}))
         i = self.filter.findText(alt)
         self.filter.setCurrentIndex(i if i >= 0 else 0)
@@ -177,7 +177,7 @@ class BaenderDialog(QDialog):
         fam = self.filter.currentText()
         self.tabelle.setRowCount(0)
         for i, b in sorted(enumerate(self.baender), key=lambda x: (x[1].dial_hz, x[1].name)):
-            if fam not in ("", "alle") and familie(b.modus) != fam:
+            if fam not in ("", "all") and familie(b.modus) != fam:
                 continue
             stufe, grund = bd.pruefen(b, self.klasse, self.contest)
             r = self.tabelle.rowCount()

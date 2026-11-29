@@ -18,6 +18,18 @@ versioning according to [Semantic Versioning](https://semver.org/).
   band table. Qt's own texts (OK/Cancel, file dialogs) are no longer translated into German. Band plan segments,
   guest country rules and the CW, EME, meteor and rain scatter views use English terms; decimal points instead of
   commas in frequencies. README and changelog in English.
+- English UI, remaining spots found while walking through the running app: table columns and form labels in the
+  FreeDATA, JS8, EME, meteor scatter, Sporadic-E and airplane scatter views, compass points (E/SE/NE instead of
+  O/SO/NO), hop categories, “e.g.” in input hints, the placeholder `<CALL>` in the standard messages without a
+  callsign, dates as YYYY-MM-DD, city names on the rain radar map (the former German names still work as input).
+- Settings: the pages scroll on small screens instead of overlapping texts; the CW beacon dialog shows the
+  identification and the repetitions in full; the band table no longer shows “RX only” twice for listening entries.
+- Workspaces with a header line (PSK/RTTY/Olivia, HELL, Listen, FreeDV, M17, Packet) describe the chosen band right
+  away (mode, dial, “– start RX”) instead of “Choose a band with mode …” until reception starts. Filter widths
+  in Listen with a decimal point.
+
+### Fixed
+- A DXpedition test depended on the current date.
 
 ## [0.15.0] – 2026-11-27 – CW decoder, APRS-IS, LoRa APRS, rotator
 

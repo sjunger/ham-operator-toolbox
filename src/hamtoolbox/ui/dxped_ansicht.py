@@ -99,7 +99,7 @@ class DXpeditionFenster(QWidget):
         self._gearbeitet = gearbeitet or set()
         self.laden.setEnabled(True)
         if k.stand:
-            zeit = dt.datetime.fromtimestamp(k.stand, dt.timezone.utc).strftime("%d.%m.%Y %H:%M UTC")
+            zeit = dt.datetime.fromtimestamp(k.stand, dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
             self.stand.setText(f"{len(k.eintraege)} entries, as of {zeit}")
         else:
             self.stand.setText("no data (offline?)")

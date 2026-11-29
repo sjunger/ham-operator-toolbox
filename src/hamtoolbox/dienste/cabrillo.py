@@ -164,7 +164,7 @@ def erzeugen(saetze: list[dict], rufzeichen: str, locator: str, v: CabrilloVorga
         next(iter(modi), "DG"), "DIGI")
     kat_band = KAT_BAND.get(next(iter(baender)), "ALL") if len(baender) == 1 else "ALL"
     erstellt = erstellt or dt.datetime.now(dt.timezone.utc)
-    kopf = ["START-OF-LOG: 3.0", f"CREATED-BY: HAM Operator Toolbox {__version__}", f"CONTEST: {v.contest or 'UNBEKANNT'}",
+    kopf = ["START-OF-LOG: 3.0", f"CREATED-BY: HAM Operator Toolbox {__version__}", f"CONTEST: {v.contest or 'UNKNOWN'}",
             f"CALLSIGN: {ruf}", f"CATEGORY-OPERATOR: {v.operator}", f"CATEGORY-ASSISTED: {v.assistiert}",
             f"CATEGORY-BAND: {kat_band}", f"CATEGORY-MODE: {kat_modus}", f"CATEGORY-POWER: {v.leistung}",
             f"CATEGORY-TRANSMITTER: {v.sender}", f"GRID-LOCATOR: {loc}"]

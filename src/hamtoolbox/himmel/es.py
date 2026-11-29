@@ -61,12 +61,12 @@ def foes_fuer(f_mhz: float, d_km: float = EIN_SPRUNG_MAX_KM) -> float:
 
 def sprungart(d_km: float) -> str:
     if d_km < EIN_SPRUNG_MIN_KM:
-        return "kurz"
+        return "short"
     if d_km <= EIN_SPRUNG_MAX_KM:
-        return "1 Sprung"
+        return "1 hop"
     if d_km <= 2 * EIN_SPRUNG_MAX_KM:
-        return "2 Sprünge"
-    return "mehrfach"
+        return "2 hops"
+    return "multi-hop"
 
 
 #: Mittenfrequenzen der Bänder, die für Sporadic-E in Frage kommen (MHz)

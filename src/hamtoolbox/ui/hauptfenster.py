@@ -432,7 +432,8 @@ class Hauptfenster(QMainWindow):
         self._dxped_gemeldet: dict[str, float] = {}
         self._dxped_geladen.connect(self._dxped_uebernehmen)
         threading.Thread(target=self._himmel_laden, args=(ntp_pruefen,), daemon=True, name="himmelsdaten").start()
-        self.freedv.modus_geaendert.connect(lambda: self.empfang.laeuft and self._dekodierung_einrichten())
+        self.freedv.modus_geaendert.connect(lambda: self._dekodierung_einrichten() if self.empfang.laeuft
+                                            else self._kopfzeile())
         self.packet.stopp.connect(self.halt_tx)
         self.sstv.stopp.connect(self.halt_tx)
         self.datv.starten.connect(self._datv_starten)
@@ -1178,7 +1179,7 @@ class Hauptfenster(QMainWindow):
             from hamtoolbox.geraete import gastland
             text = gastland.recht(bp.ORT.land, self.e.station.klasse or "A")[1] + " (regulations of the guest country take precedence)"
         if bp.ORT.region != 1:
-            text += (" – " if text else "") + f"IARU-Region {bp.ORT.region}"
+            text += (" – " if text else "") + f"IARU region {bp.ORT.region}"
             if bp.ORT.region not in bp.REGIONEN_MIT_BANDPLAN:
                 text += ": band plan not yet available, RX only"
         if text and getattr(self, "_ort_text", "") != text:
@@ -1488,6 +1489,7 @@ class Hauptfenster(QMainWindow):
             # MSK144 wie WSJT-X: Ton 0 bei 1000 Hz (Signalmitte 1500 Hz, belegt ≈ 2,4 kHz)
             self.bedienung.rx_hz.setValue(1000)
             self.bedienung.tx_hz.setValue(1000)
+        self._kopfzeile()
         if self.empfang.laeuft:
             self._dekodierung_einrichten()
         self.statusBar().showMessage(f"{b.anzeige}: Dial {b.dial_hz / 1e6:.6f} MHz"
@@ -1536,6 +1538,7 @@ class Hauptfenster(QMainWindow):
             if self.jtty_empf:
                 self.jtty_empf.beenden()
                 self.jtty_empf = None
+            self._kopfzeile()
             self.statusBar().showMessage("Receive stopped")
             return
         self._datv_empfang_stoppen()                  # das Empfangsgerät kann nur einer nutzen
@@ -1663,7 +1666,38 @@ class Hauptfenster(QMainWindow):
                 # weich nachführen: kein Neuabstimmen des Geräts, kein Neustart des Kanals
                 self.empfang.kanal.setze_dial_weich(self._dial_hz() + k)
 
+    def _kopfzeile(self) -> None:
+        """Kopfzeile der Arbeitsplätze mit eigener Zeile (Hören, Klartext, HELL, M17, FreeDV, Packet) zum
+        gewählten Band, auch ohne laufenden Empfang („– start RX“). Fehlende Bibliotheken meldet die Einrichtung
+        des Empfangs danach selbst."""
+        b = self.kopf.aktuelles_band
+        if not b:
+            return
+        mhz = b.dial_hz / 1e6
+        rest = "" if self.empfang.laeuft else " – start RX"
+        if ba.ist_hoeren(b.modus):
+            self.hoera.kopf.setText(f"Listen {b.modus.upper()} – {self.hoera.breite.currentText()}, RX only" + rest)
+        elif ba.ist_m17(b.modus):
+            self.m17a.kopf.setText(f"M17 – FM, channel {mhz:.4f} MHz (4FSK 4800 Bd, Codec2 3200)" + rest)
+        elif freedvmodul.ist_freedv(b.modus):
+            self.freedv.kopf.setText(f"FreeDV {self.freedv.modus.currentText()} – USB, dial {mhz:.4f} MHz "
+                                     "(modem around 1500 Hz)" + rest)
+        elif packetmodul.ist_packet(b.modus):
+            if packetmodul.ist_lora(b.modus):
+                text = f"LoRa APRS – SF 12, 125 kHz, CR 4/5, channel {mhz:.4f} MHz"
+            elif packetmodul.ist_9600(b.modus):
+                text = f"Packet 9600 Bd G3RUH, FM – channel {mhz:.4f} MHz"
+            elif packetmodul.ist_kw(b.modus):
+                text = f"Packet 300 Bd AFSK, SSB (tones 1600/1800 Hz) – dial USB {mhz:.4f} MHz"
+            else:
+                text = f"Packet 1200 Bd AFSK, FM – channel {mhz:.4f} MHz"
+            self.packet.kopf.setText(text + rest)
+        elif ba.ist_klartext(b.modus):
+            ansicht = self.hell if ba.ist_hell(b.modus) else self.klartext
+            ansicht.kopf.setText(f"{b.modus} – USB, dial {mhz:.4f} MHz, signal at the RX frequency above dial" + rest)
+
     def _dekodierung_einrichten(self) -> None:
+        self._kopfzeile()
         self._cw_lesen_einrichten()
         self._breit_loesen()
         self._bake_einrichten()
@@ -1705,7 +1739,6 @@ class Hauptfenster(QMainWindow):
                     self._freedv_ton = TonAusgabe()
                 except Exception as exc:  # kein Audioausgang: Anzeige trotzdem
                     log.warning("M17: audio output not possible: %s", exc)
-            self.m17a.kopf.setText(f"M17 – FM, channel {b.dial_hz / 1e6:.4f} MHz (4FSK 4800 Bd, Codec2 3200)")
             return
         if not (b and freedvmodul.ist_freedv(b.modus)):
             self._freedv_ton_stoppen()
@@ -1730,8 +1763,6 @@ class Hauptfenster(QMainWindow):
                     self._freedv_ton = TonAusgabe()
                 except Exception as exc:  # kein Audioausgang: Anzeige trotzdem
                     log.warning("FreeDV: audio output not possible: %s", exc)
-            self.freedv.kopf.setText(f"FreeDV {self.freedv.modus.currentText()} – USB, Dial {b.dial_hz / 1e6:.4f} MHz "
-                                     "(modem around 1500 Hz)")
             return
         if not (b and ba.ist_freedata(b.modus)):
             self._fd_beenden()
@@ -1775,7 +1806,6 @@ class Hauptfenster(QMainWindow):
                 self._breit_empf = lora.LoraAprsEmpfaenger(self._packet_empfangen)
                 self._breit = Kanal(self.empfang.kanal.dial_hz, lora.RATE_EMPFANG, 75_000)
                 self.empfang.beobachter.append(self._breit.verarbeite)
-                self.packet.kopf.setText(f"LoRa APRS – SF 12, 125 kHz, CR 4/5, channel {b.dial_hz / 1e6:.4f} MHz")
             elif packetmodul.ist_9600(b.modus):
                 from hamtoolbox.dsp.kanal import Kanal
                 from hamtoolbox.modi.packet.g3ruh import G3ruhEmpfaenger
@@ -1783,15 +1813,12 @@ class Hauptfenster(QMainWindow):
                 self._breit_empf = G3ruhEmpfaenger(self._packet_empfangen)
                 self._breit = Kanal(self.empfang.kanal.dial_hz, 48_000, 12_000)
                 self.empfang.beobachter.append(self._breit.verarbeite)
-                self.packet.kopf.setText(f"Packet 9600 Bd G3RUH, FM – channel {b.dial_hz / 1e6:.4f} MHz")
             elif packetmodul.ist_kw(b.modus):
                 self.klartext_empf = AfskEmpfaenger(self._packet_empfangen, fm=False, p=packetmodul.parameter(b.modus))
                 self._usb = UsbDemodulator()
-                self.packet.kopf.setText(f"Packet 300 Bd AFSK, SSB (tones 1600/1800 Hz) – dial USB {b.dial_hz / 1e6:.4f} MHz")
             else:
                 self.klartext_empf = AfskEmpfaenger(self._packet_empfangen)
                 self._usb = lambda y: y                     # FM: komplexes Basisband um die Kanalmitte
-                self.packet.kopf.setText(f"Packet 1200 Bd AFSK, FM – channel {b.dial_hz / 1e6:.4f} MHz")
             return
         if b and kgstvmodul.ist_kgstv(b.modus):
             self.sammler = None
@@ -3470,7 +3497,7 @@ class Hauptfenster(QMainWindow):
                 self._freedv_ton = TonAusgabe()
             except Exception as exc:  # kein Audioausgang: Pegel trotzdem
                 log.warning("Listen: audio output not possible: %s", exc)
-        self.hoera.kopf.setText(f"Listen {art} – {self.hoera.breite.currentText()}, RX only")
+        self._kopfzeile()
 
     def _hoer_fm_puffer(self, y) -> None:
         self._hoer_fm.append(y)
@@ -3494,6 +3521,7 @@ class Hauptfenster(QMainWindow):
         if not (b and ba.ist_hoeren(b.modus)):
             return
         self.kopf.dial_grenzen(b, breite)                # breiteres Filter: Dial weiter vom Bandrand weg
+        self._kopfzeile()
         if self.empfang.laeuft:
             self._dekodierung_einrichten()
 

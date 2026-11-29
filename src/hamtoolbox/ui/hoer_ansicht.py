@@ -73,7 +73,7 @@ class HoerAnsicht(QWidget):
         self.breite.blockSignals(True)
         self.breite.clear()
         for b in hoeren.BREITEN[art]:
-            self.breite.addItem(f"{b / 1000:.1f} kHz".replace(".", ","), b)
+            self.breite.addItem(f"{b / 1000:.1f} kHz", b)
         self.breite.setCurrentIndex(self.breite.findData(hoeren.STANDARD_BREITE[art]))
         self.breite.blockSignals(False)
 

@@ -93,7 +93,7 @@ class FreedataAnsicht(QWidget):
         links = QGroupBox("Heard stations")
         lv = QVBoxLayout(links)
         self.stationen = QTableWidget(0, 5)
-        self.stationen.setHorizontalHeaderLabels(["Callsign", "Locator", "Art", "S/N", "UTC"])
+        self.stationen.setHorizontalHeaderLabels(["Callsign", "Locator", "Type", "S/N", "UTC"])
         self.stationen.verticalHeader().hide()
         self.stationen.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.stationen.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)

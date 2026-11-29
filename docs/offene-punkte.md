@@ -106,8 +106,13 @@ gelöscht, bis es im Changelog steht.
 
 ## Tests, die noch ausstehen
 - [x] FreeDV live über die HackRF-Kabelstrecke (V21: 700D, 700E, 1600 ohne Bitfehler)
-- [ ] Neue Oberfläche in der laufenden App durchprobieren (Arbeitsplätze, Filter, DXpeditionen, Airplane Scatter,
-      EME-Echo, FreeDATA, JS8)
+- [x] Neue Oberfläche in der laufenden App durchprobieren (Arbeitsplätze, Filter, DXpeditionen, Airplane Scatter,
+      EME-Echo, FreeDATA, JS8) – 29.11.: alle Arbeitsplätze, Unterreiter und Dialoge als Bild durchgesehen (keine
+      Ausnahme), App im Testordner bedient; übersehene deutsche Wörter, Datumsformat, Städtenamen, abgeschnittene
+      Felder behoben. Bedienung mit echtem Empfang (Dekodierungen, Rechtsklick auf Stationen) nicht abgedeckt
+- [x] Kopfzeile „Choose a band with mode …“ stand in HELL, FreeDV, Hören, Packet, PSK/RTTY/Olivia auch bei
+      gewähltem Band, bis der Empfang lief – Nutzer 29.11.: beheben; jetzt Band, Dial und „– start RX“ sofort
+- [x] macOS-Menü: Alternativeintrag „Beenden und Fenster beibehalten“ (⌥) kommt von macOS in Systemsprache – Nutzer 29.11.: ignorieren
 - [ ] Logserver-Uploads gegen die echten Dienste (QRZ.com, Club Log, eQSL, LoTW/TQSL)
 - [ ] Mit Funkaufbau zwischen zwei Stationen (Nutzer meldet, wenn vorhanden): FreeDATA-Dialog über Funk, Gegenprobe
       mit Original-FreeDATA, Gegenprobe JS8 mit Original-JS8Call, echtes Mondecho, Airplane Scatter über Flugzeuge

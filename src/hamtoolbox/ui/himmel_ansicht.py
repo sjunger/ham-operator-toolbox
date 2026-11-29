@@ -103,7 +103,7 @@ class Himmelsansicht(QWidget):
                 lang = az % 45 == 0
                 p.drawLine(QPointF(x, self._y(0)), QPointF(x, self._y(0) + (8 if lang else 4)))
                 if lang:
-                    name = {0: "N", 45: "NO", 90: "O", 135: "SO", 180: "S", 225: "SW", 270: "W", 315: "NW"}[az]
+                    name = {0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SW", 270: "W", 315: "NW"}[az]
                     p.drawText(QPointF(x - 8, h - 6), name)
         if lg is None:
             p.end()
@@ -257,7 +257,7 @@ class Kompass(QWidget):
             p.setPen(QPen(QColor(220, 235, 250, 160 if lang else 70), 1))
             p.drawLine(punkt(az, r), punkt(az, r - (10 if lang else 5)))
         p.setPen(QColor("#c8d6e8"))
-        for az, n in ((0, "N"), (90, "O"), (180, "S"), (270, "W")):
+        for az, n in ((0, "N"), (90, "E"), (180, "S"), (270, "W")):
             q = punkt(az, r + 12)
             p.drawText(QRectF(q.x() - 8, q.y() - 8, 16, 16), Qt.AlignmentFlag.AlignCenter, n)
         lg = self.lage

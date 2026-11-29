@@ -455,5 +455,5 @@ class Kopfleiste(QWidget):
         else:
             text = f"Time: {z.abweichung_s * 1000:+.0f} ms"
         self.zeitsync.setText(text)
-        self.zeitsync.setToolTip(f"NTP-Server {z.server}")
+        self.zeitsync.setToolTip(f"NTP server {z.server}")
         self.zeitsync.setStyleSheet(f"color:white; background:{farben[z.zustand]}; padding:2px 6px; border-radius:3px")

@@ -4,8 +4,8 @@ Kalibrierung, Verstärkung), Dienste."""
 from __future__ import annotations
 
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
-                               QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
-                               QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
+                               QFileDialog, QFormLayout, QFrame, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
+                               QPushButton, QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from hamtoolbox import geraete
 from hamtoolbox.dienste.konfiguration import Einstellungen, Geraet
@@ -48,7 +48,11 @@ class EinstellungenDialog(QDialog):
 
         def seite(titel: str) -> QVBoxLayout:
             w = QWidget()
-            self.reiter.addTab(w, titel)
+            rollen = QScrollArea()                 # kleine Bildschirme: Seite rollt statt Texte zu überdecken
+            rollen.setWidgetResizable(True)
+            rollen.setFrameShape(QFrame.Shape.NoFrame)
+            rollen.setWidget(w)
+            self.reiter.addTab(rollen, titel)
             return QVBoxLayout(w)
 
         s_station, s_geraete, s_dienste = seite("Station"), seite("Devices"), seite("Services")
@@ -126,7 +130,7 @@ class EinstellungenDialog(QDialog):
         zeit = QGroupBox("Time")
         df = QFormLayout(zeit)
         self.ntp = QLineEdit(e.dienste.ntp_server)
-        df.addRow("NTP-Server", self.ntp)
+        df.addRow("NTP server", self.ntp)
         s_dienste.addWidget(zeit)
 
         psk = QGroupBox("PSK Reporter")
@@ -153,7 +157,7 @@ class EinstellungenDialog(QDialog):
         self.cluster.setToolTip("Telnet node of a DX cluster (host:port); login with your own callsign. "
                                 "Spots in the window HAM Operator Toolbox → DX-Cluster (Ctrl+K). Off by default.")
         self.cluster_adresse = QLineEdit(e.dienste.dxcluster_adresse)
-        self.cluster_adresse.setPlaceholderText("Host:Port, z. B. dxc.ve7cc.net:23")
+        self.cluster_adresse.setPlaceholderText("Host:Port, e.g. dxc.ve7cc.net:23")
         cl.addWidget(self.cluster)
         cl.addWidget(self.cluster_adresse, 1)
         s_dienste.addWidget(cluster)

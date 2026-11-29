@@ -71,7 +71,7 @@ def sendebewertung(band, klasse: str, contest: bool = False) -> tuple[bool, str]
     vorsieht; „nur Empfang“, wenn die eigene Genehmigungsklasse dort nicht senden darf."""
     from hamtoolbox.geraete import bandplan
     if ba.ist_hoeren(band.modus):
-        return True, "Listen – RX only"
+        return True, "listening mode"
     tx = band.sende_dial_hz(band.dial_hz)
     if sicherheit.amateurband(tx) is None:
         return True, "TX frequency outside the amateur radio bands (converter)"

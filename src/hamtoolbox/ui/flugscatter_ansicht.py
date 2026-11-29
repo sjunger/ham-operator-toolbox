@@ -22,7 +22,7 @@ from hamtoolbox.himmel import flugscatter as fs
 
 QUELLEN = [("netz", "Network (adsb.lol)"), ("sbs", "own receiver (SBS)"), ("beide", "Network and own receiver")]
 FOLGEN = [("aus", "do not track the rotator"), ("mitte", "Path midpoint"), ("flugzeug", "selected aircraft")]
-SPALTEN = ["UTC", "in", "Duration", "Flight", "Typ", "Altitude", "Distance to path", "Doppler", "El here/there", "Quality"]
+SPALTEN = ["UTC", "in", "Duration", "Flight", "Type", "Altitude", "Distance to path", "Doppler", "El here/there", "Quality"]
 
 
 def _farbe(g: float) -> str:
@@ -51,7 +51,7 @@ class FlugscatterAnsicht(QWidget):
         kopf = QHBoxLayout()
         kopf.addWidget(QLabel("DX station"))
         self.g_loc = QLineEdit()
-        self.g_loc.setPlaceholderText("Locator, z. B. JN58td")
+        self.g_loc.setPlaceholderText("Locator, e.g. JN58td")
         self.g_loc.setMinimumWidth(110)
         self.g_loc.setMaximumWidth(140)
         kopf.addWidget(self.g_loc)

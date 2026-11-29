@@ -20,7 +20,7 @@ def test_sprunggeometrie():
     # Faustregeln: 6 m über einen ganzen Sprung braucht foEs ≈ 9–10 MHz, 2 m ≈ 26–28 MHz
     assert 8.5 < es.foes_fuer(50.3) < 10 and 25 < es.foes_fuer(144.2) < 28.5
     assert es.muf(es.foes_fuer(50.3)) == pytest.approx(50.3)
-    assert [es.sprungart(d) for d in (500, 1500, 3000, 6000)] == ["kurz", "1 Sprung", "2 Sprünge", "mehrfach"]
+    assert [es.sprungart(d) for d in (500, 1500, 3000, 6000)] == ["short", "1 hop", "2 hops", "multi-hop"]
 
 
 def test_klimatologie():
