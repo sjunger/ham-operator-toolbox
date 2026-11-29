@@ -1565,7 +1565,7 @@ class Hauptfenster(QMainWindow):
             self.kopf.start.blockSignals(False)
             return
         self.empfang.kanal.setze_dial(dial + self.wasserfall.korrektur.value())
-        self.wasserfall.driftsuche.setChecked(self.empfang.art == "esp32c5")
+        self.wasserfall.driftsuche.setChecked(self.empfang.art in ("esp32c5", "espdr-c5"))
         self._dekodierung_einrichten()
         self._marker()
         self.statusBar().showMessage(f"RX: {einst.name or kennung}, center {self.empfang.mitte_hz / 1e6:.6f} MHz, "

@@ -3,6 +3,7 @@
 Kennungen:
     hackrf:SERIENNUMMER          HackRF One (mehrere gleichzeitig möglich)
     esp32c5:/dev/cu.usbmodem…    ESP32-C5 mit HAM-Operator-Toolbox-Firmware (nativer USB-Port)
+    espdr-c5:/dev/cu.usbmodem…   ESP32-C5 mit der espdr-Firmware von esp32-sdr-trx (lädt sie selbst ins RAM)
     datei:/pfad/x.sigmf-meta     I/Q-Datei als Empfänger (…?rate=…&f=… für Formate ohne Metadaten)
     senke:/pfad/aufnahme         Datei-Senke (schreibt das Sendesignal als SigMF)
 """
@@ -21,7 +22,7 @@ log = logging.getLogger(__name__)
 class Gefunden:
     kennung: str
     name: str
-    art: str          # "hackrf", "esp32c5", "datei", "senke"
+    art: str          # "hackrf", "esp32c5", "espdr-c5", "datei", "senke"
     empfang: bool
     senden: bool
 
@@ -38,6 +39,7 @@ def suche() -> list[Gefunden]:
     from hamtoolbox.geraete import esp32c5
     for port in esp32c5.finde_ports():
         gefunden.append(Gefunden(f"esp32c5:{port}", f"ESP32-C5 ({port})", "esp32c5", True, True))
+        gefunden.append(Gefunden(f"espdr-c5:{port}", f"ESP32-C5 espdr firmware ({port})", "espdr-c5", True, True))
     return gefunden
 
 
@@ -50,6 +52,10 @@ def erzeuge(kennung: str, ppm: float = 0.0, verstaerkung: dict | None = None) ->
     if art == "esp32c5":
         from hamtoolbox.geraete.esp32c5 import ESP32C5
         return ESP32C5(kennung, ppm, gain=v.get("gain", 40), dgain=v.get("dgain", 42), txgain=v.get("txgain", 0))
+    if art == "espdr-c5":
+        from hamtoolbox.geraete.espdr_c5 import GAIN_VORGABE, EspdrC5
+        return EspdrC5(kennung, ppm, gain=v.get("gain", GAIN_VORGABE), tx_leistung_db=v.get("txpower_db", -6.0),
+                       thermal_modell=v.get("thermal_model"))
     if art == "datei":
         from hamtoolbox.geraete.datei import DateiQuelle
         return DateiQuelle(kennung, ppm)
