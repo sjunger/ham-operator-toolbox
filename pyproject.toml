@@ -19,6 +19,7 @@ dependencies = [
     "tomli-w>=1.0",
     "pillow>=10",
     "pysstv>=0.5.7",
+    "sounddevice>=0.5",
 ]
 
 [project.optional-dependencies]

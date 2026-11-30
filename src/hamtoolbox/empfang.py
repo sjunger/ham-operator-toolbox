@@ -20,7 +20,8 @@ log = logging.getLogger(__name__)
 #: (Abtastrate, Abstand Dial → Mitte) je Geräteart. Die Mitte liegt ÜBER der Dial-Frequenz: so bleibt am
 #: unteren Bandrand (13 cm: 2320,0xx MHz) auch die Empfängerabstimmung im Band – eine Gegenstation muss
 #: nie unterhalb der Bandkante senden, damit wir sie empfangen. Der Gleichanteil liegt abseits des Signals.
-ABSTIMMUNG = {"hackrf": (2_000_000.0, 300_000.0), "esp32c5": (250_000.0, 25_000.0), "espdr-c5": (250_000.0, 25_000.0)}
+ABSTIMMUNG = {"hackrf": (2_000_000.0, 300_000.0), "esp32c5": (250_000.0, 25_000.0), "espdr-c5": (250_000.0, 25_000.0),
+              "cat": (48_000.0, 0.0)}      # Transceiver: USB-Audio als analytisches Signal, Mitte = Dial
 #: Taktquellen, deren Oberwellen als Störlinien auftreten (Phase 0: 2320,000 MHz = 58 × 40 MHz)
 TAKTE_HZ = {"hackrf": (40e6,), "esp32c5": (40e6, 48e6), "espdr-c5": (40e6, 48e6)}
 

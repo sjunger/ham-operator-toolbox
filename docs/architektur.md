@@ -65,6 +65,9 @@ Geräte-Schicht  geraete/basis    RxQuelle · TxSenke · IqBlock (Sample-Index, 
                 geraete/hackrf   libhackrf (ctypes), mehrere Geräte per Seriennummer, Streams RX/TX, sauberes Umschalten
                 geraete/halbduplex  Senden über das Empfangsgerät: Empfang pausieren, senden, fortsetzen
                 geraete/rotor    Hamlib rotctld (Azimut, Elevation)
+                geraete/cat      CAT-Transceiver über Hamlib rigctld (Frequenz, Modus USB-D, PTT, Leistung) und seine
+                                 USB-Soundkarte: Empfangsaudio → analytisches Signal um die Dial (Mitte = Dial, 48 kS/s),
+                                 Senden: I/Q → USB-Audio unter eigener Dial, PTT per CAT; nur schmale Signale (≤ 2,8 kHz)
                 geraete/esp32c5  eigenes Protokoll zur osmosdr_serial-Firmware, Empfang/Senden
                 geraete/datei    Datei-Quelle (SigMF, npy, cs8, I/Q-WAV) und Datei-Senke (SigMF)
                 geraete/sicherheit  Sendefreigabe (Amateurbänder der Region; Spiegel und Filterbereich im Band; Labor-Modus),

@@ -1,0 +1,367 @@
+"""CAT-Transceiver: rigctld-Protokoll, Audio ↔ I/Q, PTT-Ablauf, Sendefreigabe – gegen nachgebauten rigctld und
+nachgebaute Soundkarte (kein Gerät nötig)."""
+
+import socket
+import threading
+import time
+
+import numpy as np
+import pytest
+
+from hamtoolbox.geraete import cat
+from hamtoolbox.geraete.basis import GeraeteFehler
+
+RATE = cat.RATE
+
+
+class RigctldNachbau:
+    """Kleiner rigctld: merkt sich Frequenz, Modus, PTT, Leistung und alle Befehle."""
+
+    def __init__(self):
+        self.server = socket.socket()
+        self.server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.server.bind(("127.0.0.1", 0))
+        self.server.listen(4)
+        self.port = self.server.getsockname()[1]
+        self.f, self.modus, self.ptt, self.leistung = 14_074_000, "USB", 0, 1.0
+        self.befehle: list[str] = []
+        self.ptt_verlauf: list[tuple[float, int]] = []
+        threading.Thread(target=self._annehmen, daemon=True).start()
+
+    def _annehmen(self):
+        while True:
+            try:
+                c, _ = self.server.accept()
+            except OSError:
+                return
+            threading.Thread(target=self._sitzung, args=(c,), daemon=True).start()
+
+    def _sitzung(self, c):
+        puffer = b""
+        with c:
+            while True:
+                daten = c.recv(1024)
+                if not daten:
+                    return
+                puffer += daten
+                while b"\n" in puffer:
+                    z, puffer = puffer.split(b"\n", 1)
+                    c.sendall(self._antwort(z.decode().strip()).encode())
+
+    def _antwort(self, z: str) -> str:
+        self.befehle.append(z)
+        teile = z.split()
+        if teile[0] == "F":
+            self.f = int(teile[1])
+        elif teile[0] == "f":
+            return f"{self.f}\n"
+        elif teile[0] == "M":
+            self.modus = teile[1]
+        elif teile[0] == "m":
+            return f"{self.modus}\n3000\n"
+        elif teile[0] == "T":
+            self.ptt = int(teile[1])
+            self.ptt_verlauf.append((time.monotonic(), self.ptt))
+        elif teile[0] == "t":
+            return f"{self.ptt}\n"
+        elif teile[:2] == ["L", "RFPOWER"]:
+            self.leistung = float(teile[2])
+        elif teile[:2] == ["l", "STRENGTH"]:
+            return "-12\n"
+        else:
+            return "RPRT -11\n"
+        return "RPRT 0\n"
+
+    def schliessen(self):
+        self.server.close()
+
+
+class SoundkarteNachbau:
+    """Ersatz für sounddevice: Eingang liefert ein vorgegebenes Signal, Ausgang sammelt das Abgespielte."""
+
+    class CallbackStop(Exception):
+        pass
+
+    def __init__(self, eingang: np.ndarray | None = None):
+        self.eingang = eingang if eingang is not None else np.zeros(RATE, np.float32)
+        self.abgespielt: list[np.ndarray] = []
+        self.geraete = [{"name": "X6200 USB Audio", "max_input_channels": 1, "max_output_channels": 2},
+                        {"name": "MacBook Air-Lautsprecher", "max_input_channels": 0, "max_output_channels": 2}]
+        self.gewaehlt: list[tuple[str, object]] = []
+
+    def query_devices(self):
+        return self.geraete
+
+    def InputStream(self, samplerate, channels, dtype, device, blocksize, callback):  # noqa: N802
+        nachbau = self
+        nachbau.gewaehlt.append(("ein", device))
+
+        class Strom:
+            def __init__(self):
+                self.lauf = threading.Event()
+
+            def start(self):
+                self.lauf.set()
+
+                def faden():
+                    for i in range(0, len(nachbau.eingang) - blocksize + 1, blocksize):
+                        if not self.lauf.is_set():
+                            return
+                        callback(nachbau.eingang[i:i + blocksize, None].astype(np.float32), blocksize, None, None)
+                threading.Thread(target=faden, daemon=True).start()
+
+            def stop(self):
+                self.lauf.clear()
+
+            def close(self):
+                pass
+        return Strom()
+
+    def OutputStream(self, samplerate, channels, dtype, device, blocksize, callback, finished_callback):  # noqa: N802
+        nachbau = self
+        nachbau.gewaehlt.append(("aus", device))
+
+        class Strom:
+            def __init__(self):
+                self.lauf = threading.Event()
+                self.faden = None
+
+            def start(self):
+                self.lauf.set()
+
+                def faden():
+                    try:
+                        while self.lauf.is_set():
+                            aus = np.zeros((blocksize, 1), np.float32)
+                            try:
+                                callback(aus, blocksize, None, None)
+                            except nachbau.CallbackStop:
+                                nachbau.abgespielt.append(aus[:, 0].copy())
+                                break
+                            nachbau.abgespielt.append(aus[:, 0].copy())
+                    finally:
+                        finished_callback()
+                self.faden = threading.Thread(target=faden, daemon=True)
+                self.faden.start()
+
+            def stop(self):
+                self.lauf.clear()
+                if self.faden and self.faden is not threading.current_thread():
+                    self.faden.join(2)
+
+            def close(self):
+                pass
+        return Strom()
+
+
+@pytest.fixture
+def rig():
+    r = RigctldNachbau()
+    yield r
+    r.schliessen()
+
+
+def _geraet(rig, sk, monkeypatch, **e):
+    monkeypatch.setattr(cat, "_sd", lambda: sk)
+    return cat.CatTransceiver("cat:X6200", 0.0, {"rigctld": f"127.0.0.1:{rig.port}", "starten": 0,
+                                                "ton_ein": "X6200", "ton_aus": "X6200", **e})
+
+
+def test_rigctld_befehle(rig):
+    r = cat.Rigctld(f"127.0.0.1:{rig.port}")
+    r.setze_frequenz(7_074_000.4)
+    assert r.frequenz() == 7_074_000
+    r.setze_modus("PKTUSB")
+    assert r.modus() == ("PKTUSB", 3000)
+    r.ptt(True)
+    assert r.ptt_an()
+    r.ptt(False)
+    assert r.s_meter_db() == -12.0
+    with pytest.raises(GeraeteFehler, match="refused"):
+        r.anfrage("X")
+    r.trennen()
+
+
+def test_nicht_erreichbar_ohne_start(monkeypatch):
+    d = cat.CatTransceiver("cat:X", 0.0, {"rigctld": "127.0.0.1:1", "starten": 0})
+    with pytest.raises(GeraeteFehler, match="not reachable"):
+        d.oeffnen()
+
+
+def test_analytisch_nur_positive_frequenzen():
+    t = np.arange(RATE) / RATE
+    x = np.cos(2 * np.pi * 1_000 * t)
+    a = cat.Analytisch()
+    z = np.concatenate([a(x[i:i + 960]) for i in range(0, RATE, 960)])[4_800:]      # in Stücken, stetig
+    spek = np.abs(np.fft.fft(z * np.hanning(len(z))))
+    f = np.fft.fftfreq(len(z), 1 / RATE)
+    assert abs(f[np.argmax(spek)] - 1_000) < 5
+    neg = spek[np.argmin(np.abs(f + 1_000))]
+    assert 20 * np.log10(spek.max() / neg) > 50                         # Spiegel bei −1 kHz unterdrückt
+    assert abs(np.median(np.abs(z)) - 1.0) < 0.02                       # Amplitude bleibt
+
+
+def test_empfang_liefert_iq_um_dial(rig, monkeypatch):
+    t = np.arange(2 * RATE) / RATE
+    sk = SoundkarteNachbau((0.3 * np.cos(2 * np.pi * 1_500 * t)).astype(np.float32))
+    d = _geraet(rig, sk, monkeypatch)
+    bloecke = []
+    d.starte_empfang(14_074_000.0, RATE, bloecke.append)
+    ende = time.monotonic() + 3
+    while sum(len(b) for b in bloecke) < 1.5 * RATE and time.monotonic() < ende:
+        time.sleep(0.01)
+    d.stoppe_empfang()
+    assert rig.f == 14_074_000 and rig.modus == "PKTUSB" and sk.gewaehlt[0] == ("ein", 0)
+    assert bloecke[0].mitte_hz == 14_074_000.0 and bloecke[0].rate == RATE and bloecke[1].index == len(bloecke[0])
+    z = np.concatenate([b.samples for b in bloecke])[RATE // 10:]
+    f = np.fft.fftfreq(len(z), 1 / RATE)
+    assert abs(f[np.argmax(np.abs(np.fft.fft(z)))] - 1_500) < 5        # USB-Ton bei Dial + 1,5 kHz → +1,5 kHz
+
+
+def test_kanal_und_ft8_kette(rig, monkeypatch):
+    """Ganze Empfangskette: Empfang mit Geräteart cat legt die Mitte auf die Dial-Frequenz."""
+    from hamtoolbox.dienste.konfiguration import Geraet
+    from hamtoolbox.empfang import Empfang
+    t = np.arange(2 * RATE) / RATE
+    sk = SoundkarteNachbau((0.3 * np.cos(2 * np.pi * 1_200 * t)).astype(np.float32))
+    monkeypatch.setattr(cat, "_sd", lambda: sk)
+    e = Empfang()
+    e.starte(Geraet("cat:X6200", "empfang+senden", "X6200", 0.0,
+                    {"rigctld": f"127.0.0.1:{rig.port}", "starten": 0, "ton_ein": "X6200"}), 7_074_000.0)
+    assert e.mitte_hz == 7_074_000.0 and e.rate == RATE
+    ende = time.monotonic() + 3
+    while e.bloecke < 30 and time.monotonic() < ende:
+        time.sleep(0.01)
+    e.stoppe()
+    assert e.bloecke >= 30 and rig.f == 7_074_000
+
+
+def _senden(d, mitte, von, bis, ton_hz, dauer_s=0.5, kabeltest=False):
+    n_ges = int(dauer_s * RATE)
+    stand = {"k": 0}
+
+    def quelle(n):
+        if stand["k"] >= n_ges:
+            return None
+        k = np.arange(stand["k"], min(n_ges, stand["k"] + n))
+        stand["k"] += len(k)
+        return np.exp(2j * np.pi * ton_hz * k / RATE).astype(np.complex64)
+    fertig = threading.Event()
+    d.starte_senden(mitte, RATE, quelle, beim_ende=fertig.set, belegt_hz=(von, bis), kabeltest=kabeltest)
+    assert fertig.wait(5)
+    return n_ges
+
+
+def test_senden_audio_und_ptt(rig, monkeypatch):
+    sk = SoundkarteNachbau()
+    d = _geraet(rig, sk, monkeypatch, pegel=0.5, leistung=0.1)
+    d._dial = 14_074_000.0
+    # FT8-Ton bei Dial + 1500 Hz; die Quelle liefert ihn um die Mitte 14 075 400 Hz bei +100 Hz
+    n = _senden(d, 14_075_400.0, 14_075_450.0, 14_075_550.0, 100.0)
+    assert rig.f == 14_074_000 and rig.modus == "PKTUSB" and rig.leistung == pytest.approx(0.1)
+    assert [p for _, p in rig.ptt_verlauf] == [1, 0] and not d.sendet
+    audio = np.concatenate(sk.abgespielt)
+    vorlauf = int(cat.VORLAUF_S * RATE)
+    assert np.all(audio[:vorlauf] == 0)
+    ton = audio[vorlauf:vorlauf + n]
+    f = np.fft.rfftfreq(len(ton), 1 / RATE)
+    assert abs(f[np.argmax(np.abs(np.fft.rfft(ton)))] - 1_500) < 3
+    assert np.max(np.abs(ton)) == pytest.approx(0.5, abs=0.01)
+    assert ("aus", 0) in sk.gewaehlt
+
+
+def test_sende_dial_wird_gewaehlt(rig, monkeypatch):
+    d = _geraet(rig, SoundkarteNachbau(), monkeypatch)
+    d._dial = 7_074_000.0
+    assert d.sende_dial(7_075_000.0, 7_075_100.0) == 7_074_000.0       # passt in den Audiobereich
+    assert d.sende_dial(7_040_000.0, 7_040_100.0) == 7_038_500.0       # sonst: Signal bei ≈ 1,5 kHz Audio
+    with pytest.raises(GeraeteFehler, match="too wide"):
+        d.sende_dial(7_040_000.0, 7_044_000.0)
+
+
+def test_kein_senden_ausserhalb_und_zu_breit(rig, monkeypatch):
+    from hamtoolbox.geraete import sicherheit
+    d = _geraet(rig, SoundkarteNachbau(), monkeypatch)
+    with pytest.raises(sicherheit.SendeSperre):
+        d.starte_senden(10_000_000.0, RATE, lambda n: None, belegt_hz=(10_000_000.0, 10_000_100.0))
+    with pytest.raises(GeraeteFehler, match="too wide"):
+        d.starte_senden(144_300_000.0, RATE, lambda n: None, belegt_hz=(144_298_000.0, 144_302_000.0),
+                        kabeltest=True)
+    assert rig.ptt_verlauf == []
+    with pytest.raises(GeraeteFehler, match="outside the amateur bands"):
+        d.setze_frequenz(10_000_000.0)
+
+
+def test_halt_loest_ptt(rig, monkeypatch):
+    sk = SoundkarteNachbau()
+    d = _geraet(rig, sk, monkeypatch)
+    d._dial = 14_074_000.0
+    d.starte_senden(14_075_500.0, RATE, lambda n: np.ones(n, np.complex64), belegt_hz=(14_075_450.0, 14_075_550.0))
+    time.sleep(0.1)
+    assert rig.ptt == 1 and d.sendet
+    d.stoppe_senden()
+    assert rig.ptt == 0 and not d.sendet
+    d.schliessen()
+
+
+def test_erzeuge_und_soundkarte_fehlt(rig, monkeypatch):
+    from hamtoolbox import geraete
+    d = geraete.erzeuge("cat:X6200", 0.0, {"rigctld": f"127.0.0.1:{rig.port}", "starten": 0, "ton_ein": "gibtsnicht"})
+    assert isinstance(d, cat.CatTransceiver) and d.e["modell"] == 3091
+    monkeypatch.setattr(cat, "_sd", lambda: SoundkarteNachbau())
+    with pytest.raises(GeraeteFehler, match="not found"):
+        d.starte_empfang(14_074_000.0, RATE, lambda b: None)
+
+
+def test_dialog_und_einstellungen(rig, monkeypatch):
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui import einstellungen_dialog as ed
+    from hamtoolbox.ui.cat_dialog import CatDialog
+    monkeypatch.setattr(cat, "_sd", lambda: SoundkarteNachbau())
+    d = CatDialog("X6200", {"rigctld": f"127.0.0.1:{rig.port}", "starten": 0, "ton_ein": "X6200", "leistung": 0.05})
+    assert d.modell.currentData() == 3091 and d.leistung_an.isChecked() and "X6200 USB Audio" in [
+        d.ton_aus.itemText(i) for i in range(d.ton_aus.count())]
+    d._testen()
+    assert d.ergebnis.text().startswith("✓ 14.074000 MHz")
+    w = d.werte()
+    assert w["modell"] == 3091 and w["leistung"] == 0.05 and w["starten"] == 0 and d.kennung() == "cat:X6200"
+    # Geräteseite: Zeile anlegen, als Text speichern und wieder lesen
+    e = konfiguration.Einstellungen()
+    dlg = ed.EinstellungenDialog(e)
+    monkeypatch.setattr(CatDialog, "exec", lambda self: 1)
+    dlg._cat()
+    zeilen = [dlg.tabelle.item(r, 1).text() for r in range(dlg.tabelle.rowCount())]
+    assert "cat:X6200" in zeilen
+    r = zeilen.index("cat:X6200")
+    assert ed.verstaerkung_aus(dlg.tabelle.item(r, 4).text())["modell"] == 3091
+    assert dlg.tabelle.cellWidget(r, 2).currentData() == "empfang+senden"
+    for w in (d, dlg):                      # nicht erst beim Programmende von Python abräumen lassen
+        w.close()
+        w.deleteLater()
+    QApplication.processEvents()
+
+
+def test_ft8_aussendung_ueber_cat_dekodierbar(rig, monkeypatch):
+    """Ganze Sendekette: Aussendung (FT8, 20 m) → CAT-Treiber → Soundkarte; das Audio dekodiert wieder."""
+    from scipy import signal as sp
+
+    from hamtoolbox.modi import sender
+    from hamtoolbox.modi.ftx import FtxDecoder
+    sk = SoundkarteNachbau()
+    d = _geraet(rig, sk, monkeypatch)
+    d._dial = 14_074_000.0
+    jetzt = time.time()
+    auftrag = sender.Auftrag("CQ DO6SJR JO31", "FT8", 14_074_000.0, 1_200.0,
+                             jetzt + sender.VORLAUF_S - sender.STARTVERSATZ_S + 0.1, 0.9)
+    fertig = threading.Event()
+    a = sender.Aussendung(d, "cat", auftrag, beim_ende=lambda _a: fertig.set())
+    a.starte()
+    assert fertig.wait(10) and not a.fehler
+    assert rig.f == 14_074_000 and [p for _, p in rig.ptt_verlauf] == [1, 0]
+    audio = np.concatenate(sk.abgespielt)
+    x12 = sp.resample_poly(audio, 1, 4)
+    x12 = np.concatenate([x12, np.zeros(max(0, 15 * 12_000 - len(x12)))])[:15 * 12_000]
+    res = FtxDecoder().dekodiere(x12, "FT8", f_max=4000)
+    assert [r.text for r in res] == ["CQ DO6SJR JO31"] and abs(res[0].freq_hz - 1_200) < 3

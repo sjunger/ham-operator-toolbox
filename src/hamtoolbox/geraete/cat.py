@@ -1,0 +1,413 @@
+"""CAT-Transceiver (z. B. Xiegu X6200) über Hamlib `rigctld` und die USB-Soundkarte des Geräts.
+
+Für die App sieht der Transceiver aus wie ein I/Q-Gerät:
+
+* Empfang: Das USB-Audio (Realsignal, 48 kHz, Transceiver in USB-D) wird zum analytischen Signal um die
+  Dial-Frequenz – ein USB-Ton bei Dial + f liegt im I/Q-Strom bei +f. Mitte = Dial; der Kanal (Dial → 12 kS/s)
+  und alle Dekoder arbeiten unverändert. Sichtbar ist nur, was durch das Empfangsfilter des Transceivers geht.
+* Senden: Die Sendequelle liefert I/Q um eine Mitte; der Treiber legt den Transceiver auf eine Dial-Frequenz
+  knapp darunter, macht daraus USB-Audio (Realteil nach Verschiebung um Mitte − Dial), schaltet die PTT über
+  CAT und spielt das Audio auf der Soundkarte ab. Nur schmale Signale (≤ 2,8 kHz, USB-Datenbetrieb).
+
+Einstellungen stehen im Geräteeintrag (`verstaerkung`, gerätespezifisch):
+    modell     Hamlib-Modell (X6200: 3091)
+    port       serieller Port des Transceivers (/dev/cu.usbserial-…), nur wenn HAM Operator Toolbox rigctld startet
+    baud       Baudrate (Vorgabe 19200)
+    rigctld    Adresse von rigctld (Vorgabe 127.0.0.1:4532)
+    starten    1: HAM Operator Toolbox startet rigctld selbst (Modell, Port, Baud), 0: läuft schon
+    ton_ein    Name (Teil) der Soundkarte für den Empfang, ton_aus für das Senden
+    pegel      Audiopegel beim Senden 0 … 1 (Vorgabe 0.5)
+    leistung   Sendeleistung 0 … 1 (Hamlib RFPOWER) vor jeder Aussendung; ohne Angabe unverändert
+    tx_verzug_ms  Sendeverzug: Aussendungen mit Zeitraster beginnen so viel früher (wie bei allen Geräten)
+
+Kennung: `cat:NAME`.
+"""
+
+from __future__ import annotations
+
+import logging
+import shutil
+import socket
+import subprocess
+import threading
+import time
+from collections.abc import Callable
+
+import numpy as np
+from scipy import signal
+
+from hamtoolbox.geraete import sicherheit
+from hamtoolbox.geraete.basis import (Faehigkeiten, GeraeteFehler, IqBlock, RxQuelle, SendeQuelle, TxSenke,
+                                   Zeitbezug)
+
+log = logging.getLogger(__name__)
+
+RATE = 48_000
+#: breitestes Signal, das über den Audioweg (SSB-Filter des Transceivers) gesendet wird
+MAX_BREITE_HZ = 2_800.0
+#: nutzbarer Audiobereich über der Dial-Frequenz beim Senden
+AUDIO_VON_HZ, AUDIO_BIS_HZ = 150.0, 3_000.0
+#: tx_verzug_ms: Sendeverzug des Transceivers (Audiopuffer, Umschaltung); X6200 über Kabel gemessen ≈ 0,95 s (V28)
+VORGABE = {"modell": 3091, "baud": 19200, "rigctld": "127.0.0.1:4532", "starten": 1, "pegel": 0.5,
+           "tx_verzug_ms": 950}
+MODELLE = {3091: "Xiegu X6200", 3087: "Xiegu X6100", 3088: "Xiegu G90", 1: "Hamlib Dummy (test)"}
+DATEN_MODUS = "PKTUSB"
+VORLAUF_S = 0.05                # Stille nach PTT, bevor das Signal beginnt (Relais, Sendeaufbereitung)
+
+_verbinden = socket.create_connection      # in Tests ersetzbar
+
+
+def _sd():
+    """sounddevice erst bei Bedarf laden (in Tests ersetzbar)."""
+    import sounddevice
+    return sounddevice
+
+
+# --- rigctld -------------------------------------------------------------------------------------------------------
+class Rigctld:
+    """Verbindung zu Hamlib rigctld (Textprotokoll, eine Anfrage nach der anderen)."""
+
+    def __init__(self, adresse: str, timeout: float = 3.0):
+        host, _, port = adresse.strip().rpartition(":")
+        self.host, self.port = host or "127.0.0.1", int(port or 4532)
+        self.timeout = timeout
+        self._sock: socket.socket | None = None
+        self._lock = threading.Lock()
+        self._rest = b""
+
+    def verbinden(self) -> None:
+        if self._sock is None:
+            try:
+                self._sock = _verbinden((self.host, self.port), timeout=self.timeout)
+            except OSError as exc:
+                raise GeraeteFehler(f"rigctld {self.host}:{self.port} not reachable ({exc})") from exc
+            self._rest = b""
+
+    def trennen(self) -> None:
+        s, self._sock = self._sock, None
+        if s:
+            try:
+                s.close()
+            except OSError:
+                pass
+
+    def _zeile(self) -> str:
+        while b"\n" not in self._rest:
+            daten = self._sock.recv(4096)
+            if not daten:
+                raise OSError("rigctld closed the connection")
+            self._rest += daten
+        z, self._rest = self._rest.split(b"\n", 1)
+        return z.decode("ascii", "replace").strip()
+
+    def anfrage(self, befehl: str, zeilen: int = 1) -> list[str]:
+        """Befehl senden; Antwort: `zeilen` Werte oder „RPRT n“ (n < 0: Fehler → GeraeteFehler)."""
+        with self._lock:
+            self.verbinden()
+            try:
+                self._sock.sendall((befehl + "\n").encode("ascii"))
+                antwort = [self._zeile()]
+                if antwort[0].startswith("RPRT"):
+                    code = int(antwort[0].split()[1])
+                    if code != 0:
+                        raise GeraeteFehler(f"Transceiver refused “{befehl}” (Hamlib error {code})")
+                    return []
+                while len(antwort) < zeilen:
+                    antwort.append(self._zeile())
+                return antwort
+            except OSError as exc:
+                self.trennen()
+                raise GeraeteFehler(f"rigctld: {exc}") from exc
+
+    # bequeme Befehle
+    def frequenz(self) -> float:
+        return float(self.anfrage("f")[0])
+
+    def setze_frequenz(self, hz: float) -> None:
+        self.anfrage(f"F {int(round(hz))}")
+
+    def modus(self) -> tuple[str, int]:
+        m, b = self.anfrage("m", 2)
+        return m, int(b)
+
+    def setze_modus(self, modus: str, breite: int = 0) -> None:
+        self.anfrage(f"M {modus} {breite}")
+
+    def ptt(self, an: bool) -> None:
+        self.anfrage(f"T {1 if an else 0}")
+
+    def ptt_an(self) -> bool:
+        return self.anfrage("t")[0].strip() == "1"
+
+    def setze_leistung(self, anteil: float) -> None:
+        self.anfrage(f"L RFPOWER {max(0.0, min(1.0, anteil)):.3f}")
+
+    def s_meter_db(self) -> float:
+        """Signalstärke relativ zu S9 in dB (Hamlib STRENGTH)."""
+        return float(self.anfrage("l STRENGTH")[0])
+
+
+def rigctld_starten(modell: int, port: str, baud: int, adresse: str) -> subprocess.Popen:
+    """rigctld im Hintergrund starten und warten, bis es Verbindungen annimmt."""
+    programm = shutil.which("rigctld")
+    if not programm:
+        raise GeraeteFehler("rigctld not found – install Hamlib (brew install hamlib)")
+    if not port:
+        raise GeraeteFehler("No serial port set for the transceiver (Settings → Devices)")
+    r = Rigctld(adresse)
+    befehl = [programm, "-m", str(modell), "-r", port, "-s", str(baud), "-T", r.host, "-t", str(r.port)]
+    log.info("Starting %s", " ".join(befehl))
+    proz = subprocess.Popen(befehl, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    ende = time.monotonic() + 5.0
+    while time.monotonic() < ende:
+        if proz.poll() is not None:
+            fehler = (proz.stderr.read() or b"").decode("utf-8", "replace").strip().splitlines()
+            raise GeraeteFehler("rigctld ended: " + (fehler[-1] if fehler else f"exit code {proz.returncode}"))
+        try:
+            with _verbinden((r.host, r.port), timeout=0.5):
+                return proz
+        except OSError:
+            time.sleep(0.1)
+    proz.terminate()
+    raise GeraeteFehler("rigctld did not start within 5 s")
+
+
+# --- Audio → I/Q und zurück ----------------------------------------------------------------------------------------
+class Analytisch:
+    """Reelles USB-Audio → analytisches Signal (nur positive Frequenzen 0 … 4 kHz), stetig über Blöcke:
+    um −2 kHz verschieben, komplex tiefpassen (±2,1 kHz), um +2 kHz zurück."""
+
+    MITTE_HZ = 2_000.0
+
+    def __init__(self, rate: float = RATE):
+        self.rate = rate
+        self.taps = signal.firwin(255, 2_100.0, fs=rate).astype(np.float64)
+        self._zf = np.zeros(len(self.taps) - 1, np.complex128)
+        self._n = 0
+
+    def __call__(self, x: np.ndarray) -> np.ndarray:
+        n = np.arange(self._n, self._n + len(x))
+        self._n += len(x)
+        dreh = np.exp(-2j * np.pi * self.MITTE_HZ / self.rate * n)
+        y, self._zf = signal.lfilter(self.taps, 1.0, x * dreh, zi=self._zf)
+        return (2.0 * y * np.conj(dreh)).astype(np.complex64)
+
+
+def _teil(name: str, geraete: list[dict], richtung: str) -> int | None:
+    """Index der Soundkarte, deren Name `name` enthält (Groß/klein egal) und die die Richtung kann."""
+    if not name:
+        return None
+    kanaele = "max_input_channels" if richtung == "ein" else "max_output_channels"
+    for i, d in enumerate(geraete):
+        if name.lower() in d["name"].lower() and d[kanaele] > 0:
+            return i
+    raise GeraeteFehler(f"Sound device “{name}” not found ({'input' if richtung == 'ein' else 'output'})")
+
+
+class CatTransceiver(RxQuelle, TxSenke):
+    def __init__(self, kennung: str, ppm: float = 0.0, einstellung: dict | None = None):
+        super().__init__(ppm)
+        self.kennung = kennung
+        self.name = kennung.split(":", 1)[1] if ":" in kennung else kennung
+        self.e = {**VORGABE, **(einstellung or {})}
+        self.rig = Rigctld(str(self.e["rigctld"]))
+        self._proz: subprocess.Popen | None = None
+        self._rx_strom = None
+        self._tx_strom = None
+        self._dial: float | None = None
+        self._tx_halt = threading.Event()
+        self._sendet = False
+        self._ptt = False
+
+    @property
+    def faehigkeiten(self) -> Faehigkeiten:
+        return Faehigkeiten(empfang=True, senden=True, f_min_hz=30e3, f_max_hz=470e6, raten=(float(RATE),),
+                            hinweis="CAT via rigctld; audio via the transceiver's USB sound card (USB-D)")
+
+    # --- Verbindung ----------------------------------------------------------------------------------------------
+    def oeffnen(self) -> None:
+        try:
+            self.rig.verbinden()
+        except GeraeteFehler:
+            if not int(self.e.get("starten", 1)):
+                raise
+            self._proz = rigctld_starten(int(self.e["modell"]), str(self.e.get("port", "")),
+                                         int(self.e.get("baud", 19200)), str(self.e["rigctld"]))
+            self.rig.verbinden()
+        self.rig.frequenz()                         # antwortet der Transceiver überhaupt?
+
+    def schliessen(self) -> None:
+        try:
+            self.stoppe_senden()
+            self.stoppe_empfang()
+        finally:
+            self.rig.trennen()
+            if self._proz is not None:
+                self._proz.terminate()
+                try:
+                    self._proz.wait(3)
+                except subprocess.TimeoutExpired:
+                    self._proz.kill()
+                self._proz = None
+
+    def _abstimmen(self, dial_hz: float) -> None:
+        if sicherheit.amateurband(dial_hz) is None:
+            raise GeraeteFehler(f"{dial_hz / 1e6:.6f} MHz is outside the amateur bands – not tuning the transceiver")
+        f = self.korrigiert(dial_hz)
+        self.rig.setze_frequenz(f)
+        self._dial = float(dial_hz)
+
+    # --- Empfang -------------------------------------------------------------------------------------------------
+    def starte_empfang(self, mitte_hz: float, rate: float, beim_block: Callable[[IqBlock], None]) -> None:
+        if rate and int(rate) != RATE:
+            raise GeraeteFehler(f"CAT receive works at {RATE} S/s only")
+        self.oeffnen()
+        self.stoppe_empfang()
+        self._abstimmen(mitte_hz)
+        self.rig.setze_modus(DATEN_MODUS)
+        sd = _sd()
+        geraet = _teil(str(self.e.get("ton_ein", "")), list(sd.query_devices()), "ein")
+        wandler = Analytisch(RATE)
+        zeit = Zeitbezug(RATE)
+        zaehler = {"i": 0}
+
+        def rueckruf(daten, frames, _zeit, status) -> None:
+            x = np.asarray(daten[:, 0], np.float64)
+            i = zaehler["i"]
+            zaehler["i"] += frames
+            zeit.melde(zaehler["i"], time.time())
+            beim_block(IqBlock(wandler(x), i, float(RATE), self._dial or mitte_hz, zeit.utc(i),
+                               luecke=bool(status and status.input_overflow)))
+
+        strom = sd.InputStream(samplerate=RATE, channels=1, dtype="float32", device=geraet, blocksize=RATE // 20,
+                               callback=rueckruf)
+        strom.start()
+        self._rx_strom = strom
+
+    def stoppe_empfang(self) -> None:
+        s, self._rx_strom = self._rx_strom, None
+        if s is not None:
+            s.stop()
+            s.close()
+
+    def setze_frequenz(self, mitte_hz: float) -> None:
+        self._abstimmen(mitte_hz)
+
+    @property
+    def empfaengt(self) -> bool:
+        return self._rx_strom is not None
+
+    # --- Senden --------------------------------------------------------------------------------------------------
+    def sende_dial(self, von_hz: float, bis_hz: float) -> float:
+        """Dial-Frequenz für ein Signal von … bis: die aktuelle, wenn das Signal in ihren Audiobereich passt,
+        sonst auf 100 Hz gerundet so, dass das Signal bei etwa 1,5 kHz Audio liegt."""
+        if bis_hz - von_hz > MAX_BREITE_HZ:
+            raise GeraeteFehler(f"Signal too wide for the transceiver's audio path ({(bis_hz - von_hz) / 1e3:.1f} kHz, "
+                                f"at most {MAX_BREITE_HZ / 1e3:.1f} kHz)")
+        d = self._dial
+        if d is not None and d + AUDIO_VON_HZ <= von_hz and bis_hz <= d + AUDIO_BIS_HZ:
+            return d
+        return float(np.floor(((von_hz + bis_hz) / 2 - 1_500.0) / 100.0) * 100.0)
+
+    def starte_senden(self, mitte_hz: float, rate: float, quelle: SendeQuelle,
+                      beim_ende: Callable[[], None] | None = None,
+                      belegt_hz: tuple[float, float] | None = None, kabeltest: bool = False) -> None:
+        von, bis = belegt_hz or (mitte_hz - 1_500.0, mitte_hz + 1_500.0)
+        sicherheit.pruefe(mitte_hz, von, bis, durchlass_hz=0.0, kabeltest=kabeltest)
+        dial = self.sende_dial(von, bis)
+        if sicherheit.amateurband(dial) != sicherheit.amateurband(von):
+            raise GeraeteFehler("Transceiver dial would be outside the band of the signal")
+        self.oeffnen()
+        self.stoppe_empfang()
+        self.stoppe_senden()
+        self._abstimmen(dial)
+        self.rig.setze_modus(DATEN_MODUS)
+        if "leistung" in self.e:
+            self.rig.setze_leistung(float(self.e["leistung"]))
+        sd = _sd()
+        geraet = _teil(str(self.e.get("ton_aus", "")), list(sd.query_devices()), "aus")
+        pegel = float(self.e.get("pegel", 0.5))
+        ablage = mitte_hz - dial                      # Signal liegt im Audio bei ablage + Basisband
+        schritt = 2 * np.pi * ablage / RATE
+        umtaster = None
+        if int(rate) != RATE:
+            from hamtoolbox.dsp.kanal import Umtaster
+            umtaster = Umtaster(rate, RATE, durchlass_hz=MAX_BREITE_HZ)
+        zustand = {"phase": 0.0, "vorlauf": int(VORLAUF_S * RATE), "ende": False, "puffer": np.zeros(0, np.complex64)}
+        fertig = threading.Event()
+        self._tx_halt.clear()
+
+        def holen(n: int) -> np.ndarray | None:
+            p = zustand["puffer"]
+            while len(p) < n and not zustand["ende"]:
+                x = quelle(max(n, RATE // 50) if umtaster is None else int(np.ceil(n * rate / RATE)) + 64)
+                if x is None:
+                    zustand["ende"] = True
+                    break
+                x = np.asarray(x, np.complex64)
+                p = np.concatenate([p, umtaster(x) if umtaster is not None else x])
+            zustand["puffer"] = p[n:]
+            return p[:n]
+
+        def rueckruf(aus, frames, _zeit, _status) -> None:
+            aus[:] = 0
+            if self._tx_halt.is_set() or fertig.is_set():
+                raise _sd().CallbackStop
+            start = 0
+            if zustand["vorlauf"] > 0:
+                start = min(frames, zustand["vorlauf"])
+                zustand["vorlauf"] -= start
+            if start < frames:
+                x = holen(frames - start)
+                k = len(x)
+                if k:
+                    dreh = np.exp(1j * (zustand["phase"] + schritt * np.arange(k)))
+                    zustand["phase"] = float((zustand["phase"] + schritt * k) % (2 * np.pi))
+                    aus[start:start + k, 0] = np.clip(np.real(x * dreh) * pegel, -1.0, 1.0)
+                if zustand["ende"] and not len(zustand["puffer"]) and k < frames - start:
+                    fertig.set()
+                    raise _sd().CallbackStop
+
+        def nach_ende() -> None:
+            self._ptt_aus()
+            self._sendet = False
+            if beim_ende is not None and not self._tx_halt.is_set():
+                beim_ende()
+
+        try:
+            self.rig.ptt(True)
+            self._ptt = True
+            strom = sd.OutputStream(samplerate=RATE, channels=1, dtype="float32", device=geraet,
+                                    blocksize=RATE // 50, callback=rueckruf, finished_callback=nach_ende)
+            self._sendet = True
+            strom.start()
+        except Exception:
+            self._ptt_aus()
+            self._sendet = False
+            raise
+        self._tx_strom = strom
+        log.info("CAT: transmitting, dial %.6f MHz, audio %.0f … %.0f Hz", dial / 1e6, von - dial, bis - dial)
+
+    def _ptt_aus(self) -> None:
+        if self._ptt:
+            self._ptt = False
+            try:
+                self.rig.ptt(False)
+            except GeraeteFehler:
+                log.exception("CAT: PTT could not be released")
+
+    def stoppe_senden(self) -> None:
+        self._tx_halt.set()
+        s, self._tx_strom = self._tx_strom, None
+        if s is not None:
+            try:
+                s.stop()
+                s.close()
+            except Exception:  # noqa: BLE001 – Soundkarte weg: PTT trotzdem lösen
+                log.exception("CAT: stopping the sound output failed")
+        self._ptt_aus()
+        self._sendet = False
+
+    @property
+    def sendet(self) -> bool:
+        return self._sendet

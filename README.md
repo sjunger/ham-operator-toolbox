@@ -20,7 +20,8 @@ PSK Reporter (optional, off). Log with ADIF and log services (QRZ.com, Club Log,
 DXpedition calendar (NG3K, DX-World), DX cluster (Telnet), rotator control (Hamlib rotctld), meteor scatter,
 Sporadic-E and EME planning (with Doppler tracking and rotator). Transmitting via HackRF (C5 experimental) with Auto
 Seq and test generator. All modes have been tested live with two HackRF One via cable
-([measurement log, German](docs/messprotokoll-zwei-hackrf.md)). CAT transceivers will follow (phase 4).
+([measurement log, German](docs/messprotokoll-zwei-hackrf.md)). CAT transceivers via Hamlib rigctld and their USB
+sound card (first step, e.g. Xiegu X6200).
 
 Codecs from WSJT-X (GPL-3.0) for Q65, JT65/JT4, MSK144, JTTY, WSPR (wsprd), FST4 and FST4W, JS8 decoder from JS8Call
 (GPL-3.0), CW decoder from KV4P-HT and LoRa physical layer from SatSDR (both own projects), M17 channel coding from
@@ -28,7 +29,7 @@ libm17 of the M17 Project (GPL-2.0-or-later); voice for FreeDV and M17 with libc
 and Boost (`brew install gcc fftw boost`); `native/bauen.sh` fetches Eigen itself. SSTV needs Pillow and PySSTV
 (installed via `pip`), DATV and ATV need ffmpeg (`brew install ffmpeg`). FreeDV needs libcodec2
 (`brew install codec2`), FreeDATA a newer libcodec2 with DATAC14 and its own OFDM modes: `tools/codec2_bauen.sh`
-builds it from source into `vendor/codec2` (cmake). On a Raspberry Pi the DATV tab grays out what the computer cannot
+builds it from source into `vendor/codec2` (cmake). CAT transceivers need Hamlib (`brew install hamlib`). On a Raspberry Pi the DATV tab grays out what the computer cannot
 do in real time; `werkzeuge/messung/datv_leistung.py` measures this without hardware.
 
 ## Getting started

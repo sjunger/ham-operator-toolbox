@@ -961,3 +961,28 @@ Beim JS8-Weg schreibt der Server den Pfad um, weil Absender und angemeldetes Ruf
 des Clients → qAC); für fremde Absender bleibt qAS. Der erste Durchlauf dekodierte JS8 nicht (Empfänger im Skript ohne
 `oeffnen()` neu gestartet); die Wiederholung lief durch. Die Vergleichsprüfung im Skript verglich zuerst auch den Pfad
 und meldete deshalb ✗; seither Absender und Inhalt.
+
+## V28 – CAT-Transceiver Xiegu X6200 über Kabel (30.11.2026)
+
+Erster Test mit einem CAT-Transceiver. Xiegu X6200 über USB-C → USB-A (C → C direkt am Mac wird nicht erkannt): CAT über
+rigctld (Hamlib 3091, zweiter Port des CH342, 19200 Bd), Audio über die C-Media-Soundkarte des Geräts (48 kHz).
+Aufbau: X6200 (0,5 W, Tuner aus) → −40 dB / 25 W → −10 dB → HackRF One. `werkzeuge/messung/slot_live.py --cat …
+--dial 21074000 --kabeltest FT8`, FT8 „CQ DO6SJR JO31“ bei 1500 Hz auf 15 m.
+
+| Richtung | Empfang | S/N | DT | Ablage |
+|---|---|---|---|---|
+| HackRF (TX-VGA 0) → X6200 (CAT, USB-D, Filter 2100 Hz) | ✓ | +4 dB | +0,11 s | +1,8 Hz |
+| X6200 (0,5 W, Audiopegel 50 %) → HackRF (LNA 0, VGA 10) | ✓ | −7 dB | +1,05 s | −0,5 Hz |
+| wie oben, mit `tx_verzug_ms` 950, HackRF LNA 8 / VGA 16 | ✓ | −6 dB | +0,09 s | +1,0 Hz |
+| wie oben, Audiopegel 20 % | ✓ | −5 dB | +0,12 s | +1,8 Hz |
+
+PTT nach jeder Aussendung wieder aus, Frequenz und Modus unverändert, rigctld beendet. Der Sendeweg des X6200 hat
+knapp 1 s Verzug (Audiopuffer, Umschaltung); seither `tx_verzug_ms` = 950 als Vorgabe für CAT-Transceiver
+(Aussendungen mit Zeitraster beginnen so viel früher); damit DT +0,09 s wie in Richtung 1. Der niedrige S/N in
+Richtung 2 ist noch nicht geklärt: Mehr Empfangsverstärkung am HackRF änderte ihn kaum (−7 → −6 dB), die
+Empfangsseite ist es also wohl nicht. Auch 20 % statt 50 % Audiopegel änderte kaum etwas (−5 dB): keine Übersteuerung
+des Audiowegs. Spektrum des Slots (12 kS/s, Dial bei 0 Hz): die FT8-Töne um 1500 Hz liegen etwa 47 dB über dem
+Rauschboden je Bin, das Signal selbst ist sauber. Während der Aussendung steigt aber der Rauschboden über den ganzen
+Kanal (−5 … +5 kHz, auch im unteren Seitenband) um etwa 30 dB – breitbandiges HF-Rauschen, kein Audio. Ursache noch
+offen: Sendernebenrauschen des X6200 oder Übersteuerung des HackRF bei −23 dBm am Eingang. Unterscheidbar mit mehr
+Dämpfung: bleibt der Abstand gleich, rauscht der Sender.

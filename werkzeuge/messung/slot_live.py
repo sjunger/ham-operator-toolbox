@@ -11,6 +11,14 @@ NUR ÜBER KABEL MIT DÄMPFUNG. Sender TX-VGA 0, Verstärker aus.
     python slot_live.py --tx … --rx … --tabelle --kabeltest --baender "160 m,6 m"
 
 --kabeltest erlaubt das Senden auf allen Amateurbändern (nur über Kabel, siehe sicherheit.pruefe).
+
+CAT-Transceiver (z. B. Xiegu X6200) als Sender oder Empfänger: Kennung cat:NAME und --cat mit den Einstellungen
+(wie im Geräteeintrag, siehe geraete/cat.py). Sendeleistung vorher am Gerät auf das Minimum stellen.
+
+    python slot_live.py --tx hackrf:… --rx cat:X6200 --cat "port=/dev/cu.usbmodem…3,ton_ein=USB Audio Device" \
+        --dial 21074000 --kabeltest FT8
+    python slot_live.py --tx cat:X6200 --rx hackrf:… --cat "port=…,ton_aus=USB Audio Device" --lna 0 --vga 10 \
+        --dial 21074000 --kabeltest FT8
 """
 
 from __future__ import annotations
@@ -49,7 +57,10 @@ def main() -> int:
     ap.add_argument("--dial", type=float, default=2_320_065_000)
     ap.add_argument("--audio", type=float, default=1500.0)
     ap.add_argument("--text", default="CQ DO6SJR JO31")
+    ap.add_argument("--cat", default="", help="Einstellungen des CAT-Transceivers: schluessel=wert,…")
     a = ap.parse_args()
+    from hamtoolbox.ui.einstellungen_dialog import verstaerkung_aus
+    cat_einst = verstaerkung_aus(a.cat)
 
     if a.tabelle:
         nur_b = {x.strip() for x in a.baender.split(",") if x.strip()}
@@ -60,9 +71,10 @@ def main() -> int:
     else:
         plan = [("", m, a.dial) for m in a.modi]
     print(f"{len(plan)} Aussendungen geplant", flush=True)
-    rx = geraete.erzeuge(a.rx, a.rx_ppm, {"lna": a.lna, "vga": a.vga})
-    tx = geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": a.txvga})
-    rate, abstand = ABSTIMMUNG["hackrf"]
+    art_rx, art_tx = a.rx.split(":", 1)[0], a.tx.split(":", 1)[0]
+    rx = geraete.erzeuge(a.rx, a.rx_ppm, cat_einst if art_rx == "cat" else {"lna": a.lna, "vga": a.vga})
+    tx = geraete.erzeuge(a.tx, a.tx_ppm, cat_einst if art_tx == "cat" else {"txvga": a.txvga})
+    rate, abstand = ABSTIMMUNG[art_rx]
     kanal = Kanal(plan[0][2])
     ergebnisse: list[ablauf.SlotErgebnis] = []
     neu = threading.Event()
@@ -110,7 +122,11 @@ def main() -> int:
             auf = Auftrag(a.text, modus, dial, audio, slot, 0.9)
             fertig = threading.Event()
             try:
-                s = Aussendung(tx, "hackrf", auf, beim_ende=lambda _s: fertig.set(), kabeltest=a.kabeltest)
+                verzug = 0.0
+                if art_tx == "cat":
+                    from hamtoolbox.geraete.cat import VORGABE
+                    verzug = float(cat_einst.get("tx_verzug_ms", VORGABE["tx_verzug_ms"])) / 1000.0
+                s = Aussendung(tx, art_tx, auf, verzug, beim_ende=lambda _s: fertig.set(), kabeltest=a.kabeltest)
             except sicherheit.SendeSperre as exc:
                 print(f"{band} {modus}: gesperrt – {exc}")
                 zeilen.append(f"| {band} | {modus} | {dial / 1e6:.4f} | gesperrt | | | |")

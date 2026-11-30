@@ -6,6 +6,8 @@ Kennungen:
     espdr-c5:/dev/cu.usbmodem…   ESP32-C5 mit der espdr-Firmware von esp32-sdr-trx (lädt sie selbst ins RAM)
     datei:/pfad/x.sigmf-meta     I/Q-Datei als Empfänger (…?rate=…&f=… für Formate ohne Metadaten)
     senke:/pfad/aufnahme         Datei-Senke (schreibt das Sendesignal als SigMF)
+    cat:NAME                     CAT-Transceiver über Hamlib rigctld und seine USB-Soundkarte (Einstellungen im
+                                 Geräteeintrag, siehe geraete/cat.py)
 """
 
 from __future__ import annotations
@@ -22,7 +24,7 @@ log = logging.getLogger(__name__)
 class Gefunden:
     kennung: str
     name: str
-    art: str          # "hackrf", "esp32c5", "espdr-c5", "datei", "senke"
+    art: str          # "hackrf", "esp32c5", "espdr-c5", "datei", "senke", "cat"
     empfang: bool
     senden: bool
 
@@ -56,6 +58,9 @@ def erzeuge(kennung: str, ppm: float = 0.0, verstaerkung: dict | None = None) ->
         from hamtoolbox.geraete.espdr_c5 import GAIN_VORGABE, EspdrC5
         return EspdrC5(kennung, ppm, gain=v.get("gain", GAIN_VORGABE), tx_leistung_db=v.get("txpower_db", -6.0),
                        thermal_modell=v.get("thermal_model"))
+    if art == "cat":
+        from hamtoolbox.geraete.cat import CatTransceiver
+        return CatTransceiver(kennung, ppm, v)
     if art == "datei":
         from hamtoolbox.geraete.datei import DateiQuelle
         return DateiQuelle(kennung, ppm)

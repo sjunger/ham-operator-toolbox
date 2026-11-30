@@ -6,6 +6,14 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **CAT transceivers** (first step, tested against a simulated rigctld): Settings → Devices → “Add CAT transceiver …”
+  sets up a transceiver controlled via Hamlib `rigctld` (HAM Operator Toolbox can start it itself; model, serial port, baud rate)
+  with its USB sound card for receive and transmit audio, e.g. the Xiegu X6200 (Hamlib model 3091). The transceiver
+  behaves like the other devices: receive in USB-D with waterfall and all decoders, transmit with PTT via CAT for all
+  narrow modes (up to 2.8 kHz), optional TX power before each transmission, “Test connection” in the dialog. New
+  dependency: `sounddevice` (PortAudio).
+
 ## [0.16.0] – 2026-11-29 – English user interface, ESP32-C5 with espdr firmware
 
 ### Added

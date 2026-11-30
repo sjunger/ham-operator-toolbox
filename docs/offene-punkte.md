@@ -90,7 +90,15 @@ gelöscht, bis es im Changelog steht.
       fehleranfällig, manche Begriffe auf Englisch verständlicher, einfacher im Benutzersupport. Vor der
       Veröffentlichung auf GitHub erledigen. – Erledigt 27.11.: alles Sichtbare, Log-Ausgaben, Bandtabelle, README und
       CHANGELOG; Code-Namen, Kommentare und interne Doku bleiben Deutsch.
-- [ ] **CAT-Transceiver** – ausdrücklich zuletzt
+- [ ] **CAT-Transceiver** – ausdrücklich zuletzt; Nutzer 30.11.: jetzt beginnen, Test mit Xiegu X6200
+      – [x] Grundlage: `geraete/cat.py` (rigctld, USB-Audio ↔ I/Q, PTT per CAT), Dialog unter Einstellungen → Geräte,
+        geprüft gegen nachgebauten rigctld und nachgebaute Soundkarte (FT8 über CAT gesendet und wieder dekodiert)
+      – [x] X6200 angeschlossen (30.11.): nur USB-C → USB-A geht (C → C direkt am Mac nicht); hinter einem Hub
+        CH342 „USB Dual_Serial“ (zwei Ports, CAT auf dem zweiten: /dev/cu.usbmodem…13, 19200 Bd, Hamlib 3091)
+        und C-Media „USB Audio Device“ (48 kHz). CAT lesend und Empfangsweg geprüft (ohne Senden)
+      – [ ] Live über Kabel mit Dämpfung (≥ 40 dB, erstes Glied leistungsfest): X6200 → HackRF und HackRF → X6200
+      – [ ] Später: LSB/AM/FM im Hörbetrieb (Transceiver-Modus umschalten), FM-Betriebsarten über den Audioweg,
+        S-Meter/ALC-Anzeige
 - [x] **Rain Scatter 3 cm** – experimentell: Reiter bei Q65/CW auf 3 cm (Nutzer 26.11.: „sofort einbauen“), PROP_MODE RS;
       Richtungen beider
       Stationen zur Regenzelle (4/3-Erde), Streuwinkel, Pegel und S/N grob (bistatische Radargleichung); Zelle liest

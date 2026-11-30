@@ -37,10 +37,11 @@ VORLAUF_S = 1.0        # Stream so früh öffnen
 RAMPE_S = 0.02
 #: Lage des Signals relativ zur Mitte des Sendegeräts (Hz)
 #: espdr-c5: polar records reach only ±19 kHz around the carrier, so the signal sits on the centre
-ABLAGE_HZ = {"hackrf": -100_000.0, "esp32c5": -30_000.0, "espdr-c5": 0.0, "senke": 0.0}
+ABLAGE_HZ = {"hackrf": -100_000.0, "esp32c5": -30_000.0, "espdr-c5": 0.0, "senke": 0.0, "cat": 0.0}
 #: Durchlassbereich des Sendegeräts (Hz), muss ganz im Band liegen
-DURCHLASS_HZ = {"hackrf": 1_750_000.0, "esp32c5": 1_100_000.0, "espdr-c5": 1_000_000.0, "senke": 0.0}
-RATE_SENDEN = {"hackrf": 2_000_000.0, "esp32c5": 125_000.0, "espdr-c5": 62_500.0, "senke": 48_000.0}
+#: cat: Transceiver mit eigenem SSB-Filter, Signal als USB-Audio (Treiber wählt die Dial-Frequenz)
+DURCHLASS_HZ = {"hackrf": 1_750_000.0, "esp32c5": 1_100_000.0, "espdr-c5": 1_000_000.0, "senke": 0.0, "cat": 0.0}
+RATE_SENDEN = {"hackrf": 2_000_000.0, "esp32c5": 125_000.0, "espdr-c5": 62_500.0, "senke": 48_000.0, "cat": 48_000.0}
 
 
 @dataclass(frozen=True)

@@ -78,18 +78,26 @@ class EinstellungenDialog(QDialog):
         self.tabelle.verticalHeader().hide()
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.tabelle.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.tabelle.cellDoubleClicked.connect(lambda r, _s: self._cat(r)
+                                               if self.tabelle.item(r, 1).text().startswith("cat:") else None)
         gl.addWidget(self.tabelle)
         knoepfe = QHBoxLayout()
         suchen = QPushButton("Search devices")
         suchen.clicked.connect(self._suchen)
         datei = QPushButton("Add I/Q file …")
         datei.clicked.connect(self._datei)
+        cat_knopf = QPushButton("Add CAT transceiver …")
+        cat_knopf.setToolTip("Transceiver via Hamlib rigctld and its USB sound card (e.g. Xiegu X6200); "
+                             "double-click a CAT row to change it")
+        cat_knopf.clicked.connect(lambda: self._cat())
         knoepfe.addWidget(suchen)
         knoepfe.addWidget(datei)
+        knoepfe.addWidget(cat_knopf)
         knoepfe.addStretch(1)
         gl.addLayout(knoepfe)
         hinweis = QLabel("Error in ppm: positive if the device is too high (e.g. HackRF calibrated against LTE). "
-                         "Gain: HackRF lna, vga, txvga; ESP32-C5 gain, dgain, txgain.")
+                         "Gain: HackRF lna, vga, txvga; ESP32-C5 gain, dgain, txgain; CAT transceiver: settings "
+                         "(double-click the row).")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         gl.addWidget(hinweis)
@@ -293,6 +301,25 @@ class EinstellungenDialog(QDialog):
             if pfad.endswith(".cs8"):
                 kennung += "?rate=2000000"
             self._zeile(Geraet(kennung, "empfang", "File", 0.0, {}))
+
+    def _cat(self, zeile: int | None = None) -> None:
+        """CAT-Transceiver hinzufügen (zeile None) oder die Zeile ändern."""
+        from hamtoolbox.ui.cat_dialog import CatDialog
+        if zeile is None:
+            d = CatDialog(parent=self)
+        else:
+            d = CatDialog(self.tabelle.item(zeile, 1).text().split(":", 1)[1],
+                          verstaerkung_aus(self.tabelle.item(zeile, 4).text()), self)
+        if not d.exec():
+            return
+        if zeile is None:
+            if d.kennung() in self._kennungen():
+                return
+            self._zeile(Geraet(d.kennung(), "empfang+senden", d.name.text().strip(), 0.0, d.werte()))
+        else:
+            self.tabelle.item(zeile, 0).setText(d.name.text().strip())
+            self.tabelle.item(zeile, 1).setText(d.kennung())
+            self.tabelle.item(zeile, 4).setText(verstaerkung_text(d.werte()))
 
     def _ok(self) -> None:
         e = self.e
