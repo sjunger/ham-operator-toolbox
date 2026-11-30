@@ -48,6 +48,7 @@ def main() -> int:
     ap.add_argument("--an", default="DL0TST")
     ap.add_argument("--text", default="HELLO FROM HAM TOOLBOX 73")
     ap.add_argument("--protokoll", default="")
+    ap.add_argument("--nur-snr", action="store_true", help="nur „SNR?“ senden (ein Rahmen), keine Nachricht")
     geraetewahl.optionen(ap)
     a = ap.parse_args()
 
@@ -96,7 +97,8 @@ def main() -> int:
                 modus = f"JS8-{sm}"
                 einst_tx = p.Js8Einstellung(submodus=sm)
                 empf = p.Protokoll(a.an, "JO62", p.Js8Einstellung(submodus=sm, autoantwort=True), p.Postfach(None))
-                for text in (f"{a.an} SNR?", f"{a.an} MSG {a.text}"):
+                texte = (f"{a.an} SNR?",) if a.nur_snr else (f"{a.an} SNR?", f"{a.an} MSG {a.text}")
+                for text in texte:
                     gesamt += 1
                     sf = p.Sendefolge(a.von, "JO31", einst_tx)
                     sf.einreihen(p.Aussendung(text))

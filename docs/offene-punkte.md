@@ -101,7 +101,8 @@ gelöscht, bis es im Changelog steht.
         DAC-Zeit wie in Minimal-FTx, PTT 1 s vor dem Signal; Sendeverzug-Vorgabe 0 – live nachmessen
       – [x] FT4, PSK31, RTTY über den X6200 in beide Richtungen (V30); X6200 bricht ohne CAT-Verkehr nach ≈ 10 s ab →
         Treiber fragt beim Senden alle 0,5 s den Sendezustand ab
-      – [ ] JS8, CW, FreeDV über den X6200 (Skripte auf je eine Aussendung je Richtung kürzen)
+      – [x] JS8 und CW über den X6200 in beide Richtungen; FreeDV X6200 → HackRF ✓ (V30)
+      – [ ] FreeDV-Empfang über den X6200: BER 18 % (Rauschminderung/Notch/AGC am Gerät prüfen, Aufnahme)
       – [ ] Frequenz am Gerät mitführen (Drehknopf → HAM Operator Toolbox)
       – [ ] Später: LSB/AM/FM im Hörbetrieb (Transceiver-Modus umschalten), FM-Betriebsarten über den Audioweg,
         S-Meter/ALC-Anzeige

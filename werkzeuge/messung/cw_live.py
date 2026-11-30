@@ -59,6 +59,7 @@ def main() -> int:
     ap.add_argument("--txvga", type=int, default=0)
     ap.add_argument("--lna", type=int, default=16)
     ap.add_argument("--vga", type=int, default=20)
+    ap.add_argument("--ohne-tune", action="store_true", help="nur die Bake senden (CAT-Transceiver: Tune liegt im LSB)")
     geraetewahl.optionen(ap)
     a = ap.parse_args()
 
@@ -110,6 +111,9 @@ def main() -> int:
                       f"{leser.kern.wpm:.1f} WpM → {'✓' if passt else '✗'}", flush=True)
             print(f"  Tastung: Korrelation mit der Soll-Hüllkurve {r:.3f} → {'✓' if gut_b else '✗'};  "
                   f"Träger: Pegel {pegel:.1f} dB, S/N {snr:+.1f} dB (50 Hz)", flush=True)
+            if a.ohne_tune:
+                ok += gut_b
+                continue
             # Tune
             auf = Auftrag("TUNE", "TUNE", dial, -cw.TUNE_UNTER_HZ, time.time() + VORLAUF_S + 0.2)
             s, z = aufnehmen(tx, rx, kanal, auf, a.kabeltest)

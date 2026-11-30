@@ -1059,4 +1059,15 @@ Serie 15 m (FT4 21,140, PSK31 21,070, RTTY 21,083 MHz):
 | PSK31 | ✓ 100 % (+22,7 Hz) | ✓ 100 % nach der Korrektur (vorher 89–94 %) |
 | RTTY 45 Bd | ✓ 100 % | ✓ 100 % |
 
-JS8, CW und FreeDV stehen noch aus (Skripte senden mehr als je eine Aussendung; vorher anpassen).
+JS8, CW und FreeDV (je eine Aussendung je Richtung; `js8_live.py --nur-snr`, `cw_live.py --ohne-tune`,
+`freedv_live.py --modi 700D --sekunden 15`):
+
+| Betriebsart | HackRF → X6200 | X6200 → HackRF |
+|---|---|---|
+| JS8 Normal 21,078 MHz | ✓ +10 dB, DT +0,10 s | ✓ **+30 dB**, DT +0,02 s |
+| CW-Bake 20 WpM 21,040 MHz | ✓ gelesen, Tastung r = 0,980, Träger S/N +36 dB (50 Hz) | ✓ gelesen, r = 0,907, S/N +61 dB |
+| FreeDV 700D 21,180 MHz | ✗ Sync nach 0,6 s, aber BER 18 %, SNR −1,8 dB | ✓ Sync 1,8 s, SNR 6,4 dB, BER 1,9·10⁻⁴, Text ✓ |
+
+Mit der Sendezustandsabfrage kommt der X6200 jetzt mit +30 dB an (JS8); die früheren −5 … −7 dB bei FT8 (V28) kamen
+vom Abbruch nach ≈ 10 s. FreeDV über den Empfänger des X6200 ist noch zu klären (Verdacht: Rauschminderung, Notch
+oder AGC des X6200 im Empfang – OFDM verträgt das schlecht, die schmalen Betriebsarten nicht betroffen).
