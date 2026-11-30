@@ -14,7 +14,32 @@ BAUD = (4800, 9600, 19200, 38400, 57600, 115200)
 
 
 def serielle_ports() -> list[str]:
-    return sorted(p for p in glob.glob("/dev/cu.*") if "Bluetooth" not in p and "debug-console" not in p)
+    """Serielle Ports, USB-Ports zuerst (Bluetooth-Geräte wie Lautsprecher zuletzt, interne gar nicht)."""
+    ports = [p for p in glob.glob("/dev/cu.*") if "Bluetooth" not in p and "debug-console" not in p]
+    return sorted(ports, key=lambda p: (not any(k in p for k in ("usbmodem", "usbserial", "SLAB", "wchusb")), p))
+
+
+def ist_usb(port: str) -> bool:
+    return any(k in port for k in ("usbmodem", "usbserial", "SLAB", "wchusb"))
+
+
+def port_suchen(modell: int, baud: int, ports: list[str] | None = None) -> str | None:
+    """Ersten USB-Port, an dem der Transceiver (Hamlib-Modell, Baudrate) auf die Frequenzabfrage antwortet – nur
+    lesend über rigctl."""
+    import shutil
+    import subprocess
+    rigctl = shutil.which("rigctl")
+    if not rigctl:
+        return None
+    for port in [p for p in (ports if ports is not None else serielle_ports()) if ist_usb(p)]:
+        try:
+            r = subprocess.run([rigctl, "-m", str(modell), "-r", port, "-s", str(baud), "f"], capture_output=True,
+                               text=True, timeout=6)
+        except subprocess.TimeoutExpired:
+            continue
+        if r.returncode == 0 and r.stdout.strip().split("\n")[0].strip().isdigit():
+            return port
+    return None
 
 
 def soundkarten(richtung: str) -> list[str]:
@@ -24,6 +49,11 @@ def soundkarten(richtung: str) -> list[str]:
         return []
     k = "max_input_channels" if richtung == "ein" else "max_output_channels"
     return [d["name"] for d in geraete if d[k] > 0]
+
+
+def _usb_karte(namen: list[str]) -> str:
+    """Vorschlag: die erste Soundkarte mit „USB“ oder „CODEC“ im Namen (eingebaute Mikrofone/Lautsprecher nicht)."""
+    return next((n for n in namen if "usb" in n.lower() or "codec" in n.lower()), "")
 
 
 class CatDialog(QDialog):
@@ -52,8 +82,15 @@ class CatDialog(QDialog):
         self.port = QComboBox()
         self.port.setEditable(True)
         self.port.addItems(serielle_ports())
-        self.port.setEditText(str(w.get("port", "")) or (self.port.itemText(0) if self.port.count() else ""))
-        f.addRow("Serial port", self.port)
+        vorschlag = next((p for p in serielle_ports() if ist_usb(p)), "")
+        self.port.setEditText(str(w.get("port", "")) or vorschlag)
+        zp = QHBoxLayout()
+        zp.addWidget(self.port, 1)
+        suchen = QPushButton("Find port")
+        suchen.setToolTip("Asks every USB port for the frequency (read only) and takes the first that answers")
+        suchen.clicked.connect(self._port_suchen)
+        zp.addWidget(suchen)
+        f.addRow("Serial port", zp)
         self.baud = QComboBox()
         for b in BAUD:
             self.baud.addItem(str(b), b)
@@ -64,12 +101,12 @@ class CatDialog(QDialog):
         self.ton_ein = QComboBox()
         self.ton_ein.setEditable(True)
         self.ton_ein.addItems(soundkarten("ein"))
-        self.ton_ein.setEditText(str(w.get("ton_ein", "")))
+        self.ton_ein.setEditText(str(w.get("ton_ein", "")) or _usb_karte(soundkarten("ein")))
         f.addRow("Sound input (RX)", self.ton_ein)
         self.ton_aus = QComboBox()
         self.ton_aus.setEditable(True)
         self.ton_aus.addItems(soundkarten("aus"))
-        self.ton_aus.setEditText(str(w.get("ton_aus", "")))
+        self.ton_aus.setEditText(str(w.get("ton_aus", "")) or _usb_karte(soundkarten("aus")))
         f.addRow("Sound output (TX)", self.ton_aus)
         self.pegel = QSpinBox()
         self.pegel.setRange(1, 100)
@@ -133,6 +170,19 @@ class CatDialog(QDialog):
         if self.leistung_an.isChecked():
             w["leistung"] = round(self.leistung.value() / 100, 3)
         return w
+
+    def _port_suchen(self) -> None:
+        self.ergebnis.setText("Searching …")
+        self.ergebnis.setStyleSheet("")
+        self.repaint()
+        port = port_suchen(self.werte()["modell"], int(self.baud.currentData()))
+        if port:
+            self.port.setEditText(port)
+            self.ergebnis.setText(f"✓ Transceiver answers on {port}")
+            self.ergebnis.setStyleSheet("color: #2e7d32")
+        else:
+            self.ergebnis.setText("✗ No USB port answers (model, baud rate, cable, CI-V settings?)")
+            self.ergebnis.setStyleSheet("color: #b00020")
 
     def _testen(self) -> None:
         d = cat.CatTransceiver(self.kennung(), 0.0, self.werte())

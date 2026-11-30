@@ -993,3 +993,31 @@ sagen hier also nichts über die Signalgüte. Gemessen am aufgezeichneten Slot (
   der Rauschboden aber über den ganzen Kanal (−5 … +5 kHz, auch im unteren Seitenband) um etwa 30 dB –
   breitbandiges HF-Rauschen, kein Audio: Sendernebenrauschen des X6200 oder Übersteuerung des HackRF bei −23 dBm
   am Eingang (unterscheidbar mit mehr Dämpfung). Für den Betrieb unkritisch.
+
+## V29 – X6200 in der laufenden App (30.11.2026)
+
+HAM Operator Toolbox im Testordner (eigenes HAMTOOLBOX_HOME), Aufbau wie V28. Gerät über Einstellungen → Geräte → „Add CAT
+transceiver …“ angelegt; „Test connection“: ✓ 21.074000 MHz, PKTUSB 2100 Hz; HAM Operator Toolbox startet und beendet rigctld
+selbst. FT8 auf 15 m (21,074 MHz), Tx6 „CQ DO6SJR JO31“, Enable Tx im geraden Slot.
+
+| Receiver | Transmitter | Slot (UTC) | Empfang | S/N | DT | Freq |
+|---|---|---|---|---|---|---|
+| X6200 | HackRF (TX-VGA 0, Labormodus) | 21:09:30 | ✓ „Check ✓ own transmission received“ | +3 dB | 0,1 s | 1500 Hz |
+| HackRF (LNA 8, VGA 16) | X6200 (0,5 W) | 21:10:30 | ✓ (Einstieg in den laufenden Slot) | −4 dB | +0,6 s | 1503 Hz |
+| HackRF | X6200 | 21:11:00 | ✓ | −6 dB | −0,4 s | 1502 Hz |
+| HackRF | X6200 | 21:11:30 | mit Halt Tx nach wenigen Sekunden abgebrochen, PTT sofort aus | | | |
+
+Empfang über den X6200 mit Spektrum, Wasserfall (Durchlass des Geräts sichtbar) und Pegelanzeige; Bandwechsel,
+Halbduplex, Enable Tx und Halt Tx wie mit HackRF. Nach dem Beenden rigctld beendet, X6200 mit PTT aus.
+
+Befunde:
+- DT schwankt beim Senden über den X6200: im Messskript +0,09 s, in der App −0,4 s (gleicher Vorlauf 950 ms). Der
+  Audioweg (PortAudio-Puffer beim Öffnen des Ausgangs) hat offenbar keinen festen Verzug; der Zeitpunkt sollte aus der
+  Ausgabezeit der Soundkarte (DAC-Zeit im Rückruf) bestimmt werden statt aus einem festen Vorlauf.
+- Im Wasserfall des HackRF ist während jeder Aussendung des X6200 der breitbandige Anstieg des Rauschbodens zu sehen
+  (V28).
+- Gefunden und behoben: Der Dialog schlug als seriellen Port einen Bluetooth-Lautsprecher vor; jetzt USB-Ports zuerst,
+  Vorschlag der USB-Soundkarte, Knopf „Find port“ (fragt die USB-Ports nur lesend ab, fand /dev/cu.usbmodem…13).
+- Der Labormodus lässt sich nicht im Hintergrund schalten (zwei Menüs „HAM Operator Toolbox“ in der Menüleiste); der Nutzer hat ihn
+  von Hand eingeschaltet. Beim X6200 als Sender ist er nicht nötig (Sendeprüfung wie im Betrieb: Band, Bandplan,
+  Klasse).

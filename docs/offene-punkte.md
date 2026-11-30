@@ -96,7 +96,9 @@ gelöscht, bis es im Changelog steht.
       – [x] X6200 angeschlossen (30.11.): nur USB-C → USB-A geht (C → C direkt am Mac nicht); hinter einem Hub
         CH342 „USB Dual_Serial“ (zwei Ports, CAT auf dem zweiten: /dev/cu.usbmodem…13, 19200 Bd, Hamlib 3091)
         und C-Media „USB Audio Device“ (48 kHz). CAT lesend und Empfangsweg geprüft (ohne Senden)
-      – [ ] Live über Kabel mit Dämpfung (≥ 40 dB, erstes Glied leistungsfest): X6200 → HackRF und HackRF → X6200
+      – [x] Live über Kabel mit Dämpfung (50 dB): X6200 ↔ HackRF mit FT8, Messskript (V28) und in der App (V29)
+      – [ ] Sendezeitpunkt über die Soundkarte genau bestimmen (DT schwankt −0,4 … +0,1 s, V29)
+      – [ ] Weitere Betriebsarten über den X6200 (FT4, PSK, RTTY, JS8, CW, FreeDV); Frequenz am Gerät mitführen
       – [ ] Später: LSB/AM/FM im Hörbetrieb (Transceiver-Modus umschalten), FM-Betriebsarten über den Audioweg,
         S-Meter/ALC-Anzeige
 - [x] **Rain Scatter 3 cm** – experimentell: Reiter bei Q65/CW auf 3 cm (Nutzer 26.11.: „sofort einbauen“), PROP_MODE RS;
