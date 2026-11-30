@@ -975,14 +975,21 @@ Aufbau: X6200 (0,5 W, Tuner aus) → −40 dB / 25 W → −10 dB → HackRF One
 | X6200 (0,5 W, Audiopegel 50 %) → HackRF (LNA 0, VGA 10) | ✓ | −7 dB | +1,05 s | −0,5 Hz |
 | wie oben, mit `tx_verzug_ms` 950, HackRF LNA 8 / VGA 16 | ✓ | −6 dB | +0,09 s | +1,0 Hz |
 | wie oben, Audiopegel 20 % | ✓ | −5 dB | +0,12 s | +1,8 Hz |
+| HackRF → X6200 wie Zeile 1, AGC des X6200 aus | ✓ | +4 dB | +0,11 s | +0,8 Hz |
 
-PTT nach jeder Aussendung wieder aus, Frequenz und Modus unverändert, rigctld beendet. Der Sendeweg des X6200 hat
-knapp 1 s Verzug (Audiopuffer, Umschaltung); seither `tx_verzug_ms` = 950 als Vorgabe für CAT-Transceiver
-(Aussendungen mit Zeitraster beginnen so viel früher); damit DT +0,09 s wie in Richtung 1. Der niedrige S/N in
-Richtung 2 ist noch nicht geklärt: Mehr Empfangsverstärkung am HackRF änderte ihn kaum (−7 → −6 dB), die
-Empfangsseite ist es also wohl nicht. Auch 20 % statt 50 % Audiopegel änderte kaum etwas (−5 dB): keine Übersteuerung
-des Audiowegs. Spektrum des Slots (12 kS/s, Dial bei 0 Hz): die FT8-Töne um 1500 Hz liegen etwa 47 dB über dem
-Rauschboden je Bin, das Signal selbst ist sauber. Während der Aussendung steigt aber der Rauschboden über den ganzen
-Kanal (−5 … +5 kHz, auch im unteren Seitenband) um etwa 30 dB – breitbandiges HF-Rauschen, kein Audio. Ursache noch
-offen: Sendernebenrauschen des X6200 oder Übersteuerung des HackRF bei −23 dBm am Eingang. Unterscheidbar mit mehr
-Dämpfung: bleibt der Abstand gleich, rauscht der Sender.
+Richtung 1 lief mit eingeschalteter AGC des X6200 (Nutzer); Hamlib liest AGC, Vorverstärker, Abschwächer und
+Kompressor beim X6200 nur als 0, per CAT also nicht prüfbar. PTT nach jeder Aussendung wieder aus, Frequenz und
+Modus unverändert, rigctld beendet. Der Sendeweg des X6200 hat knapp 1 s Verzug (Audiopuffer, Umschaltung); seither
+`tx_verzug_ms` = 950 als Vorgabe für CAT-Transceiver (Aussendungen mit Zeitraster beginnen so viel früher); damit
+DT +0,09 s wie in Richtung 1. Mehr Empfangsverstärkung am HackRF (−7 → −6 dB), 20 % statt 50 % Audiopegel (−5 dB) und
+AGC aus (+4 dB wie mit AGC) änderten die gemeldeten S/N-Werte kaum – Erklärung siehe unten.
+
+**Einordnung der S/N-Werte:** Die S/N-Angabe des FT8-Dekoders (libftx) sättigt bei starken Signalen um 0 dB – schon
+in den HackRF-Tests oben meldete er −1 dB bzw. −3 dB bei einem tatsächlichen Abstand von 65 dB. Die Werte +4/−5 dB
+sagen hier also nichts über die Signalgüte. Gemessen am aufgezeichneten Slot (12 kS/s, Dial bei 0 Hz):
+- Richtung 1, AGC aus: FT8-Töne etwa 29 dB je Bin über dem Empfängerrauschen des X6200; das Rauschen im Durchlass
+  steigt während der Aussendung nur um etwa 1 dB.
+- Richtung 2: FT8-Töne etwa 47 dB je Bin über dem Rauschboden, das Signal ist sauber. Während der Aussendung steigt
+  der Rauschboden aber über den ganzen Kanal (−5 … +5 kHz, auch im unteren Seitenband) um etwa 30 dB –
+  breitbandiges HF-Rauschen, kein Audio: Sendernebenrauschen des X6200 oder Übersteuerung des HackRF bei −23 dBm
+  am Eingang (unterscheidbar mit mehr Dämpfung). Für den Betrieb unkritisch.
