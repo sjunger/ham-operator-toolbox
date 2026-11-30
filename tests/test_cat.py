@@ -506,3 +506,53 @@ def test_empfangspegel_und_uebersteuerung(rig, monkeypatch):
         time.sleep(0.01)
     d.stoppe_empfang()
     assert d.rx_spitze == pytest.approx(1.0) and d.rx_uebersteuert > 0.1 * d.rx_proben
+
+
+def test_frequenz_am_geraet_wird_gemeldet(rig, monkeypatch):
+    """Drehknopf: der Treiber meldet die neue Frequenz; außerhalb der Bänder gibt er keine Empfangsdaten weiter."""
+    monkeypatch.setattr(cat, "FOLGEN_S", 0.05)
+    t = np.arange(4 * RATE) / RATE
+    sk = SoundkarteNachbau((0.1 * np.cos(2 * np.pi * 1_000 * t)).astype(np.float32))
+    d = _geraet(rig, sk, monkeypatch)
+    gemeldet = []
+    d.bei_frequenz = gemeldet.append
+    bloecke = []
+    d.starte_empfang(14_074_000.0, RATE, bloecke.append)
+    time.sleep(0.2)
+    rig.f = 14_080_000                                   # am Gerät gedreht (im Band)
+    ende = time.monotonic() + 2
+    while not gemeldet and time.monotonic() < ende:
+        time.sleep(0.01)
+    assert gemeldet == [14_080_000.0] and d._dial == 14_080_000.0 and not d.ausserhalb
+    rig.f = 10_000_000                                   # außerhalb der Amateurbänder
+    ende = time.monotonic() + 2
+    while len(gemeldet) < 2 and time.monotonic() < ende:
+        time.sleep(0.01)
+    time.sleep(0.1)
+    n = len(bloecke)
+    time.sleep(0.3)
+    d.stoppe_empfang()
+    assert gemeldet[-1] == 10_000_000.0 and d.ausserhalb and len(bloecke) == n      # keine Blöcke mehr
+    assert d._dial == 14_080_000.0                                                    # Mitte bleibt im Band
+
+
+def test_app_folgt_der_frequenz(monkeypatch):
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen = "DO6SJR"
+    e.sitzung.band = "15 m|FT8"
+    f = Hauptfenster(e, ntp_pruefen=False)
+    f._sitzung_speichern = False
+    f.kopf.modus.setCurrentText("FT8")
+    assert f.kopf.aktuelles_band.name == "15 m"
+    f._cat_folgen(21_076_000.0)                                   # gleiches Band: nur Dial
+    assert f.kopf.aktuelles_band.name == "15 m" and abs(f._dial_hz() - 21_076_000.0) < 1
+    f._cat_folgen(14_074_000.0)                                   # anderes Band: FT8-Eintrag auf 20 m
+    assert f.kopf.aktuelles_band.name == "20 m" and abs(f._dial_hz() - 14_074_000.0) < 1
+    f._cat_folgen(10_000_000.0)                                   # außerhalb: nicht folgen
+    assert f.kopf.aktuelles_band.name == "20 m" and abs(f._dial_hz() - 14_074_000.0) < 1
+    assert "outside the amateur bands" in f.statusBar().currentMessage()
+    f.close()

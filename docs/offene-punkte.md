@@ -104,7 +104,8 @@ gelöscht, bis es im Changelog steht.
       – [x] JS8 und CW über den X6200 in beide Richtungen; FreeDV X6200 → HackRF ✓ (V30)
       – [x] FreeDV-Empfang über den X6200: lag am zu schwachen HackRF-Signal (TX-VGA 0); mit TX-VGA 30 BER 0
       – [ ] Pegelwarnung im Empfang über CAT (Spitze/Übersteuerung misst der Treiber schon: rx_spitze)
-      – [ ] Frequenz am Gerät mitführen (Drehknopf → HAM Operator Toolbox)
+      – [x] Frequenz am Gerät mitführen (Drehknopf → HAM Operator Toolbox, Bandwechsel auf den Eintrag der Betriebsart, außerhalb
+        der Bänder Empfang angehalten) – am X6200 geprüft: 21,074 → 21,076 MHz, Bandwechsel auf 20 m FT8
       – [ ] Später: LSB/AM/FM im Hörbetrieb (Transceiver-Modus umschalten), FM-Betriebsarten über den Audioweg,
         S-Meter/ALC-Anzeige
 - [x] **Rain Scatter 3 cm** – experimentell: Reiter bei Q65/CW auf 3 cm (Nutzer 26.11.: „sofort einbauen“), PROP_MODE RS;

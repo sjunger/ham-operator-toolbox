@@ -51,7 +51,7 @@ from hamtoolbox.ui.atv_ansicht import AtvAnsicht
 from hamtoolbox.modi.sstv import dekoder as sstv_dekoder
 from hamtoolbox.modi.sstv import sender as sstv_sender
 from hamtoolbox.ui.karte import Karte
-from hamtoolbox.ui.kopfleiste import Kopfleiste
+from hamtoolbox.ui.kopfleiste import Kopfleiste, familie
 from hamtoolbox.ui.wasserfall import Wasserfall
 
 log = logging.getLogger(__name__)
@@ -68,6 +68,7 @@ class Hauptfenster(QMainWindow):
     _laender_geladen = Signal(object)
     _dxped_geladen = Signal(object)
     _js8_dekodiert = Signal(object)                    # (Submodus, [Empfangen], Dial)
+    _cat_frequenz = Signal(float)                      # am CAT-Transceiver eingestellte Frequenz (Hz)
     _cluster_spot = Signal(object)                     # dxcluster.Spot (aus dem Verbindungsfaden)
     _cluster_zustand = Signal(str)
     _aprsis_zustand = Signal(str)                      # aus dem APRS-IS-Faden
@@ -252,6 +253,7 @@ class Hauptfenster(QMainWindow):
         self._cluster = None
         self._cluster_gemeldet: dict[str, float] = {}
         self._cluster_spot.connect(self._cluster_neu)
+        self._cat_frequenz.connect(self._cat_folgen)
         self._cluster_zustand.connect(self._cluster_fenster.setze_zustand)
         self._log_fenster = None
         self._log_pfad = (adif.datei(), getattr(self.e, "station_aktiv", ""))
@@ -1518,6 +1520,29 @@ class Hauptfenster(QMainWindow):
         self.empfang.kanal.setze_dial(hz + korrektur + getattr(self, "_eme_rx", 0.0))
         self._marker()
 
+    def _cat_folgen(self, hz: float) -> None:
+        """Am CAT-Transceiver wurde eine andere Frequenz eingestellt: Dial (und wenn nötig den Bandeintrag der
+        Betriebsart) nachführen. Außerhalb der Amateurbänder folgt die App nicht; der Treiber hält dann die
+        Empfangsdaten an, bis das Gerät wieder in einem Band steht."""
+        name = getattr(self.empfang.geraet, "name", "Transceiver")
+        if sicherheit.amateurband(hz) is None:
+            self.statusBar().showMessage(f"{name} tuned to {hz / 1e6:.6f} MHz – outside the amateur bands, "
+                                         "reception paused")
+            return
+        b = self.kopf.aktuelles_band
+        if b is not None and b.lo_hz:                 # Konverter (QO-100, LNB): Gerät zeigt die ZF, nicht folgen
+            return
+        if abs(hz - self._dial_hz()) < 1.0:
+            return
+        if b is not None and adif.band(hz) == adif.band(b.dial_hz):
+            self.kopf.dial.setValue(hz / 1e6)
+        elif not self.kopf.abstimmen(familie(b.modus) if b else self.kopf.modus.currentText(), hz):
+            self.kopf.dial.setValue(hz / 1e6)
+            self.statusBar().showMessage(f"{name} tuned to {hz / 1e6:.6f} MHz – no entry for "
+                                         f"{self.kopf.modus.currentText()} on this band in the band table")
+            return
+        self.statusBar().showMessage(f"{name} tuned to {hz / 1e6:.6f} MHz")
+
     def _marker(self) -> None:
         b = self.kopf.aktuelles_band
         dial = self.kopf.dial.value() * 1e6 - (b.lo_hz if b else 0)
@@ -1569,6 +1594,8 @@ class Hauptfenster(QMainWindow):
             return
         self.empfang.kanal.setze_dial(dial + self.wasserfall.korrektur.value())
         self.wasserfall.driftsuche.setChecked(self.empfang.art in ("esp32c5", "espdr-c5"))
+        if hasattr(self.empfang.geraet, "bei_frequenz"):      # CAT-Transceiver: Drehknopf am Gerät → App
+            self.empfang.geraet.bei_frequenz = self._cat_frequenz.emit
         self._dekodierung_einrichten()
         self._marker()
         self.statusBar().showMessage(f"RX: {einst.name or kennung}, center {self.empfang.mitte_hz / 1e6:.6f} MHz, "

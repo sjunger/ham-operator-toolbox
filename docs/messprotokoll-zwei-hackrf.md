@@ -1076,3 +1076,7 @@ von 1,0), Takt der Soundkarte +4 … +8 ppm (60 s gemessen). Das Signal lag nur 
 (Modem-SNR −1,9 dB): der HackRF gibt auf KW mit TX-VGA 0 sehr wenig ab, FreeDV verteilt die Leistung über 1 kHz
 bei kleinerem Mittelpegel. Mit **TX-VGA 30**: ✓ Sync 0,4 s, SNR 9,6 dB, **BER 0**, Text ✓ (Spitze 0,75).
 Damit alle Betriebsarten der Serie (FT8, FT4, PSK31, RTTY, JS8, CW, FreeDV) über den X6200 in beide Richtungen ✓.
+
+Nachtrag – Frequenz am Gerät mitführen (30.11.2026, ohne Senden): App im Testordner, Empfang über den X6200 auf 15 m FT8.
+Drehknopf 21,074 → 21,076 MHz: HAM Operator Toolbox folgt Schritt für Schritt (Abfrage alle 0,5 s). Bandwechsel am Gerät über
+18,100 auf 14,074 MHz: HAM Operator Toolbox wechselt auf den FT8-Eintrag auf 20 m, Dial 14,074 MHz, Wasserfall und Slots laufen weiter.

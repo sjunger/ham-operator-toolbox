@@ -66,6 +66,8 @@ NACHLAUF_S = 0.3
 PTT_HALTEN_S = 0.5
 #: ab diesem Betrag gilt eine Empfangsprobe als übersteuert (Vollaussteuerung 1,0)
 UEBERSTEUERT = 0.98
+#: Während des Empfangs die Frequenz des Transceivers so oft abfragen (Drehknopf am Gerät → App)
+FOLGEN_S = 0.5
 
 _verbinden = socket.create_connection      # in Tests ersetzbar
 
@@ -240,6 +242,12 @@ class CatTransceiver(RxQuelle, TxSenke):
         self.rx_spitze = 0.0
         self.rx_uebersteuert = 0
         self.rx_proben = 0
+        #: Rückruf (aus dem Abfragefaden), wenn am Gerät eine andere Frequenz eingestellt wurde: wahre Frequenz in Hz
+        self.bei_frequenz: Callable[[float], None] | None = None
+        #: Gerät steht außerhalb der Amateurbänder (am Knopf gedreht): Empfangsdaten werden nicht weitergegeben
+        self.ausserhalb = False
+        self._gesetzt_hz: float | None = None      # zuletzt von HAM Operator Toolbox eingestellte Gerätefrequenz
+        self._rx_halt = threading.Event()
 
     def _ereignis(self, text: str, t: float | None = None) -> None:
         self.ereignisse.append((time.time() if t is None else t, text))
@@ -280,7 +288,34 @@ class CatTransceiver(RxQuelle, TxSenke):
             raise GeraeteFehler(f"{dial_hz / 1e6:.6f} MHz is outside the amateur bands – not tuning the transceiver")
         f = self.korrigiert(dial_hz)
         self.rig.setze_frequenz(f)
+        self._gesetzt_hz = float(f)
         self._dial = float(dial_hz)
+        self.ausserhalb = False
+
+    def _frequenz_folgen(self) -> None:
+        """Während des Empfangs: Frequenz am Gerät abfragen. Hat jemand am Knopf gedreht, die neue Frequenz übernehmen
+        und melden; außerhalb der Amateurbänder werden keine Empfangsdaten weitergegeben (Bandregel)."""
+        while not self._rx_halt.wait(FOLGEN_S):
+            if self._sendet:
+                continue
+            try:
+                f = self.rig.frequenz()
+            except GeraeteFehler as exc:
+                log.info("CAT: frequency query failed: %s", exc)
+                continue
+            if self._gesetzt_hz is not None and abs(f - self._gesetzt_hz) < 1.0:
+                continue
+            self._gesetzt_hz = f
+            wahr = f * (1.0 + self.ppm * 1e-6)
+            self.ausserhalb = sicherheit.amateurband(wahr) is None
+            if not self.ausserhalb:
+                self._dial = wahr
+            log.info("CAT: transceiver tuned to %.6f MHz%s", wahr / 1e6, " (outside the bands)" if self.ausserhalb else "")
+            if self.bei_frequenz is not None:
+                try:
+                    self.bei_frequenz(wahr)
+                except Exception:  # noqa: BLE001 – die Oberfläche darf die Abfrage nicht beenden
+                    log.exception("CAT: frequency callback failed")
 
     # --- Empfang -------------------------------------------------------------------------------------------------
     def starte_empfang(self, mitte_hz: float, rate: float, beim_block: Callable[[IqBlock], None]) -> None:
@@ -307,6 +342,8 @@ class CatTransceiver(RxQuelle, TxSenke):
             i = zaehler["i"]
             zaehler["i"] += frames
             zeit.melde(zaehler["i"], time.time())
+            if self.ausserhalb:                       # Gerät außerhalb der Amateurbänder: nichts weitergeben
+                return
             beim_block(IqBlock(wandler(x), i, float(RATE), self._dial or mitte_hz, zeit.utc(i),
                                luecke=bool(status and status.input_overflow)))
 
@@ -314,8 +351,11 @@ class CatTransceiver(RxQuelle, TxSenke):
                                callback=rueckruf)
         strom.start()
         self._rx_strom = strom
+        self._rx_halt = threading.Event()
+        threading.Thread(target=self._frequenz_folgen, name="cat-frequenz", daemon=True).start()
 
     def stoppe_empfang(self) -> None:
+        self._rx_halt.set()
         s, self._rx_strom = self._rx_strom, None
         if s is not None:
             s.stop()
