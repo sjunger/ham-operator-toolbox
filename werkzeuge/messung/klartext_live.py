@@ -33,6 +33,8 @@ from hamtoolbox.modi import hell, olivia, psk, rtty
 from hamtoolbox.modi.kgstv import modem as kgstv_modem
 from hamtoolbox.modi.sender import Auftrag, Aussendung
 
+import geraetewahl  # noqa: E402 – Gerätewahl der Messskripte (HackRF, ESP32, CAT)
+
 TEXT = "CQ CQ de DO6SJR DO6SJR JO31jf pse k"
 
 
@@ -62,6 +64,7 @@ def main() -> int:
     ap.add_argument("--txvga", type=int, default=-1)
     ap.add_argument("--lna", type=int, default=24)
     ap.add_argument("--vga", type=int, default=20)
+    geraetewahl.optionen(ap)
     a = ap.parse_args()
     if a.tabelle:
         nur_b = {x.strip() for x in a.baender.split(",") if x.strip()}
@@ -72,15 +75,15 @@ def main() -> int:
     else:
         plan = [("", a.modus, a.dial)]
     text = psk.normalisieren(a.text)
-    rate, abstand = ABSTIMMUNG["hackrf"]
-    rx = None if a.nur_senden else geraete.erzeuge(a.rx, a.rx_ppm, {"lna": a.lna, "vga": a.vga})
+    rate, abstand = geraetewahl.abstimmung(geraetewahl.art(a.rx))
+    rx = None if a.nur_senden else geraetewahl.empfaenger(a)[0]
     if rx:
         rx.oeffnen()
     ergebnisse = []
     try:
         for name, modus, dial in plan:
             txvga = a.txvga if a.txvga >= 0 else (40 if dial < 300e6 else 20)
-            tx = None if a.nur_empfangen else geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": txvga})
+            tx = None if a.nur_empfangen else geraetewahl.sender(a, txvga)[0]
             soll = rtty.normalisieren(text) if ba.ist_rtty(modus) else (hell.normalisieren(text).strip()
                                                                          if ba.ist_hell(modus) else text)
             spalten: list = []
@@ -126,7 +129,7 @@ def main() -> int:
             if tx:
                 fertig = threading.Event()
                 inhalt = kgstv.vorbereiten(kg_rahmen) if ba.ist_kgstv(modus) else soll
-                s = Aussendung(tx, "hackrf", Auftrag(inhalt, modus, dial, 0.0 if ba.ist_kgstv(modus) else a.audio,
+                s = Aussendung(tx, geraetewahl.art(a.tx), Auftrag(inhalt, modus, dial, 0.0 if ba.ist_kgstv(modus) else a.audio,
                                                      time.time() + 1.3),
                                beim_ende=lambda _s: fertig.set(), kabeltest=a.kabeltest)
                 print(f"TX {time.strftime('%H:%M:%S', time.gmtime())} {name or ''} {modus} "

@@ -1027,3 +1027,36 @@ auf die geplante Uhrzeit (Ausgabezeit der Soundkarte aus PortAudio, wie Minimal-
 Zeitraster schalten die PTT 1 s vor dem Signal (der X6200 bestätigt „Senden“ nach 0,5–1 s), Sendeverzug 0.
 `slot_live.py --tx cat:X6200 … tx_verzug_ms=0`: ✓ ±0 dB, **DT +0,03 s**, 1502,3 Hz. Der feste Vorlauf von 950 ms ist
 damit überflüssig; die Schwankung kam aus CAT-Befehlen, PTT und dem Öffnen der Ausgabe, nicht aus dem X6200.
+
+## V30 – X6200: Sendung bricht nach ≈ 10 s ab (30.11.2026)
+
+Bei PSK31 X6200 → HackRF fehlte wiederholt das Ende des Textes (89–94 %), RTTY und FT8/FT4 fielen kaum auf.
+`werkzeuge/messung/cat_zeitlinie.py` zeichnet je eine PSK31-Aussendung (11,1 s) auf: Ereignisse des Treibers (CAT,
+PTT, Soundkarte, Signal an der Buchse aus der DAC-Zeit), Sendezustand per CAT-Abfrage, HF-Hüllkurve am HackRF.
+Zeiten relativ zum geplanten Signalbeginn:
+
+| Lauf | PTT ein | HF beginnt | Signal an der Buchse | HF endet | PTT aus | Text |
+|---|---|---|---|---|---|---|
+| rigctld läuft, CAT-Abfrage alle 100 ms | −0,79 s | −0,67 s | 0,000 … 11,104 s | +11,13 s | +11,76 s | vollständig |
+| rigctld startet in der Aussendung, mit Abfrage | −0,40 s | −0,35 s | +0,60 … 11,71 s | +11,75 s | +12,35 s | vollständig |
+| rigctld läuft, **ohne** Abfrage | −0,77 s | −0,68 s | +0,23 … 11,33 s | **+9,48 s** | +11,98 s | Ende fehlt |
+
+**Ergebnis:** Der X6200 beendet eine per CAT getastete Sendung nach etwa 10 s von selbst, wenn währenddessen kein
+CAT-Verkehr kommt (Schutz gegen hängende PTT). Minimal-FTx fragt das Gerät ständig ab und war deshalb nicht
+betroffen. Seither fragt der Treiber während des Sendens alle 0,5 s den Sendezustand ab (`PTT_HALTEN_S`) und
+protokolliert, falls der Transceiver trotzdem abbricht. Der X6200 sendet 50–100 ms nach der bestätigten PTT; das Signal
+liegt frühestens 0,3 s danach an der Buchse (`PTT_MINDEST_S`), sonst beginnt es entsprechend später, aber vollständig.
+Die Frequenzablage von −20 Hz am HackRF ist dessen Abstimmraster (der X6200 sah den HackRF umgekehrt +22 Hz).
+
+Bestätigung mit `klartext_live.py` (rigctld startet in der Aussendung, keine Abfrage im Skript, nur die des Treibers):
+PSK31 X6200 → HackRF ✓ 100 % „CQ CQ de DO6SJR DO6SJR JO31jf pse k“, 1480,1 Hz (`--rx-ablage -20`).
+
+Serie 15 m (FT4 21,140, PSK31 21,070, RTTY 21,083 MHz):
+
+| Betriebsart | HackRF → X6200 | X6200 → HackRF |
+|---|---|---|
+| FT4 | ✓ +4 dB, DT +0,11 s | ✓ +4 dB, DT +0,02 s |
+| PSK31 | ✓ 100 % (+22,7 Hz) | ✓ 100 % nach der Korrektur (vorher 89–94 %) |
+| RTTY 45 Bd | ✓ 100 % | ✓ 100 % |
+
+JS8, CW und FreeDV stehen noch aus (Skripte senden mehr als je eine Aussendung; vorher anpassen).

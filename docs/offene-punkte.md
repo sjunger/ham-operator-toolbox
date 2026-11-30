@@ -99,7 +99,10 @@ gelöscht, bis es im Changelog steht.
       – [x] Live über Kabel mit Dämpfung (50 dB): X6200 ↔ HackRF mit FT8, Messskript (V28) und in der App (V29)
       – [x] Sendezeitpunkt über die Soundkarte genau bestimmen (DT schwankte −0,4 … +0,1 s, V29): Ausrichtung nach
         DAC-Zeit wie in Minimal-FTx, PTT 1 s vor dem Signal; Sendeverzug-Vorgabe 0 – live nachmessen
-      – [ ] Weitere Betriebsarten über den X6200 (FT4, PSK, RTTY, JS8, CW, FreeDV); Frequenz am Gerät mitführen
+      – [x] FT4, PSK31, RTTY über den X6200 in beide Richtungen (V30); X6200 bricht ohne CAT-Verkehr nach ≈ 10 s ab →
+        Treiber fragt beim Senden alle 0,5 s den Sendezustand ab
+      – [ ] JS8, CW, FreeDV über den X6200 (Skripte auf je eine Aussendung je Richtung kürzen)
+      – [ ] Frequenz am Gerät mitführen (Drehknopf → HAM Operator Toolbox)
       – [ ] Später: LSB/AM/FM im Hörbetrieb (Transceiver-Modus umschalten), FM-Betriebsarten über den Audioweg,
         S-Meter/ALC-Anzeige
 - [x] **Rain Scatter 3 cm** – experimentell: Reiter bei Q65/CW auf 3 cm (Nutzer 26.11.: „sofort einbauen“), PROP_MODE RS;

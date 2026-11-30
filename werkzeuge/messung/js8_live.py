@@ -28,6 +28,8 @@ from hamtoolbox.modi import betriebsarten as ba
 from hamtoolbox.modi.js8 import modem, protokoll as p
 from hamtoolbox.modi.sender import Auftrag, Aussendung
 
+import geraetewahl  # noqa: E402 – Gerätewahl der Messskripte (HackRF, ESP32, CAT)
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -46,15 +48,16 @@ def main() -> int:
     ap.add_argument("--an", default="DL0TST")
     ap.add_argument("--text", default="HELLO FROM HAM TOOLBOX 73")
     ap.add_argument("--protokoll", default="")
+    geraetewahl.optionen(ap)
     a = ap.parse_args()
 
     nur_b = {x.strip() for x in a.baender.split(",") if x.strip()}
     plan = [(b.name, float(b.dial_hz)) for b in baender.lade_text(baender.vorlage_text())
             if b.modus == "JS8" and b.name in nur_b]
     submodi = [x.strip() for x in a.submodi.split(",") if x.strip()]
-    rx = geraete.erzeuge(a.rx, a.rx_ppm, {"lna": a.lna, "vga": a.vga})
-    tx = geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": a.txvga})
-    rate, abstand = ABSTIMMUNG["hackrf"]
+    rx = geraetewahl.empfaenger(a)[0]
+    tx = geraetewahl.sender(a)[0]
+    rate, abstand = geraetewahl.abstimmung(geraetewahl.art(a.rx))
     kanal = Kanal(plan[0][1])
     sammler: list[ablauf.SlotSammler | None] = [None]
     stop = threading.Event()
@@ -110,7 +113,7 @@ def main() -> int:
                         auf = Auftrag(f"{rahmen.text}:{rahmen.art}", modus, dial, a.audio, slot, 0.9)
                         fertig = threading.Event()
                         try:
-                            s = Aussendung(tx, "hackrf", auf, beim_ende=lambda _s: fertig.set(),
+                            s = Aussendung(tx, geraetewahl.art(a.tx), auf, beim_ende=lambda _s: fertig.set(),
                                            kabeltest=a.kabeltest)
                         except sicherheit.SendeSperre as exc:
                             print(f"{band} {sm}: gesperrt – {exc}")

@@ -404,7 +404,9 @@ def test_ausrichtung_nach_dac_zeit(rig, monkeypatch):
     audio = np.concatenate(sk.abgespielt)
     erste = int(np.flatnonzero(np.abs(audio) > 1e-4)[0])
     an_buchse = sk.erster_rueckruf + 0.3 + erste / RATE          # Uhrzeit, zu der das Signal herauskommt
-    assert t_vorher + 1.0 - 0.02 <= an_buchse <= t_nachher + 1.0 + 0.02
+    ptt_t = d.ereignisse[[text for _, text in d.ereignisse].index("PTT ein (bestätigt von rigctld)")][0]
+    # geplant: 1 s nach dem Start – oder, falls die PTT später kam, PTT_MINDEST_S nach der PTT
+    assert t_vorher + 1.0 - 0.02 <= an_buchse <= max(t_nachher + 1.0, ptt_t + cat.PTT_MINDEST_S) + 0.03
     assert d.ausrichtung_ms is not None and d.ausrichtung_ms > 300
 
 
@@ -419,7 +421,7 @@ def test_ausrichtung_schneidet_kein_signal_ab(rig, monkeypatch):
     assert fertig.wait(5)
     audio = np.concatenate(sk.abgespielt)
     laut = np.flatnonzero(np.abs(audio) > 1e-4)
-    assert laut[0] == 0 and abs(laut[-1] + 1 - int(0.5 * RATE)) < 0.002 * RATE        # ganz, ab Probe 0
+    assert abs(laut[-1] + 1 - laut[0] - int(0.5 * RATE)) < 0.002 * RATE          # ganz (Beginn: PTT-Vorlauf)
 
 
 def test_aussendung_oeffnet_cat_frueher(rig, monkeypatch):
@@ -441,3 +443,53 @@ def test_aussendung_oeffnet_cat_frueher(rig, monkeypatch):
     a.abbrechen()
     assert fertig.wait(5)
     assert beginn - start["t"] == pytest.approx(sender.VORLAUF_S + cat.PTT_VORLAUF_S, abs=0.1)
+
+
+def test_ptt_erst_nach_dem_ende_des_signals(rig, monkeypatch):
+    """Die PTT fällt erst, wenn das Signal die Soundkarte verlassen hat (Ausgabeverzug + Nachlauf)."""
+    sk = SoundkarteNachbau(latenz_s=0.2)
+    d = _geraet(rig, sk, monkeypatch, pegel=1.0)
+    d._dial = 14_074_000.0
+    fertig = threading.Event()
+    d.starte_senden(14_075_400.0, RATE, _quelle(0.0, 0.5), beim_ende=fertig.set,
+                    belegt_hz=(14_075_450.0, 14_075_550.0))
+    assert fertig.wait(5)
+    audio = np.concatenate(sk.abgespielt)
+    letzte = int(np.flatnonzero(np.abs(audio) > 1e-4)[-1])
+    stille = (len(audio) - letzte) / RATE                   # nach dem Signal noch ausgegebene Stille
+    assert stille >= 0.2 + cat.NACHLAUF_S - 0.03
+    assert [p for _, p in rig.ptt_verlauf] == [1, 0]
+
+
+def test_signal_fruehestens_kurz_nach_ptt(rig, monkeypatch):
+    """Signal sollte sofort beginnen: es kommt erst PTT_MINDEST_S nach der bestätigten PTT, und vollständig."""
+    sk = SoundkarteNachbau(latenz_s=0.05)
+    d = _geraet(rig, sk, monkeypatch, pegel=1.0)
+    d._dial = 14_074_000.0
+    fertig = threading.Event()
+    d.starte_senden(14_075_400.0, RATE, _quelle(0.0, 0.5), beim_ende=fertig.set,
+                    belegt_hz=(14_075_450.0, 14_075_550.0))
+    assert fertig.wait(10)
+    ptt_t = d.ereignisse[[text for _, text in d.ereignisse].index("PTT ein (bestätigt von rigctld)")][0]
+    audio = np.concatenate(sk.abgespielt)
+    laut = np.flatnonzero(np.abs(audio) > 1e-4)
+    an_buchse = sk.erster_rueckruf + 0.05 + laut[0] / RATE       # Uhrzeit des ersten Signals (Probenposition)
+    assert an_buchse - ptt_t >= cat.PTT_MINDEST_S - 0.03
+    assert any("verschoben" in text for _, text in d.ereignisse)
+    assert abs(laut[-1] - laut[0] + 1 - int(0.5 * RATE)) < 0.002 * RATE              # nichts abgeschnitten
+
+
+def test_sendezustand_wird_waehrend_des_sendens_abgefragt(rig, monkeypatch):
+    """Während der PTT fragt der Treiber regelmäßig „t“ ab (X6200 bricht sonst nach ≈ 10 s ab)."""
+    monkeypatch.setattr(cat, "PTT_HALTEN_S", 0.05)
+    sk = SoundkarteNachbau()
+    d = _geraet(rig, sk, monkeypatch)
+    d._dial = 14_074_000.0
+    d.starte_senden(14_075_500.0, RATE, lambda n: np.ones(n, np.complex64), belegt_hz=(14_075_450.0, 14_075_550.0))
+    time.sleep(0.4)
+    abfragen = sum(1 for b in rig.befehle if b == "t")
+    rig.ptt = 0                                         # Transceiver hört von selbst auf
+    time.sleep(0.2)
+    d.stoppe_senden()
+    assert abfragen >= 3
+    assert any("von sich aus beendet" in text for _, text in d.ereignisse)

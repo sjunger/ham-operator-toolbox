@@ -21,13 +21,15 @@ from hamtoolbox.geraete import sicherheit
 from hamtoolbox.modi import freedv
 from hamtoolbox.modi import sender as sendemodul
 
+import geraetewahl  # noqa: E402 – Gerätewahl der Messskripte (HackRF, ESP32, CAT)
+
 TEXT = "DO6SJR JO31jf HAM Operator Toolbox FreeDV Test"
 
 
 def lauf(a, modus: str) -> dict:
     dial = a.dial
-    rate_rx, abstand = ABSTIMMUNG["hackrf"]
-    rx = geraete.erzeuge(a.rx, a.rx_ppm, {"lna": a.lna, "vga": a.vga})
+    rate_rx, abstand = geraetewahl.abstimmung(geraetewahl.art(a.rx))
+    rx = geraetewahl.empfaenger(a)[0]
     kanal = Kanal(dial)
     usb = UsbDemodulator()
     emp = freedv.FreedvEmpfaenger(modus, testrahmen=True, rauschsperre=False)
@@ -56,10 +58,10 @@ def lauf(a, modus: str) -> dict:
     time.sleep(1.5)
     u, o = freedv.BELEGT[modus]
     von, bis = dial + u - 50, dial + o + 50
-    rate = sendemodul.RATE_SENDEN["hackrf"]
-    mitte = sicherheit.sendemitte(von, bis, dial + 1_500.0 - sendemodul.ABLAGE_HZ["hackrf"],
-                                  sendemodul.DURCHLASS_HZ["hackrf"], kabeltest=True)
-    tx = geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": a.txvga})
+    rate = geraetewahl.sendeparameter(geraetewahl.art(a.tx))[0]
+    mitte = sicherheit.sendemitte(von, bis, dial + 1_500.0 - geraetewahl.sendeparameter(geraetewahl.art(a.tx))[1],
+                                  geraetewahl.sendeparameter(geraetewahl.art(a.tx))[2], kabeltest=True)
+    tx = geraetewahl.sender(a)[0]
     quelle = freedv.FreedvQuelle(modus, rate, dial - mitte, TEXT, testrahmen=True)
     t_start[0] = time.time()
     bits0 = fehler0 = None
@@ -105,6 +107,7 @@ def main() -> int:
     ap.add_argument("--sekunden", type=float, default=20.0)
     ap.add_argument("--modi", default="700D,700E,1600")
     ap.add_argument("--aufnahme", default="", help="Kanal (12 kS/s komplex) je Modus als .npy speichern")
+    geraetewahl.optionen(ap)
     a = ap.parse_args()
     if not freedv.verfuegbar():
         print("libcodec2 fehlt")

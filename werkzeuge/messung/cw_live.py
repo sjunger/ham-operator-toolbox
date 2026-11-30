@@ -28,11 +28,13 @@ from hamtoolbox.modi import cw
 from hamtoolbox.modi.cw_lesen import CwLeser
 from hamtoolbox.modi.sender import VORLAUF_S, Auftrag, Aussendung
 
+import geraetewahl  # noqa: E402 – Gerätewahl der Messskripte (HackRF, ESP32, CAT)
+
 
 def aufnehmen(tx, rx, kanal, auftrag, kabeltest) -> tuple[Aussendung, np.ndarray]:
     kanal.abholen_mit_zeit()
     fertig = threading.Event()
-    s = Aussendung(tx, "hackrf", auftrag, beim_ende=lambda _s: fertig.set(), kabeltest=kabeltest)
+    s = Aussendung(tx, geraetewahl.art(getattr(tx, "kennung", "hackrf") or "hackrf"), auftrag, beim_ende=lambda _s: fertig.set(), kabeltest=kabeltest)
     s.starte()
     teile = []
     ende = time.time() + 120
@@ -57,11 +59,12 @@ def main() -> int:
     ap.add_argument("--txvga", type=int, default=0)
     ap.add_argument("--lna", type=int, default=16)
     ap.add_argument("--vga", type=int, default=20)
+    geraetewahl.optionen(ap)
     a = ap.parse_args()
 
-    rx = geraete.erzeuge(a.rx, a.rx_ppm, {"lna": a.lna, "vga": a.vga})
-    tx = geraete.erzeuge(a.tx, a.tx_ppm, {"txvga": a.txvga})
-    rate, abstand = ABSTIMMUNG["hackrf"]
+    rx = geraetewahl.empfaenger(a)[0]
+    tx = geraetewahl.sender(a)[0]
+    rate, abstand = geraetewahl.abstimmung(geraetewahl.art(a.rx))
     rx.oeffnen()
     ok = 0
     try:
