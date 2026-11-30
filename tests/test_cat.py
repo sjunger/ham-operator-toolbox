@@ -82,8 +82,11 @@ class SoundkarteNachbau:
     class CallbackStop(Exception):
         pass
 
-    def __init__(self, eingang: np.ndarray | None = None):
+    def __init__(self, eingang: np.ndarray | None = None, latenz_s: float | None = None):
+        """`latenz_s`: der Ausgang meldet Zeitangaben wie PortAudio (DAC-Zeit = jetzt + latenz_s)."""
         self.eingang = eingang if eingang is not None else np.zeros(RATE, np.float32)
+        self.latenz_s = latenz_s
+        self.erster_rueckruf: float | None = None
         self.abgespielt: list[np.ndarray] = []
         self.geraete = [{"name": "X6200 USB Audio", "max_input_channels": 1, "max_output_channels": 2},
                         {"name": "MacBook Air-Lautsprecher", "max_input_channels": 0, "max_output_channels": 2}]
@@ -133,8 +136,15 @@ class SoundkarteNachbau:
                     try:
                         while self.lauf.is_set():
                             aus = np.zeros((blocksize, 1), np.float32)
+                            zeit = None
+                            if nachbau.latenz_s is not None:
+                                from types import SimpleNamespace
+                                jetzt = time.monotonic()
+                                if nachbau.erster_rueckruf is None:
+                                    nachbau.erster_rueckruf = time.time()
+                                zeit = SimpleNamespace(currentTime=jetzt, outputBufferDacTime=jetzt + nachbau.latenz_s)
                             try:
-                                callback(aus, blocksize, None, None)
+                                callback(aus, blocksize, zeit, None)
                             except nachbau.CallbackStop:
                                 nachbau.abgespielt.append(aus[:, 0].copy())
                                 break
@@ -365,3 +375,69 @@ def test_ft8_aussendung_ueber_cat_dekodierbar(rig, monkeypatch):
     x12 = np.concatenate([x12, np.zeros(max(0, 15 * 12_000 - len(x12)))])[:15 * 12_000]
     res = FtxDecoder().dekodiere(x12, "FT8", f_max=4000)
     assert [r.text for r in res] == ["CQ DO6SJR JO31"] and abs(res[0].freq_hz - 1_200) < 3
+
+
+def _quelle(stille_s: float, ton_s: float, ton_hz: float = 100.0):
+    n0, n1 = int(stille_s * RATE), int((stille_s + ton_s) * RATE)
+    stand = {"k": 0}
+
+    def quelle(n):
+        if stand["k"] >= n1:
+            return None
+        k = np.arange(stand["k"], min(n1, stand["k"] + n))
+        stand["k"] += len(k)
+        return np.where(k >= n0, np.exp(2j * np.pi * ton_hz * k / RATE), 0).astype(np.complex64)
+    return quelle
+
+
+def test_ausrichtung_nach_dac_zeit(rig, monkeypatch):
+    """Ausgabe mit 300 ms Pufferverzug: das Signal (nach 1 s Stille) liegt trotzdem zur geplanten Zeit an der Buchse."""
+    sk = SoundkarteNachbau(latenz_s=0.3)
+    d = _geraet(rig, sk, monkeypatch)
+    d._dial = 14_074_000.0
+    fertig = threading.Event()
+    t_vorher = time.time()
+    d.starte_senden(14_075_400.0, RATE, _quelle(1.0, 0.5), beim_ende=fertig.set,
+                    belegt_hz=(14_075_450.0, 14_075_550.0))
+    t_nachher = time.time()
+    assert fertig.wait(5)
+    audio = np.concatenate(sk.abgespielt)
+    erste = int(np.flatnonzero(np.abs(audio) > 1e-4)[0])
+    an_buchse = sk.erster_rueckruf + 0.3 + erste / RATE          # Uhrzeit, zu der das Signal herauskommt
+    assert t_vorher + 1.0 - 0.02 <= an_buchse <= t_nachher + 1.0 + 0.02
+    assert d.ausrichtung_ms is not None and d.ausrichtung_ms > 300
+
+
+def test_ausrichtung_schneidet_kein_signal_ab(rig, monkeypatch):
+    """Ohne Stille vor dem Signal (PSK, RTTY sofort): nichts verwerfen, das Signal beginnt so früh wie möglich."""
+    sk = SoundkarteNachbau(latenz_s=0.3)
+    d = _geraet(rig, sk, monkeypatch, pegel=1.0)
+    d._dial = 14_074_000.0
+    fertig = threading.Event()
+    d.starte_senden(14_075_400.0, RATE, _quelle(0.0, 0.5), beim_ende=fertig.set,
+                    belegt_hz=(14_075_450.0, 14_075_550.0))
+    assert fertig.wait(5)
+    audio = np.concatenate(sk.abgespielt)
+    laut = np.flatnonzero(np.abs(audio) > 1e-4)
+    assert laut[0] == 0 and abs(laut[-1] + 1 - int(0.5 * RATE)) < 0.002 * RATE        # ganz, ab Probe 0
+
+
+def test_aussendung_oeffnet_cat_frueher(rig, monkeypatch):
+    """Aussendung mit Zeitraster öffnet ein CAT-Gerät um dessen PTT-Vorlauf früher (X6200: PTT braucht bis 1 s)."""
+    from hamtoolbox.modi import sender
+    d = _geraet(rig, SoundkarteNachbau(latenz_s=0.05), monkeypatch)
+    d._dial = 14_074_000.0
+    start = {}
+    echt = d.starte_senden
+    monkeypatch.setattr(d, "starte_senden", lambda *a, **k: (start.setdefault("t", time.time()), echt(*a, **k)))
+    beginn = time.time() + 3.0
+    auftrag = sender.Auftrag("CQ DO6SJR JO31", "FT8", 14_074_000.0, 1_200.0, beginn - sender.STARTVERSATZ_S, 0.9)
+    fertig = threading.Event()
+    a = sender.Aussendung(d, "cat", auftrag, beim_ende=lambda _a: fertig.set())
+    a.starte()
+    ende = time.time() + 5
+    while "t" not in start and time.time() < ende:
+        time.sleep(0.01)
+    a.abbrechen()
+    assert fertig.wait(5)
+    assert beginn - start["t"] == pytest.approx(sender.VORLAUF_S + cat.PTT_VORLAUF_S, abs=0.1)

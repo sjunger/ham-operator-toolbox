@@ -183,7 +183,9 @@ class Aussendung:
         a = self.auftrag
         beginn = a.slot_beginn + ba.startversatz(a.modus)
         try:
-            warten = beginn - VORLAUF_S - time.time()
+            # Geräte mit langsamer PTT-Umschaltung (CAT-Transceiver) früher öffnen; der Sendeverzug kommt dazu
+            vorlauf = VORLAUF_S + float(getattr(self.geraet, "vorlauf_s", 0.0) or 0.0) + max(0.0, self.verzug_s)
+            warten = beginn - vorlauf - time.time()
             if warten > 0 and self.abgebrochen.wait(warten):
                 return
             jetzt = time.time()

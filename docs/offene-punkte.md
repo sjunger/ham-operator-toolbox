@@ -97,7 +97,8 @@ gelöscht, bis es im Changelog steht.
         CH342 „USB Dual_Serial“ (zwei Ports, CAT auf dem zweiten: /dev/cu.usbmodem…13, 19200 Bd, Hamlib 3091)
         und C-Media „USB Audio Device“ (48 kHz). CAT lesend und Empfangsweg geprüft (ohne Senden)
       – [x] Live über Kabel mit Dämpfung (50 dB): X6200 ↔ HackRF mit FT8, Messskript (V28) und in der App (V29)
-      – [ ] Sendezeitpunkt über die Soundkarte genau bestimmen (DT schwankt −0,4 … +0,1 s, V29)
+      – [x] Sendezeitpunkt über die Soundkarte genau bestimmen (DT schwankte −0,4 … +0,1 s, V29): Ausrichtung nach
+        DAC-Zeit wie in Minimal-FTx, PTT 1 s vor dem Signal; Sendeverzug-Vorgabe 0 – live nachmessen
       – [ ] Weitere Betriebsarten über den X6200 (FT4, PSK, RTTY, JS8, CW, FreeDV); Frequenz am Gerät mitführen
       – [ ] Später: LSB/AM/FM im Hörbetrieb (Transceiver-Modus umschalten), FM-Betriebsarten über den Audioweg,
         S-Meter/ALC-Anzeige

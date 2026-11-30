@@ -1021,3 +1021,9 @@ Befunde:
 - Der Labormodus lässt sich nicht im Hintergrund schalten (zwei Menüs „HAM Operator Toolbox“ in der Menüleiste); der Nutzer hat ihn
   von Hand eingeschaltet. Beim X6200 als Sender ist er nicht nötig (Sendeprüfung wie im Betrieb: Band, Bandplan,
   Klasse).
+
+**Nachtrag – Sendezeitpunkt nach DAC-Zeit (30.11.2026, 21:24 UTC):** Der CAT-Treiber legt das Sendeaudio jetzt selbst
+auf die geplante Uhrzeit (Ausgabezeit der Soundkarte aus PortAudio, wie Minimal-FTx mit ALSA), Aussendungen mit
+Zeitraster schalten die PTT 1 s vor dem Signal (der X6200 bestätigt „Senden“ nach 0,5–1 s), Sendeverzug 0.
+`slot_live.py --tx cat:X6200 … tx_verzug_ms=0`: ✓ ±0 dB, **DT +0,03 s**, 1502,3 Hz. Der feste Vorlauf von 950 ms ist
+damit überflüssig; die Schwankung kam aus CAT-Befehlen, PTT und dem Öffnen der Ausgabe, nicht aus dem X6200.

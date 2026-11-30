@@ -118,9 +118,10 @@ class CatDialog(QDialog):
         self.verzug.setRange(0, 3000)
         self.verzug.setSingleStep(50)
         self.verzug.setSuffix(" ms")
-        self.verzug.setValue(int(w.get("tx_verzug_ms", 950)))
-        self.verzug.setToolTip("Delay of the transceiver's transmit path; FT8 and other timed modes start this much "
-                               "earlier (X6200 measured ≈ 950 ms). Check: DT of your signal at the other station ≈ 0")
+        self.verzug.setValue(int(w.get("tx_verzug_ms", 0)))
+        self.verzug.setToolTip("Remaining delay between sound card and antenna; FT8 and other timed modes start this "
+                               "much earlier. HAM Operator Toolbox already times the audio itself. Check: DT of your signal at "
+                               "the other station ≈ 0")
         f.addRow("TX delay", self.verzug)
         zl = QHBoxLayout()
         self.leistung_an = QCheckBox("set before each transmission")

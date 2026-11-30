@@ -47,12 +47,15 @@ RATE = 48_000
 MAX_BREITE_HZ = 2_800.0
 #: nutzbarer Audiobereich über der Dial-Frequenz beim Senden
 AUDIO_VON_HZ, AUDIO_BIS_HZ = 150.0, 3_000.0
-#: tx_verzug_ms: Sendeverzug des Transceivers (Audiopuffer, Umschaltung); X6200 über Kabel gemessen ≈ 0,95 s (V28)
+#: tx_verzug_ms: Restverzug zwischen Soundkarte und Antenne. Der Treiber legt das Audio selbst auf die geplante
+#: Uhrzeit (Ausgabezeit der Soundkarte); CAT-Befehle, PTT und das Öffnen der Ausgabe zählen nicht mehr dazu.
 VORGABE = {"modell": 3091, "baud": 19200, "rigctld": "127.0.0.1:4532", "starten": 1, "pegel": 0.5,
-           "tx_verzug_ms": 950}
+           "tx_verzug_ms": 0}
 MODELLE = {3091: "Xiegu X6200", 3087: "Xiegu X6100", 3088: "Xiegu G90", 1: "Hamlib Dummy (test)"}
 DATEN_MODUS = "PKTUSB"
-VORLAUF_S = 0.05                # Stille nach PTT, bevor das Signal beginnt (Relais, Sendeaufbereitung)
+VORLAUF_S = 0.05                # ohne Zeitangabe der Soundkarte: Stille nach PTT, bevor das Signal beginnt
+#: so viel früher braucht der Transceiver die PTT vor dem Signal (X6200 bestätigt „Senden“ nach 0,5–1 s)
+PTT_VORLAUF_S = 1.0
 
 _verbinden = socket.create_connection      # in Tests ersetzbar
 
@@ -218,6 +221,8 @@ class CatTransceiver(RxQuelle, TxSenke):
         self._tx_halt = threading.Event()
         self._sendet = False
         self._ptt = False
+        self.vorlauf_s = PTT_VORLAUF_S          # Aussendungen öffnen das Gerät so viel früher (PTT-Umschaltung)
+        self.ausrichtung_ms: float | None = None   # letzte Korrektur beim Ausrichten (Diagnose)
 
     @property
     def faehigkeiten(self) -> Faehigkeiten:
@@ -312,6 +317,7 @@ class CatTransceiver(RxQuelle, TxSenke):
     def starte_senden(self, mitte_hz: float, rate: float, quelle: SendeQuelle,
                       beim_ende: Callable[[], None] | None = None,
                       belegt_hz: tuple[float, float] | None = None, kabeltest: bool = False) -> None:
+        t0 = time.time()                 # Probe 0 der Quelle gehört zu diesem Zeitpunkt (wie bei allen Geräten)
         von, bis = belegt_hz or (mitte_hz - 1_500.0, mitte_hz + 1_500.0)
         sicherheit.pruefe(mitte_hz, von, bis, durchlass_hz=0.0, kabeltest=kabeltest)
         dial = self.sende_dial(von, bis)
@@ -333,7 +339,9 @@ class CatTransceiver(RxQuelle, TxSenke):
         if int(rate) != RATE:
             from hamtoolbox.dsp.kanal import Umtaster
             umtaster = Umtaster(rate, RATE, durchlass_hz=MAX_BREITE_HZ)
-        zustand = {"phase": 0.0, "vorlauf": int(VORLAUF_S * RATE), "ende": False, "puffer": np.zeros(0, np.complex64)}
+        zustand = {"phase": 0.0, "vorlauf": 0, "ende": False, "puffer": np.zeros(0, np.complex64), "pos": 0,
+                   "ausgerichtet": False}
+        self.ausrichtung_ms = None
         fertig = threading.Event()
         self._tx_halt.clear()
 
@@ -347,12 +355,41 @@ class CatTransceiver(RxQuelle, TxSenke):
                 x = np.asarray(x, np.complex64)
                 p = np.concatenate([p, umtaster(x) if umtaster is not None else x])
             zustand["puffer"] = p[n:]
+            zustand["pos"] += min(n, len(p))
             return p[:n]
 
-        def rueckruf(aus, frames, _zeit, _status) -> None:
+        def ausrichten(zeit, frames: int) -> None:
+            """Beim ersten Puffer: Quelle so verschieben, dass ihre Probe k um t0 + k/RATE an der Buchse liegt.
+            Zu spät → führende Proben (Stille vor dem Signal) überspringen, zu früh → Stille voranstellen."""
+            zustand["ausgerichtet"] = True
+            dac = getattr(zeit, "outputBufferDacTime", None)
+            jetzt = getattr(zeit, "currentTime", None)
+            if not dac or not jetzt:                 # keine Zeitangabe (Ersatz-Soundkarte): feste kurze Stille
+                zustand["vorlauf"] = int(VORLAUF_S * RATE)
+                return
+            soll = int(round((time.time() + (dac - jetzt) - t0) * RATE))     # diese Probe gehört an die Buchse
+            self.ausrichtung_ms = soll / RATE * 1e3
+            if soll < 0:
+                zustand["vorlauf"] = -soll
+            else:                                    # nur Stille verwerfen, nie Signal (PSK, RTTY: erste Zeichen)
+                while soll > 0 and not zustand["ende"]:
+                    x = holen(min(soll, RATE))
+                    if not len(x):
+                        break
+                    laut = np.flatnonzero(np.abs(x) > 1e-6)
+                    if len(laut):                    # Signal beginnt: Rest zurücklegen, ab hier so spät wie nötig
+                        zustand["puffer"] = np.concatenate([x[laut[0]:], zustand["puffer"]])
+                        zustand["pos"] -= len(x) - laut[0]
+                        break
+                    soll -= len(x)
+            log.info("CAT: audio aligned to the planned time (source start %.0f ms ago)", self.ausrichtung_ms)
+
+        def rueckruf(aus, frames, zeit, _status) -> None:
             aus[:] = 0
             if self._tx_halt.is_set() or fertig.is_set():
                 raise _sd().CallbackStop
+            if not zustand["ausgerichtet"]:
+                ausrichten(zeit, frames)
             start = 0
             if zustand["vorlauf"] > 0:
                 start = min(frames, zustand["vorlauf"])
@@ -368,10 +405,15 @@ class CatTransceiver(RxQuelle, TxSenke):
                     fertig.set()
                     raise _sd().CallbackStop
 
+        gemeldet = threading.Event()
+
         def nach_ende() -> None:
+            """Ausgabe zu Ende (Quelle leer, Halt oder Fehler): PTT los, Ende genau einmal melden – wie die anderen
+            Geräte auch nach einem Abbruch, damit wartende Aussendungen sofort weiterkommen."""
             self._ptt_aus()
             self._sendet = False
-            if beim_ende is not None and not self._tx_halt.is_set():
+            if beim_ende is not None and not gemeldet.is_set():
+                gemeldet.set()
                 beim_ende()
 
         try:
