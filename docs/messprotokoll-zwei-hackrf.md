@@ -1069,5 +1069,10 @@ JS8, CW und FreeDV (je eine Aussendung je Richtung; `js8_live.py --nur-snr`, `cw
 | FreeDV 700D 21,180 MHz | ✗ Sync nach 0,6 s, aber BER 18 %, SNR −1,8 dB | ✓ Sync 1,8 s, SNR 6,4 dB, BER 1,9·10⁻⁴, Text ✓ |
 
 Mit der Sendezustandsabfrage kommt der X6200 jetzt mit +30 dB an (JS8); die früheren −5 … −7 dB bei FT8 (V28) kamen
-vom Abbruch nach ≈ 10 s. FreeDV über den Empfänger des X6200 ist noch zu klären (Verdacht: Rauschminderung, Notch
-oder AGC des X6200 im Empfang – OFDM verträgt das schlecht, die schmalen Betriebsarten nicht betroffen).
+vom Abbruch nach ≈ 10 s.
+
+FreeDV HackRF → X6200 geklärt: Rauschminderung, Notch und AGC am X6200 waren aus, keine Übersteuerung (Spitze 0,097
+von 1,0), Takt der Soundkarte +4 … +8 ppm (60 s gemessen). Das Signal lag nur ≈ 4 dB über dem Empfängerrauschen
+(Modem-SNR −1,9 dB): der HackRF gibt auf KW mit TX-VGA 0 sehr wenig ab, FreeDV verteilt die Leistung über 1 kHz
+bei kleinerem Mittelpegel. Mit **TX-VGA 30**: ✓ Sync 0,4 s, SNR 9,6 dB, **BER 0**, Text ✓ (Spitze 0,75).
+Damit alle Betriebsarten der Serie (FT8, FT4, PSK31, RTTY, JS8, CW, FreeDV) über den X6200 in beide Richtungen ✓.

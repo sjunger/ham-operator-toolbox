@@ -64,6 +64,8 @@ NACHLAUF_S = 0.3
 #: Während des Sendens den Sendezustand so oft über CAT abfragen. Der X6200 beendet eine per CAT getastete Sendung
 #: nach etwa 10 s von selbst, wenn währenddessen kein CAT-Verkehr kommt (V30); die Abfrage hält ihn auf Sendung.
 PTT_HALTEN_S = 0.5
+#: ab diesem Betrag gilt eine Empfangsprobe als übersteuert (Vollaussteuerung 1,0)
+UEBERSTEUERT = 0.98
 
 _verbinden = socket.create_connection      # in Tests ersetzbar
 
@@ -233,6 +235,11 @@ class CatTransceiver(RxQuelle, TxSenke):
         self.ausrichtung_ms: float | None = None   # letzte Korrektur beim Ausrichten (Diagnose)
         #: Ereignisse der letzten Aussendung mit Unix-Zeit (PTT, Soundkarte, Signal an der Buchse) – zur Fehlersuche
         self.ereignisse: list[tuple[float, str]] = []
+        #: Empfangspegel an der Soundkarte seit dem Start des Empfangs: Spitze (Vollaussteuerung 1,0) und Zahl der
+        #: Proben an der Grenze (übersteuert – OFDM wie FreeDV leidet darunter, FSK/PSK kaum)
+        self.rx_spitze = 0.0
+        self.rx_uebersteuert = 0
+        self.rx_proben = 0
 
     def _ereignis(self, text: str, t: float | None = None) -> None:
         self.ereignisse.append((time.time() if t is None else t, text))
@@ -289,8 +296,14 @@ class CatTransceiver(RxQuelle, TxSenke):
         zeit = Zeitbezug(RATE)
         zaehler = {"i": 0}
 
+        self.rx_spitze, self.rx_uebersteuert, self.rx_proben = 0.0, 0, 0
+
         def rueckruf(daten, frames, _zeit, status) -> None:
             x = np.asarray(daten[:, 0], np.float64)
+            betrag = np.abs(x)
+            self.rx_spitze = max(self.rx_spitze, float(betrag.max(initial=0.0)))
+            self.rx_uebersteuert += int(np.count_nonzero(betrag >= UEBERSTEUERT))
+            self.rx_proben += frames
             i = zaehler["i"]
             zaehler["i"] += frames
             zeit.melde(zaehler["i"], time.time())

@@ -87,6 +87,9 @@ def lauf(a, modus: str) -> dict:
     bits = st.bits - (bits0 or 0)
     fehler = st.bitfehler - (fehler0 or 0)
     emp.beenden()
+    if hasattr(rx, "rx_spitze"):
+        print(f"  Empfangspegel an der Soundkarte: Spitze {rx.rx_spitze:.3f}, übersteuert {rx.rx_uebersteuert} von "
+              f"{rx.rx_proben} Proben", flush=True)
     if a.aufnahme and aufnahme:
         import numpy as np
         np.save(f"{a.aufnahme}_{modus}.npy", np.concatenate(aufnahme))

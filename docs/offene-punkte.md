@@ -102,7 +102,8 @@ gelöscht, bis es im Changelog steht.
       – [x] FT4, PSK31, RTTY über den X6200 in beide Richtungen (V30); X6200 bricht ohne CAT-Verkehr nach ≈ 10 s ab →
         Treiber fragt beim Senden alle 0,5 s den Sendezustand ab
       – [x] JS8 und CW über den X6200 in beide Richtungen; FreeDV X6200 → HackRF ✓ (V30)
-      – [ ] FreeDV-Empfang über den X6200: BER 18 % (Rauschminderung/Notch/AGC am Gerät prüfen, Aufnahme)
+      – [x] FreeDV-Empfang über den X6200: lag am zu schwachen HackRF-Signal (TX-VGA 0); mit TX-VGA 30 BER 0
+      – [ ] Pegelwarnung im Empfang über CAT (Spitze/Übersteuerung misst der Treiber schon: rx_spitze)
       – [ ] Frequenz am Gerät mitführen (Drehknopf → HAM Operator Toolbox)
       – [ ] Später: LSB/AM/FM im Hörbetrieb (Transceiver-Modus umschalten), FM-Betriebsarten über den Audioweg,
         S-Meter/ALC-Anzeige

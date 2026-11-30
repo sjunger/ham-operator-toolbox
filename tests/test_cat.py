@@ -493,3 +493,16 @@ def test_sendezustand_wird_waehrend_des_sendens_abgefragt(rig, monkeypatch):
     d.stoppe_senden()
     assert abfragen >= 3
     assert any("von sich aus beendet" in text for _, text in d.ereignisse)
+
+
+def test_empfangspegel_und_uebersteuerung(rig, monkeypatch):
+    """Spitzenpegel und übersteuerte Proben im Empfang (Grundlage der Pegelwarnung)."""
+    t = np.arange(RATE) / RATE
+    sk = SoundkarteNachbau(np.clip(1.2 * np.cos(2 * np.pi * 1_000 * t), -1.0, 1.0).astype(np.float32))
+    d = _geraet(rig, sk, monkeypatch)
+    d.starte_empfang(14_074_000.0, RATE, lambda b: None)
+    ende = time.monotonic() + 3
+    while d.rx_proben < 0.9 * RATE and time.monotonic() < ende:
+        time.sleep(0.01)
+    d.stoppe_empfang()
+    assert d.rx_spitze == pytest.approx(1.0) and d.rx_uebersteuert > 0.1 * d.rx_proben
