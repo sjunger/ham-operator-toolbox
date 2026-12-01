@@ -2,8 +2,8 @@
 """HackRF: Vorverzerrung gegen den Spiegel einmessen (k für (x − k·x̄)/(1 + |k|), siehe geraete/hackrf.py).
 
 Der HackRF sendet einen Dauerton (Bandfilter-Haken, Sendeprüfung wie in der App); ein CAT-Transceiver (AGC aus) hört auf
-die Spiegelfrequenz. Das Skript ändert k während der Aussendung und sucht das Minimum des Spiegels: zuerst die Phase,
-dann den Betrag, dann fein. Höchstens --dauer Sekunden Aussendung. Ergebnis: Spiegelunterdrückung vorher/nachher und
+die Spiegelfrequenz. Das Skript ändert k während der Aussendung und sucht das Minimum des Spiegels: k wird aus den
+Spiegelleistungen bei k ± r und k ± jr berechnet und zweimal verfeinert. Höchstens --dauer Sekunden Aussendung. Ergebnis: Spiegelunterdrückung vorher/nachher und
 die Werte iq_re/iq_im für den Geräteeintrag. NUR ÜBER KABEL MIT DÄMPFUNG.
 
     python iq_kalibrieren.py --tx hackrf:… --rx cat:X6200 --cat "port=…,ton_ein=USB Audio Device" --dial 21074000
@@ -25,7 +25,7 @@ from hamtoolbox.modi import sender as sendemodul
 import geraetewahl  # noqa: E402
 
 AUDIO = 1_500.0
-SETZEN_S = 0.35          # bis eine neue Vorverzerrung im HackRF-Puffer angekommen ist
+SETZEN_S = 0.6           # bis eine neue Vorverzerrung im HackRF-Puffer angekommen ist
 MESSEN_S = 0.3
 
 
@@ -116,33 +116,19 @@ def main() -> int:
         time.sleep(0.4)
         ergebnis["spiegel0"] = mit_k(0j)
         print(f"ohne Korrektur: Spiegel {ergebnis['spiegel0'] - ergebnis['signal0']:+.1f} dB", flush=True)
-        # grob: Phase bei |k| = 0,7, dann Betrag
-        r, beste = 0.7, (ergebnis["spiegel0"], 0j)
-        for grad in range(0, 360, 15):
-            k = r * np.exp(1j * np.radians(grad))
-            p = mit_k(k)
-            if p < beste[0]:
-                beste = (p, k)
-        phi = np.angle(beste[1]) if beste[1] else 0.0
-        for r in np.arange(0.3, 1.01, 0.05):
-            k = r * np.exp(1j * phi)
-            p = mit_k(k)
-            if p < beste[0]:
-                beste = (p, k)
-        # fein: Phase ±10°, dann Betrag ±0,05
-        r0, phi0 = abs(beste[1]), np.angle(beste[1])
-        for d in range(-10, 11, 2):
-            k = r0 * np.exp(1j * (phi0 + np.radians(d)))
-            p = mit_k(k)
-            if p < beste[0]:
-                beste = (p, k)
-        phi0 = np.angle(beste[1])
-        for dr in np.arange(-0.05, 0.051, 0.01):
-            k = max(0.0, r0 + dr) * np.exp(1j * phi0)
-            p = mit_k(k)
-            if p < beste[0]:
-                beste = (p, k)
-        k_best = beste[1]
+        # k aus Leistungen rechnen: P(k) = G·|b − k|² (b = Spiegelfaktor des Senders). Mit P(c), P(c ± r), P(c ± jr)
+        # folgen G und b ohne Bezug auf das (evtl. übersteuerte) Signal; zweimal um die Schätzung verfeinern.
+        k_best = 0j
+        for r in (0.05, None, None):
+            r = r or max(0.005, abs(k_best) / 3)
+            lin = {d: 10 ** (mit_k(k_best + d) / 10) for d in (0, r, -r, 1j * r, -1j * r)}
+            g = (lin[r] + lin[-r] + lin[1j * r] + lin[-1j * r] - 4 * lin[0]) / (4 * r * r)
+            if g <= 0:
+                print("Schätzung unbrauchbar (Rauschen zu groß)", flush=True)
+                break
+            e = ((lin[-r] - lin[r]) + 1j * (lin[-1j * r] - lin[1j * r])) / (4 * g * r)
+            k_best = k_best + e
+            print(f"  r {r:.3f}: k {k_best.real:+.4f}{k_best.imag:+.4f}j (|k| {abs(k_best):.3f})", flush=True)
         ergebnis["spiegel"] = mit_k(k_best)
         rx.setze_frequenz(signal - AUDIO)
         time.sleep(0.4)
@@ -159,6 +145,8 @@ def main() -> int:
               f"Spiegel {ergebnis['spiegel'] - ergebnis['signal']:+.1f} dB, Signal "
               f"{ergebnis['signal'] - ergebnis['signal0']:+.1f} dB gegenüber ohne Korrektur")
         print(f"Geräteeintrag: iq_re={k_best.real:.4f}, iq_im={k_best.imag:.4f}")
+    if hasattr(rx, "rx_spitze"):
+        print(f"Empfang: Spitze {rx.rx_spitze:.3f}, übersteuerte Proben {rx.rx_uebersteuert}")
     return 0
 
 

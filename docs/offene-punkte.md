@@ -133,7 +133,8 @@ gelöscht, bis es im Changelog steht.
       Spiegel im Band, Filterbereich darf darüber hinausgehen. Ohne Haken gilt weiter die alte Regel. Live über
       Kabel ohne Labormodus ✓ auf 15, 40, 30 und 60 m (V31)
       – [x] Pegel mit AGC aus neu gemessen (V33): LO-Rest −44 … −46 dB, Spiegel −24 … −26 dB (60 m, 15 m), stabil
-      – [ ] I/Q-Korrektur mit AGC aus neu einmessen (Spiegel jetzt stabil, V33)
+      – [x] I/Q-Korrektur eingemessen (V34, 15 m): k = −0,0107 − 0,0094j, Spiegel −37 → etwa −52 dB
+      – [ ] prüfen, ob k auf 60 m, 6 m und über die Zeit gilt; Eintrag iq_re/iq_im für den Nutzer-HackRF
       – [x] 6 m mit AGC aus: Spiegel −28 dB, stabil (V33)
       – [ ] Spiegel des HackRF auf 2 m, 70 cm, 23 cm, 13 cm, 6 cm messen (zwei HackRF, Breitband) und danach entscheiden:
         Warnung/Sperre beim Senden mit HackRF, Bandfilter-Haken für KW zurücknehmen?

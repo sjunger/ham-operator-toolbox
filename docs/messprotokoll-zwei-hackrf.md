@@ -1185,3 +1185,24 @@ Der Spiegel ist **stabil**. Die Schwankungen aus V32 (−37 … −7 dB) kamen v
 Bändern mit fast genau demselben Pegel an (79,2/79,3 dB, FT8 100,8/100,9 dB). Vermutlich begrenzt der Audioweg des
 X6200. Dann ist das echte Signal stärker, und die Werte sind eine **obere Grenze** für den Spiegel: Er liegt
 mindestens 22 dB unter dem Signal. Eine I/Q-Korrektur lässt sich damit sinnvoll einmessen.
+
+## V34 – I/Q-Vorverzerrung des HackRF eingemessen, 15 m (01.12.2026)
+
+Aufbau wie V33 (AGC, Vorverstärker, Dämpfung am X6200 aus). Nachtrag zu V33: Das Signal war im Audioweg des X6200
+übersteuert (Spitze 1,0, über 120 000 Proben am Anschlag); die Spiegelwerte dort sind nur eine obere Grenze. Ein
+erster Einmessversuch mit Startwert aus diesem Verhältnis (|k| ≈ 0,07) fand nichts – alle Versuche verstärkten den
+Spiegel.
+
+Neues Verfahren (`iq_kalibrieren.py`): nur die Spiegelleistung bei k, k ± r, k ± jr messen; da sie quadratisch in k
+ist, folgt k direkt, ohne Bezug auf das Signal. Drei Schritte, etwa 20 s Dauerton auf 21,0755 MHz:
+
+| Schritt | r | k |
+|---|---|---|
+| 1 | 0,050 | −0,0115 − 0,0114j |
+| 2 | 0,005 | −0,0096 − 0,0100j |
+| 3 | 0,005 | −0,0107 − 0,0094j |
+
+Ergebnis: **Spiegel um 14,6 dB schwächer** (gemessen −25,1 → −39,7 dB gegenüber dem übersteuerten Signal). Die
+Schritte stimmen auf ±0,001 überein. |k| = 0,014 bedeutet: Der Spiegel liegt ohne Korrektur in Wahrheit bei etwa
+−37 dB (das übersteuerte Signal täuschte −25 dB vor), mit Korrektur bei etwa −52 dB. Das Signal verliert rechnerisch
+0,1 dB. Offen: ob k auf anderen Bändern, bei anderem TX-VGA und über die Zeit gleich bleibt.
