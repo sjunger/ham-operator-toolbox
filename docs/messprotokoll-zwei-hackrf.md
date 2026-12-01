@@ -1154,3 +1154,17 @@ Spiegel 51,4855 MHz, 60 s): Signal stabil, **Spiegel springt zwischen −37 und 
 Also nicht KW-spezifisch. Vermutung (nicht gemessen): betrifft alle Bereiche, in denen der HackRF über seine zweite
 Mischstufe sendet (unter 2,15 GHz und über 2,75 GHz); 13 cm (2,32–2,45 GHz, direkt aus dem I/Q-Modulator) könnte sauber
 sein. Messbar mit zwei HackRF: der Empfänger sieht Signal und Spiegel gleichzeitig im Breitband.
+
+## Berichtigung zu V31 (Pegel) und V32 (01.12.2026)
+
+Die AGC des X6200 stand bei allen Pegelmessungen von V31 und V32 auf **Auto** (Nutzer, am Display gesehen). Im
+Protokoll stand „AGC aus“ – das war nicht geprüft (Hamlib liest die AGC beim X6200 nur als 0). Mit AGC regelt der
+X6200 nach jedem Umstimmen nach; gemessen wurde 0,25 … 0,6 s danach. Daher **nicht belastbar**:
+
+- die Spiegelpegel −1,5 … −2,5 dB (V31) und LO-Rest −19 … −21 dB,
+- die Schwankungen −37 … −7 dB auf 15 m und 6 m (V32) – können das Nachregeln der AGC sein,
+- das Ergebnis „I/Q-Korrektur nicht machbar“.
+
+Gültig bleibt: der Spiegel existiert (Tonfolge spiegelverkehrt), alle Dekodierergebnisse. Neu zu messen mit AGC aus
+(am Display bestätigt) oder mit zwei HackRF (Signal und Spiegel gleichzeitig im Breitband, ohne AGC). Auch frühere
+Pegelangaben über den X6200 im Empfang (V28–V30: „AGC aus“) beruhten auf einer ungeprüften Annahme.

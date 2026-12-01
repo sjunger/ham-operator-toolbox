@@ -132,10 +132,10 @@ gelöscht, bis es im Changelog steht.
       Bandfilter-Haken). Haken „Band filter“ je HackRF unter Einstellungen → Geräte; dann Mitte (LO), Signal und
       Spiegel im Band, Filterbereich darf darüber hinausgehen. Ohne Haken gilt weiter die alte Regel. Live über
       Kabel ohne Labormodus ✓ auf 15, 40, 30 und 60 m (V31)
-      – [x] Pegel von LO-Rest und Spiegel geklärt (V31): LO −19 … −21 dB, **Spiegel nur −1,5 … −2,5 dB** (echt,
-        spiegelverkehrt, auf 60 m und 15 m) – HackRF hat auf KW praktisch keine Spiegelunterdrückung
-      – [x] I/Q-Korrektur versucht (Nutzer 01.12.): nicht machbar, Spiegel schwankt zwischen −36 und −8 dB (V32)
-      – [x] 6 m gemessen: Spiegel schwankt ebenso (−37 … −7 dB, V32) – nicht KW-spezifisch
+      – [ ] Pegel von LO-Rest und Spiegel: Spiegel existiert (spiegelverkehrt), **Pegel aus V31/V32 ungültig** (AGC des
+        X6200 stand auf Auto) – neu messen mit AGC aus (am Display bestätigen) oder mit zwei HackRF
+      – [ ] I/Q-Korrektur: erster Versuch ohne Ergebnis, aber mit AGC Auto gemessen – nach der Neumessung wiederholen
+      – [ ] 6 m: Messung mit AGC Auto, ungültig – neu messen
       – [ ] Spiegel des HackRF auf 2 m, 70 cm, 23 cm, 13 cm, 6 cm messen (zwei HackRF, Breitband) und danach entscheiden:
         Warnung/Sperre beim Senden mit HackRF, Bandfilter-Haken für KW zurücknehmen?
 
