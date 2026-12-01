@@ -556,3 +556,47 @@ def test_app_folgt_der_frequenz(monkeypatch):
     assert f.kopf.aktuelles_band.name == "20 m" and abs(f._dial_hz() - 14_074_000.0) < 1
     assert "outside the amateur bands" in f.statusBar().currentMessage()
     f.close()
+
+
+def test_empfangsmodus_hoeren_und_daten(rig, monkeypatch):
+    d = _geraet(rig, SoundkarteNachbau(), monkeypatch)
+    d.setze_empfangsmodus("LSB", 2700)
+    d.starte_empfang(7_100_000.0, RATE, lambda b: None)
+    assert rig.modus == "LSB" and "M LSB 2700" in rig.befehle
+    d.setze_empfangsmodus("AM", 6000)                      # während des Empfangs: sofort
+    assert rig.modus == "AM"
+    d.setze_empfangsmodus(None)
+    assert rig.modus == "PKTUSB"
+    d.stoppe_empfang()
+
+
+def test_app_hoerbetrieb_ueber_cat(rig, monkeypatch):
+    """Hörbetrieb LSB über einen CAT-Transceiver: Gerät auf LSB, HAM Operator Toolbox reicht das Audio durch; FT8 → USB-D."""
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    monkeypatch.setattr(cat, "_sd", lambda: SoundkarteNachbau(np.zeros(20 * RATE, np.float32)))
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen = "DO6SJR"
+    e.geraete = [konfiguration.Geraet("cat:X6200", "empfang+senden", "X6200", 0.0,
+                                      {"rigctld": f"127.0.0.1:{rig.port}", "starten": 0, "ton_ein": "X6200",
+                                       "ton_aus": "X6200"})]
+    e.sitzung.empfaenger = "cat:X6200"
+    f = Hauptfenster(e, ntp_pruefen=False)
+    f._sitzung_speichern = False
+    f.kopf.modus.setCurrentText("Listen")
+    for i in range(f.kopf.band.count()):
+        if f.kopf.band.itemText(i).startswith("40 m LSB"):
+            f.kopf.band.setCurrentIndex(i)
+            break
+    assert f.kopf.aktuelles_band.modus.upper() == "LSB"
+    f._empfang(True)
+    try:
+        assert rig.modus == "LSB" and f._hoer is not None and f._hoer.art == "USB"
+        assert abs(rig.f - f._dial_hz()) < 2
+        f.kopf.modus.setCurrentText("FT8")                    # Datenbetrieb: zurück auf USB-D
+        assert rig.modus == "PKTUSB"
+    finally:
+        f._empfang(False)
+        f.close()

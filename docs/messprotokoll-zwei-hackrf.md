@@ -1080,3 +1080,7 @@ Damit alle Betriebsarten der Serie (FT8, FT4, PSK31, RTTY, JS8, CW, FreeDV) übe
 Nachtrag – Frequenz am Gerät mitführen (30.11.2026, ohne Senden): App im Testordner, Empfang über den X6200 auf 15 m FT8.
 Drehknopf 21,074 → 21,076 MHz: HAM Operator Toolbox folgt Schritt für Schritt (Abfrage alle 0,5 s). Bandwechsel am Gerät über
 18,100 auf 14,074 MHz: HAM Operator Toolbox wechselt auf den FT8-Eintrag auf 20 m, Dial 14,074 MHz, Wasserfall und Slots laufen weiter.
+
+Nachtrag – Hörbetrieb über CAT (01.12.2026, ohne Senden): Treiber schaltet den X6200 im Empfang um, Modus per CAT
+zurückgelesen: LSB 2700 → LSB 2100 Hz, AM 6000 → AM 6600 Hz, FM 11000 → FM 12000 Hz, USB 2700 → USB 2100 Hz (der X6200
+rundet auf seine Filterstufen); Audio kommt in jedem Modus an, danach zurück auf PKTUSB.

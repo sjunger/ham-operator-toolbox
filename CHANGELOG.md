@@ -17,7 +17,9 @@ versioning according to [Semantic Versioning](https://semver.org/).
   X6200 over cable in both directions with FT8, FT4, PSK31 and RTTY, in the measurement scripts and in the running
   app. While transmitting, HAM Operator Toolbox polls the transmit state every 0.5 s: the X6200 ends a CAT-keyed transmission
   after about 10 s without CAT traffic. Turning the transceiver's dial moves HAM Operator Toolbox along (band change selects
-  the entry of the current mode); outside the amateur bands HAM Operator Toolbox does not follow and pauses reception. New
+  the entry of the current mode); outside the amateur bands HAM Operator Toolbox does not follow and pauses reception.
+  Listening (USB, LSB, AM, FM) switches the transceiver to that mode and filter width and passes its audio on;
+  all other modes put it back into USB-D. New
   dependency: `sounddevice` (PortAudio).
 
 ## [0.16.0] – 2026-11-29 – English user interface, ESP32-C5 with espdr firmware

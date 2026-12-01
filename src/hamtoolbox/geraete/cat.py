@@ -53,6 +53,8 @@ VORGABE = {"modell": 3091, "baud": 19200, "rigctld": "127.0.0.1:4532", "starten"
            "tx_verzug_ms": 0}
 MODELLE = {3091: "Xiegu X6200", 3087: "Xiegu X6100", 3088: "Xiegu G90", 1: "Hamlib Dummy (test)"}
 DATEN_MODUS = "PKTUSB"
+#: Hörbetrieb: der Transceiver demoduliert selbst (Hamlib-Modus je Art), HAM Operator Toolbox reicht das Audio weiter
+HOER_MODI = {"USB": "USB", "LSB": "LSB", "AM": "AM", "FM": "FM"}
 VORLAUF_S = 0.05                # ohne Zeitangabe der Soundkarte: Stille nach PTT, bevor das Signal beginnt
 #: Aussendungen mit Zeitraster öffnen den Transceiver so viel früher (CAT-Befehle, PTT, Soundkarte)
 PTT_VORLAUF_S = 1.0
@@ -247,6 +249,7 @@ class CatTransceiver(RxQuelle, TxSenke):
         #: Gerät steht außerhalb der Amateurbänder (am Knopf gedreht): Empfangsdaten werden nicht weitergegeben
         self.ausserhalb = False
         self._gesetzt_hz: float | None = None      # zuletzt von HAM Operator Toolbox eingestellte Gerätefrequenz
+        self.rx_modus: tuple[str, int] = (DATEN_MODUS, 0)  # Hamlib-Modus und Filterbreite im Empfang
         self._rx_halt = threading.Event()
 
     def _ereignis(self, text: str, t: float | None = None) -> None:
@@ -324,7 +327,7 @@ class CatTransceiver(RxQuelle, TxSenke):
         self.oeffnen()
         self.stoppe_empfang()
         self._abstimmen(mitte_hz)
-        self.rig.setze_modus(DATEN_MODUS)
+        self.rig.setze_modus(*self.rx_modus)
         sd = _sd()
         geraet = _teil(str(self.e.get("ton_ein", "")), list(sd.query_devices()), "ein")
         wandler = Analytisch(RATE)
@@ -360,6 +363,16 @@ class CatTransceiver(RxQuelle, TxSenke):
         if s is not None:
             s.stop()
             s.close()
+
+    def setze_empfangsmodus(self, art: str | None, breite_hz: int = 0) -> None:
+        """Empfangsmodus des Transceivers: None = Datenbetrieb (USB-D, HAM Operator Toolbox dekodiert), sonst Hörbetrieb USB, LSB,
+        AM oder FM mit Filterbreite – dann demoduliert der Transceiver selbst. Gilt sofort, wenn der Empfang läuft."""
+        neu = (DATEN_MODUS, 0) if art is None else (HOER_MODI[art.upper()], int(breite_hz))
+        if neu == self.rx_modus:
+            return
+        self.rx_modus = neu
+        if self._rx_strom is not None:
+            self.rig.setze_modus(*neu)
 
     def setze_frequenz(self, mitte_hz: float) -> None:
         self._abstimmen(mitte_hz)

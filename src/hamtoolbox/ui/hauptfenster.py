@@ -1725,6 +1725,12 @@ class Hauptfenster(QMainWindow):
 
     def _dekodierung_einrichten(self) -> None:
         self._kopfzeile()
+        b0 = self.kopf.aktuelles_band
+        if hasattr(self.empfang.geraet, "setze_empfangsmodus") and not (b0 and ba.ist_hoeren(b0.modus)):
+            try:
+                self.empfang.geraet.setze_empfangsmodus(None)        # CAT: zurück in den Datenbetrieb (USB-D)
+            except geraete.GeraeteFehler as exc:
+                self.statusBar().showMessage(str(exc))
         self._cw_lesen_einrichten()
         self._breit_loesen()
         self._bake_einrichten()
@@ -3509,11 +3515,20 @@ class Hauptfenster(QMainWindow):
         art = b.modus.upper()
         if self.hoera.art.currentText() != art:
             self.hoera.setze_art(art)
-        self._hoer = hoeren.Demodulator(art, self.hoera.breite_hz)
+        geraet = self.empfang.geraet
+        cat = hasattr(geraet, "setze_empfangsmodus")
+        if cat:
+            # CAT-Transceiver demoduliert selbst (USB/LSB/AM/FM mit Filterbreite); sein Audio kommt wie ein USB-Signal
+            # an und wird nur noch auf die Audiobandbreite begrenzt (Rauschsperre, AGC, Lautstärke wie sonst)
+            geraet.setze_empfangsmodus(art, self.hoera.breite_hz)
+            audio = {"AM": self.hoera.breite_hz / 2, "FM": 3_000.0}.get(art, self.hoera.breite_hz)
+            self._hoer = hoeren.Demodulator("USB", min(max(audio, 1_000.0), 4_500.0))
+        else:
+            self._hoer = hoeren.Demodulator(art, self.hoera.breite_hz)
         self._hoer.agc = self.hoera.agc.isChecked()
         self._hoer.zufuehren = self._hoer_fm_puffer
         self._hoer_fm = []
-        if art == "FM":
+        if art == "FM" and not cat:
             from hamtoolbox.dsp.kanal import Kanal
             self._breit_empf = self._hoer
             self._breit = Kanal(self.empfang.kanal.dial_hz, 48_000, 12_000)
