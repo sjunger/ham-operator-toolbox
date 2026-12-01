@@ -225,10 +225,14 @@ def test_ton_aus_videodatei(tmp_path, art):
     finally:
         q.beenden()
         e.beenden()
-    a = np.concatenate(audio)[-24_000:]
-    s = np.abs(np.fft.rfft(a * np.hanning(len(a))))
-    f = np.fft.rfftfreq(len(a), 1 / 48_000)
-    assert q.dateiton and abs(f[s.argmax()] - 440) < 10
+    # Über das ganze Audio gemittelt (Welch, ohne Einschwingen) und nur im Sprachband: unter Last (ganze Testsuite) fehlen
+    # Vollbilder, das gibt kurze breitbandige Störungen mit tiefen Anteilen; die letzten 0,5 s allein wackelten (bis
+    # 01.12.2026). Geprüft wird, dass der Ton der Datei (440 Hz) ankommt und nicht der 1-kHz-Ersatzton.
+    from scipy import signal as sp
+    f, s = sp.welch(np.concatenate(audio)[9_600:], fs=48_000, nperseg=4_800)
+    p440 = s[np.abs(f - 440) < 20].max()
+    p1k = s[np.abs(f - 1_000) < 20].max()
+    assert q.dateiton and p440 > 3 * p1k            # Dateiton ≥ 5 dB über 1 kHz (Ersatzton läge weit darüber)
     assert ton_befehl(ff, None) is None and ton_befehl(ff, tmp_path / "bild.png") is None
 
 

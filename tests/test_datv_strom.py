@@ -288,7 +288,9 @@ def test_datv_reiter_empfaengt_bild_aus_datei(tmp_path, norm):
         teile.append(b)
     f_sig = 2_350_000_000.0
     np.save(tmp_path / "datv.npy", np.concatenate(teile).astype(np.complex64))
-    kennung = f"datei:{tmp_path / 'datv.npy'}?rate={q.rate:.0f}&f={f_sig + 500_000:.0f}&schleife=0"
+    # Datei in Schleife: unter Last (ganze Testsuite) verliert der Echtzeit-Empfang Daten; mit nur einem Durchlauf
+    # von 3 s blieben dann 0 Bilder (wackelte bis 01.12.2026), so gibt es weitere Durchläufe bis zur Frist
+    kennung = f"datei:{tmp_path / 'datv.npy'}?rate={q.rate:.0f}&f={f_sig + 500_000:.0f}&schleife=1"
     app = QApplication.instance() or QApplication([])
     e = konfiguration.Einstellungen()
     e.station.rufzeichen, e.station.locator = "DO6SJR", "JO31jf"
