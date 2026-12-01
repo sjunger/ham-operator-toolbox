@@ -3,7 +3,7 @@
 Software for digital amateur radio modes with a focus on 13 cm and 6 cm, from 160 m to 3 cm (DO6SJR, JO31jf).
 One window, inspired by WSJT-X; devices: ESP32-C5 (experimental), HackRF One, CAT transceivers.
 
-**Status: version 0.16.0.** Modes: FT8, FT4, FT2 (Decodium), JT65, JT4, Q65, MSK144, FST4, WSPR and FST4W (beacon,
+**Status: version 0.17.0.** Modes: FT8, FT4, FT2 (Decodium), JT65, JT4, Q65, MSK144, FST4, WSPR and FST4W (beacon,
 wsprnet.org), JTTY, PSK31/63/125, RTTY, Olivia, Feld-Hell, CW (beacon with level history for antenna alignment, CW
 decoder) and Tune, SSTV, KG-STV, packet radio (AX.25/APRS with acknowledgements, 300/1200/9600 Bd, connections with
 terminal; LoRa APRS experimental; APRS-IS iGate), FreeDV (700D/700E/1600), M17 (digital voice via FM), FreeDATA
@@ -21,7 +21,7 @@ DXpedition calendar (NG3K, DX-World), DX cluster (Telnet), rotator control (Haml
 Sporadic-E and EME planning (with Doppler tracking and rotator). Transmitting via HackRF (C5 experimental) with Auto
 Seq and test generator. All modes have been tested live with two HackRF One via cable
 ([measurement log, German](docs/messprotokoll-zwei-hackrf.md)). CAT transceivers via Hamlib rigctld and their USB
-sound card (first step, e.g. Xiegu X6200).
+sound card for all narrow modes and listening, tested with the Xiegu X6200.
 
 Codecs from WSJT-X (GPL-3.0) for Q65, JT65/JT4, MSK144, JTTY, WSPR (wsprd), FST4 and FST4W, JS8 decoder from JS8Call
 (GPL-3.0), CW decoder from KV4P-HT and LoRa physical layer from SatSDR (both own projects), M17 channel coding from

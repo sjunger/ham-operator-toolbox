@@ -6,22 +6,28 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.0] – 2026-12-01 – CAT transceivers (Xiegu X6200)
+
 ### Added
-- **CAT transceivers** (first step, tested against a simulated rigctld): Settings → Devices → “Add CAT transceiver …”
-  sets up a transceiver controlled via Hamlib `rigctld` (HAM Operator Toolbox can start it itself; model, serial port, baud rate)
-  with its USB sound card for receive and transmit audio, e.g. the Xiegu X6200 (Hamlib model 3091). The transceiver
-  behaves like the other devices: receive in USB-D with waterfall and all decoders, transmit with PTT via CAT for all
-  narrow modes (up to 2.8 kHz), optional TX power before each transmission, “Test connection” and “Find port” in
-  the dialog. The transmit audio is timed by the sound card's output time, and timed modes key the transceiver one
-  second ahead (the X6200 needs up to 1 s to switch to transmit), so the signal starts on time. Tested with the
-  X6200 over cable in both directions with FT8, FT4, PSK31 and RTTY, in the measurement scripts and in the running
-  app. While transmitting, HAM Operator Toolbox polls the transmit state every 0.5 s: the X6200 ends a CAT-keyed transmission
-  after about 10 s without CAT traffic. Turning the transceiver's dial moves HAM Operator Toolbox along (band change selects
-  the entry of the current mode); outside the amateur bands HAM Operator Toolbox does not follow and pauses reception.
-  Listening (USB, LSB, AM, FM) switches the transceiver to that mode and filter width and passes its audio on;
-  all other modes put it back into USB-D. The status bar shows the transceiver's S-meter, while transmitting ALC
-  and SWR, and warns in red when the receive audio clips. New
-  dependency: `sounddevice` (PortAudio).
+- **CAT transceivers** via Hamlib `rigctld` and the transceiver's USB sound card, tested with the Xiegu X6200
+  (Hamlib model 3091, HF + 6 m):
+  - Settings → Devices → “Add CAT transceiver …”: model, serial port (“Find port” asks the USB ports, read only),
+    baud rate, sound cards, TX audio level and power; HAM Operator Toolbox starts `rigctld` itself if wanted; “Test connection”.
+  - Behaves like the other devices: receive in USB-D with waterfall and all decoders, transmit with PTT via CAT for
+    all narrow modes (up to 2.8 kHz). Live over cable in both directions with FT8, FT4, PSK31, RTTY, JS8, CW,
+    FreeDV 700D and Packet 300 Bd, in the measurement scripts and in the running app (Enable Tx, Halt Tx).
+  - Transmit timing from the sound card's output time; timed modes open the transceiver one second early, the
+    signal starts at least 0.3 s after the confirmed PTT and the PTT drops only after the audio has left the sound
+    card – FT8 arrives with DT ≈ 0.
+  - While transmitting, HAM Operator Toolbox polls the transmit state every 0.5 s: the X6200 ends a CAT-keyed transmission
+    after about 10 s without CAT traffic.
+  - Transmitting uses the dial of the band entry, also without receiving first.
+  - Turning the transceiver's dial moves HAM Operator Toolbox along (a band change selects the entry of the current mode);
+    outside the amateur bands HAM Operator Toolbox does not follow and pauses reception.
+  - Listening (USB, LSB, AM, FM) switches the transceiver to that mode and filter width and passes its audio on;
+    all other modes put it back into USB-D.
+  - Status bar: S-meter of the transceiver, ALC and SWR while transmitting, red warning when the receive audio clips.
+  - New dependency: `sounddevice` (PortAudio); Hamlib needed (`brew install hamlib`).
 
 ## [0.16.0] – 2026-11-29 – English user interface, ESP32-C5 with espdr firmware
 
