@@ -11,6 +11,9 @@ versioning according to [Semantic Versioning](https://semver.org/).
   output, the HackRF may transmit on bands narrower than its 1.75 MHz filter (160 m to 10 m, 60 m, 4 m). HAM Operator Toolbox then
   puts the HackRF's center (LO) next to the signal so that center, signal and image stay in the band; without the
   tick nothing changes. The HackRF has strong harmonics on HF, so a filter is needed there anyway.
+- **I/Q correction** for the HackRF (Settings → Devices, new column): suppresses the transmitter's image. Measured
+  over cable: image about −37 dB without, −52 … −60 dB with correction (60 m, 15 m, 6 m). The value is measured
+  per HackRF with `werkzeuge/messung/iq_kalibrieren.py` and a receiver with AGC off.
 
 ### Fixed
 - CAT: `rigctld` was not found when HAM Operator Toolbox was started from the Dock or Finder (the app does not get the shell's

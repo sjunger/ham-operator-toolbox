@@ -23,3 +23,36 @@ def test_vorverzerrung_hebt_den_spiegel_auf():
     assert _spiegel_db(y, f_sig, rate) < -60                     # aufgehoben
     assert np.max(np.abs(vorverzerren(x, e))) <= 1.0
     assert np.allclose(y, x * (1 - abs(e)), atol=1e-5)          # Nutzsignal um (1 − |k|) schwächer
+
+
+def test_iq_korrektur_in_den_einstellungen():
+    """Spalte „I/Q correction“: Werte aus dem Eintrag anzeigen, ändern, leeren; nicht doppelt unter „Gain“."""
+    from PySide6.QtWidgets import QApplication, QLineEdit
+    QApplication.instance() or QApplication([])
+    from hamtoolbox import geraete
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui.einstellungen_dialog import EinstellungenDialog, iq_aus
+    assert iq_aus("-0.0108, -0.0104") == {"iq_re": -0.0108, "iq_im": -0.0104}
+    assert iq_aus("") == {} and iq_aus("0, 0") == {} and iq_aus("0.7, 0") == {} and iq_aus("x") == {}
+    e = konfiguration.Einstellungen()
+    e.geraete = [konfiguration.Geraet("hackrf:0000abcd", "empfang+senden", "HackRF", 0.0,
+                                      {"txvga": 30, "iq_re": -0.0107, "iq_im": -0.0094}),
+                 konfiguration.Geraet("hackrf:0000ef01", "empfang", "HackRF 2", 0.0, {"lna": 8})]
+    d = EinstellungenDialog(e)
+    try:
+        iq = d.tabelle.cellWidget(0, 6)
+        assert isinstance(iq, QLineEdit) and iq.text() == "-0.0107, -0.0094"
+        assert "iq_" not in d.tabelle.item(0, 4).text()
+        assert d.tabelle.cellWidget(1, 6).text() == ""
+        iq.setText("-0.0108, -0.0104")
+        d.tabelle.cellWidget(1, 6).setText("0.01, 0.02")
+        d._ok()
+        assert e.geraete[0].verstaerkung == {"txvga": 30, "iq_re": -0.0108, "iq_im": -0.0104}
+        assert e.geraete[1].verstaerkung == {"lna": 8, "iq_re": 0.01, "iq_im": 0.02}
+        assert geraete.erzeuge("hackrf:0000abcd", 0.0, e.geraete[0].verstaerkung).iq_k == complex(-0.0108, -0.0104)
+        iq.setText("")
+        d._ok()
+        assert e.geraete[0].verstaerkung == {"txvga": 30}
+    finally:
+        d.close()
+        d.deleteLater()

@@ -3,6 +3,8 @@ Kalibrierung, Verstärkung), Dienste."""
 
 from __future__ import annotations
 
+from PySide6.QtCore import QRegularExpression
+from PySide6.QtGui import QRegularExpressionValidator
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
                                QFileDialog, QFormLayout, QFrame, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
                                QPushButton, QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
@@ -34,6 +36,27 @@ def verstaerkung_aus(text: str) -> dict:
             else:
                 werte[k] = w
     return werte
+
+
+EIGENE_SPALTEN = ("bandfilter", "iq_re", "iq_im")      # stehen in eigenen Spalten, nicht unter „Gain“
+IQ_MUSTER = r"^\s*(-?\d*\.?\d+\s*,\s*-?\d*\.?\d+)?\s*$"
+
+
+def iq_text(v: dict) -> str:
+    """I/Q-Korrektur des Geräteeintrags als „re, im“; leer ohne Korrektur."""
+    re_, im = float(v.get("iq_re", 0.0)), float(v.get("iq_im", 0.0))
+    return f"{re_:.4f}, {im:.4f}" if re_ or im else ""
+
+
+def iq_aus(text: str) -> dict:
+    """„re, im“ → {"iq_re": …, "iq_im": …}; leer, ungültig oder 0, 0 → {} (keine Korrektur)."""
+    try:
+        re_, im = (float(s) for s in text.split(","))
+    except ValueError:
+        return {}
+    if not (re_ or im) or abs(complex(re_, im)) >= 0.5:
+        return {}
+    return {"iq_re": re_, "iq_im": im}
 
 
 class EinstellungenDialog(QDialog):
@@ -73,14 +96,21 @@ class EinstellungenDialog(QDialog):
 
         gb = QGroupBox("Devices")
         gl = QVBoxLayout(gb)
-        self.tabelle = QTableWidget(0, 6)
-        self.tabelle.setHorizontalHeaderLabels(["Device", "ID", "Role", "Error [ppm]", "Gain", "Band filter"])
+        self.tabelle = QTableWidget(0, 7)
+        self.tabelle.setHorizontalHeaderLabels(["Device", "ID", "Role", "Error [ppm]", "Gain", "Band filter",
+                                                "I/Q correction"])
         self.tabelle.horizontalHeaderItem(5).setToolTip(
             "External band filter fitted at the transmitter output: the HackRF may then transmit on bands narrower than "
             "its 1.75 MHz filter (HF, 4 m) – center, signal and image stay in the band, the filter keeps the rest out")
+        self.tabelle.horizontalHeaderItem(6).setToolTip(
+            "Suppresses the image of the HackRF transmitter: the values iq_re, iq_im that "
+            "werkzeuge/messung/iq_kalibrieren.py measures, e.g. -0.0108, -0.0104. Empty: no correction")
         self.tabelle.verticalHeader().hide()
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.tabelle.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        for spalte in (3, 5):
+            self.tabelle.horizontalHeader().setSectionResizeMode(spalte, QHeaderView.ResizeMode.ResizeToContents)
+        self.tabelle.setColumnWidth(6, 125)
         self.tabelle.cellDoubleClicked.connect(lambda r, _s: self._cat(r)
                                                if self.tabelle.item(r, 1).text().startswith("cat:") else None)
         gl.addWidget(self.tabelle)
@@ -287,12 +317,17 @@ class EinstellungenDialog(QDialog):
         ppm.setValue(g.ppm)
         self.tabelle.setCellWidget(r, 3, ppm)
         self.tabelle.setItem(r, 4, QTableWidgetItem(verstaerkung_text({k: w for k, w in g.verstaerkung.items()
-                                                                        if k != "bandfilter"})))
+                                                                        if k not in EIGENE_SPALTEN})))
         if g.kennung.startswith("hackrf:"):
             filt = QCheckBox()
             filt.setChecked(bool(g.verstaerkung.get("bandfilter")))
             filt.setToolTip(self.tabelle.horizontalHeaderItem(5).toolTip())
             self.tabelle.setCellWidget(r, 5, filt)
+            iq = QLineEdit(iq_text(g.verstaerkung))
+            iq.setPlaceholderText("none")
+            iq.setValidator(QRegularExpressionValidator(QRegularExpression(IQ_MUSTER), iq))
+            iq.setToolTip(self.tabelle.horizontalHeaderItem(6).toolTip())
+            self.tabelle.setCellWidget(r, 6, iq)
 
     def _suchen(self) -> None:
         vorhanden = self._kennungen()
@@ -340,6 +375,9 @@ class EinstellungenDialog(QDialog):
             filt = self.tabelle.cellWidget(r, 5)
             if isinstance(filt, QCheckBox) and filt.isChecked():
                 v["bandfilter"] = 1
+            iq = self.tabelle.cellWidget(r, 6)
+            if isinstance(iq, QLineEdit):
+                v.update(iq_aus(iq.text()))
             neu.append(Geraet(kennung=self.tabelle.item(r, 1).text(), rolle=self.tabelle.cellWidget(r, 2).currentData(),
                               name=self.tabelle.item(r, 0).text(), ppm=self.tabelle.cellWidget(r, 3).value(),
                               verstaerkung=v))
