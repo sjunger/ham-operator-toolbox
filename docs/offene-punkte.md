@@ -134,7 +134,8 @@ gelöscht, bis es im Changelog steht.
       Kabel ohne Labormodus ✓ auf 15, 40, 30 und 60 m (V31)
       – [x] Pegel mit AGC aus neu gemessen (V33): LO-Rest −44 … −46 dB, Spiegel −24 … −26 dB (60 m, 15 m), stabil
       – [x] I/Q-Korrektur eingemessen (V34, 15 m): k = −0,0107 − 0,0094j, Spiegel −37 → etwa −52 dB
-      – [ ] prüfen, ob k auf 60 m, 6 m und über die Zeit gilt; Eintrag iq_re/iq_im für den Nutzer-HackRF
+      – [x] k gilt auf 60 m und 6 m (V35): ein Wert bringt 15 … 19 dB, fürs Band eingemessen 23 … 33 dB
+      – [ ] I/Q-Korrektur in der App eintragbar machen (Geräteeintrag HackRF, iq_re/iq_im)
       – [x] 6 m mit AGC aus: Spiegel −28 dB, stabil (V33)
       – [ ] Spiegel des HackRF auf 2 m, 70 cm, 23 cm, 13 cm, 6 cm messen (zwei HackRF, Breitband) und danach entscheiden:
         Warnung/Sperre beim Senden mit HackRF, Bandfilter-Haken für KW zurücknehmen?

@@ -38,6 +38,8 @@ def main() -> int:
     ap.add_argument("--dauer", type=float, default=60.0, help="Höchstdauer der Aussendung in s")
     ap.add_argument("--verlauf", action="store_true",
                     help="nur Zeitverlauf ohne Korrektur: alle 2 s abwechselnd Signal und Spiegel messen")
+    ap.add_argument("--pruefen", default="", metavar="RE,IM",
+                    help="festes k prüfen: Spiegel ohne und mit k, dazu ein Schätzschritt für das Band")
     ap.add_argument("--lna", type=int, default=8)
     ap.add_argument("--vga", type=int, default=16)
     geraetewahl.optionen(ap)
@@ -119,7 +121,14 @@ def main() -> int:
         # k aus Leistungen rechnen: P(k) = G·|b − k|² (b = Spiegelfaktor des Senders). Mit P(c), P(c ± r), P(c ± jr)
         # folgen G und b ohne Bezug auf das (evtl. übersteuerte) Signal; zweimal um die Schätzung verfeinern.
         k_best = 0j
-        for r in (0.05, None, None):
+        schritte = (0.05, None, None)
+        if a.pruefen:
+            k_fest = complex(*(float(v) for v in a.pruefen.split(",")))
+            p = mit_k(k_fest)
+            print(f"mit festem k {k_fest.real:+.4f}{k_fest.imag:+.4f}j: Spiegel {p - ergebnis['spiegel0']:+.1f} dB "
+                  "gegenüber ohne Korrektur", flush=True)
+            k_best, schritte = k_fest, (max(0.005, abs(k_fest) / 3),)
+        for r in schritte:
             r = r or max(0.005, abs(k_best) / 3)
             lin = {d: 10 ** (mit_k(k_best + d) / 10) for d in (0, r, -r, 1j * r, -1j * r)}
             g = (lin[r] + lin[-r] + lin[1j * r] + lin[-1j * r] - 4 * lin[0]) / (4 * r * r)

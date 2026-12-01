@@ -1206,3 +1206,19 @@ Ergebnis: **Spiegel um 14,6 dB schwächer** (gemessen −25,1 → −39,7 dB geg
 Schritte stimmen auf ±0,001 überein. |k| = 0,014 bedeutet: Der Spiegel liegt ohne Korrektur in Wahrheit bei etwa
 −37 dB (das übersteuerte Signal täuschte −25 dB vor), mit Korrektur bei etwa −52 dB. Das Signal verliert rechnerisch
 0,1 dB. Offen: ob k auf anderen Bändern, bei anderem TX-VGA und über die Zeit gleich bleibt.
+
+## V35 – k aus 15 m auf 60 m und 6 m geprüft (01.12.2026)
+
+Aufbau wie V34. Je etwa 10 s Dauerton: Spiegel ohne Korrektur, mit dem k aus V34 (−0,0107 − 0,0094j) und nach einem
+Schätzschritt für das Band (`iq_kalibrieren.py --pruefen`). Pegel relativ zum übersteuerten Signal, Verbesserung
+gegenüber ohne Korrektur:
+
+| Band | ohne | mit k aus 15 m | k fürs Band | mit k fürs Band |
+|---|---|---|---|---|
+| 15 m (V34) | −25,1 dB | −14,6 dB | −0,0107 − 0,0094j | −14,6 dB |
+| 60 m | −27,4 dB | −15,2 dB | −0,0113 − 0,0113j | −32,7 dB |
+| 6 m | −29,2 dB | −19,1 dB | −0,0103 − 0,0104j | −22,6 dB |
+
+Ein k gilt für alle drei Bänder (Phase −135 … −139°, Betrag 0,014 … 0,016) und bringt dort 15 … 19 dB. Fürs Band
+eingemessen sind es 23 … 33 dB. Mittelwert der drei Bänder: k ≈ −0,0108 − 0,0104j. Über die Zeit ist k über etwa eine
+Stunde (V34 → V35) stabil.
