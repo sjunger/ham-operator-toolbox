@@ -134,8 +134,8 @@ gelöscht, bis es im Changelog steht.
       Kabel ohne Labormodus ✓ auf 15, 40, 30 und 60 m (V31)
       – [x] Pegel von LO-Rest und Spiegel geklärt (V31): LO −19 … −21 dB, **Spiegel nur −1,5 … −2,5 dB** (echt,
         spiegelverkehrt, auf 60 m und 15 m) – HackRF hat auf KW praktisch keine Spiegelunterdrückung
-      – [ ] Entscheidung Nutzer: HackRF auf KW trotz Spiegel? (digitale I/Q-Korrektur versuchen, 6 m und höher messen,
-        oder KW mit HackRF nur Labormodus)
+      – [x] I/Q-Korrektur versucht (Nutzer 01.12.): nicht machbar, Spiegel schwankt zwischen −36 und −8 dB (V32)
+      – [ ] Entscheidung Nutzer: HackRF auf KW nur Labormodus? Spiegel auf 6 m und höher messen?
 
 ## Tests, die noch ausstehen
 - [x] FreeDV live über die HackRF-Kabelstrecke (V21: 700D, 700E, 1600 ohne Bitfehler)

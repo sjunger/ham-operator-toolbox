@@ -1132,3 +1132,20 @@ Der Spiegel ist echt (spiegelverkehrte Tonfolge, unabhängig vom LO-Abstand): De
 Spiegel fast gleich stark ab – praktisch keine Spiegelunterdrückung. Mit Bandfilter-Haken liegt der Spiegel zwar im
 Band, ist aber ein vollwertiges zweites Signal; für den Betrieb an einer Antenne so nicht brauchbar. Betrifft auch die
 früheren KW-Tests im Labormodus (Spiegel dort nicht beachtet). Noch offen: Verhalten auf 6 m und höher.
+
+## V32 – HackRF: Spiegel auf KW schwankt, I/Q-Korrektur nicht machbar (01.12.2026)
+
+Versuch, den Spiegel des HackRF auf 15 m mit einer Vorverzerrung (x − k·x̄)/(1 + |k|) aufzuheben
+(`werkzeuge/messung/iq_kalibrieren.py`, Dauerton 21,0755 MHz, LO 21,1755 MHz, Spiegel 21,2755 MHz, TX-VGA 30,
+Bandfilter-Haken, ohne Labormodus; X6200 mit AGC aus hört auf den Spiegel).
+
+- Das digitale Sendesignal von HAM Operator Toolbox ist sauber (Spiegel −191 dB); der Spiegel entsteht im HackRF.
+- Kalibrierung (Phase, Betrag, fein): kein k besser als k = 0; mit k = 0 am Anfang −23,7 dB, nach ≈ 45 s −11,8 dB.
+- Zeitverlauf (`--verlauf`, 60 s, alle 2 s Signal und Spiegel): Signal stabil 72–74 dB, **Spiegel springt
+  zwischen −36 und −8 dB** von Messung zu Messung, ohne Trend. Erklärung: zwei Spiegelanteile mit wechselnder Phase
+  (HackRF unter 2,15 GHz: zwei Mischstufen mit getrennten Oszillatoren). Die FT8-Werte −1,5 … −2,5 dB (V31) passen
+  dazu (Spitzen).
+
+Ergebnis: Eine feste I/Q-Korrektur kann nur einen Anteil aufheben – mit diesem HackRF auf KW nicht machbar. Die
+Vorverzerrung bleibt im Treiber (k = 0, wirkungslos), das Skript als Messwerkzeug. Ob der Spiegel auf 6 m und höher
+ebenso schwankt, ist offen.

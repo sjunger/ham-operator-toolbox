@@ -125,12 +125,23 @@ def _pruefen(rc: int, was: str) -> None:
 UMSCHALT_PAUSE_S = 0.05
 
 
+def vorverzerren(x: np.ndarray, k: complex) -> np.ndarray:
+    """Vorverzerrung gegen den Spiegel: erzeugt der Sender aus x das Signal x + k·x̄ (Spiegel mit Faktor k), wird aus
+    (x − k·x̄)/(1 + |k|) genau x·(1 − |k|) – der Spiegel ist weg, das Nutzsignal um 20·log(1 − |k|) dB schwächer
+    (|k| = 0,75: −12 dB). Geteilt durch 1 + |k| bleibt |x| ≤ 1."""
+    return ((x - k * np.conj(x)) / (1.0 + abs(k))).astype(np.complex64)
+
+
 class HackRF(RxQuelle, TxSenke):
     """Ein HackRF One. Halbduplex: Empfang und Senden schließen sich am selben Gerät aus."""
 
     def __init__(self, kennung: str, ppm: float = 0.0, lna: int = 24, vga: int = 20, txvga: int = 0,
-                 bandfilter: bool = False):
+                 bandfilter: bool = False, iq_k: complex = 0j):
         super().__init__(ppm)
+        #: Vorverzerrung gegen den Spiegel beim Senden: gesendet wird (x − k·x̄)/(1 + |k|). Der HackRF hat auf KW kaum
+        #: Spiegelunterdrückung (V31: Spiegel −1,5 … −2,5 dB); k wird mit werkzeuge/messung/iq_kalibrieren.py eingemessen
+        #: und darf sich während einer Aussendung ändern (Kalibrierung)
+        self.iq_k = complex(iq_k)
         #: externes Bandfilter am Ausgang (Haken unter Einstellungen → Geräte): auf Bändern, die schmaler sind als das
         #: Basisbandfilter (KW, 4 m), darf gesendet werden, solange Mitte, Signal und Spiegel im Band liegen
         self.bandfilter = bool(bandfilter)
@@ -292,6 +303,8 @@ class HackRF(RxQuelle, TxSenke):
                         threading.Thread(target=beim_ende, daemon=True).start()
                 return 1
             x = np.asarray(x, np.complex64)
+            if self.iq_k:
+                x = vorverzerren(x, self.iq_k)
             m = min(len(x), n // 2)
             puffer[0:2 * m:2] = np.clip(np.round(x[:m].real * 127), -127, 127)
             puffer[1:2 * m:2] = np.clip(np.round(x[:m].imag * 127), -127, 127)
