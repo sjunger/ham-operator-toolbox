@@ -163,6 +163,17 @@ class Rigctld:
         """Signalstärke relativ zu S9 in dB (Hamlib STRENGTH)."""
         return float(self.anfrage("l STRENGTH")[0])
 
+    def messwert(self, name: str) -> float:
+        """Beliebiger Messwert (Hamlib-Level, z. B. ALC, SWR)."""
+        return float(self.anfrage(f"l {name}")[0])
+
+
+def s_stufe(db_s9: float) -> str:
+    """dB relativ zu S9 → S-Stufe („S5“, „S9+20“); 6 dB je Stufe."""
+    if db_s9 > 0:
+        return f"S9+{int(round(db_s9))}"
+    return f"S{max(0, int(round(9 + db_s9 / 6.0)))}"
+
 
 def rigctld_starten(modell: int, port: str, baud: int, adresse: str) -> subprocess.Popen:
     """rigctld im Hintergrund starten und warten, bis es Verbindungen annimmt."""
@@ -250,6 +261,10 @@ class CatTransceiver(RxQuelle, TxSenke):
         self.ausserhalb = False
         self._gesetzt_hz: float | None = None      # zuletzt von HAM Operator Toolbox eingestellte Gerätefrequenz
         self.rx_modus: tuple[str, int] = (DATEN_MODUS, 0)  # Hamlib-Modus und Filterbreite im Empfang
+        #: Messwerte aus der Abfrage (None = unbekannt): S-Meter (dB rel. S9) im Empfang, ALC und SWR beim Senden
+        self.s_meter_db: float | None = None
+        self.alc: float | None = None
+        self.swr: float | None = None
         self._rx_halt = threading.Event()
 
     def _ereignis(self, text: str, t: float | None = None) -> None:
@@ -306,6 +321,10 @@ class CatTransceiver(RxQuelle, TxSenke):
             except GeraeteFehler as exc:
                 log.info("CAT: frequency query failed: %s", exc)
                 continue
+            try:
+                self.s_meter_db = self.rig.s_meter_db()
+            except GeraeteFehler:
+                self.s_meter_db = None
             if self._gesetzt_hz is not None and abs(f - self._gesetzt_hz) < 1.0:
                 continue
             self._gesetzt_hz = f
@@ -566,6 +585,11 @@ class CatTransceiver(RxQuelle, TxSenke):
             except GeraeteFehler as exc:
                 self._ereignis(f"Sendezustand nicht abfragbar: {exc}")
                 continue
+            for name in ("ALC", "SWR"):
+                try:
+                    setattr(self, name.lower(), self.rig.messwert(name))
+                except GeraeteFehler:
+                    setattr(self, name.lower(), None)
             if not sendet and self._ptt and not gemeldet:
                 gemeldet = True
                 self._ereignis("Transceiver hat die Sendung von sich aus beendet")

@@ -600,3 +600,42 @@ def test_app_hoerbetrieb_ueber_cat(rig, monkeypatch):
     finally:
         f._empfang(False)
         f.close()
+
+
+def test_s_stufen():
+    assert cat.s_stufe(0) == "S9" and cat.s_stufe(-22) == "S5" and cat.s_stufe(-60) == "S0"
+    assert cat.s_stufe(20) == "S9+20"
+
+
+def test_app_zeigt_s_meter_und_warnt_bei_uebersteuerung(rig, monkeypatch):
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    monkeypatch.setattr(cat, "FOLGEN_S", 0.05)
+    t = np.arange(20 * RATE) / RATE
+    monkeypatch.setattr(cat, "_sd", lambda: SoundkarteNachbau((0.05 * np.cos(2 * np.pi * 1_000 * t)).astype(np.float32)))
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen = "DO6SJR"
+    e.geraete = [konfiguration.Geraet("cat:X6200", "empfang+senden", "X6200", 0.0,
+                                      {"rigctld": f"127.0.0.1:{rig.port}", "starten": 0, "ton_ein": "X6200"})]
+    e.sitzung.empfaenger = "cat:X6200"
+    e.sitzung.band = "20 m|FT8"
+    f = Hauptfenster(e, ntp_pruefen=False)
+    f._sitzung_speichern = False
+    f._empfang(True)
+    try:
+        ende = time.monotonic() + 3
+        while f.empfang.geraet.s_meter_db is None and time.monotonic() < ende:
+            time.sleep(0.02)
+        f._cat_anzeigen()
+        assert f._cat_anzeige.isVisibleTo(f) and f._cat_anzeige.text() == "X6200 S7 (-12 dB)"
+        f.empfang.geraet.rx_uebersteuert += 10                       # Empfangsaudio übersteuert
+        f._cat_anzeigen()
+        assert "clipping" in f._cat_anzeige.text()
+    finally:
+        f._empfang(False)
+        f._cat_anzeigen()
+        assert not f._cat_anzeige.isVisibleTo(f)
+        f.close()
+        app.processEvents()

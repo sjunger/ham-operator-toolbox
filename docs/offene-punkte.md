@@ -103,12 +103,13 @@ gelöscht, bis es im Changelog steht.
         Treiber fragt beim Senden alle 0,5 s den Sendezustand ab
       – [x] JS8 und CW über den X6200 in beide Richtungen; FreeDV X6200 → HackRF ✓ (V30)
       – [x] FreeDV-Empfang über den X6200: lag am zu schwachen HackRF-Signal (TX-VGA 0); mit TX-VGA 30 BER 0
-      – [ ] Pegelwarnung im Empfang über CAT (Spitze/Übersteuerung misst der Treiber schon: rx_spitze)
+      – [x] Pegelwarnung im Empfang über CAT und S-Meter in der Statuszeile (am X6200: „X6200 S6 (−21 dB)“)
+      – [ ] ALC/SWR beim Senden über CAT live prüfen (X6200 liefert ALC und SWR über Hamlib; im Empfang ALC 0, SWR 1)
       – [x] Frequenz am Gerät mitführen (Drehknopf → HAM Operator Toolbox, Bandwechsel auf den Eintrag der Betriebsart, außerhalb
         der Bänder Empfang angehalten) – am X6200 geprüft: 21,074 → 21,076 MHz, Bandwechsel auf 20 m FT8
       – [x] Hörbetrieb USB/LSB/AM/FM über CAT: Transceiver demoduliert selbst, HAM Operator Toolbox reicht das Audio durch; am X6200
         geprüft (meldet LSB/USB 2100 Hz, AM 6600 Hz, FM 12000 Hz – rundet auf eigene Filterstufen)
-      – [ ] Später: FM-Betriebsarten über den Audioweg (Packet FM, M17), S-Meter/ALC-Anzeige
+      – [ ] Später: FM-Betriebsarten über den Audioweg (Packet FM, M17)
 - [x] **Rain Scatter 3 cm** – experimentell: Reiter bei Q65/CW auf 3 cm (Nutzer 26.11.: „sofort einbauen“), PROP_MODE RS;
       Richtungen beider
       Stationen zur Regenzelle (4/3-Erde), Streuwinkel, Pegel und S/N grob (bistatische Radargleichung); Zelle liest

@@ -473,6 +473,14 @@ class Hauptfenster(QMainWindow):
             self.reiter.setCurrentIndex(self.e.sitzung.reiter)
         # Fenstergeometrie wird nicht mehr übernommen: Beim Öffnen füllt das Fenster den Bildschirm (zeigen())
 
+        # CAT-Transceiver: S-Meter im Empfang, ALC/SWR beim Senden, Warnung bei übersteuertem Empfangsaudio
+        self._cat_anzeige = QLabel("")
+        self._cat_anzeige.setVisible(False)
+        self.statusBar().addPermanentWidget(self._cat_anzeige)
+        self._cat_uebersteuert = (0, 0.0)                 # (Zählerstand, bis wann die Warnung steht)
+        self._cat_takt = QTimer(self)
+        self._cat_takt.timeout.connect(self._cat_anzeigen)
+        self._cat_takt.start(500)
         self._labor_anzeige = QLabel("LAB MODE – transmit via cable only")
         self._labor_anzeige.setStyleSheet("color:white; background:#b00020; font-weight:bold; padding:1px 6px")
         self._labor_anzeige.setVisible(False)
@@ -1542,6 +1550,44 @@ class Hauptfenster(QMainWindow):
                                          f"{self.kopf.modus.currentText()} on this band in the band table")
             return
         self.statusBar().showMessage(f"{name} tuned to {hz / 1e6:.6f} MHz")
+
+    def _cat_geraet(self):
+        """Der CAT-Transceiver, der gerade empfängt oder sendet (oder None)."""
+        for g in (self.empfang.geraet, getattr(self.tx_geraet, "geraet", self.tx_geraet)):
+            if g is not None and hasattr(g, "s_meter_db"):
+                return g
+        return None
+
+    def _cat_anzeigen(self) -> None:
+        g = self._cat_geraet()
+        if g is None or not (g.empfaengt or g.sendet):
+            self._cat_anzeige.setVisible(False)
+            return
+        jetzt = time.monotonic()
+        zaehler, bis = self._cat_uebersteuert
+        if g.rx_uebersteuert > zaehler:
+            bis = jetzt + 5.0
+        self._cat_uebersteuert = (g.rx_uebersteuert, bis)
+        from hamtoolbox.geraete.cat import s_stufe
+        if g.sendet:
+            teile = [f"{g.name} TX"]
+            if g.alc is not None:
+                teile.append(f"ALC {g.alc:.2f}")
+            if g.swr is not None:
+                teile.append(f"SWR {g.swr:.1f}")
+            text, stil = " · ".join(teile), "color:white; background:#a05a00; padding:1px 6px"
+        elif jetzt < bis:
+            text = f"{g.name}: RX audio clipping – lower RF gain or AF level at the transceiver"
+            stil = "color:white; background:#b00020; font-weight:bold; padding:1px 6px"
+        else:
+            s = g.s_meter_db
+            text = f"{g.name} {s_stufe(s)} ({s:+.0f} dB)" if s is not None else f"{g.name}"
+            stil = "padding:1px 6px"
+        self._cat_anzeige.setText(text)
+        self._cat_anzeige.setStyleSheet(stil)
+        self._cat_anzeige.setToolTip("S-meter of the transceiver (dB relative to S9) via CAT; while transmitting ALC "
+                                     "and SWR as reported by the transceiver")
+        self._cat_anzeige.setVisible(True)
 
     def _marker(self) -> None:
         b = self.kopf.aktuelles_band

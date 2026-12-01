@@ -19,7 +19,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
   after about 10 s without CAT traffic. Turning the transceiver's dial moves HAM Operator Toolbox along (band change selects
   the entry of the current mode); outside the amateur bands HAM Operator Toolbox does not follow and pauses reception.
   Listening (USB, LSB, AM, FM) switches the transceiver to that mode and filter width and passes its audio on;
-  all other modes put it back into USB-D. New
+  all other modes put it back into USB-D. The status bar shows the transceiver's S-meter, while transmitting ALC
+  and SWR, and warns in red when the receive audio clips. New
   dependency: `sounddevice` (PortAudio).
 
 ## [0.16.0] – 2026-11-29 – English user interface, ESP32-C5 with espdr firmware
