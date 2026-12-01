@@ -132,7 +132,8 @@ gelöscht, bis es im Changelog steht.
       Bandfilter-Haken). Haken „Band filter“ je HackRF unter Einstellungen → Geräte; dann Mitte (LO), Signal und
       Spiegel im Band, Filterbereich darf darüber hinausgehen. Ohne Haken gilt weiter die alte Regel. Live über
       Kabel ohne Labormodus ✓ auf 15, 40, 30 und 60 m (V31)
-      – [ ] Pegel von LO-Rest und Spiegel des HackRF auf schmalen Bändern messen (X6200 umstimmen)
+      – [ ] Pegel von LO-Rest und Spiegel: 60 m gemessen LO −21 dB, Spiegel −3 dB (ungesichert, V31) – mit Rohdaten
+        und Vergleich 15 m klären; falls echt: LO-Abstand auf schmalen Bändern vergrößern oder Spiegel unterdrücken
 
 ## Tests, die noch ausstehen
 - [x] FreeDV live über die HackRF-Kabelstrecke (V21: 700D, 700E, 1600 ohne Bitfehler)

@@ -1115,4 +1115,8 @@ Schmale Bänder, LO dicht neben dem Signal (gleicher Aufbau, je eine FT8-Aussend
 | 30 m 10,100–10,150 | 10,1375 MHz | 10,12945 MHz | 10,1213 … 10,1215 MHz | ✓ +3 dB, DT +0,11 s |
 | 60 m 5,3515–5,3665 | 5,3585 MHz | 5,3606 MHz (2 kHz neben dem Signal) | 5,3626 … 5,3628 MHz | ✓ +4 dB, DT +0,11 s |
 
-Pegel von LO-Rest und Spiegel nicht gemessen (liegen außerhalb des 3-kHz-Filters des X6200 bei der Dekodierung).
+Pegel von LO-Rest und Spiegel auf 60 m (`werkzeuge/messung/bandfilter_pegel.py`, eine FT8-Aussendung, X6200 mit AGC aus
+nacheinander auf Signal, LO und Spiegel gestimmt, je 3 s, Leistung bei 1500 Hz Audio): LO-Rest **−21 dB**, Spiegel
+**−3 dB** relativ zum Signal, Rauschen ohne Aussendung −9 dB. Der Spiegelwert ist ungewöhnlich hoch und noch nicht
+gesichert (Rohdaten nicht gespeichert; mögliche Messartefakte durch das starke Signal 2,6 kHz neben der Abstimmung des
+X6200). Prüfen: Spiegel spiegelverkehrt? Vergleich mit 15 m (LO 100 kHz neben dem Signal).
