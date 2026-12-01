@@ -90,7 +90,8 @@ gelöscht, bis es im Changelog steht.
       fehleranfällig, manche Begriffe auf Englisch verständlicher, einfacher im Benutzersupport. Vor der
       Veröffentlichung auf GitHub erledigen. – Erledigt 27.11.: alles Sichtbare, Log-Ausgaben, Bandtabelle, README und
       CHANGELOG; Code-Namen, Kommentare und interne Doku bleiben Deutsch.
-- [ ] **CAT-Transceiver** – ausdrücklich zuletzt; Nutzer 30.11.: jetzt beginnen, Test mit Xiegu X6200
+- [x] **CAT-Transceiver** – ausdrücklich zuletzt; Nutzer 30.11.: jetzt beginnen, Test mit Xiegu X6200. Erledigt 01.12.
+      für den X6200 (alle Teilpunkte unten); andere Transceiver über Hamlib grundsätzlich möglich, aber nicht geprüft
       – [x] Grundlage: `geraete/cat.py` (rigctld, USB-Audio ↔ I/Q, PTT per CAT), Dialog unter Einstellungen → Geräte,
         geprüft gegen nachgebauten rigctld und nachgebaute Soundkarte (FT8 über CAT gesendet und wieder dekodiert)
       – [x] X6200 angeschlossen (30.11.): nur USB-C → USB-A geht (C → C direkt am Mac nicht); hinter einem Hub
