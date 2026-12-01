@@ -1147,5 +1147,10 @@ Bandfilter-Haken, ohne Labormodus; X6200 mit AGC aus hört auf den Spiegel).
   dazu (Spitzen).
 
 Ergebnis: Eine feste I/Q-Korrektur kann nur einen Anteil aufheben – mit diesem HackRF auf KW nicht machbar. Die
-Vorverzerrung bleibt im Treiber (k = 0, wirkungslos), das Skript als Messwerkzeug. Ob der Spiegel auf 6 m und höher
-ebenso schwankt, ist offen.
+Vorverzerrung bleibt im Treiber (k = 0, wirkungslos), das Skript als Messwerkzeug.
+
+**6 m** (gleicher Aufbau ohne Bandfilter-Haken – das Filter passt dort ins Band; Ton 50,3145 MHz, LO 50,900 MHz,
+Spiegel 51,4855 MHz, 60 s): Signal stabil, **Spiegel springt zwischen −37 und −7 dB** (unten Rauschboden des X6200).
+Also nicht KW-spezifisch. Vermutung (nicht gemessen): betrifft alle Bereiche, in denen der HackRF über seine zweite
+Mischstufe sendet (unter 2,15 GHz und über 2,75 GHz); 13 cm (2,32–2,45 GHz, direkt aus dem I/Q-Modulator) könnte sauber
+sein. Messbar mit zwei HackRF: der Empfänger sieht Signal und Spiegel gleichzeitig im Breitband.

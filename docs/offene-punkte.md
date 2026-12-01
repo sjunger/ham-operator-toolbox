@@ -135,7 +135,9 @@ gelöscht, bis es im Changelog steht.
       – [x] Pegel von LO-Rest und Spiegel geklärt (V31): LO −19 … −21 dB, **Spiegel nur −1,5 … −2,5 dB** (echt,
         spiegelverkehrt, auf 60 m und 15 m) – HackRF hat auf KW praktisch keine Spiegelunterdrückung
       – [x] I/Q-Korrektur versucht (Nutzer 01.12.): nicht machbar, Spiegel schwankt zwischen −36 und −8 dB (V32)
-      – [ ] Entscheidung Nutzer: HackRF auf KW nur Labormodus? Spiegel auf 6 m und höher messen?
+      – [x] 6 m gemessen: Spiegel schwankt ebenso (−37 … −7 dB, V32) – nicht KW-spezifisch
+      – [ ] Spiegel des HackRF auf 2 m, 70 cm, 23 cm, 13 cm, 6 cm messen (zwei HackRF, Breitband) und danach entscheiden:
+        Warnung/Sperre beim Senden mit HackRF, Bandfilter-Haken für KW zurücknehmen?
 
 ## Tests, die noch ausstehen
 - [x] FreeDV live über die HackRF-Kabelstrecke (V21: 700D, 700E, 1600 ohne Bitfehler)
