@@ -1105,5 +1105,14 @@ Sendeprüfung wie in der App (Klasse A, kein Labormodus, keine Kabeltest-Freigab
 |---|---|---|---|---|
 | FT8 21,0755 MHz | 21,1755 MHz | 21,2754 … 21,2756 MHz | 15 m 21,000–21,450 MHz | ✓ +4 dB, DT +0,11 s, 1499,2 Hz |
 
-Ohne Haken sperrt die Freigabe mit „This transmitter cannot transmit on 15 m …“. Auf schmaleren Bändern (40 m, 30 m,
-60 m) rückt der LO dicht neben das Signal (nur in Tests geprüft, nicht live).
+Ohne Haken sperrt die Freigabe mit „This transmitter cannot transmit on 15 m …“.
+
+Schmale Bänder, LO dicht neben dem Signal (gleicher Aufbau, je eine FT8-Aussendung):
+
+| Band | Signal | LO (Mitte) | Spiegel | Empfang |
+|---|---|---|---|---|
+| 40 m 7,000–7,200 | 7,0755 MHz | 7,0836 MHz | 7,0916 … 7,0918 MHz | ✓ +4 dB, DT +0,11 s |
+| 30 m 10,100–10,150 | 10,1375 MHz | 10,12945 MHz | 10,1213 … 10,1215 MHz | ✓ +3 dB, DT +0,11 s |
+| 60 m 5,3515–5,3665 | 5,3585 MHz | 5,3606 MHz (2 kHz neben dem Signal) | 5,3626 … 5,3628 MHz | ✓ +4 dB, DT +0,11 s |
+
+Pegel von LO-Rest und Spiegel nicht gemessen (liegen außerhalb des 3-kHz-Filters des X6200 bei der Dekodierung).
