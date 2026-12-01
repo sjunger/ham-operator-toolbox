@@ -120,13 +120,20 @@ def pruefe(mitte_hz: float, belegt_von_hz: float, belegt_bis_hz: float, durchlas
     spiegel_von = 2 * mitte_hz - belegt_bis_hz
     spiegel_bis = 2 * mitte_hz - belegt_von_hz
     punkte = [mitte_hz, belegt_von_hz, belegt_bis_hz, spiegel_von, spiegel_bis]
-    if durchlass_hz > 0:
-        punkte += [mitte_hz - durchlass_hz / 2, mitte_hz + durchlass_hz / 2]
     band = _grenzen(mitte_hz)
     for f in punkte:
         if band is None or not band[0] <= f <= band[1]:
             raise SendeSperre(f"Transmitting on {f / 1e6:.6f} MHz not allowed "
                               f"(allowed: {', '.join(n for *_, n in baender_der_region())})")
+    if durchlass_hz > 0 and (mitte_hz - durchlass_hz / 2 < band[0] or mitte_hz + durchlass_hz / 2 > band[1]):
+        raise SendeSperre(_durchlass_zu_breit(band, durchlass_hz))
+
+
+def _durchlass_zu_breit(band: tuple[int, int, str], durchlass_hz: float) -> str:
+    """Verständliche Meldung: der Sender (HackRF) strahlt über seinen ganzen Filterbereich ab, das Band ist schmaler."""
+    return (f"This transmitter cannot transmit on {band[2]}: its transmit filter ({durchlass_hz / 1e6:.2f} MHz wide) "
+            f"does not fit into the band ({band[0] / 1e6:.3f}–{band[1] / 1e6:.3f} MHz) and would radiate outside it. "
+            "Use a transceiver via CAT, or Lab mode (transmit via cable only).")
 
 
 def sendemitte(belegt_von_hz: float, belegt_bis_hz: float, wunsch_hz: float, durchlass_hz: float,
@@ -158,6 +165,8 @@ def sendemitte(belegt_von_hz: float, belegt_bis_hz: float, wunsch_hz: float, dur
                           f"(allowed: {', '.join(n for *_, n in baender_der_region())})")
     if durchlass_hz <= 0:
         return wunsch_hz
+    if band[1] - band[0] < durchlass_hz + 2 * rand_hz:
+        raise SendeSperre(_durchlass_zu_breit(band, durchlass_hz))
     halb = durchlass_hz / 2
     mitte = min(max(wunsch_hz, band[0] + halb + rand_hz), band[1] - halb - rand_hz)
     if belegt_von_hz < mitte - halb + rand_hz or belegt_bis_hz > mitte + halb - rand_hz:

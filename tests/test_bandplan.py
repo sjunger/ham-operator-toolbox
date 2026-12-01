@@ -142,3 +142,15 @@ def test_hauptfenster_contest(monkeypatch):
     f.contest_aktion.setChecked(False)
     assert "20 m HELL" not in texte() and not sicherheit.FREIGABE.contest
     f.close()
+
+
+def test_meldung_wenn_senderfilter_nicht_ins_band_passt():
+    """HackRF auf 15 m (450 kHz breit, Filter 1,75 MHz): verständliche Meldung mit Band und Ausweg, nicht die
+    Frequenz der Filterkante."""
+    import pytest
+
+    from hamtoolbox.geraete import sicherheit
+    with pytest.raises(sicherheit.SendeSperre, match=r"cannot transmit on 15 m.*1\.75 MHz.*CAT.*Lab mode"):
+        sicherheit.sendemitte(21_075_500, 21_075_600, 21_175_500, 1_750_000)
+    with pytest.raises(sicherheit.SendeSperre, match="cannot transmit on 15 m"):
+        sicherheit.pruefe(21_175_500, 21_075_500, 21_075_600, 1_750_000)

@@ -13,6 +13,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
   configured port, HAM Operator Toolbox asks the other USB ports (read only), takes the one that answers and saves it. Adding
   a transceiver searches the port in the background instead of suggesting the first USB port (the X6200 has two;
   CAT is on the second).
+- Transmit check: when a transmitter's filter (HackRF 1.75 MHz) is wider than the band, the message now names the
+  band and the way out (transceiver via CAT or Lab mode) instead of the frequency of the filter edge.
 
 ## [0.17.0] – 2026-12-01 – CAT transceivers (Xiegu X6200)
 
