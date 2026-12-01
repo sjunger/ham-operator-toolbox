@@ -6,6 +6,12 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Band filter** for the HackRF (Settings → Devices, new column): with an external band filter at the transmitter
+  output, the HackRF may transmit on bands narrower than its 1.75 MHz filter (160 m to 10 m, 60 m, 4 m). HAM Operator Toolbox then
+  puts the HackRF's center (LO) next to the signal so that center, signal and image stay in the band; without the
+  tick nothing changes. The HackRF has strong harmonics on HF, so a filter is needed there anyway.
+
 ### Fixed
 - CAT: `rigctld` was not found when HAM Operator Toolbox was started from the Dock or Finder (the app does not get the shell's
   PATH); like ffmpeg it is now also looked up in the Homebrew and MacPorts folders.

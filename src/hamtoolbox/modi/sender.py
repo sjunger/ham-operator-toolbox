@@ -151,8 +151,9 @@ class Aussendung:
         if not kabeltest:
             sicherheit.betrieb(von, bis, auftrag.bandbreite_hz, ba.art(auftrag.modus))   # Klasse, Bandplan
         durchlass = DURCHLASS_HZ.get(art, 1_750_000.0)
+        bandfilter = bool(getattr(geraet, "bandfilter", False))       # externes Bandfilter am Gerät (Haken)
         self.mitte_hz = sicherheit.sendemitte(von, bis, auftrag.signal_hz - ABLAGE_HZ.get(art, -100_000.0),
-                                              durchlass, kabeltest=kabeltest)
+                                              durchlass, kabeltest=kabeltest, bandfilter=bandfilter)
         ablage = auftrag.signal_hz - self.mitte_hz
         if abs(ablage) + auftrag.bandbreite_hz > self.rate / 2:
             raise sicherheit.SendeSperre(f"Signal is outside the sampling bandwidth ({ablage / 1e3:.0f} kHz)")
@@ -163,7 +164,8 @@ class Aussendung:
         self._faden: threading.Thread | None = None
         self._k = 0
         self._beginn_k = 0
-        sicherheit.pruefe(self.mitte_hz, von, bis, durchlass, kabeltest=kabeltest)   # wirft SendeSperre
+        sicherheit.pruefe(self.mitte_hz, von, bis, durchlass, kabeltest=kabeltest,   # wirft SendeSperre
+                          bandfilter=bandfilter)
 
     def starte(self) -> None:
         self._faden = threading.Thread(target=self._lauf, name="aussendung", daemon=True)

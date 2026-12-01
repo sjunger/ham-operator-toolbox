@@ -1384,8 +1384,9 @@ class Hauptfenster(QMainWindow):
             rate = sendemodul.RATE_SENDEN.get(art, 2_000_000.0)
             durchlass = sendemodul.DURCHLASS_HZ.get(art, 1_750_000.0)
             mitte = sicherheit.sendemitte(von, bis, tx_dial + ton_hz - sendemodul.ABLAGE_HZ.get(art, -100_000.0),
-                                          durchlass, kabeltest=labor)
-            sicherheit.pruefe(mitte, von, bis, durchlass, kabeltest=labor)
+                                          durchlass, kabeltest=labor, bandfilter=self._tx_bandfilter())
+            sicherheit.pruefe(mitte, von, bis, durchlass, kabeltest=labor,
+                              bandfilter=self._tx_bandfilter())
             q = funk.BurstQuelle(audio8k, rate, tx_dial - mitte)
             try:
                 if hasattr(dev, "dial_vorschlagen"):
@@ -1552,6 +1553,12 @@ class Hauptfenster(QMainWindow):
                                          f"{self.kopf.modus.currentText()} on this band in the band table")
             return
         self.statusBar().showMessage(f"{name} tuned to {hz / 1e6:.6f} MHz")
+
+    def _tx_bandfilter(self) -> bool:
+        """Hat das gewählte Sendegerät ein externes Bandfilter (Haken unter Einstellungen → Geräte)?"""
+        kennung = self.kopf.sender.currentData() or ""
+        einst = self.e.geraet(kennung) if kennung else None
+        return bool(einst and einst.verstaerkung.get("bandfilter"))
 
     def _cat_port_uebernehmen(self, geraet, kennung: str) -> None:
         """Hat der CAT-Treiber den Transceiver an einem anderen Port gefunden, diesen in die Einstellungen übernehmen."""
@@ -3085,8 +3092,9 @@ class Hauptfenster(QMainWindow):
             rate = sendemodul.RATE_SENDEN.get(art, 2_000_000.0)
             durchlass = sendemodul.DURCHLASS_HZ.get(art, 1_750_000.0)
             mitte = sicherheit.sendemitte(von, bis, dial + 1_500.0 - sendemodul.ABLAGE_HZ.get(art, -100_000.0),
-                                          durchlass, kabeltest=labor)
-            sicherheit.pruefe(mitte, von, bis, durchlass, kabeltest=labor)
+                                          durchlass, kabeltest=labor, bandfilter=self._tx_bandfilter())
+            sicherheit.pruefe(mitte, von, bis, durchlass, kabeltest=labor,
+                              bandfilter=self._tx_bandfilter())
         except (SendeSperre, ValueError) as exc:
             self.freedata.melden("fehler", {"text": f"TX blocked: {exc}"})
             return
@@ -3382,8 +3390,9 @@ class Hauptfenster(QMainWindow):
         rate = sendemodul.RATE_SENDEN.get(art, 2_000_000.0)
         durchlass = sendemodul.DURCHLASS_HZ.get(art, 1_750_000.0)
         mitte = sicherheit.sendemitte(von, bis, dial - sendemodul.ABLAGE_HZ.get(art, -100_000.0), durchlass,
-                                      kabeltest=labor)
-        sicherheit.pruefe(mitte, von, bis, durchlass, kabeltest=labor)
+                                      kabeltest=labor, bandfilter=self._tx_bandfilter())
+        sicherheit.pruefe(mitte, von, bis, durchlass, kabeltest=labor,
+                          bandfilter=self._tx_bandfilter())
         datei = None
         if self.m17a.quelle.currentIndex() == 1:
             if not self.m17a.datei:
@@ -3482,8 +3491,9 @@ class Hauptfenster(QMainWindow):
         durchlass = sendemodul.DURCHLASS_HZ.get(art, 1_750_000.0)
         # Gerätemitte wie bei den übrigen Aussendungen neben dem Signal (HackRF: 100 kHz darüber)
         mitte = sicherheit.sendemitte(von, bis, dial + 1_500.0 - sendemodul.ABLAGE_HZ.get(art, -100_000.0),
-                                      durchlass, kabeltest=labor)
-        sicherheit.pruefe(mitte, von, bis, durchlass, kabeltest=labor)
+                                      durchlass, kabeltest=labor, bandfilter=self._tx_bandfilter())
+        sicherheit.pruefe(mitte, von, bis, durchlass, kabeltest=labor,
+                          bandfilter=self._tx_bandfilter())
         datei = None
         if self.freedv.quelle.currentIndex() == 1:
             if not self.freedv.datei:

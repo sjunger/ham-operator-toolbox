@@ -104,13 +104,17 @@ def _grenzen(f_hz: float) -> tuple[int, int, str] | None:
 
 
 def pruefe(mitte_hz: float, belegt_von_hz: float, belegt_bis_hz: float, durchlass_hz: float = 0.0,
-           kabeltest: bool = False) -> None:
+           kabeltest: bool = False, bandfilter: bool = False) -> None:
     """Wirft SendeSperre, wenn Mitte, belegter Bereich (inkl. Spiegel) oder der Durchlassbereich des
     Sendegeräts (Mitte ± durchlass/2: Breitbandrauschen, DAC-Abbilder) nicht ganz in einem Band liegen.
 
     `kabeltest=True` (nur Messskripte, Aussendung ausschließlich über Kabel mit Dämpfung): Mitte und
     Signal müssen in einem Amateurband liegen; Spiegel und Durchlassbereich werden nicht verlangt,
-    weil der Filter des HackRF (1,75 MHz) breiter ist als die meisten KW-Bänder."""
+    weil der Filter des HackRF (1,75 MHz) breiter ist als die meisten KW-Bänder.
+
+    `bandfilter=True` (Nutzer 01.12.2026: Haken „External band filter fitted“ am Gerät): ein externes Bandfilter
+    begrenzt die Abstrahlung auf das Band; der Durchlassbereich des Geräts muss dann nicht ins Band passen. Mitte (LO),
+    Signal und Spiegel müssen weiterhin im Band liegen."""
     if kabeltest:
         band = amateurband(mitte_hz)
         for f in (mitte_hz, belegt_von_hz, belegt_bis_hz):
@@ -125,19 +129,36 @@ def pruefe(mitte_hz: float, belegt_von_hz: float, belegt_bis_hz: float, durchlas
         if band is None or not band[0] <= f <= band[1]:
             raise SendeSperre(f"Transmitting on {f / 1e6:.6f} MHz not allowed "
                               f"(allowed: {', '.join(n for *_, n in baender_der_region())})")
-    if durchlass_hz > 0 and (mitte_hz - durchlass_hz / 2 < band[0] or mitte_hz + durchlass_hz / 2 > band[1]):
+    if durchlass_hz > 0 and not bandfilter and (mitte_hz - durchlass_hz / 2 < band[0] or
+                                                mitte_hz + durchlass_hz / 2 > band[1]):
         raise SendeSperre(_durchlass_zu_breit(band, durchlass_hz))
+
+
+def _mitte_schmalband(von: float, bis: float, wunsch: float, band: tuple[int, int, str]) -> float:
+    """Schmales Band mit externem Bandfilter: Mitte (LO) und Spiegel des Signals im Band, die Mitte mindestens 2 kHz
+    neben dem Signal (Gleichanteil/LO-Rest nicht im Signal); bevorzugt der Wunsch, sonst so nah wie möglich."""
+    def passt(m: float) -> bool:
+        return band[0] <= m <= band[1] and band[0] <= 2 * m - bis and 2 * m - von <= band[1] and not von - 2_000 < m < bis + 2_000
+    if passt(wunsch):
+        return wunsch
+    for abstand in (8_000, 4_000, 2_000):
+        for m in (bis + abstand, von - abstand):
+            if passt(m):
+                return m
+    raise SendeSperre(f"No room for the transmitter center in band {band[2]} next to the signal (image would fall "
+                      "outside the band)")
 
 
 def _durchlass_zu_breit(band: tuple[int, int, str], durchlass_hz: float) -> str:
     """Verständliche Meldung: der Sender (HackRF) strahlt über seinen ganzen Filterbereich ab, das Band ist schmaler."""
     return (f"This transmitter cannot transmit on {band[2]}: its transmit filter ({durchlass_hz / 1e6:.2f} MHz wide) "
             f"does not fit into the band ({band[0] / 1e6:.3f}–{band[1] / 1e6:.3f} MHz) and would radiate outside it. "
-            "Use a transceiver via CAT, or Lab mode (transmit via cable only).")
+            "Fit an external band filter and tick “Band filter” for the device (Settings → Devices), use a "
+            "transceiver via CAT, or Lab mode (transmit via cable only).")
 
 
 def sendemitte(belegt_von_hz: float, belegt_bis_hz: float, wunsch_hz: float, durchlass_hz: float,
-               rand_hz: float = RAND_HZ, kabeltest: bool = False) -> float:
+               rand_hz: float = RAND_HZ, kabeltest: bool = False, bandfilter: bool = False) -> float:
     """Mitte des Sendegeräts: so nah wie möglich an `wunsch_hz`, aber so, dass der ganze Durchlassbereich
     (mit `rand_hz` Abstand) im Band liegt und das Signal innerhalb des Durchlassbereichs bleibt."""
     if kabeltest:
@@ -166,7 +187,9 @@ def sendemitte(belegt_von_hz: float, belegt_bis_hz: float, wunsch_hz: float, dur
     if durchlass_hz <= 0:
         return wunsch_hz
     if band[1] - band[0] < durchlass_hz + 2 * rand_hz:
-        raise SendeSperre(_durchlass_zu_breit(band, durchlass_hz))
+        if not bandfilter:
+            raise SendeSperre(_durchlass_zu_breit(band, durchlass_hz))
+        return _mitte_schmalband(belegt_von_hz, belegt_bis_hz, wunsch_hz, band)
     halb = durchlass_hz / 2
     mitte = min(max(wunsch_hz, band[0] + halb + rand_hz), band[1] - halb - rand_hz)
     if belegt_von_hz < mitte - halb + rand_hz or belegt_bis_hz > mitte + halb - rand_hz:

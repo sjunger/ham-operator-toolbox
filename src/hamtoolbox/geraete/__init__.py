@@ -50,7 +50,8 @@ def erzeuge(kennung: str, ppm: float = 0.0, verstaerkung: dict | None = None) ->
     art = kennung.split(":", 1)[0]
     if art == "hackrf":
         from hamtoolbox.geraete.hackrf import HackRF
-        return HackRF(kennung, ppm, lna=v.get("lna", 24), vga=v.get("vga", 20), txvga=v.get("txvga", 0))
+        return HackRF(kennung, ppm, lna=v.get("lna", 24), vga=v.get("vga", 20), txvga=v.get("txvga", 0),
+                      bandfilter=bool(v.get("bandfilter", 0)))
     if art == "esp32c5":
         from hamtoolbox.geraete.esp32c5 import ESP32C5
         return ESP32C5(kennung, ppm, gain=v.get("gain", 40), dgain=v.get("dgain", 42), txgain=v.get("txgain", 0))

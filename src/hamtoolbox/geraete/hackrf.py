@@ -128,8 +128,12 @@ UMSCHALT_PAUSE_S = 0.05
 class HackRF(RxQuelle, TxSenke):
     """Ein HackRF One. Halbduplex: Empfang und Senden schließen sich am selben Gerät aus."""
 
-    def __init__(self, kennung: str, ppm: float = 0.0, lna: int = 24, vga: int = 20, txvga: int = 0):
+    def __init__(self, kennung: str, ppm: float = 0.0, lna: int = 24, vga: int = 20, txvga: int = 0,
+                 bandfilter: bool = False):
         super().__init__(ppm)
+        #: externes Bandfilter am Ausgang (Haken unter Einstellungen → Geräte): auf Bändern, die schmaler sind als das
+        #: Basisbandfilter (KW, 4 m), darf gesendet werden, solange Mitte, Signal und Spiegel im Band liegen
+        self.bandfilter = bool(bandfilter)
         self.kennung = kennung
         self.seriennummer = kennung.split(":", 1)[1] if ":" in kennung else ""
         self.name = f"HackRF {self.seriennummer[-8:]}" if self.seriennummer else "HackRF"
@@ -261,7 +265,7 @@ class HackRF(RxQuelle, TxSenke):
         von, bis = belegt_hz or (mitte_hz - rate / 2, mitte_hz + rate / 2)
         filter_hz = tx_filter_hz(mitte_hz, belegt_hz)
         sicherheit.pruefe(mitte_hz, von, bis, durchlass_hz=max(filter_hz, rate if not belegt_hz else 0),
-                          kabeltest=kabeltest)
+                          kabeltest=kabeltest, bandfilter=self.bandfilter)
         if self._rx_aktiv:
             raise GeraeteFehler(f"{self.name} is receiving (half duplex) – stop receiving first")
         if not 0 <= self.txvga <= 47:

@@ -128,6 +128,11 @@ gelöscht, bis es im Changelog steht.
 - [ ] Veröffentlichung auf GitHub als Release Candidate (RC) – Nutzer 27.11.: 1.0.0 verschoben; vorher die übrigen
       offenen Schritte (bis dahin 0.x, zuletzt 0.17.0)
 
+- [x] **HackRF auf KW und 4 m senden** (Nutzer 01.12.: „ESP32 und HackRF sollen nutzbar sein“; Entscheidung: mit
+      Bandfilter-Haken). Haken „Band filter“ je HackRF unter Einstellungen → Geräte; dann Mitte (LO), Signal und
+      Spiegel im Band, Filterbereich darf darüber hinausgehen. Ohne Haken gilt weiter die alte Regel. Live über
+      Kabel noch nicht geprüft
+
 ## Tests, die noch ausstehen
 - [x] FreeDV live über die HackRF-Kabelstrecke (V21: 700D, 700E, 1600 ohne Bitfehler)
 - [x] Neue Oberfläche in der laufenden App durchprobieren (Arbeitsplätze, Filter, DXpeditionen, Airplane Scatter,

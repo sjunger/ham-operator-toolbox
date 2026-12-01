@@ -73,8 +73,11 @@ class EinstellungenDialog(QDialog):
 
         gb = QGroupBox("Devices")
         gl = QVBoxLayout(gb)
-        self.tabelle = QTableWidget(0, 5)
-        self.tabelle.setHorizontalHeaderLabels(["Device", "ID", "Role", "Error [ppm]", "Gain"])
+        self.tabelle = QTableWidget(0, 6)
+        self.tabelle.setHorizontalHeaderLabels(["Device", "ID", "Role", "Error [ppm]", "Gain", "Band filter"])
+        self.tabelle.horizontalHeaderItem(5).setToolTip(
+            "External band filter fitted at the transmitter output: the HackRF may then transmit on bands narrower than "
+            "its 1.75 MHz filter (HF, 4 m) – center, signal and image stay in the band, the filter keeps the rest out")
         self.tabelle.verticalHeader().hide()
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.tabelle.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
@@ -283,7 +286,13 @@ class EinstellungenDialog(QDialog):
         ppm.setDecimals(3)
         ppm.setValue(g.ppm)
         self.tabelle.setCellWidget(r, 3, ppm)
-        self.tabelle.setItem(r, 4, QTableWidgetItem(verstaerkung_text(g.verstaerkung)))
+        self.tabelle.setItem(r, 4, QTableWidgetItem(verstaerkung_text({k: w for k, w in g.verstaerkung.items()
+                                                                        if k != "bandfilter"})))
+        if g.kennung.startswith("hackrf:"):
+            filt = QCheckBox()
+            filt.setChecked(bool(g.verstaerkung.get("bandfilter")))
+            filt.setToolTip(self.tabelle.horizontalHeaderItem(5).toolTip())
+            self.tabelle.setCellWidget(r, 5, filt)
 
     def _suchen(self) -> None:
         vorhanden = self._kennungen()
@@ -327,9 +336,13 @@ class EinstellungenDialog(QDialog):
             return
         neu = []
         for r in range(self.tabelle.rowCount()):
+            v = verstaerkung_aus(self.tabelle.item(r, 4).text())
+            filt = self.tabelle.cellWidget(r, 5)
+            if isinstance(filt, QCheckBox) and filt.isChecked():
+                v["bandfilter"] = 1
             neu.append(Geraet(kennung=self.tabelle.item(r, 1).text(), rolle=self.tabelle.cellWidget(r, 2).currentData(),
                               name=self.tabelle.item(r, 0).text(), ppm=self.tabelle.cellWidget(r, 3).value(),
-                              verstaerkung=verstaerkung_aus(self.tabelle.item(r, 4).text())))
+                              verstaerkung=v))
         e.geraete = neu
         e.dienste.ntp_server = self.ntp.text().strip() or "pool.ntp.org"
         e.dienste.wsprnet = self.wsprnet.isChecked()

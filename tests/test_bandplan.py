@@ -154,3 +154,46 @@ def test_meldung_wenn_senderfilter_nicht_ins_band_passt():
         sicherheit.sendemitte(21_075_500, 21_075_600, 21_175_500, 1_750_000)
     with pytest.raises(sicherheit.SendeSperre, match="cannot transmit on 15 m"):
         sicherheit.pruefe(21_175_500, 21_075_500, 21_075_600, 1_750_000)
+
+
+@pytest.mark.parametrize("name, von, bis, wunsch", [
+    ("160 m", 1_840_450, 1_840_550, 1_940_500), ("60 m", 5_357_450, 5_357_550, 5_457_500),
+    ("40 m", 7_075_450, 7_075_550, 7_175_500), ("30 m", 10_137_450, 10_137_550, 10_237_500),
+    ("15 m", 21_075_450, 21_075_550, 21_175_500), ("4 m", 70_154_450, 70_154_550, 70_254_500)])
+def test_hackrf_mit_bandfilter_auf_schmalen_baendern(name, von, bis, wunsch):
+    """Haken „Band filter“: Mitte (LO) und Spiegel im Band, mindestens 2 kHz neben dem Signal; ohne Haken gesperrt."""
+    m = sicherheit.sendemitte(von, bis, wunsch, 1_750_000, bandfilter=True)
+    sicherheit.pruefe(m, von, bis, 1_750_000, bandfilter=True)
+    band = sicherheit.amateurband(von)
+    assert band[0] <= m <= band[1] and band[0] <= 2 * m - bis and 2 * m - von <= band[1]
+    assert not von - 2_000 < m < bis + 2_000
+    with pytest.raises(sicherheit.SendeSperre, match="band filter"):
+        sicherheit.sendemitte(von, bis, wunsch, 1_750_000)
+
+
+def test_aussendung_hackrf_mit_bandfilter(tmp_path):
+    class HackrfMitFilter:
+        bandfilter = True
+    a = sender.Aussendung(HackrfMitFilter(), "hackrf", _auftrag(7.074e6))           # 40 m FT8
+    assert sicherheit.amateurband(a.mitte_hz)[2] == "40 m"
+    with pytest.raises(sicherheit.SendeSperre, match="cannot transmit on 40 m"):
+        sender.Aussendung(object(), "hackrf", _auftrag(7.074e6))
+
+
+def test_bandfilter_in_den_einstellungen():
+    from PySide6.QtWidgets import QApplication, QCheckBox
+    QApplication.instance() or QApplication([])
+    from hamtoolbox import geraete
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui.einstellungen_dialog import EinstellungenDialog
+    assert geraete.erzeuge("hackrf:0000abcd", 0.0, {"bandfilter": 1}).bandfilter
+    assert not geraete.erzeuge("hackrf:0000abcd", 0.0, {}).bandfilter
+    e = konfiguration.Einstellungen()
+    e.geraete = [konfiguration.Geraet("hackrf:0000abcd", "empfang+senden", "HackRF", 0.0, {"lna": 8, "txvga": 0})]
+    d = EinstellungenDialog(e)
+    filt = d.tabelle.cellWidget(0, 5)
+    assert isinstance(filt, QCheckBox) and not filt.isChecked()
+    filt.setChecked(True)
+    d._ok()
+    assert e.geraete[0].verstaerkung == {"lna": 8, "txvga": 0, "bandfilter": 1}
+    d.close()
