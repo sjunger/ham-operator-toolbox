@@ -1084,3 +1084,14 @@ Drehknopf 21,074 → 21,076 MHz: HAM Operator Toolbox folgt Schritt für Schritt
 Nachtrag – Hörbetrieb über CAT (01.12.2026, ohne Senden): Treiber schaltet den X6200 im Empfang um, Modus per CAT
 zurückgelesen: LSB 2700 → LSB 2100 Hz, AM 6000 → AM 6600 Hz, FM 11000 → FM 12000 Hz, USB 2700 → USB 2100 Hz (der X6200
 rundet auf seine Filterstufen); Audio kommt in jedem Modus an, danach zurück auf PKTUSB.
+
+Nachtrag – Packet 300 Bd (KW-APRS) über CAT (01.12.2026): 20 m, USB-Dial 14,0996 MHz, Töne 1600/1800 Hz, je ein
+APRS-Rahmen „DO6SJR-7>APZHOT,WIDE1-1:!5113.75N/00647.50E-HAM Operator Toolbox Test 01“ (2,0 s).
+
+| Richtung | Ergebnis |
+|---|---|
+| HackRF (TX-VGA 30) → X6200 | ✓ 1/1 fehlerfrei |
+| X6200 (0,5 W) → HackRF | ✓ 1/1 fehlerfrei; X6200 meldet beim Senden ALC 0,0, SWR 1,0 |
+
+Ohne vorherigen Empfang wählte der Treiber die Dial 14,0998 MHz (Signal bei ≈ 1500 Hz Audio) statt 14,0996 MHz –
+HF-Frequenz richtig, andere Audiotöne.
