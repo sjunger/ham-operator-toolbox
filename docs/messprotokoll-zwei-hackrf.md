@@ -1120,3 +1120,15 @@ nacheinander auf Signal, LO und Spiegel gestimmt, je 3 s, Leistung bei 1500 Hz A
 **−3 dB** relativ zum Signal, Rauschen ohne Aussendung −9 dB. Der Spiegelwert ist ungewöhnlich hoch und noch nicht
 gesichert (Rohdaten nicht gespeichert; mögliche Messartefakte durch das starke Signal 2,6 kHz neben der Abstimmung des
 X6200). Prüfen: Spiegel spiegelverkehrt? Vergleich mit 15 m (LO 100 kHz neben dem Signal).
+
+**Geklärt (zwei weitere Aussendungen mit Rohdaten):**
+
+| Band | LO-Abstand | LO-Rest | Spiegel | Tonfolge im Spiegel |
+|---|---|---|---|---|
+| 60 m | 2 kHz | −21,2 dB | −2,5 dB | FT8-Folge zu 100 % spiegelverkehrt |
+| 15 m | 100 kHz | −19,0 dB | −1,5 dB | FT8-Folge zu 100 % spiegelverkehrt |
+
+Der Spiegel ist echt (spiegelverkehrte Tonfolge, unabhängig vom LO-Abstand): Der HackRF strahlt auf KW Signal und
+Spiegel fast gleich stark ab – praktisch keine Spiegelunterdrückung. Mit Bandfilter-Haken liegt der Spiegel zwar im
+Band, ist aber ein vollwertiges zweites Signal; für den Betrieb an einer Antenne so nicht brauchbar. Betrifft auch die
+früheren KW-Tests im Labormodus (Spiegel dort nicht beachtet). Noch offen: Verhalten auf 6 m und höher.
