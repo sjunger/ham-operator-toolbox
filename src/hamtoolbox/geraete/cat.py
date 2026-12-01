@@ -261,6 +261,7 @@ class CatTransceiver(RxQuelle, TxSenke):
         self.ausserhalb = False
         self._gesetzt_hz: float | None = None      # zuletzt von HAM Operator Toolbox eingestellte Gerätefrequenz
         self.rx_modus: tuple[str, int] = (DATEN_MODUS, 0)  # Hamlib-Modus und Filterbreite im Empfang
+        self._dial_vorschlag: float | None = None  # Dial des Bandeintrags für die nächste Aussendung
         #: Messwerte aus der Abfrage (None = unbekannt): S-Meter (dB rel. S9) im Empfang, ALC und SWR beim Senden
         self.s_meter_db: float | None = None
         self.alc: float | None = None
@@ -401,15 +402,19 @@ class CatTransceiver(RxQuelle, TxSenke):
         return self._rx_strom is not None
 
     # --- Senden --------------------------------------------------------------------------------------------------
+    def dial_vorschlagen(self, dial_hz: float) -> None:
+        """Dial-Frequenz des Bandeintrags für die nächste Aussendung (Sendewege der App rufen das vor dem Senden)."""
+        self._dial_vorschlag = float(dial_hz)
+
     def sende_dial(self, von_hz: float, bis_hz: float) -> float:
-        """Dial-Frequenz für ein Signal von … bis: die aktuelle, wenn das Signal in ihren Audiobereich passt,
-        sonst auf 100 Hz gerundet so, dass das Signal bei etwa 1,5 kHz Audio liegt."""
+        """Dial-Frequenz für ein Signal von … bis: der Vorschlag (Bandeintrag) oder die aktuelle, wenn das Signal in
+        ihren Audiobereich passt, sonst auf 100 Hz gerundet so, dass das Signal bei etwa 1,5 kHz Audio liegt."""
         if bis_hz - von_hz > MAX_BREITE_HZ:
             raise GeraeteFehler(f"Signal too wide for the transceiver's audio path ({(bis_hz - von_hz) / 1e3:.1f} kHz, "
                                 f"at most {MAX_BREITE_HZ / 1e3:.1f} kHz)")
-        d = self._dial
-        if d is not None and d + AUDIO_VON_HZ <= von_hz and bis_hz <= d + AUDIO_BIS_HZ:
-            return d
+        for d in (self._dial_vorschlag, self._dial):
+            if d is not None and d + AUDIO_VON_HZ <= von_hz and bis_hz <= d + AUDIO_BIS_HZ:
+                return d
         return float(np.floor(((von_hz + bis_hz) / 2 - 1_500.0) / 100.0) * 100.0)
 
     def starte_senden(self, mitte_hz: float, rate: float, quelle: SendeQuelle,

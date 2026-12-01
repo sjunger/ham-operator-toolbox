@@ -639,3 +639,26 @@ def test_app_zeigt_s_meter_und_warnt_bei_uebersteuerung(rig, monkeypatch):
         assert not f._cat_anzeige.isVisibleTo(f)
         f.close()
         app.processEvents()
+
+
+def test_dial_vorschlag_des_bandeintrags(rig, monkeypatch):
+    """Senden ohne vorherigen Empfang: der Treiber nimmt die Dial des Bandeintrags, wenn das Signal hineinpasst."""
+    d = _geraet(rig, SoundkarteNachbau(), monkeypatch)
+    assert d.sende_dial(14_101_200.0, 14_101_400.0) == 14_099_800.0          # ohne Vorschlag: selbst gewählt
+    d.dial_vorschlagen(14_099_600.0)
+    assert d.sende_dial(14_101_200.0, 14_101_400.0) == 14_099_600.0          # Töne 1600/1800 Hz wie im Bandplan
+    assert d.sende_dial(14_110_000.0, 14_110_100.0) == 14_108_500.0          # passt nicht: wieder selbst gewählt
+
+
+def test_aussendung_gibt_dial_vor(rig, monkeypatch):
+    from hamtoolbox.modi import sender
+    sk = SoundkarteNachbau()
+    d = _geraet(rig, sk, monkeypatch)
+    assert d.sende_dial(14_075_650.0, 14_075_800.0) == 14_074_200.0          # ohne Vorschlag: andere Dial
+    auftrag = sender.Auftrag("CQ DO6SJR JO31", "FT8", 14_074_000.0, 1_700.0,
+                             time.time() + sender.VORLAUF_S + cat.PTT_VORLAUF_S - sender.STARTVERSATZ_S + 0.1, 0.9)
+    fertig = threading.Event()
+    a = sender.Aussendung(d, "cat", auftrag, beim_ende=lambda _a: fertig.set())
+    a.starte()
+    assert fertig.wait(15) and not a.fehler
+    assert rig.f == 14_074_000                                                # Dial des Auftrags, nicht 14,074200

@@ -1388,6 +1388,8 @@ class Hauptfenster(QMainWindow):
             sicherheit.pruefe(mitte, von, bis, durchlass, kabeltest=labor)
             q = funk.BurstQuelle(audio8k, rate, tx_dial - mitte)
             try:
+                if hasattr(dev, "dial_vorschlagen"):
+                    dev.dial_vorschlagen(tx_dial)
                 dev.starte_senden(mitte, rate, q, beim_ende=q.fertig.set, belegt_hz=(von, bis), kabeltest=labor)
                 q.fertig.wait(dauer_s + 3)
             finally:
@@ -3078,6 +3080,8 @@ class Hauptfenster(QMainWindow):
         quelle = funk.BurstQuelle(audio, rate, dial - mitte)
         emp.sendet.set()
         try:
+            if hasattr(geraet, "dial_vorschlagen"):
+                geraet.dial_vorschlagen(dial)
             geraet.starte_senden(mitte, rate, quelle, beim_ende=quelle.fertig.set, belegt_hz=(von, bis),
                                  kabeltest=labor)
             quelle.fertig.wait(quelle.dauer_s + 5)
@@ -3479,6 +3483,8 @@ class Hauptfenster(QMainWindow):
         mikro = None
         if datei is None and not self.freedv.testrahmen.isChecked():
             mikro = self._mikrofon_starten(quelle)
+        if hasattr(geraet[0], "dial_vorschlagen"):
+            geraet[0].dial_vorschlagen(dial)
         geraet[0].starte_senden(mitte, rate, quelle, belegt_hz=(von, bis), kabeltest=labor)
         zeit = QTimer(self)
         zeit.setSingleShot(True)

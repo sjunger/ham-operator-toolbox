@@ -194,6 +194,9 @@ class Aussendung:
             self._k = 0
             self.gestartet_um = beginn
             fertig = threading.Event()
+            vorschlagen = getattr(self.geraet, "dial_vorschlagen", None)   # CAT-Transceiver: Dial des Bandeintrags
+            if callable(vorschlagen):
+                vorschlagen(a.dial_hz)
             self.geraet.starte_senden(self.mitte_hz, self.rate, self._quelle, fertig.set,
                                       belegt_hz=self.belegt_hz,
                                       **({"kabeltest": True} if self.kabeltest else {}))

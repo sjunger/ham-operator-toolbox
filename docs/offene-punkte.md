@@ -112,8 +112,8 @@ gelöscht, bis es im Changelog steht.
         (Nutzer 01.12.; Hamlib nennt fälschlich auch 2 m/70 cm). Erst bei einem Transceiver mit 2 m/70 cm wieder aufgreifen
       – [x] Packet 300 Bd (KW-APRS) über den X6200 live in beide Richtungen ✓; beim Senden ALC 0,0, SWR 1,0 (plausibel
         am Dämpfungsglied, aber nicht von festen Werten zu unterscheiden)
-      – [ ] Senden ohne vorherigen Empfang: Treiber wählt die Dial selbst (Signal bei ≈ 1500 Hz Audio, z. B. 14,0998 statt
-        14,0996 MHz) – Dial des Bandeintrags an den Treiber durchreichen
+      – [x] Senden ohne vorherigen Empfang: Aussendung, FreeDV, FreeDATA und EME-Echo geben dem Treiber die Dial des
+        Bandeintrags vor (`dial_vorschlagen`); er nimmt sie, wenn das Signal in den Audiobereich passt
 - [x] **Rain Scatter 3 cm** – experimentell: Reiter bei Q65/CW auf 3 cm (Nutzer 26.11.: „sofort einbauen“), PROP_MODE RS;
       Richtungen beider
       Stationen zur Regenzelle (4/3-Erde), Streuwinkel, Pegel und S/N grob (bistatische Radargleichung); Zelle liest
