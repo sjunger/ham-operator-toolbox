@@ -46,10 +46,14 @@ class RigctldNachbau:
                 puffer += daten
                 while b"\n" in puffer:
                     z, puffer = puffer.split(b"\n", 1)
-                    c.sendall(self._antwort(z.decode().strip()).encode())
+                    antwort = self._antwort(z.decode().strip())
+                    if antwort is not None:
+                        c.sendall(antwort.encode())
 
-    def _antwort(self, z: str) -> str:
+    def _antwort(self, z: str) -> str | None:
         self.befehle.append(z)
+        if getattr(self, "stumm", False):                   # Transceiver antwortet nicht (falscher Port)
+            return None
         teile = z.split()
         if teile[0] == "F":
             self.f = int(teile[1])
@@ -674,3 +678,102 @@ def test_rigctld_ohne_shell_path(monkeypatch, tmp_path):
     assert cat.programm_pfad("rigctld") == str(prog)
     monkeypatch.setattr(cat, "SUCHORDNER", ())
     assert cat.programm_pfad("rigctld") is None
+
+
+class ProzessNachbau:
+    def __init__(self):
+        self.beendet = False
+
+    def terminate(self):
+        self.beendet = True
+
+    def wait(self, _t=None):
+        return 0
+
+    def kill(self):
+        self.beendet = True
+
+
+def _selbststart(rig, monkeypatch, richtig: str | None):
+    """rigctld-Start nachbauen: am Port `richtig` antwortet der Transceiver, sonst nicht."""
+    prozesse = []
+
+    def starten(modell, port, baud, adresse):
+        rig.stumm = port != richtig
+        prozesse.append(ProzessNachbau())
+        return prozesse[-1]
+    monkeypatch.setattr(cat, "rigctld_starten", starten)
+    monkeypatch.setattr(cat, "port_suchen", lambda modell, baud, ports=None, ausser="": richtig)
+    d = cat.CatTransceiver("cat:X6200", 0.0, {"rigctld": f"127.0.0.1:{rig.port}", "starten": 1,
+                                              "port": "/dev/cu.usbmodem11"})
+    d.rig.timeout = 0.3
+    return d, prozesse
+
+
+def test_falscher_port_wird_selbst_korrigiert(rig, monkeypatch):
+    """Benutzerweg: im Dialog stand der falsche Port – der Treiber findet den richtigen, rigctld hängt nicht."""
+    monkeypatch.setattr(cat, "_verbinden", _erst_nach_start(rig))
+    d, prozesse = _selbststart(rig, monkeypatch, "/dev/cu.usbmodem13")
+    d.oeffnen()
+    assert d.e["port"] == "/dev/cu.usbmodem13" and d.port_korrigiert == "/dev/cu.usbmodem13"
+    assert prozesse[0].beendet and not prozesse[1].beendet          # rigctld am falschen Port beendet
+    d.schliessen()
+    assert prozesse[1].beendet
+
+
+def test_kein_transceiver_klare_meldung_und_nichts_haengt(rig, monkeypatch):
+    monkeypatch.setattr(cat, "_verbinden", _erst_nach_start(rig))
+    d, prozesse = _selbststart(rig, monkeypatch, None)
+    with pytest.raises(GeraeteFehler, match="does not answer on /dev/cu.usbmodem11"):
+        d.oeffnen()
+    assert all(p.beendet for p in prozesse) and d.rig._sock is None
+
+
+def _erst_nach_start(rig):
+    """Verbindung zu rigctld erst möglich, nachdem es „gestartet“ wurde (wie in echt)."""
+    echt = socket.create_connection
+
+    def verbinden(adresse, timeout=None):
+        if not hasattr(rig, "stumm"):
+            raise ConnectionRefusedError("rigctld läuft noch nicht")
+        return echt(adresse, timeout=timeout)
+    return verbinden
+
+
+def test_app_speichert_korrigierten_port(monkeypatch):
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen = "DO6SJR"
+    e.geraete = [konfiguration.Geraet("cat:X6200", "empfang+senden", "X6200", 0.0, {"port": "/dev/cu.usbmodem11"})]
+    f = Hauptfenster(e, ntp_pruefen=False)
+    f._sitzung_speichern = False
+
+    class Geraet:
+        port_korrigiert = "/dev/cu.usbmodem13"
+    g = Geraet()
+    f._cat_port_uebernehmen(g, "cat:X6200")
+    assert e.geraet("cat:X6200").verstaerkung["port"] == "/dev/cu.usbmodem13" and g.port_korrigiert is None
+    assert konfiguration.lade().geraet("cat:X6200").verstaerkung["port"] == "/dev/cu.usbmodem13"   # gespeichert
+    assert "serial port saved" in f.statusBar().currentMessage()
+    f.close()
+
+
+def test_dialog_sucht_port_selbst(monkeypatch):
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    from hamtoolbox.ui import cat_dialog
+    monkeypatch.setattr(cat_dialog, "port_suchen", lambda modell, baud: "/dev/cu.usbmodem13")
+    monkeypatch.setattr(cat, "_sd", lambda: SoundkarteNachbau())
+    d = cat_dialog.CatDialog()
+    assert d.port.currentText() == ""                              # kein ungeprüfter Vorschlag
+    ende = time.monotonic() + 3
+    while d.port.currentText() != "/dev/cu.usbmodem13" and time.monotonic() < ende:
+        app.processEvents()
+        time.sleep(0.02)
+    assert d.port.currentText() == "/dev/cu.usbmodem13" and "answers" in d.ergebnis.text()
+    d.close()
+    d.deleteLater()
+    app.processEvents()

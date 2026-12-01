@@ -50,3 +50,12 @@ def kein_aprsis(monkeypatch):
     def _gesperrt(*a, **k):
         raise OSError("kein Netz im Test")
     monkeypatch.setattr(aprsis, "_verbinden", _gesperrt)
+
+
+@pytest.fixture(autouse=True)
+def keine_portsuche(monkeypatch):
+    """Tests fragen nie echte serielle Ports ab (CAT-Portsuche über rigctl); ein Test kann sie gezielt ersetzen."""
+    from hamtoolbox.geraete import cat
+    from hamtoolbox.ui import cat_dialog
+    monkeypatch.setattr(cat, "port_suchen", lambda *a, **k: None)
+    monkeypatch.setattr(cat_dialog, "port_suchen", lambda *a, **k: None)

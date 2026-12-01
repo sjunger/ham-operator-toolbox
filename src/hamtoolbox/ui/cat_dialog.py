@@ -23,22 +23,7 @@ def ist_usb(port: str) -> bool:
     return any(k in port for k in ("usbmodem", "usbserial", "SLAB", "wchusb"))
 
 
-def port_suchen(modell: int, baud: int, ports: list[str] | None = None) -> str | None:
-    """Ersten USB-Port, an dem der Transceiver (Hamlib-Modell, Baudrate) auf die Frequenzabfrage antwortet – nur
-    lesend über rigctl."""
-    import subprocess
-    rigctl = cat.programm_pfad("rigctl")
-    if not rigctl:
-        return None
-    for port in [p for p in (ports if ports is not None else serielle_ports()) if ist_usb(p)]:
-        try:
-            r = subprocess.run([rigctl, "-m", str(modell), "-r", port, "-s", str(baud), "f"], capture_output=True,
-                               text=True, timeout=6)
-        except subprocess.TimeoutExpired:
-            continue
-        if r.returncode == 0 and r.stdout.strip().split("\n")[0].strip().isdigit():
-            return port
-    return None
+port_suchen = cat.port_suchen          # zweiter Port von Doppel-Schnittstellen zuerst (X6200: CAT dort)
 
 
 def soundkarten(richtung: str) -> list[str]:
@@ -81,8 +66,7 @@ class CatDialog(QDialog):
         self.port = QComboBox()
         self.port.setEditable(True)
         self.port.addItems(serielle_ports())
-        vorschlag = next((p for p in serielle_ports() if ist_usb(p)), "")
-        self.port.setEditText(str(w.get("port", "")) or vorschlag)
+        self.port.setEditText(str(w.get("port", "")))
         zp = QHBoxLayout()
         zp.addWidget(self.port, 1)
         suchen = QPushButton("Find port")
@@ -150,6 +134,10 @@ class CatDialog(QDialog):
         zt.addWidget(self.test)
         zt.addWidget(self.ergebnis, 1)
         lay.addLayout(zt)
+        # Neues Gerät ohne Port: im Hintergrund selbst suchen (nur lesend), statt einen ungeprüften Port vorzuschlagen
+        self._suche: dict = {}
+        if not str(w.get("port", "")):
+            self._hintergrund_suchen()
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
@@ -170,6 +158,37 @@ class CatDialog(QDialog):
         if self.leistung_an.isChecked():
             w["leistung"] = round(self.leistung.value() / 100, 3)
         return w
+
+    def _hintergrund_suchen(self) -> None:
+        import threading
+
+        from PySide6.QtCore import QTimer
+        self.ergebnis.setText("Searching for the transceiver on the USB ports …")
+        self.ergebnis.setStyleSheet("")
+        modell, baud = self.werte()["modell"], int(self.baud.currentData())
+        self._suche = {"fertig": False, "port": None}
+
+        def suchen():
+            self._suche["port"] = port_suchen(modell, baud)
+            self._suche["fertig"] = True
+        threading.Thread(target=suchen, daemon=True, name="cat-portsuche").start()
+        self._suche_takt = QTimer(self)
+        self._suche_takt.timeout.connect(self._suche_pruefen)
+        self._suche_takt.start(200)
+
+    def _suche_pruefen(self) -> None:
+        if not self._suche.get("fertig"):
+            return
+        self._suche_takt.stop()
+        port = self._suche.get("port")
+        if port and not self.port.currentText().strip():          # nichts überschreiben, was jemand eingetragen hat
+            self.port.setEditText(port)
+            self.ergebnis.setText(f"✓ Transceiver answers on {port}")
+            self.ergebnis.setStyleSheet("color: #2e7d32")
+        elif not port:
+            self.ergebnis.setText("No transceiver found on the USB ports – switch it on, check the cable and baud rate, "
+                                  "then “Find port”")
+            self.ergebnis.setStyleSheet("color: #b00020")
 
     def _port_suchen(self) -> None:
         self.ergebnis.setText("Searching …")

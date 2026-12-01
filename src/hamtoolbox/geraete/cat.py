@@ -192,6 +192,30 @@ def programm_pfad(name: str) -> str | None:
     return None
 
 
+def usb_ports() -> list[str]:
+    """Serielle USB-Ports (keine Bluetooth-Geräte wie Lautsprecher, keine internen)."""
+    import glob
+    return sorted(p for p in glob.glob("/dev/cu.*") if any(k in p for k in ("usbmodem", "usbserial", "SLAB", "wchusb")))
+
+
+def port_suchen(modell: int, baud: int, ports: list[str] | None = None, ausser: str = "") -> str | None:
+    """Ersten USB-Port, an dem der Transceiver (Hamlib-Modell, Baudrate) auf die Frequenzabfrage antwortet – nur
+    lesend über rigctl. Die zweiten Ports von Doppel-Schnittstellen (X6200: CH342, CAT auf dem zweiten) zuerst."""
+    rigctl = programm_pfad("rigctl")
+    if not rigctl:
+        return None
+    kandidaten = [p for p in (ports if ports is not None else usb_ports()) if p != ausser]
+    for port in sorted(kandidaten, reverse=True):
+        try:
+            r = subprocess.run([rigctl, "-m", str(modell), "-r", port, "-s", str(baud), "f"], capture_output=True,
+                               text=True, timeout=6)
+        except subprocess.TimeoutExpired:
+            continue
+        if r.returncode == 0 and r.stdout.strip().split("\n")[0].strip().isdigit():
+            return port
+    return None
+
+
 def rigctld_starten(modell: int, port: str, baud: int, adresse: str) -> subprocess.Popen:
     """rigctld im Hintergrund starten und warten, bis es Verbindungen annimmt."""
     programm = programm_pfad("rigctld")
@@ -265,6 +289,7 @@ class CatTransceiver(RxQuelle, TxSenke):
         self._ptt = False
         self.vorlauf_s = PTT_VORLAUF_S          # Aussendungen öffnen das Gerät so viel früher (PTT-Umschaltung)
         self.ausrichtung_ms: float | None = None   # letzte Korrektur beim Ausrichten (Diagnose)
+        self.port_korrigiert: str | None = None    # beim Öffnen selbst gefundener Port (App speichert ihn)
         #: Ereignisse der letzten Aussendung mit Unix-Zeit (PTT, Soundkarte, Signal an der Buchse) – zur Fehlersuche
         self.ereignisse: list[tuple[float, str]] = []
         #: Empfangspegel an der Soundkarte seit dem Start des Empfangs: Spitze (Vollaussteuerung 1,0) und Zahl der
@@ -295,29 +320,70 @@ class CatTransceiver(RxQuelle, TxSenke):
 
     # --- Verbindung ----------------------------------------------------------------------------------------------
     def oeffnen(self) -> None:
+        """Verbinden (rigctld ggf. selbst starten) und prüfen, dass der Transceiver antwortet. Antwortet er am
+        eingestellten Port nicht, werden die anderen USB-Ports nur lesend abgefragt; ein gefundener Port wird genommen
+        und in `port_korrigiert` gemeldet (die App speichert ihn). Nichts bleibt hängen: ein selbst gestartetes
+        rigctld wird bei einem Fehler wieder beendet."""
+        if self.rig._sock is not None:
+            return
         try:
             self.rig.verbinden()
+            selbst = False
         except GeraeteFehler:
             if not int(self.e.get("starten", 1)):
                 raise
-            self._proz = rigctld_starten(int(self.e["modell"]), str(self.e.get("port", "")),
-                                         int(self.e.get("baud", 19200)), str(self.e["rigctld"]))
+            self._rigctld_starten(str(self.e.get("port", "")))
+            selbst = True
+        try:
+            self.rig.frequenz()                     # antwortet der Transceiver überhaupt?
+            return
+        except GeraeteFehler:
+            if not selbst:
+                self.rig.trennen()
+                raise
+        port_alt = str(self.e.get("port", ""))
+        self._rigctld_beenden()
+        neu = port_suchen(int(self.e["modell"]), int(self.e.get("baud", 19200)), ausser=port_alt)
+        if neu is None:
+            raise GeraeteFehler(f"The transceiver does not answer on {port_alt or '(no port)'} at "
+                                f"{self.e.get('baud', 19200)} baud, and on no other USB port either – check cable, "
+                                "baud rate and the transceiver's CI-V settings (Settings → Devices → double-click "
+                                "the transceiver → “Find port”)")
+        log.info("CAT: transceiver found on %s instead of %s", neu, port_alt)
+        self.e["port"] = neu
+        self.port_korrigiert = neu
+        self._rigctld_starten(neu)
+        try:
+            self.rig.frequenz()
+        except GeraeteFehler:
+            self._rigctld_beenden()
+            raise
+
+    def _rigctld_starten(self, port: str) -> None:
+        self._proz = rigctld_starten(int(self.e["modell"]), port, int(self.e.get("baud", 19200)),
+                                     str(self.e["rigctld"]))
+        try:
             self.rig.verbinden()
-        self.rig.frequenz()                         # antwortet der Transceiver überhaupt?
+        except GeraeteFehler:
+            self._rigctld_beenden()
+            raise
+
+    def _rigctld_beenden(self) -> None:
+        self.rig.trennen()
+        if self._proz is not None:
+            self._proz.terminate()
+            try:
+                self._proz.wait(3)
+            except subprocess.TimeoutExpired:
+                self._proz.kill()
+            self._proz = None
 
     def schliessen(self) -> None:
         try:
             self.stoppe_senden()
             self.stoppe_empfang()
         finally:
-            self.rig.trennen()
-            if self._proz is not None:
-                self._proz.terminate()
-                try:
-                    self._proz.wait(3)
-                except subprocess.TimeoutExpired:
-                    self._proz.kill()
-                self._proz = None
+            self._rigctld_beenden()
 
     def _abstimmen(self, dial_hz: float) -> None:
         if sicherheit.amateurband(dial_hz) is None:

@@ -1553,6 +1553,17 @@ class Hauptfenster(QMainWindow):
             return
         self.statusBar().showMessage(f"{name} tuned to {hz / 1e6:.6f} MHz")
 
+    def _cat_port_uebernehmen(self, geraet, kennung: str) -> None:
+        """Hat der CAT-Treiber den Transceiver an einem anderen Port gefunden, diesen in die Einstellungen übernehmen."""
+        neu = getattr(geraet, "port_korrigiert", None)
+        einst = self.e.geraet(kennung) if kennung else None
+        if not neu or einst is None or einst.verstaerkung.get("port") == neu:
+            return
+        einst.verstaerkung["port"] = neu
+        konfiguration.speichere(self.e)
+        geraet.port_korrigiert = None
+        self.statusBar().showMessage(f"{einst.name or kennung}: transceiver found on {neu} – serial port saved")
+
     def _cat_geraet(self):
         """Der CAT-Transceiver, der gerade empfängt oder sendet (oder None)."""
         for g in (self.empfang.geraet, getattr(self.tx_geraet, "geraet", self.tx_geraet)):
@@ -1644,6 +1655,7 @@ class Hauptfenster(QMainWindow):
         self.wasserfall.driftsuche.setChecked(self.empfang.art in ("esp32c5", "espdr-c5"))
         if hasattr(self.empfang.geraet, "bei_frequenz"):      # CAT-Transceiver: Drehknopf am Gerät → App
             self.empfang.geraet.bei_frequenz = self._cat_frequenz.emit
+            self._cat_port_uebernehmen(self.empfang.geraet, kennung)
         self._dekodierung_einrichten()
         self._marker()
         self.statusBar().showMessage(f"RX: {einst.name or kennung}, center {self.empfang.mitte_hz / 1e6:.6f} MHz, "
@@ -2604,6 +2616,7 @@ class Hauptfenster(QMainWindow):
 
     def _aussendung_fertig(self, daten) -> None:
         aussendung, test = daten
+        self._cat_port_uebernehmen(getattr(aussendung.geraet, "geraet", aussendung.geraet), self._tx_kennung)
         self.bedienung.sendezustand.setStyleSheet("")
         a = aussendung.auftrag
         if aussendung.fehler:

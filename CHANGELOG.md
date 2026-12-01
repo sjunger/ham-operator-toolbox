@@ -9,6 +9,10 @@ versioning according to [Semantic Versioning](https://semver.org/).
 ### Fixed
 - CAT: `rigctld` was not found when HAM Operator Toolbox was started from the Dock or Finder (the app does not get the shell's
   PATH); like ffmpeg it is now also looked up in the Homebrew and MacPorts folders.
+- CAT: a wrong serial port no longer leaves a hanging `rigctld` behind. If the transceiver does not answer on the
+  configured port, HAM Operator Toolbox asks the other USB ports (read only), takes the one that answers and saves it. Adding
+  a transceiver searches the port in the background instead of suggesting the first USB port (the X6200 has two;
+  CAT is on the second).
 
 ## [0.17.0] – 2026-12-01 – CAT transceivers (Xiegu X6200)
 
