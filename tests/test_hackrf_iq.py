@@ -44,6 +44,7 @@ def test_iq_korrektur_in_den_einstellungen():
         assert isinstance(iq, QLineEdit) and iq.text() == "-0.0107, -0.0094"
         assert "iq_" not in d.tabelle.item(0, 4).text()
         assert d.tabelle.cellWidget(1, 6).text() == ""
+        assert d.tabelle.cellWidget(0, 3).text() == "0.000"           # Error [ppm] mit Dezimalpunkt
         iq.setText("-0.0108, -0.0104")
         d.tabelle.cellWidget(1, 6).setText("0.01, 0.02")
         d._ok()
