@@ -175,9 +175,26 @@ def s_stufe(db_s9: float) -> str:
     return f"S{max(0, int(round(9 + db_s9 / 6.0)))}"
 
 
+#: Homebrew-Ordner: eine aus Dock oder Finder gestartete App kennt den Shell-PATH nicht (wie bei ffmpeg)
+SUCHORDNER = ("/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin")
+
+
+def programm_pfad(name: str) -> str | None:
+    """Hamlib-Programm (rigctld, rigctl) im PATH oder in den üblichen Homebrew-/MacPorts-Ordnern."""
+    import os
+    gefunden = shutil.which(name)
+    if gefunden:
+        return gefunden
+    for ordner in SUCHORDNER:
+        p = os.path.join(ordner, name)
+        if os.path.isfile(p) and os.access(p, os.X_OK):
+            return p
+    return None
+
+
 def rigctld_starten(modell: int, port: str, baud: int, adresse: str) -> subprocess.Popen:
     """rigctld im Hintergrund starten und warten, bis es Verbindungen annimmt."""
-    programm = shutil.which("rigctld")
+    programm = programm_pfad("rigctld")
     if not programm:
         raise GeraeteFehler("rigctld not found – install Hamlib (brew install hamlib)")
     if not port:

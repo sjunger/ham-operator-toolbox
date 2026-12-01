@@ -662,3 +662,15 @@ def test_aussendung_gibt_dial_vor(rig, monkeypatch):
     a.starte()
     assert fertig.wait(15) and not a.fehler
     assert rig.f == 14_074_000                                                # Dial des Auftrags, nicht 14,074200
+
+
+def test_rigctld_ohne_shell_path(monkeypatch, tmp_path):
+    """Aus Dock/Finder gestartet fehlt /opt/homebrew/bin im PATH: rigctld wird trotzdem gefunden."""
+    prog = tmp_path / "rigctld"
+    prog.write_text("#!/bin/sh\n")
+    prog.chmod(0o755)
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    monkeypatch.setattr(cat, "SUCHORDNER", (str(tmp_path),))
+    assert cat.programm_pfad("rigctld") == str(prog)
+    monkeypatch.setattr(cat, "SUCHORDNER", ())
+    assert cat.programm_pfad("rigctld") is None

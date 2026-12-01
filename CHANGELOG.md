@@ -6,6 +6,10 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- CAT: `rigctld` was not found when HAM Operator Toolbox was started from the Dock or Finder (the app does not get the shell's
+  PATH); like ffmpeg it is now also looked up in the Homebrew and MacPorts folders.
+
 ## [0.17.0] – 2026-12-01 – CAT transceivers (Xiegu X6200)
 
 ### Added

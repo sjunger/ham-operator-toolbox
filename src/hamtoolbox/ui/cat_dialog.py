@@ -26,9 +26,8 @@ def ist_usb(port: str) -> bool:
 def port_suchen(modell: int, baud: int, ports: list[str] | None = None) -> str | None:
     """Ersten USB-Port, an dem der Transceiver (Hamlib-Modell, Baudrate) auf die Frequenzabfrage antwortet – nur
     lesend über rigctl."""
-    import shutil
     import subprocess
-    rigctl = shutil.which("rigctl")
+    rigctl = cat.programm_pfad("rigctl")
     if not rigctl:
         return None
     for port in [p for p in (ports if ports is not None else serielle_ports()) if ist_usb(p)]:
