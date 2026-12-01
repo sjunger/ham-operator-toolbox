@@ -58,6 +58,8 @@ def main() -> int:
     ap.add_argument("--audio", type=float, default=1500.0)
     ap.add_argument("--text", default="CQ DO6SJR JO31")
     ap.add_argument("--cat", default="", help="Einstellungen des CAT-Transceivers: schluessel=wert,…")
+    ap.add_argument("--bandfilter", action="store_true",
+                    help="HackRF mit externem Bandfilter (Haken in den Einstellungen): KW/4 m ohne --kabeltest")
     a = ap.parse_args()
     from hamtoolbox.ui.einstellungen_dialog import verstaerkung_aus
     cat_einst = verstaerkung_aus(a.cat)
@@ -73,7 +75,8 @@ def main() -> int:
     print(f"{len(plan)} Aussendungen geplant", flush=True)
     art_rx, art_tx = a.rx.split(":", 1)[0], a.tx.split(":", 1)[0]
     rx = geraete.erzeuge(a.rx, a.rx_ppm, cat_einst if art_rx == "cat" else {"lna": a.lna, "vga": a.vga})
-    tx = geraete.erzeuge(a.tx, a.tx_ppm, cat_einst if art_tx == "cat" else {"txvga": a.txvga})
+    tx = geraete.erzeuge(a.tx, a.tx_ppm, cat_einst if art_tx == "cat" else
+                         {"txvga": a.txvga, **({"bandfilter": 1} if a.bandfilter else {})})
     rate, abstand = ABSTIMMUNG[art_rx]
     kanal = Kanal(plan[0][2])
     ergebnisse: list[ablauf.SlotErgebnis] = []
@@ -131,6 +134,10 @@ def main() -> int:
                 print(f"{band} {modus}: gesperrt – {exc}")
                 zeilen.append(f"| {band} | {modus} | {dial / 1e6:.4f} | gesperrt | | | |")
                 continue
+            if a.bandfilter:
+                von_s, bis_s = s.belegt_hz
+                print(f"  LO {s.mitte_hz / 1e6:.6f} MHz, Spiegel {(2 * s.mitte_hz - bis_s) / 1e6:.6f} … "
+                      f"{(2 * s.mitte_hz - von_s) / 1e6:.6f} MHz, Band {sicherheit.amateurband(s.mitte_hz)}", flush=True)
             print(f"{band} {modus}: TX {time.strftime('%H:%M:%S', time.gmtime(slot + ba.startversatz(modus)))} UTC, "
                   f"{ba.dauer(modus):.1f} s, Signal {auf.signal_hz / 1e6:.6f} MHz, Mitte {s.mitte_hz / 1e6:.6f} MHz",
                   flush=True)

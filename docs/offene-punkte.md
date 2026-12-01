@@ -131,7 +131,7 @@ gelöscht, bis es im Changelog steht.
 - [x] **HackRF auf KW und 4 m senden** (Nutzer 01.12.: „ESP32 und HackRF sollen nutzbar sein“; Entscheidung: mit
       Bandfilter-Haken). Haken „Band filter“ je HackRF unter Einstellungen → Geräte; dann Mitte (LO), Signal und
       Spiegel im Band, Filterbereich darf darüber hinausgehen. Ohne Haken gilt weiter die alte Regel. Live über
-      Kabel noch nicht geprüft
+      Kabel auf 15 m ohne Labormodus ✓ (V31); schmalere Bänder (LO dicht am Signal) nur in Tests
 
 ## Tests, die noch ausstehen
 - [x] FreeDV live über die HackRF-Kabelstrecke (V21: 700D, 700E, 1600 ohne Bitfehler)

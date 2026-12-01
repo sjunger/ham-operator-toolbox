@@ -1095,3 +1095,15 @@ APRS-Rahmen „DO6SJR-7>APZHOT,WIDE1-1:!5113.75N/00647.50E-HAM Operator Toolbox 
 
 Ohne vorherigen Empfang wählte der Treiber die Dial 14,0998 MHz (Signal bei ≈ 1500 Hz Audio) statt 14,0996 MHz –
 HF-Frequenz richtig, andere Audiotöne.
+
+## V31 – HackRF mit Bandfilter-Haken auf 15 m, ohne Labormodus (01.12.2026)
+
+Sendeprüfung wie in der App (Klasse A, kein Labormodus, keine Kabeltest-Freigabe), HackRF mit `bandfilter=1`
+(`slot_live.py --bandfilter`), TX-VGA 30, Empfang über den X6200 (CAT), Aufbau wie V28.
+
+| Signal | LO (Mitte) | Spiegel | Band | Empfang |
+|---|---|---|---|---|
+| FT8 21,0755 MHz | 21,1755 MHz | 21,2754 … 21,2756 MHz | 15 m 21,000–21,450 MHz | ✓ +4 dB, DT +0,11 s, 1499,2 Hz |
+
+Ohne Haken sperrt die Freigabe mit „This transmitter cannot transmit on 15 m …“. Auf schmaleren Bändern (40 m, 30 m,
+60 m) rückt der LO dicht neben das Signal (nur in Tests geprüft, nicht live).
