@@ -1168,3 +1168,20 @@ X6200 nach jedem Umstimmen nach; gemessen wurde 0,25 … 0,6 s danach. Daher **n
 Gültig bleibt: der Spiegel existiert (Tonfolge spiegelverkehrt), alle Dekodierergebnisse. Neu zu messen mit AGC aus
 (am Display bestätigt) oder mit zwei HackRF (Signal und Spiegel gleichzeitig im Breitband, ohne AGC). Auch frühere
 Pegelangaben über den X6200 im Empfang (V28–V30: „AGC aus“) beruhten auf einer ungeprüften Annahme.
+
+## V33 – Spiegel des HackRF mit AGC aus (01.12.2026)
+
+Aufbau wie V31: HackRF (TX-VGA 30, Bandfilter-Haken) → −10 dB → −40 dB → X6200. Am Display vom Nutzer bestätigt: AGC aus,
+Vorverstärker und Dämpfung aus, USB.
+
+| Band | Messung | LO-Rest | Spiegel |
+|---|---|---|---|
+| 60 m (Dial 5,357 MHz) | FT8, je 3 s | −45,5 dB | −26,0 dB |
+| 15 m (Dial 21,074 MHz) | FT8, je 3 s | −43,9 dB | −23,6 dB |
+| 15 m | Dauerton 30 s, alle 2,2 s | – | −23,2 … −23,5 dB (zweimal −21,8 dB) |
+| 6 m (Dial 50,313 MHz) | Dauerton 30 s, alle 2,2 s | – | −27,6 … −28,0 dB (zweimal −26 dB) |
+
+Der Spiegel ist **stabil**. Die Schwankungen aus V32 (−37 … −7 dB) kamen von der AGC. Das Signal kommt auf allen
+Bändern mit fast genau demselben Pegel an (79,2/79,3 dB, FT8 100,8/100,9 dB). Vermutlich begrenzt der Audioweg des
+X6200. Dann ist das echte Signal stärker, und die Werte sind eine **obere Grenze** für den Spiegel: Er liegt
+mindestens 22 dB unter dem Signal. Eine I/Q-Korrektur lässt sich damit sinnvoll einmessen.
