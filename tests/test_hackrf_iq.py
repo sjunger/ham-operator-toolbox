@@ -31,7 +31,9 @@ def test_iq_korrektur_in_den_einstellungen():
     QApplication.instance() or QApplication([])
     from hamtoolbox import geraete
     from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.app import zahlenformat
     from hamtoolbox.ui.einstellungen_dialog import EinstellungenDialog, iq_aus
+    zahlenformat()                      # wie beim Start der App
     assert iq_aus("-0.0108, -0.0104") == {"iq_re": -0.0108, "iq_im": -0.0104}
     assert iq_aus("") == {} and iq_aus("0, 0") == {} and iq_aus("0.7, 0") == {} and iq_aus("x") == {}
     e = konfiguration.Einstellungen()

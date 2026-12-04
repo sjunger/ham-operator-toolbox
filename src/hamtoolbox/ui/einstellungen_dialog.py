@@ -3,7 +3,7 @@ Kalibrierung, Verstärkung), Dienste."""
 
 from __future__ import annotations
 
-from PySide6.QtCore import QLocale, QRegularExpression
+from PySide6.QtCore import QRegularExpression
 from PySide6.QtGui import QRegularExpressionValidator
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
                                QFileDialog, QFormLayout, QFrame, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
@@ -314,7 +314,6 @@ class EinstellungenDialog(QDialog):
         ppm = QDoubleSpinBox()
         ppm.setRange(-100, 100)
         ppm.setDecimals(3)
-        ppm.setLocale(QLocale(QLocale.Language.English, QLocale.Country.UnitedStates))   # Dezimalpunkt
         ppm.setValue(g.ppm)
         self.tabelle.setCellWidget(r, 3, ppm)
         self.tabelle.setItem(r, 4, QTableWidgetItem(verstaerkung_text({k: w for k, w in g.verstaerkung.items()

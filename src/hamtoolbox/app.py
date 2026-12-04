@@ -15,6 +15,12 @@ def _protokoll() -> None:
     logging.basicConfig(level=logging.INFO, handlers=[h, logging.StreamHandler()])
 
 
+def zahlenformat() -> None:
+    """Zahlen in allen Eingabefeldern englisch (Dezimalpunkt), unabhängig von der Spracheinstellung des Systems."""
+    from PySide6.QtCore import QLocale
+    QLocale.setDefault(QLocale(QLocale.Language.English, QLocale.Country.UnitedStates))
+
+
 def main() -> int:
     _protokoll()
     from hamtoolbox import APP_NAME
@@ -32,6 +38,7 @@ def main() -> int:
     pg.setConfigOptions(antialias=False, imageAxisOrder="row-major")
     app = QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
+    zahlenformat()                      # vor dem ersten Fenster
     with resources.as_file(resources.files("hamtoolbox.resources").joinpath("hamtoolbox.svg")) as symbol:
         app.setWindowIcon(QIcon(str(symbol)))
     fenster = Hauptfenster()
