@@ -29,6 +29,22 @@ SETZEN_S = 0.6           # bis eine neue Vorverzerrung im HackRF-Puffer angekomm
 MESSEN_S = 0.3
 
 
+def k_schaetzen(mit_k, k: complex = 0j, schritte=(0.05, None, None)) -> complex:
+    """k aus Spiegelleistungen rechnen: P(k) = G·|b − k|² (b = Spiegelfaktor des Senders). Aus P(c), P(c ± r), P(c ± jr)
+    folgen G und b ohne Bezug auf das Signal (das übersteuert sein kann). `mit_k(k)` setzt k und misst den Spiegel in
+    dB; jeder Schritt verfeinert um die letzte Schätzung (r None: ein Drittel von |k|)."""
+    for r in schritte:
+        r = r or max(0.005, abs(k) / 3)
+        lin = {d: 10 ** (mit_k(k + d) / 10) for d in (0, r, -r, 1j * r, -1j * r)}
+        g = (lin[r] + lin[-r] + lin[1j * r] + lin[-1j * r] - 4 * lin[0]) / (4 * r * r)
+        if g <= 0:
+            print("Schätzung unbrauchbar (Rauschen zu groß)", flush=True)
+            break
+        k = k + ((lin[-r] - lin[r]) + 1j * (lin[-1j * r] - lin[1j * r])) / (4 * g * r)
+        print(f"  r {r:.3f}: k {k.real:+.4f}{k.imag:+.4f}j (|k| {abs(k):.3f})", flush=True)
+    return k
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--tx", required=True)
@@ -118,8 +134,6 @@ def main() -> int:
         time.sleep(0.4)
         ergebnis["spiegel0"] = mit_k(0j)
         print(f"ohne Korrektur: Spiegel {ergebnis['spiegel0'] - ergebnis['signal0']:+.1f} dB", flush=True)
-        # k aus Leistungen rechnen: P(k) = G·|b − k|² (b = Spiegelfaktor des Senders). Mit P(c), P(c ± r), P(c ± jr)
-        # folgen G und b ohne Bezug auf das (evtl. übersteuerte) Signal; zweimal um die Schätzung verfeinern.
         k_best = 0j
         schritte = (0.05, None, None)
         if a.pruefen:
@@ -128,16 +142,7 @@ def main() -> int:
             print(f"mit festem k {k_fest.real:+.4f}{k_fest.imag:+.4f}j: Spiegel {p - ergebnis['spiegel0']:+.1f} dB "
                   "gegenüber ohne Korrektur", flush=True)
             k_best, schritte = k_fest, (max(0.005, abs(k_fest) / 3),)
-        for r in schritte:
-            r = r or max(0.005, abs(k_best) / 3)
-            lin = {d: 10 ** (mit_k(k_best + d) / 10) for d in (0, r, -r, 1j * r, -1j * r)}
-            g = (lin[r] + lin[-r] + lin[1j * r] + lin[-1j * r] - 4 * lin[0]) / (4 * r * r)
-            if g <= 0:
-                print("Schätzung unbrauchbar (Rauschen zu groß)", flush=True)
-                break
-            e = ((lin[-r] - lin[r]) + 1j * (lin[-1j * r] - lin[1j * r])) / (4 * g * r)
-            k_best = k_best + e
-            print(f"  r {r:.3f}: k {k_best.real:+.4f}{k_best.imag:+.4f}j (|k| {abs(k_best):.3f})", flush=True)
+        k_best = k_schaetzen(mit_k, k_best, schritte)
         ergebnis["spiegel"] = mit_k(k_best)
         rx.setze_frequenz(signal - AUDIO)
         time.sleep(0.4)

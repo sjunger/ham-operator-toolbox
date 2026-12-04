@@ -142,6 +142,9 @@ gelöscht, bis es im Changelog steht.
       – [x] 6 m mit AGC aus: Spiegel −28 dB, stabil (V33)
       – [ ] Spiegel des HackRF auf 2 m, 70 cm, 23 cm, 13 cm, 6 cm messen (zwei HackRF, Breitband) und danach entscheiden:
         Warnung/Sperre beim Senden mit HackRF, Bandfilter-Haken für KW zurücknehmen?
+        Skript vorbereitet (04.12.): `werkzeuge/messung/spiegel_zwei_hackrf.py` – zweiter HackRF ohne AGC, LO-Rest und
+        Spiegel je Band ohne/mit `--k`, `--einmessen` für k fürs Band, Quarzversatz wird gesucht, Übersteuerung
+        gemeldet; im Nachbau geprüft (Werte exakt wiedergefunden, auch bei 121 kHz Versatz auf 6 cm)
 
 ## Tests, die noch ausstehen
 - [x] FreeDV live über die HackRF-Kabelstrecke (V21: 700D, 700E, 1600 ohne Bitfehler)
