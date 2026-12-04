@@ -126,7 +126,7 @@ gelöscht, bis es im Changelog steht.
 - [x] QSO-Bereich mit Logbuch in den Klartext-Arbeitsplätzen (PSK, RTTY, Olivia, HELL): Gegenstation, Name, QTH,
       Locator, Rapporte, Beginn, Loggen/Neu, frühere QSOs („bereits gearbeitet“), Name/QTH aus dem Log vorgeschlagen
 - [ ] Veröffentlichung auf GitHub als Release Candidate (RC) – Nutzer 27.11.: 1.0.0 verschoben; vorher die übrigen
-      offenen Schritte (bis dahin 0.x, zuletzt 0.17.0)
+      offenen Schritte (bis dahin 0.x, zuletzt 0.18.0)
 
 - [x] **HackRF auf KW und 4 m senden** (Nutzer 01.12.: „ESP32 und HackRF sollen nutzbar sein“; Entscheidung: mit
       Bandfilter-Haken). Haken „Band filter“ je HackRF unter Einstellungen → Geräte; dann Mitte (LO), Signal und

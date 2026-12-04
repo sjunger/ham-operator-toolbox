@@ -6,6 +6,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.0] – 2026-12-04 – HackRF on HF with band filter and I/Q correction
+
 ### Added
 - **Band filter** for the HackRF (Settings → Devices, new column): with an external band filter at the transmitter
   output, the HackRF may transmit on bands narrower than its 1.75 MHz filter (160 m to 10 m, 60 m, 4 m). HAM Operator Toolbox then
@@ -14,6 +16,9 @@ versioning according to [Semantic Versioning](https://semver.org/).
 - **I/Q correction** for the HackRF (Settings → Devices, new column): suppresses the transmitter's image. Measured
   over cable: image about −37 dB without, −52 … −60 dB with correction (60 m, 15 m, 6 m). The value is measured
   per HackRF with `werkzeuge/messung/iq_kalibrieren.py` and a receiver with AGC off.
+
+### Changed
+- All number fields use a decimal point (e.g. 0.000), independent of the system language.
 
 ### Fixed
 - CAT: `rigctld` was not found when HAM Operator Toolbox was started from the Dock or Finder (the app does not get the shell's
