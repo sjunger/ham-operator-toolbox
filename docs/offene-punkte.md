@@ -127,6 +127,9 @@ gelöscht, bis es im Changelog steht.
       Locator, Rapporte, Beginn, Loggen/Neu, frühere QSOs („bereits gearbeitet“), Name/QTH aus dem Log vorgeschlagen
 - [ ] Veröffentlichung auf GitHub als Release Candidate (RC) – Nutzer 27.11.: 1.0.0 verschoben; vorher die übrigen
       offenen Schritte (bis dahin 0.x, zuletzt 0.18.0)
+      – [ ] Direkt davor umbenennen: „HAM Operator Toolbox“ ist schon vergeben, vorgemerkt ist **HamOmnia** (Nutzer 04.12.;
+        PyPI und GitHub am 04.12. frei, Marken/App Store/Homebrew noch prüfen). Betroffen: Paket `hamtoolbox`,
+        Startbefehl, `HAMTOOLBOX_HOME`, Einstellungsordner (beim ersten Start übernehmen), App, Doku
 
 - [x] **HackRF auf KW und 4 m senden** (Nutzer 01.12.: „ESP32 und HackRF sollen nutzbar sein“; Entscheidung: mit
       Bandfilter-Haken). Haken „Band filter“ je HackRF unter Einstellungen → Geräte; dann Mitte (LO), Signal und
