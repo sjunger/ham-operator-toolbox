@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "hamtoolbox"
+name = "ham-operator-toolbox"
 dynamic = ["version"]
 description = "Digitale Amateurfunk-Betriebsarten, Schwerpunkt 13 cm und 6 cm (ESP32-C5, HackRF One, CAT-Geräte)"
 readme = "README.md"
@@ -26,7 +26,7 @@ dependencies = [
 dev = ["pytest>=8"]
 
 [project.gui-scripts]
-hamtoolbox = "hamtoolbox.app:main"
+ham-operator-toolbox = "hamtoolbox.app:main"
 
 # Betriebsarten melden sich über diese Gruppe an (eigene und externe Pakete):
 # [project.entry-points."hamtoolbox.modi"]  ft8 = "hamtoolbox.modi.ftx:FT8"

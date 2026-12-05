@@ -125,11 +125,15 @@ gelöscht, bis es im Changelog steht.
 - [x] Packet Radio: verbindungsorientierter Betrieb (AX.25 2.0, Terminal im Packet-Arbeitsplatz) – live V20 mit 1200 und 9600 Bd
 - [x] QSO-Bereich mit Logbuch in den Klartext-Arbeitsplätzen (PSK, RTTY, Olivia, HELL): Gegenstation, Name, QTH,
       Locator, Rapporte, Beginn, Loggen/Neu, frühere QSOs („bereits gearbeitet“), Name/QTH aus dem Log vorgeschlagen
-- [ ] Veröffentlichung auf GitHub als Release Candidate (RC) – Nutzer 27.11.: 1.0.0 verschoben; vorher die übrigen
+- [ ] Veröffentlichung auf GitHub zuerst als **Beta** (Nutzer 05.12.: noch kein Release Candidate; RC erst später;
+      Muster 0.19.0-beta.1) –
+      Nutzer 27.11.: 1.0.0 verschoben; vorher die übrigen
       offenen Schritte (bis dahin 0.x, zuletzt 0.18.0)
-      – [ ] Direkt davor umbenennen: „HAM Operator Toolbox“ ist schon vergeben, vorgemerkt ist **HamOmnia**, alternativ **Ham Operator Toolbox** (Nutzer 04.12.;
-        PyPI und GitHub am 04.12. frei, Marken/App Store/Homebrew noch prüfen). Betroffen: Paket `hamtoolbox`,
-        Startbefehl, `HAMTOOLBOX_HOME`, Einstellungsordner (beim ersten Start übernehmen), App, Doku
+      – [x] Umbenannt von „HAM Operator Toolbox“ (Name schon vergeben) in **HAM Operator Toolbox** (Nutzer 05.12.): Paket
+        `hamtoolbox`, Befehl `ham-operator-toolbox`, `HAMTOOLBOX_HOME`, Kennung `HAM-Operator-Toolbox` gegenüber
+        Diensten; alte Ordner und Logdateien `hamtoolbox_log*.adi` werden beim ersten Start übernommen. PyPI und GitHub
+        frei (05.12.); ähnlich: App „HAM-Toolbox“ (machamradio.com, iOS/macOS). Marken nicht geprüft. Repository:
+        github.com/sjunger/ham-operator-toolbox (privat, noch nicht gepusht)
 
 - [x] **HackRF auf KW und 4 m senden** (Nutzer 01.12.: „ESP32 und HackRF sollen nutzbar sein“; Entscheidung: mit
       Bandfilter-Haken). Haken „Band filter“ je HackRF unter Einstellungen → Geräte; dann Mitte (LO), Signal und
@@ -233,10 +237,17 @@ der App heraus (Releases auf GitHub).
       - [ ] Windows: Bibliotheken, Hamlib, ffmpeg, codec2, HackRF fertig (dist/windows/_native); Desktop-Symbol per
             Skript; SmartScreen-Warnung bei unsignierter EXE in README.txt erklären; X6200 (CH342) USB-Treiber prüfen
       - [ ] README.txt, Change.txt (aus CHANGELOG.md), LICENCE.txt (GPL-3 + Lizenzen der fremden Teile)
+      - [ ] Handbuch mit Screenshots als PDF, im Repository bereitgestellt (Nutzer 05.12.2026): Einrichtung,
+            Geräte, jede Betriebsart mit Bild des Arbeitsplatzes, Log/Logserver; englisch wie die Software
 - [ ] Update aus der App: GitHub-Releases prüfen (abschaltbar), Änderungen anzeigen, passenden Installer laden,
       Prüfsumme und Signatur prüfen, Installer starten
-- [ ] Erst nach der Umbenennung (HamOmnia / Ham Operator Toolbox), sonst tragen Installer und Update-Kanal den alten
-      Namen
+- [x] Erst nach der Umbenennung (erledigt 05.12.: HAM Operator Toolbox)
+
+- [ ] **Transverter-Offset in der Frequenzliste prüfen/ausbauen** (Nutzer 05.12.2026: „Gibt es schon ein Offset für
+      Transverter?“). Stand: je Eintrag der Bandtabelle „Converter oscillator“ (`lo_mhz`) – das Gerät stimmt auf
+      Dial − LO ab, beim Empfang und Senden; dazu „TX offset (satellite)“ (`sende_versatz_mhz`, QO-100). Offen: LO
+      oberhalb der Dial-Frequenz (Kehrlage, Seitenband tauschen), Transverter einmal je Gerät/Station statt je Eintrag,
+      Bandgrenzen-Prüfung auf der HF-Frequenz statt der ZF, Hinweis zur Sendeleistung an der ZF, Live-Test
 
 ## Tests, die noch ausstehen
 - [x] FreeDV live über die HackRF-Kabelstrecke (V21: 700D, 700E, 1600 ohne Bitfehler)

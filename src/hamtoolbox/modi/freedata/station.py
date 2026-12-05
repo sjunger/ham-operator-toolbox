@@ -9,9 +9,9 @@ Transport: `senden(mode, rahmen)` moduliert und sendet und kehrt erst nach dem E
 `rf_modem.transmit` in FreeDATA); empfangene Rahmen kommen über `empfangen(Empfangen)` herein. `modi_setzen`
 teilt mit, welche Modi der Demodulator gerade dekodieren soll.
 
-Lesebestätigung (HAM-Operator-Toolbox-Erweiterung): eigene Nachrichten tragen das Feld „hamtoolbox“; nur solchen Stationen wird
-beim Lesen eine kurze Nachricht mit „read_receipt“ (Kennung der gelesenen Nachricht) zurückgeschickt. Original-
-FreeDATA ignoriert unbekannte Felder.
+Lesebestätigung (HAM-Operator-Toolbox-Erweiterung): eigene Nachrichten tragen das Feld „hamtoolbox“ (bis 0.18
+„hamtoolbox“, wird weiter erkannt); nur solchen Stationen wird beim Lesen eine kurze Nachricht mit „read_receipt“
+(Kennung der gelesenen Nachricht) zurückgeschickt. Original-FreeDATA ignoriert unbekannte Felder.
 """
 
 from __future__ import annotations
@@ -116,7 +116,7 @@ class Nachricht:
         anh = [{"name": a.get("name", ""), "type": a.get("type", a.get("mime_type", "")),
                 "data": base64.b64decode(a.get("data", ""))} for a in p.get("attachments", [])]
         return Nachricht(p["id"], p["origin"], p["destination"], p.get("body", ""), anh, eingehend=True,
-                         status="received", hamtoolbox=bool(p.get("hamtoolbox")),
+                         status="received", hamtoolbox=bool(p.get("hamtoolbox") or p.get("hamtoolbox")),
                          zeit=dt.datetime.now(dt.timezone.utc).isoformat(), read_receipt=p.get("read_receipt", ""))
 
 

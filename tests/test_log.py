@@ -129,7 +129,7 @@ def test_wsjtx_udp():
     assert all(m == 0xADBCCBDA and v == 2 for m, v, _ in typen) and [t for _, _, t in typen] == [0, 5, 12]
     qso = pakete[1]
     n = struct.unpack(">I", qso[12:16])[0]
-    assert qso[16:16 + n] == b"HAM Operator Toolbox"
+    assert qso[16:16 + n] == b"HAM-Operator-Toolbox"
     pos = 16 + n + 13                                  # QDateTime: 8 + 4 + 1
     lc = struct.unpack(">I", qso[pos:pos + 4])[0]
     assert qso[pos + 4:pos + 4 + lc] == b"DL1ABC"

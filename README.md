@@ -55,7 +55,7 @@ native/bauen.sh
 ```
 
 ```bash
-.venv/bin/hamtoolbox
+.venv/bin/ham-operator-toolbox
 ```
 
 Tests: `.venv/bin/pytest`. Requirements: `brew install hackrf` (libhackrf); for the ESP32-C5 the firmware from

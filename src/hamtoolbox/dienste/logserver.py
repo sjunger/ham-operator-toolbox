@@ -77,7 +77,7 @@ class Ergebnis:
 
 def _post(url: str, daten: dict, zeitlimit: float = 15.0) -> tuple[int, str]:
     anfrage = urllib.request.Request(url, data=urllib.parse.urlencode(daten).encode(),
-                                     headers={"User-Agent": f"HAM Operator Toolbox/{__version__}"})
+                                     headers={"User-Agent": f"HAM-Operator-Toolbox/{__version__}"})
     try:
         with urllib.request.urlopen(anfrage, timeout=zeitlimit) as a:
             return a.status, a.read().decode("utf-8", "replace")
@@ -97,7 +97,7 @@ def _post_datei(url: str, felder: dict, dateifeld: str, dateiname: str, inhalt: 
                  f'Content-Type: text/plain\r\n\r\n'.encode() + inhalt + b"\r\n")
     teile.append(f"--{grenze}--\r\n".encode())
     anfrage = urllib.request.Request(url, data=b"".join(teile), headers={
-        "User-Agent": f"HAM Operator Toolbox/{__version__}", "Content-Type": f"multipart/form-data; boundary={grenze}"})
+        "User-Agent": f"HAM-Operator-Toolbox/{__version__}", "Content-Type": f"multipart/form-data; boundary={grenze}"})
     try:
         with urllib.request.urlopen(anfrage, timeout=zeitlimit) as a:
             return a.status, a.read().decode("utf-8", "replace")
@@ -197,7 +197,7 @@ def _q_zeit(t: datetime) -> bytes:
     return struct.pack(">qIB", jd, ms, 1)
 
 
-MAGIC, SCHEMA, KENNUNG = 0xADBCCBDA, 2, "HAM Operator Toolbox"
+MAGIC, SCHEMA, KENNUNG = 0xADBCCBDA, 2, "HAM-Operator-Toolbox"
 
 
 def _kopf(typ: int) -> bytes:

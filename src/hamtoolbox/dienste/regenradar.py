@@ -79,7 +79,7 @@ def wert_url(lat: float, lon: float) -> str:
 
 
 def _abruf(url: str) -> tuple[bytes, str]:
-    anfrage = urllib.request.Request(url, headers={"User-Agent": "HAM Operator Toolbox"})
+    anfrage = urllib.request.Request(url, headers={"User-Agent": "HAM-Operator-Toolbox"})
     with urllib.request.urlopen(anfrage, timeout=ZEITLIMIT_S) as antwort:   # noqa: S310 (feste https-Adresse)
         return antwort.read(), antwort.headers.get("Content-Type", "")
 

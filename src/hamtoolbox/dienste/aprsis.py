@@ -161,7 +161,7 @@ class AprsIs:
 
     def _sitzung(self, s: socket.socket) -> None:
         s.settimeout(1.0)
-        anmeldung = f"user {self.rufzeichen} pass {passcode(self.rufzeichen)} vers HAM Operator Toolbox {self._version}\r\n"
+        anmeldung = f"user {self.rufzeichen} pass {passcode(self.rufzeichen)} vers HAM-Operator-Toolbox {self._version}\r\n"
         s.sendall(anmeldung.encode("ascii", "replace"))
         rest = b""
         zuletzt_rx = time.monotonic()

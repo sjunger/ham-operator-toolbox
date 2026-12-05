@@ -97,7 +97,7 @@ def laden(netz: bool = True, quelle: str = QUELLE, zeitlimit_s: float = 15.0) ->
             return Laender(text)
     if netz:
         try:
-            anfrage = urllib.request.Request(quelle, headers={"User-Agent": "HAM Operator Toolbox"})
+            anfrage = urllib.request.Request(quelle, headers={"User-Agent": "HAM-Operator-Toolbox"})
             with urllib.request.urlopen(anfrage, timeout=zeitlimit_s) as a:
                 neu = a.read().decode("latin-1")
             if neu.count(";") > 300:

@@ -122,7 +122,7 @@ def laden(netz: bool = True, quelle: str = QUELLE, zeitlimit_s: float = 10.0) ->
             log.warning("Sky data: cache unreadable")
     if netz:
         try:
-            anfrage = urllib.request.Request(quelle, headers={"User-Agent": "HAM Operator Toolbox"})
+            anfrage = urllib.request.Request(quelle, headers={"User-Agent": "HAM-Operator-Toolbox"})
             with urllib.request.urlopen(anfrage, timeout=zeitlimit_s) as antwort:
                 html = antwort.read().decode("utf-8", "replace")
             roh = aus_quelltext(html)

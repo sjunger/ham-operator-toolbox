@@ -224,7 +224,7 @@ def aus_adsb_lol(daten: dict, jetzt: float | None = None) -> list[Flugzeug]:
 def laden_netz(lat: float, lon: float, radius_nm: float = 250, zeitlimit_s: float = 15.0) -> list[Flugzeug]:
     """Flugzeuge im Umkreis (Seemeilen, höchstens 250) aus der freien Netzquelle."""
     url = NETZ.format(lat=lat, lon=lon, radius=min(250, radius_nm))
-    anfrage = urllib.request.Request(url, headers={"User-Agent": "HAM Operator Toolbox"})
+    anfrage = urllib.request.Request(url, headers={"User-Agent": "HAM-Operator-Toolbox"})
     with urllib.request.urlopen(anfrage, timeout=zeitlimit_s) as a:
         return aus_adsb_lol(json.loads(a.read().decode("utf-8")))
 

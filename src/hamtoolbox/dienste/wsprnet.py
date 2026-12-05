@@ -39,7 +39,7 @@ def spot_daten(d, slot_beginn: float, dial_hz: float, modus: str, eigen: str, ei
         "function": "wspr", "date": time.strftime("%y%m%d", t), "time": time.strftime("%H%M", t),
         "sig": str(int(d.snr_db)), "dt": f"{d.dt:.1f}", "drift": str(int(round(d.drift_hz_s * 60))),
         "tqrg": f"{(dial_hz + d.freq_hz) / 1e6:.6f}", "tcall": d.sender, "tgrid": d.locator, "dbm": dbm,
-        "version": f"HAM Operator Toolbox {__version__}", "rcall": eigen.upper(), "rgrid": eigen_loc[:6],
+        "version": f"HAM-Operator-Toolbox {__version__}", "rcall": eigen.upper(), "rgrid": eigen_loc[:6],
         "rqrg": f"{(dial_hz + 1500.0) / 1e6:.6f}", "mode": modus_kennung(modus),
     }
 
@@ -47,7 +47,7 @@ def spot_daten(d, slot_beginn: float, dial_hz: float, modus: str, eigen: str, ei
 def _senden(daten: dict[str, str]) -> None:
     roh = urllib.parse.urlencode(daten).encode()
     anfrage = urllib.request.Request(ZIEL, data=roh, headers={"Content-Type": "application/x-www-form-urlencoded",
-                                                              "User-Agent": f"HAM Operator Toolbox/{__version__}"})
+                                                              "User-Agent": f"HAM-Operator-Toolbox/{__version__}"})
     with urllib.request.urlopen(anfrage, timeout=20) as antwort:      # noqa: S310 (feste Adresse)
         antwort.read()
 

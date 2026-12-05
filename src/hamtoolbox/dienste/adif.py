@@ -78,7 +78,7 @@ def _feld(name: str, wert: str) -> str:
 
 def kopf() -> str:
     jetzt = time.strftime("%Y%m%d %H%M%S", time.gmtime())
-    return (f"HAM Operator Toolbox ADIF export\n{_feld('ADIF_VER', '3.1.7')}{_feld('PROGRAMID', 'HAM Operator Toolbox')}"
+    return (f"HAM Operator Toolbox ADIF export\n{_feld('ADIF_VER', '3.1.7')}{_feld('PROGRAMID', 'HAM-Operator-Toolbox')}"
             f"{_feld('PROGRAMVERSION', __version__)}{_feld('CREATED_TIMESTAMP', jetzt)}<EOH>\n")
 
 

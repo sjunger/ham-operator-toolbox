@@ -291,7 +291,7 @@ def _aus_json(text: str) -> Kalender:
 
 
 def _holen(url: str, zeitlimit_s: float) -> str:
-    anfrage = urllib.request.Request(url, headers={"User-Agent": "HAM Operator Toolbox"})
+    anfrage = urllib.request.Request(url, headers={"User-Agent": "HAM-Operator-Toolbox"})
     with urllib.request.urlopen(anfrage, timeout=zeitlimit_s) as a:
         return a.read().decode("utf-8", errors="replace")
 

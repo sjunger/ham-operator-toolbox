@@ -6,6 +6,12 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **New name: HAM Operator Toolbox** (formerly HAM Operator Toolbox, a name already in use). Command `ham-operator-toolbox`,
+  Python package `hamtoolbox`, environment variable `HAMTOOLBOX_HOME`. On the first start the program moves the
+  old HAM Operator Toolbox folders (settings, log, cache, recordings) to the new name and renames the log files
+  `hamtoolbox_log*.adi`; FreeDATA read receipts from stations with the old version are still recognised.
+
 ### Added
 - **Linux and Windows builds** of the native libraries: `native/bauen.sh` now also builds on Linux x86_64 and arm64
   (GCC), `native/bauen_windows.sh` builds the Windows DLLs with MinGW-w64 (cross-compiled or in MSYS2). Native

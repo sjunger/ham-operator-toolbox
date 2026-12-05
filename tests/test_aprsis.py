@@ -72,7 +72,7 @@ def test_anmeldung_und_senden(monkeypatch):
     v.stoppen()
     srv.close()
     alles = erhalten[-1].decode()
-    assert alles.startswith(f"user DO6SJR pass {aprsis.passcode('DO6SJR')} vers HAM Operator Toolbox 0.14.0\r\n")
+    assert alles.startswith(f"user DO6SJR pass {aprsis.passcode('DO6SJR')} vers HAM-Operator-Toolbox 0.14.0\r\n")
     assert "DL1ABC>APRS,qAR,DO6SJR:>Test\r\n" in alles
     assert any("Connected to 127.0.0.1 as DO6SJR" == z for z in zustaende)
 

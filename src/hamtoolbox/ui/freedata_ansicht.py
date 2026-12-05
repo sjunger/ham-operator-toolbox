@@ -332,6 +332,8 @@ class FreedataAnsicht(QWidget):
         try:
             for d in json.loads(datei.read_text(encoding="utf-8")):
                 d["attachments"] = [{**a, "data": base64.b64decode(a["data"])} for a in d.get("attachments", [])]
+                if "hamtoolbox" in d:                     # gespeichert vor der Umbenennung (bis 0.18)
+                    d["hamtoolbox"] = d.pop("hamtoolbox")
                 n = Nachricht(**d)
                 if n.status == "transmitting":
                     n.status = "failed"
