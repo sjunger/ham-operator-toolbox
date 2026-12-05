@@ -101,6 +101,7 @@ class _Tx:
 
 class _Faehig:
     raten = (250_000.0,)
+    f_min_hz, f_max_hz = 1e6, 600e6          # 5. Oberwelle von 2 m (721 MHz) liegt außerhalb
 
 
 class _Rx:
@@ -135,7 +136,8 @@ class _Rx:
                 lo, sig = s
                 a = 0.9 / (1 + abs(tx.iq_k)) / (1 + abs(tx.lo_d))
                 ton = {sig: a, 2 * lo - sig: a * abs(self.f.b - tx.iq_k), lo: abs(self.f.c + tx.lo_d) * 0.9,
-                       3 * sig: a * 10 ** (self.f.oberwelle_db / 20)}
+                       3 * sig: a * 10 ** (self.f.oberwelle_db / 20), 2 * sig: a * 10 ** (-45 / 20),
+                       4 * sig: a * 10 ** (-70 / 20)}
                 for fa, amp in ton.items():
                     o = fa - self.f.rx_mitte
                     if abs(o) < self.rate / 2:
@@ -161,10 +163,15 @@ def test_pruefplatz_im_nachbau(monkeypatch):
     assert erg.korrektur["lo"] == pytest.approx([-f.c.real, -f.c.imag], abs=0.002)
     assert werte["Image"]["dbc"] < -55 and werte["LO leakage"]["dbc"] < -55
     assert werte["Harmonic 3f"]["dbc"] == pytest.approx(-50.0, abs=1.0)      # 432,5 MHz liegt im 70-cm-Band
-    assert set(pr["nicht_gemessen"]) == {"Harmonic 2f", "Harmonic 4f", "Harmonic 5f"}
+    assert werte["Harmonic 2f"]["dbc"] == pytest.approx(-45.0, abs=1.0)      # 288 MHz: außerhalb, nur am Prüfplatz
+    assert werte["Harmonic 4f"]["dbc"] == pytest.approx(-70.0, abs=1.5) and not werte["Harmonic 4f"]["messgrenze"]
+    assert pr["nicht_gemessen"] == ["Harmonic 5f"]                            # jenseits des Messempfängers
     assert pr["einstellung"] == {"txvga": 20} and pr["pep_dbm"] == 10.0 and not pr["freigegeben"]
     # Empfänger nie außerhalb eines Amateurbands abgestimmt (Nutzerregel)
-    assert all(sicherheit.amateurband(m) is not None for m in f.rx_mitten) and len(f.rx_mitten) > 20
+    # Empfänger außerhalb der Bänder nur für Oberwellen (Nutzer 05.12.2026), sonst immer im Band
+    draussen = [m for m in f.rx_mitten if sicherheit.amateurband(m) is None]
+    assert len(f.rx_mitten) > 20 and draussen
+    assert all(any(abs(m - n * 144_175_500) < 200_000 for n in (2, 4)) for m in draussen)
 
 
 # --- Oberfläche -------------------------------------------------------------------------------------

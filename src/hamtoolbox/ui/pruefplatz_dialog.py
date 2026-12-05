@@ -31,7 +31,7 @@ def ergebnis_zeilen(band: str, protokoll: dict, werk: str) -> list[list[str]]:
                        f"{b.pegel_dbm:+.1f}", "–" if b.grenze_dbm is None else f"{b.grenze_dbm:+.1f}",
                        "–" if b.reserve_db is None else f"{b.reserve_db:+.1f}", "OK" if b.eingehalten else "EXCEEDED"])
     for name in protokoll.get("nicht_gemessen", []):
-        zeilen.append([band, name, "", "", "", "", "", "not measured (outside the amateur bands)"])
+        zeilen.append([band, name, "", "", "", "", "", "not measured (beyond the measuring receiver)"])
     return zeilen
 
 

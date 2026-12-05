@@ -3,9 +3,10 @@ SDR (Messempfänger, ohne AGC) misst Signal, LO-Rest, Spiegel und Oberwellen rel
 I/Q- und LO-Korrektur je Band eingemessen. Ergebnis ist ein Messprotokoll je Band (Format: geraete/freigabe.py), aus
 dem der Funkamateur die Freigabe für den normalen Funkbetrieb erteilt.
 
-Grundlage: werkzeuge/messung/spiegel_zwei_hackrf.py (V36). Der Empfänger wird nur in Amateurbändern abgestimmt
-(Nutzer: keine Abstimmung außerhalb der Bänder); Oberwellen außerhalb der Bänder werden deshalb nicht gemessen und im
-Protokoll so vermerkt. Jeder Anteil wird gemessen, ohne dass der Gleichanteil oder die eigenen Spiegel des Empfängers
+Grundlage: werkzeuge/messung/spiegel_zwei_hackrf.py (V36). Der Empfänger wird in Amateurbändern abgestimmt (Nutzer:
+keine Abstimmung außerhalb der Bänder). Einzige Ausnahme (Nutzer 05.12.2026): am Prüfplatz darf der Messempfänger für
+Oberwellen außerhalb der Bänder abstimmen – nur Empfang, über Kabel, der Sender bleibt im Band. Oberwellen jenseits des
+Empfangsbereichs des Messempfängers werden im Protokoll als nicht gemessen vermerkt. Jeder Anteil wird gemessen, ohne dass der Gleichanteil oder die eigenen Spiegel des Empfängers
 darauf fallen; Anteile unter dem Rauschen des Empfängers gehen als obere Schranke (Messgrenze) ins Protokoll.
 """
 
@@ -102,7 +103,10 @@ class Pruefplatz:
         self.rate_tx = sendemodul.RATE_SENDEN.get(art, 2_000_000.0)
         self.ablage_hz = sendemodul.ABLAGE_HZ.get(art, 0.0)
         self.durchlass_hz = sendemodul.DURCHLASS_HZ.get(art, 0.0)
-        raten = tuple(rx.faehigkeiten().raten) or (2_000_000.0,)
+        faehig = rx.faehigkeiten()
+        raten = tuple(faehig.raten) or (2_000_000.0,)
+        self.f_min_hz = float(getattr(faehig, "f_min_hz", 0.0))
+        self.f_max_hz = float(getattr(faehig, "f_max_hz", 1e12))
         self.rate_rx = 2_000_000.0 if 2_000_000.0 in raten else float(max(raten))
         self.nfft = 1 << int(np.ceil(np.log2(self.rate_rx * 0.25)))
         self.schutz_hz = self.rate_rx * 0.005
@@ -116,15 +120,21 @@ class Pruefplatz:
         if self.abbruch.is_set():
             raise Abbruch("Stopped")
 
-    def empfaengermitte(self, ziel: float, andere: list[float]) -> float | None:
+    def empfaengermitte(self, ziel: float, andere: list[float], ausserhalb: bool = False) -> float | None:
         """Empfängermitte im Amateurband des Ziels, Ziel abseits des Gleichanteils, kein anderer Anteil (auch nicht
-        als Empfängerspiegel) näher als schutz_hz. None: das Ziel liegt außerhalb der Amateurbänder."""
+        als Empfängerspiegel) näher als schutz_hz. `ausserhalb=True` (nur für Oberwellen am Prüfplatz): liegt das Ziel
+        außerhalb der Bänder, darf auch die Mitte dort liegen. None: keine zulässige Mitte bzw. außerhalb des
+        Empfangsbereichs des Messempfängers."""
         band = sicherheit.amateurband(ziel)
         if band is None:
+            if not ausserhalb:
+                return None
+            band = (self.f_min_hz, self.f_max_hz, "")      # Bandgrenzen durch den Empfangsbereich ersetzen
+        if not self.f_min_hz <= ziel <= self.f_max_hz:
             return None
         for abstand in self.abstaende:
             mitte = ziel - abstand
-            if not band[0] <= mitte <= band[1]:
+            if not (band[0] <= mitte <= band[1] and self.f_min_hz <= mitte <= self.f_max_hz):
                 continue
             o = ziel - mitte
             if abs(o) < self.gleich_hz:
@@ -201,11 +211,12 @@ class Pruefplatz:
 
         versatz = {"hz": 0.0}
 
-        def messen(ziel: float, fenster_hz: float = 2_000.0, andere: tuple = ()) -> tuple[float, float] | None:
-            """(Pegel, Rauschen) des Anteils bei ziel, None wenn außerhalb der Bänder."""
+        def messen(ziel: float, fenster_hz: float = 2_000.0, andere: tuple = (),
+                   ausserhalb: bool = False) -> tuple[float, float] | None:
+            """(Pegel, Rauschen) des Anteils bei ziel, None wenn keine zulässige Empfängermitte."""
             self._pruefen_abbruch()
             alle = [x + versatz["hz"] for x in (signal, lo, spiegel, *andere) if x != ziel]
-            mitte = self.empfaengermitte(ziel + versatz["hz"], alle)
+            mitte = self.empfaengermitte(ziel + versatz["hz"], alle, ausserhalb)
             if mitte is None:
                 return None
             z = self.aufnehmen(mitte)
@@ -254,9 +265,10 @@ class Pruefplatz:
             namen = [("LO leakage", lo), ("Image", spiegel)]
             namen += [(f"Harmonic {n}f", n * signal) for n in OBERWELLEN]
             for name, f in namen:
-                r = messen(f, 2_000.0 if "Harmonic" not in name else max(5_000.0, f * e.suche_ppm * 1e-6))
+                oberwelle = name.startswith("Harmonic")
+                r = messen(f, max(5_000.0, f * e.suche_ppm * 1e-6) if oberwelle else 2_000.0, ausserhalb=oberwelle)
                 if r is None:
-                    self.melde(f"{name} {f / 1e6:.3f} MHz: outside the amateur bands – not measured")
+                    self.melde(f"{name} {f / 1e6:.3f} MHz: beyond the range of the measuring receiver – not measured")
                     anteile.append({"name": name, "f_hz": round(f), "nicht_gemessen": True})
                     continue
                 p, rauschen = r

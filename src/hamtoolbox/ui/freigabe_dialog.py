@@ -83,7 +83,7 @@ class ProtokollDialog(QDialog):
         self.pep.valueChanged.connect(lambda _v: self._bewerten())
         lay.addWidget(self.tabelle, 1)
         if p.get("nicht_gemessen"):
-            lay.addWidget(QLabel("Not measured (outside the amateur bands): " + ", ".join(p["nicht_gemessen"])))
+            lay.addWidget(QLabel("Not measured (beyond the measuring receiver): " + ", ".join(p["nicht_gemessen"])))
         zeile = QHBoxLayout()
         neu = QPushButton("Add emission")
         neu.clicked.connect(lambda: self._zeile({"name": "Harmonic 2f", "f_hz": 0.0, "dbc": -60.0}))

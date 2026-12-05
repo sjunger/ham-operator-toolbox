@@ -167,9 +167,9 @@ Labormodus wird zum Prüfplatz für alles, was nicht per CAT gesteuert wird.
       Speichern ins Gerät; im Nachbau getestet
 - [ ] Prüfplatz live mit zwei HackRF (2 m … 13 cm) – braucht Sendefreigabe; Ausgangsleistung (PEP) des HackRF bei
       TX-VGA 20 messen oder abschätzen (für die Absolutgrenzen nötig)
-- [ ] Entscheiden: Oberwellen liegen meist außerhalb der Amateurbänder (z. B. 2 m → 288 MHz). Darf der
-      Messempfänger am Prüfplatz dafür außerhalb der Bänder abstimmen (nur Empfang, über Kabel)? Bisher Regel:
-      keine Abstimmung außerhalb. Ohne das bleiben 2f/4f/5f „nicht gemessen“
+- [x] Oberwellen außerhalb der Amateurbänder (Nutzer 05.12.: „Ja, nur Prüfplatz“): dort darf der Messempfänger
+      außerhalb abstimmen – nur Empfang, über Kabel. Oberwellen jenseits seines Empfangsbereichs (HackRF: 6 GHz)
+      bleiben „nicht gemessen“
 - [ ] Bereitschafts-/Empfangsgrenzen (DE: −57 dBm bzw. −47 dBm) im Prüfplatz messen
 - [ ] Länder außer DE/USA einzeln prüfen (UK, Kanada, Australien, Japan …)
 
