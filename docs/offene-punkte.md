@@ -178,6 +178,22 @@ Labormodus wird zum Prüfplatz für alles, was nicht per CAT gesteuert wird.
 - [ ] Bereitschafts-/Empfangsgrenzen (DE: −57 dBm bzw. −47 dBm) im Prüfplatz messen
 - [ ] Länder außer DE/USA einzeln prüfen (UK, Kanada, Australien, Japan …)
 
+## Architektur, Installer und Update (Nutzer 05.12.2026)
+Ziel: auf Raspberry Pi 4 und Windows nutzbar, „normale“ Anwender installieren mit einem Klick und aktualisieren aus
+der App heraus (Releases auf GitHub).
+- [ ] Architekturentscheidung (Nutzer-Wunsch: Python-Code möglichst in C). Stand: 40 700 Zeilen Python (Oberfläche,
+      Ablauf, Teile der DSP), 88 700 Zeilen C/C++/Fortran schon nativ (Decoder FT8/FT4, Q65, JT65/JT4, MSK144, JS8,
+      WSPR, FST4, JTTY, M17, DATV-Kerne). Vorschlag offen: Python + PySide6 behalten, auf dem Pi 4 messen und die
+      Engpässe gezielt nach C verlagern; Nuitka als Option (übersetzt den Python-Code als Ganzes nach C)
+- [ ] Windows: native Bibliotheken als .dll bauen (MinGW-w64/gfortran, FFTW, Boost), HackRF-, Hamlib-, ffmpeg- und
+      codec2-Bibliotheken mitliefern, Pfade/Ports (COM statt /dev/cu…) prüfen
+- [ ] Installer je Plattform, automatisch gebaut von GitHub Actions bei jedem Release-Tag: Windows .exe (Inno Setup),
+      macOS .dmg (signiert und notarisiert), Raspberry Pi/Linux .deb (arm64, amd64)
+- [ ] Update aus der App: GitHub-Releases prüfen (abschaltbar), Änderungen anzeigen, passenden Installer laden,
+      Prüfsumme und Signatur prüfen, Installer starten
+- [ ] Erst nach der Umbenennung (HamOmnia / Ham Operator Toolbox), sonst tragen Installer und Update-Kanal den alten
+      Namen
+
 ## Tests, die noch ausstehen
 - [x] FreeDV live über die HackRF-Kabelstrecke (V21: 700D, 700E, 1600 ohne Bitfehler)
 - [x] Neue Oberfläche in der laufenden App durchprobieren (Arbeitsplätze, Filter, DXpeditionen, Airplane Scatter,
