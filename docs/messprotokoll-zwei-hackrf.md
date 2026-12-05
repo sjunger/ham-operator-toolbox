@@ -1222,3 +1222,25 @@ gegenüber ohne Korrektur:
 Ein k gilt für alle drei Bänder (Phase −135 … −139°, Betrag 0,014 … 0,016) und bringt dort 15 … 19 dB. Fürs Band
 eingemessen sind es 23 … 33 dB. Mittelwert der drei Bänder: k ≈ −0,0108 − 0,0104j. Über die Zeit ist k über etwa eine
 Stunde (V34 → V35) stabil.
+
+## V36 – Spiegel und LO-Rest auf 2 m … 6 cm mit zweitem HackRF (05.12.2026)
+
+Sender HackRF …2e517453 (TX-VGA 20, Vorverstärker aus) → Kabel, 10 dB Dämpfung → Empfänger HackRF …2f566163 (keine AGC,
+LNA 16, VGA 16; 13 cm mit LNA 0, weil der erste Lauf übersteuerte). Skript `werkzeuge/messung/spiegel_zwei_hackrf.py`
+mit `--k=-0.0108,-0.0104 --einmessen`. Frequenzversatz beider Quarze +0,14 … +0,17 ppm. Pegel relativ zum Signal:
+
+| Band | LO-Rest | Spiegel ohne | mit k aus KW (V35) | k fürs Band | mit k fürs Band |
+|---|---|---|---|---|---|
+| 2 m | −43 dB | −36,4 dB | −49,2 dB | −0,0078 − 0,0123j | −63,4 dB |
+| 70 cm | −42 dB | −36,3 dB | −46,4 dB | −0,0090 − 0,0140j | −52,1 dB |
+| 23 cm | −40 dB | −39,4 dB | −44,1 dB | −0,0054 − 0,0091j | −60,4 dB |
+| 13 cm | −35 … −43 dB | −41,8 dB | −33,9 dB (schlechter) | −0,0020 + 0,0068j | −59,3 dB |
+| 6 cm | −32 … −44 dB | −32,5 … −36,9 dB | −32,0 … −32,5 dB | nicht eingemessen | – |
+
+Ergebnis:
+- Ohne Korrektur liegt der Spiegel auf allen Bändern bei −32 … −42 dBc, der LO-Rest bei etwa −40 … −43 dBc
+  (auf 13 cm und 6 cm schwankend).
+- Das k aus KW hilft auf 2 m und 70 cm (10 … 13 dB), auf 23 cm nur 4 dB und verschlechtert 13 cm um 8 dB. k hängt also
+  ab etwa 1 GHz von der Frequenz ab; fürs Band eingemessen sind −52 … −63 dBc erreichbar.
+- 6 cm: Signal 35 dB schwächer als auf den anderen Bändern, die Schätzung von k lief ins Leere, Werte zwischen zwei
+  Läufen bis 11 dB verschieden. Nicht belastbar; ob Dämpfungsglied und Kabel bis 6 GHz taugen, ist offen.

@@ -140,7 +140,12 @@ gelöscht, bis es im Changelog steht.
       – [x] k gilt auf 60 m und 6 m (V35): ein Wert bringt 15 … 19 dB, fürs Band eingemessen 23 … 33 dB
       – [x] I/Q-Korrektur in der App eintragbar (Einstellungen → Geräte, Spalte „I/Q correction“)
       – [x] 6 m mit AGC aus: Spiegel −28 dB, stabil (V33)
-      – [ ] Spiegel des HackRF auf 2 m, 70 cm, 23 cm, 13 cm, 6 cm messen (zwei HackRF, Breitband) und danach entscheiden:
+      – [x] Spiegel des HackRF auf 2 m, 70 cm, 23 cm, 13 cm gemessen (V36, 05.12.): ohne Korrektur −36 … −42 dBc,
+        LO-Rest −35 … −43 dBc; k aus KW hilft auf 2 m/70 cm (10 … 13 dB), kaum auf 23 cm, verschlechtert 13 cm;
+        fürs Band eingemessen −52 … −63 dBc
+      – [ ] 6 cm nicht belastbar (Signal 35 dB schwächer, Schätzung ohne Ergebnis) – mit Dämpfungsglied bis 6 GHz wiederholen
+      – [ ] Entscheiden: I/Q-Korrektur je Band (statt eines Werts) in der App?
+      – [ ] Danach entscheiden:
         Warnung/Sperre beim Senden mit HackRF, Bandfilter-Haken für KW zurücknehmen?
         Skript vorbereitet (04.12.): `werkzeuge/messung/spiegel_zwei_hackrf.py` – zweiter HackRF ohne AGC, LO-Rest und
         Spiegel je Band ohne/mit `--k`, `--einmessen` für k fürs Band, Quarzversatz wird gesucht, Übersteuerung
