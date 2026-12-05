@@ -219,8 +219,20 @@ der App heraus (Releases auf GitHub).
 - [ ] Linux: FreeDATA braucht ein codec2 nach 1.2.0 (Ubuntu hat 1.2.0) – im Installer mitliefern
       (tools/codec2_bauen.sh); Linux-Test mit echter Hardware (HackRF, CAT, Soundkarte) steht aus
 - [ ] Raspberry Pi 4/5 (Nice-to-have, aber nicht unwichtig): ganz am Ende messen, dann Engpässe gezielt nach C
-- [ ] Installer je Plattform, automatisch gebaut von GitHub Actions bei jedem Release-Tag: Windows .exe (Inno Setup),
-      macOS .dmg (signiert und notarisiert), Raspberry Pi/Linux .deb (arm64, amd64)
+- [ ] Release-Pakete statt Installer (Nutzer 05.12.2026): je System ein ZIP – entpacken, Programm starten; ggf.
+      Install-Skript (Fehlendes nachinstallieren, Desktop-Symbol); README.txt (kurze Einführung), Change.txt,
+      LICENCE.txt. Zielgruppe: Funkamateure mit oft nur rudimentären Computerkenntnissen. Entscheidungen 05.12.:
+      erst umbenennen, dann Paketbau; macOS unsigniert mit Schritt-für-Schritt-Anleitung „Dennoch öffnen“;
+      Windows-Paket über GitHub Actions (privates Repository, vor dem ersten Push bestätigen). Werkzeug PyInstaller.
+      Stand 05.12.: es gibt noch kein Anwenderpaket – nur die nativen Bibliotheken; siehe Bestandsaufnahme unten
+      - [ ] Alle: Python, PySide6/Qt, numpy/scipy … mit PyInstaller einpacken (Anwender installieren kein Python)
+      - [ ] macOS: eigene .dylib hängen an Homebrew (FFTW, libgfortran, libgomp, libquadmath) – mit ins Paket und
+            umverlinken; libhackrf/libusb, codec2 (vendor), Hamlib (rigctld), ffmpeg fehlen im Paket ganz
+      - [ ] Linux: .so hängen an System-FFTW/libgfortran; ffmpeg, Hamlib, libportaudio2, Qt-Systembibliotheken,
+            HackRF-udev-Regel und Gruppe dialout (serielle Ports) – install.sh (apt) für Debian/Ubuntu/Raspberry Pi OS
+      - [ ] Windows: Bibliotheken, Hamlib, ffmpeg, codec2, HackRF fertig (dist/windows/_native); Desktop-Symbol per
+            Skript; SmartScreen-Warnung bei unsignierter EXE in README.txt erklären; X6200 (CH342) USB-Treiber prüfen
+      - [ ] README.txt, Change.txt (aus CHANGELOG.md), LICENCE.txt (GPL-3 + Lizenzen der fremden Teile)
 - [ ] Update aus der App: GitHub-Releases prüfen (abschaltbar), Änderungen anzeigen, passenden Installer laden,
       Prüfsumme und Signatur prüfen, Installer starten
 - [ ] Erst nach der Umbenennung (HamOmnia / Ham Operator Toolbox), sonst tragen Installer und Update-Kanal den alten
