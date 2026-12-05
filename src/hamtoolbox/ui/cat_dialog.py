@@ -3,8 +3,6 @@ Audiopegel und Sendeleistung; „Test connection“ liest Frequenz und Modus."""
 
 from __future__ import annotations
 
-import glob
-
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
                                QHBoxLayout, QLabel, QLineEdit, QPushButton, QSpinBox, QVBoxLayout)
 
@@ -13,14 +11,8 @@ from hamtoolbox.geraete import cat
 BAUD = (4800, 9600, 19200, 38400, 57600, 115200)
 
 
-def serielle_ports() -> list[str]:
-    """Serielle Ports, USB-Ports zuerst (Bluetooth-Geräte wie Lautsprecher zuletzt, interne gar nicht)."""
-    ports = [p for p in glob.glob("/dev/cu.*") if "Bluetooth" not in p and "debug-console" not in p]
-    return sorted(ports, key=lambda p: (not any(k in p for k in ("usbmodem", "usbserial", "SLAB", "wchusb")), p))
-
-
-def ist_usb(port: str) -> bool:
-    return any(k in port for k in ("usbmodem", "usbserial", "SLAB", "wchusb"))
+serielle_ports = cat.alle_ports        # macOS /dev/cu.…, Linux /dev/ttyUSB…, Windows COM…; USB zuerst
+ist_usb = cat.ist_usb
 
 
 port_suchen = cat.port_suchen          # zweiter Port von Doppel-Schnittstellen zuerst (X6200: CAT dort)

@@ -790,3 +790,43 @@ def test_dialog_sucht_port_selbst(monkeypatch):
     d.close()
     d.deleteLater()
     app.processEvents()
+
+
+class _Port:
+    def __init__(self, device, vid=None):
+        self.device, self.vid = device, vid
+
+
+def _comports(monkeypatch, ports):
+    from serial.tools import list_ports
+    monkeypatch.setattr(list_ports, "comports", lambda: ports)
+
+
+def test_ports_windows(monkeypatch):
+    """Windows: COM-Ports; USB (mit Kennung) zuerst, natürlich sortiert (COM9 vor COM10)."""
+    _comports(monkeypatch, [_Port("COM1"), _Port("COM10", 0x1A86), _Port("COM9", 0x1A86), _Port("COM3", 0x10C4)])
+    assert cat.usb_ports() == ["COM3", "COM9", "COM10"]
+    assert cat.alle_ports() == ["COM3", "COM9", "COM10", "COM1"]
+    assert cat.ist_usb("COM10") and not cat.ist_usb("COM1")
+
+
+def test_ports_linux(monkeypatch):
+    _comports(monkeypatch, [_Port("/dev/ttyS0"), _Port("/dev/ttyUSB1", 0x1A86), _Port("/dev/ttyUSB0", 0x1A86),
+                            _Port("/dev/ttyACM0", 0x303A)])
+    assert cat.usb_ports() == ["/dev/ttyACM0", "/dev/ttyUSB0", "/dev/ttyUSB1"]
+    assert cat.alle_ports()[-1] == "/dev/ttyS0"
+
+
+def test_ports_macos_wie_bisher(monkeypatch):
+    """macOS: interne Ports ausgeblendet, Bluetooth-Lautsprecher hinten, USB auch ohne Kennung am Namen erkannt."""
+    _comports(monkeypatch, [_Port("/dev/cu.debug-console"), _Port("/dev/cu.Bluetooth-Incoming-Port"),
+                            _Port("/dev/cu.DenonDHT-S217"), _Port("/dev/cu.usbmodem13"), _Port("/dev/cu.usbmodem11")])
+    assert cat.alle_ports() == ["/dev/cu.usbmodem11", "/dev/cu.usbmodem13", "/dev/cu.DenonDHT-S217"]
+    assert cat.usb_ports() == ["/dev/cu.usbmodem11", "/dev/cu.usbmodem13"]
+
+
+def test_suchreihenfolge_zweiter_port_zuerst_auch_ueber_10():
+    """Doppel-Schnittstelle (X6200, CAT auf dem zweiten Port): der höhere Port zuerst – auch bei COM9/COM10."""
+    assert cat.suchreihenfolge(["COM9", "COM10"]) == ["COM10", "COM9"]
+    assert cat.suchreihenfolge(["/dev/cu.usbmodem11", "/dev/cu.usbmodem13"]) == ["/dev/cu.usbmodem13",
+                                                                                  "/dev/cu.usbmodem11"]

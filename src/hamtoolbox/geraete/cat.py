@@ -11,7 +11,8 @@ Für die App sieht der Transceiver aus wie ein I/Q-Gerät:
 
 Einstellungen stehen im Geräteeintrag (`verstaerkung`, gerätespezifisch):
     modell     Hamlib-Modell (X6200: 3091)
-    port       serieller Port des Transceivers (/dev/cu.usbserial-…), nur wenn HAM Operator Toolbox rigctld startet
+    port       serieller Port des Transceivers (macOS /dev/cu.usbserial-…, Linux /dev/ttyUSB0, Windows COM3), nur
+               wenn HAM Operator Toolbox rigctld startet
     baud       Baudrate (Vorgabe 19200)
     rigctld    Adresse von rigctld (Vorgabe 127.0.0.1:4532)
     starten    1: HAM Operator Toolbox startet rigctld selbst (Modell, Port, Baud), 0: läuft schon
@@ -26,6 +27,7 @@ Kennung: `cat:NAME`.
 from __future__ import annotations
 
 import logging
+import re
 import shutil
 import socket
 import subprocess
@@ -201,10 +203,46 @@ def programm_pfad(name: str) -> str | None:
     return None
 
 
+#: macOS-Namensteile von USB-Seriell-Wandlern (gelten zusätzlich zur USB-Kennung, die pyserial meldet)
+USB_NAMEN = ("usbmodem", "usbserial", "SLAB", "wchusb")
+#: macOS-Ports, die nie ein Transceiver sind
+INTERN = ("Bluetooth-Incoming-Port", "debug-console")
+
+
+def port_schluessel(port: str) -> list:
+    """Natürliche Reihenfolge: COM9 vor COM10, usbmodem9 vor usbmodem11."""
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", port)]
+
+
+def _ports() -> list[tuple[str, bool]]:
+    """(Port, ist USB) für alle seriellen Ports: macOS /dev/cu.…, Linux /dev/ttyUSB…/ttyACM…, Windows COM…"""
+    try:
+        from serial.tools import list_ports
+        infos = list_ports.comports()
+    except Exception:  # noqa: BLE001 – ohne pyserial-Liste: keine Vorschläge, Port von Hand
+        return []
+    return [(p.device, p.vid is not None or any(k in p.device for k in USB_NAMEN))
+            for p in infos if not any(k in p.device for k in INTERN)]
+
+
 def usb_ports() -> list[str]:
     """Serielle USB-Ports (keine Bluetooth-Geräte wie Lautsprecher, keine internen)."""
-    import glob
-    return sorted(p for p in glob.glob("/dev/cu.*") if any(k in p for k in ("usbmodem", "usbserial", "SLAB", "wchusb")))
+    return sorted((p for p, usb in _ports() if usb), key=port_schluessel)
+
+
+def alle_ports() -> list[str]:
+    """Alle seriellen Ports zur Auswahl, USB-Ports zuerst (Bluetooth-Geräte wie Lautsprecher danach)."""
+    return [p for p, _ in sorted(_ports(), key=lambda pu: (not pu[1], port_schluessel(pu[0])))]
+
+
+def suchreihenfolge(ports: list[str]) -> list[str]:
+    """Reihenfolge der Portsuche: höhere Ports zuerst – der zweite Port einer Doppel-Schnittstelle trägt beim X6200
+    (CH342) das CAT; natürlich sortiert, also COM10 vor COM9."""
+    return sorted(ports, key=port_schluessel, reverse=True)
+
+
+def ist_usb(port: str) -> bool:
+    return any(k in port for k in USB_NAMEN) or port in usb_ports()
 
 
 def port_suchen(modell: int, baud: int, ports: list[str] | None = None, ausser: str = "") -> str | None:
@@ -214,7 +252,7 @@ def port_suchen(modell: int, baud: int, ports: list[str] | None = None, ausser: 
     if not rigctl:
         return None
     kandidaten = [p for p in (ports if ports is not None else usb_ports()) if p != ausser]
-    for port in sorted(kandidaten, reverse=True):
+    for port in suchreihenfolge(kandidaten):
         try:
             r = subprocess.run([rigctl, "-m", str(modell), "-r", port, "-s", str(baud), "f"], capture_output=True,
                                text=True, timeout=6, creationflags=OHNE_FENSTER)

@@ -14,6 +14,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
 - **Windows package contents:** `native/bauen_windows.sh` also builds libhackrf (with libusb), libcodec2 and Hamlib
   (rigctld, rigctl, rotctld, rotctl) for Windows from pinned sources and adds their licence texts. HAM Operator Toolbox starts the
   bundled rigctld without a console window.
+- **Serial ports for CAT on Windows and Linux:** the port list and the port search now show COM ports (Windows) and
+  /dev/ttyUSB…/ttyACM… (Linux), USB ports first and sorted naturally (COM9 before COM10); macOS is unchanged.
 - **Release per device and band** for normal operation. Transceivers with CAT need none; SDR and home-built
   transmitters (HackRF, ESP32-C5) without a release transmit in lab mode via cable only. A release needs a measurement
   report; HAM Operator Toolbox rates it against the limits for unwanted emissions (Germany: BNetzA Vfg. 33/2007, USA: 47 CFR

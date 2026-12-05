@@ -195,8 +195,11 @@ der App heraus (Releases auf GitHub).
       4.7.2 (rigctld/rigctl/rotctld/rotctl) mitliefern – native/windows/fremd.sh, aus festen Quellständen mit
       Prüfsumme (libusb und Hamlib zusätzlich Signatur der Betreuer geprüft), Lizenztexte in _native/lizenzen.
       Mitgeliefertes rigctld hat Vorrang und startet ohne Konsolenfenster. Exporte gegen den Python-Code geprüft
-- [ ] Windows: ffmpeg mitliefern (DATV/ATV; groß, eigene Lizenzfrage GPL/LGPL-Bau), serielle Ports (COM statt
-      /dev/cu…, usb_ports()), HackRF-Treiber WinUSB (Zadig) im Installer erklären oder mitinstallieren, Tests auf
+- [x] Serielle Ports für CAT auf allen Systemen (pyserial: Windows COM…, Linux /dev/ttyUSB…/ttyACM…, macOS
+      /dev/cu.… wie bisher); USB zuerst, natürlich sortiert (Portsuche X6200: COM10 vor COM9)
+- [ ] Rotor-Hinweis in den Einstellungen nennt nur den macOS-Port (/dev/cu.usbserial-…) – nicht angepasst, weil nur
+      CAT verlangt war
+- [ ] Windows: ffmpeg mitliefern (DATV/ATV; groß, eigene Lizenzfrage GPL/LGPL-Bau), HackRF-Treiber WinUSB (Zadig) im Installer erklären oder mitinstallieren, Tests auf
       echtem Windows; querübersetzt ohne OpenMP (Homebrews MinGW hat kein libgomp), MSYS2 mit
 - [x] Linux allgemein auf PC-Hardware (Nutzer 05.12.: wichtiger als der Pi 4): x86_64 und arm64 in Docker
       (Ubuntu 24.04) gebaut und getestet. Gefunden und behoben: JS8 baute mit GCC nicht (<optional>), JTTY plante
