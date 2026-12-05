@@ -12,7 +12,7 @@ directed messages, relay, inbox, all speeds at once), DATV (DVB-S, DVB-S2, DVB-T
 and ATV (AM-ATV and FM-ATV in color with sound), plus listening USB/LSB/AM/FM (RX only). One workspace per mode;
 half duplex on one device (one HackRF transmits and receives alternately). TX permission by license class (A/E/N,
 German amateur radio ordinance AFuV; CEPT in a guest country) and IARU band plan of Region 1, 2 or 3, with contest
-and lab mode (transmitting via cable); editable macros and CQ loop. Profiles like in WSJT-X (operator, station with
+mode and a separate lab mode (see below); editable macros and CQ loop. Profiles like in WSJT-X (operator, station with
 its own log, equipment), also for club stations. Rain scatter 3 cm with rain radar map (experimental). Band table
 with all modes from 160 m to 3 cm, QO-100 with beacon tracking. Reception via ESP32-C5, HackRF One or I/Q file with
 drift search, Band Activity with filters (worked, blacklist, Wish List, new DXCC, DXpeditions), map, ALL.TXT and
@@ -34,6 +34,23 @@ Download the package for your computer from the Releases page (Windows, macOS, L
 ZIP file into a folder of your choice and start the program in that folder – no installation, no Python, no
 developer tools. The included README.txt explains each step, including the optional install script (desktop icon,
 drivers on Linux). Packages come with the first beta release.
+
+## Lab mode
+
+Lab mode is meant for measurements and tests on the bench, not for operation on the air. It is switched on in the
+menu HAM Operator Toolbox → Lab mode (transmit via cable only), after a warning that has to be confirmed, and always
+ends when the program is closed. While it is on, the window title and the header show “LAB MODE – transmit via cable
+only”.
+
+- Transmit only via cable with sufficient attenuation into a measuring receiver or a dummy load – never with an
+  antenna connected.
+- Band plan and license class are not checked and all entries of the band table are offered; every transmission
+  still stays inside an amateur radio band.
+- SDR and home-built transmitters (HackRF, ESP32-C5) without a release for normal operation can only transmit in lab
+  mode.
+- The test bench (HAM Operator Toolbox → Test bench …) is only available in lab mode: a second SDR measures LO
+  leakage, image and harmonics of the device under test per band, calibrates the HackRF's I/Q and LO correction and
+  stores the measurement report that a release for normal operation needs.
 
 ## Building from source (developers)
 
