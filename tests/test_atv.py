@@ -132,10 +132,14 @@ def test_quelle_und_empfang_im_rundlauf():
     q = AtvQuelle(par, bild=_bild(Modulator(par).breite))
     e = AtvEmpfang(par, 520)
     try:
-        ende = time.time() + 20
+        ende = time.time() + 60
         while time.time() < ende and e.stand.bilder < 2:
+            # nur abholen, was schon moduliert ist: auf langsamen Rechnern (CI, Emulation) füllt die Quelle sonst
+            # Lücken mit Nullen, und der Test prüfte die Rechenleistung statt des Rundlaufs
+            if q._n_puffer < 200_000:
+                time.sleep(0.005)
+                continue
             e.block(q(200_000))
-            time.sleep(0.01)
         assert e.stand.bilder >= 2 and e.bild()[1].shape == (576, 520, 3)
         ende = time.time() + 10
         while time.time() < ende and e.stand.ton_pegel < 0.1:

@@ -4,7 +4,8 @@
 #    bzw. apt install mingw-w64 gfortran-mingw-w64 cmake ninja-build libboost-dev; FFTW 3.3.10 (einfache
 #    Genauigkeit) wird dann einmal aus dem Quelltext von fftw.org für Windows gebaut
 #  - direkt unter Windows in der MSYS2-Umgebung MINGW64 (so in GitHub Actions): pacman -S mingw-w64-x86_64-{gcc,
-#    gcc-fortran,cmake,ninja,fftw,boost}; FFTW kommt dann aus MSYS2
+#    gcc-fortran,cmake,ninja,fftw,boost,nasm,pkgconf}; FFTW kommt dann aus MSYS2,
+#    libusb, libhackrf, Hamlib, codec2 und ffmpeg werden auch dort aus dem Quelltext gebaut
 #
 # Ergebnis: dist/windows/_native mit libftxc.dll, libdatvc.dll, libm17c.dll, libjs8c.dll, libjttyc.dll, libjtc.dll,
 # libmskc.dll, libwsprc.dll, libfst4c.dll, hamtoolbox-wsprd.exe und den benötigten Laufzeit-DLLs (FFTW, libgfortran,
