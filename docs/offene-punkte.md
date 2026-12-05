@@ -169,7 +169,8 @@ Labormodus wird zum Prüfplatz für alles, was nicht per CAT gesteuert wird.
       TX-VGA 20 messen oder abschätzen (für die Absolutgrenzen nötig)
 - [x] Oberwellen außerhalb der Amateurbänder (Nutzer 05.12.: „Ja, nur Prüfplatz“): dort darf der Messempfänger
       außerhalb abstimmen – nur Empfang, über Kabel. Oberwellen jenseits seines Empfangsbereichs (HackRF: 6 GHz)
-      bleiben „nicht gemessen“
+      bleiben „nicht gemessen“. Warnhinweis (Nutzer 05.12.): in der Startbestätigung, als oranges Band im Prüfplatz,
+      solange der Empfänger außerhalb abgestimmt ist, im Verlauf und in der Ergebnisspalte
 - [ ] Bereitschafts-/Empfangsgrenzen (DE: −57 dBm bzw. −47 dBm) im Prüfplatz messen
 - [ ] Länder außer DE/USA einzeln prüfen (UK, Kanada, Australien, Japan …)
 

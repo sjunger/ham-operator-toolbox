@@ -89,6 +89,12 @@ class Ergebnis:
     fehler: str = ""
 
 
+#: Anfang der Meldung, wenn der Messempfänger außerhalb der Amateurbänder abgestimmt wird (Dialog zeigt Warnung)
+WARNUNG_AUSSERHALB = "WARNING: measuring receiver tuned outside the amateur bands"
+#: Meldung, wenn er wieder in einem Band abgestimmt ist
+WIEDER_IM_BAND = "Measuring receiver back inside an amateur band"
+
+
 class Pruefplatz:
     """Führt die Messung durch. `tx`, `rx` sind geöffnete Geräte (geraete.erzeuge); `melde` bekommt Fortschritt."""
 
@@ -114,6 +120,7 @@ class Pruefplatz:
         self.abstaende = [s * self.rate_rx * f for f in (0.15, 0.2, 0.125, 0.25, 0.1, 0.3) for s in (-1, 1)]
         self._bloecke: collections.deque = collections.deque(maxlen=64)
         self.korrigierbar = hasattr(tx, "iq_k") and hasattr(tx, "lo_d")
+        self.draussen = False             # Messempfänger gerade außerhalb der Amateurbänder abgestimmt
 
     # --- Empfang ---------------------------------------------------------------------------
     def _pruefen_abbruch(self) -> None:
@@ -219,6 +226,11 @@ class Pruefplatz:
             mitte = self.empfaengermitte(ziel + versatz["hz"], alle, ausserhalb)
             if mitte is None:
                 return None
+            draussen = sicherheit.amateurband(mitte) is None
+            if draussen != self.draussen:
+                self.draussen = draussen
+                self.melde(f"{WARNUNG_AUSSERHALB} ({mitte / 1e6:.3f} MHz) – receive only, via cable" if draussen
+                           else WIEDER_IM_BAND)
             z = self.aufnehmen(mitte)
             p, gefunden, rauschen = self.linie(z, ziel + versatz["hz"] - mitte, fenster_hz)
             if ziel == signal and fenster_hz > 5_000:
@@ -309,4 +321,7 @@ class Pruefplatz:
         finally:
             if self.rx.empfaengt:
                 self.rx.stoppe_empfang()
+            if self.draussen:
+                self.draussen = False
+                self.melde(WIEDER_IM_BAND)
         return aus

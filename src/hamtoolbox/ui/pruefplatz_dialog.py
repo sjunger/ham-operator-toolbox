@@ -29,7 +29,9 @@ def ergebnis_zeilen(band: str, protokoll: dict, werk: str) -> list[list[str]]:
     for b in freigabe.bewerte(protokoll, band, werk):
         zeilen.append([band, b.name, f"{b.f_hz / 1e6:.3f}", f"{'<' if b.messgrenze else ''}{b.dbc:+.1f}",
                        f"{b.pegel_dbm:+.1f}", "–" if b.grenze_dbm is None else f"{b.grenze_dbm:+.1f}",
-                       "–" if b.reserve_db is None else f"{b.reserve_db:+.1f}", "OK" if b.eingehalten else "EXCEEDED"])
+                       "–" if b.reserve_db is None else f"{b.reserve_db:+.1f}",
+                       ("OK" if b.eingehalten else "EXCEEDED")
+                       + (" (receiver tuned outside the bands)" if sicherheit.amateurband(b.f_hz) is None else "")])
     for name in protokoll.get("nicht_gemessen", []):
         zeilen.append([band, name, "", "", "", "", "", "not measured (beyond the measuring receiver)"])
     return zeilen
@@ -53,6 +55,11 @@ class PruefplatzDialog(QDialog):
         warnung.setWordWrap(True)
         warnung.setStyleSheet("color:#b00020")
         lay.addWidget(warnung)
+        self.ausserhalb = QLabel("")
+        self.ausserhalb.setWordWrap(True)
+        self.ausserhalb.setStyleSheet("color:black; background:#ffb300; font-weight:bold; padding:4px")
+        self.ausserhalb.setVisible(False)
+        lay.addWidget(self.ausserhalb)
 
         form = QFormLayout()
         self.sender = QComboBox()
@@ -147,7 +154,16 @@ class PruefplatzDialog(QDialog):
                 if self.baender.item(i).checkState() == Qt.CheckState.Checked]
 
     def _melden(self, text: str) -> None:
+        from hamtoolbox import pruefplatz
         self.verlauf.appendPlainText(text)
+        if text.startswith(pruefplatz.WARNUNG_AUSSERHALB):
+            import re
+            f = re.search(r"\(([^)]*MHz)\)", text)
+            self.ausserhalb.setText(f"⚠ Measuring receiver tuned outside the amateur bands{f' (' + f.group(1) + ')' if f else ''} "
+                                    "to measure a harmonic – receive only, via cable. The transmitter stays inside the band.")
+            self.ausserhalb.setVisible(True)
+        elif text == pruefplatz.WIEDER_IM_BAND:
+            self.ausserhalb.setVisible(False)
 
     def _starten(self) -> None:
         from hamtoolbox import pruefplatz
@@ -166,7 +182,9 @@ class PruefplatzDialog(QDialog):
             self, "Test bench",
             f"Transmit a continuous tone on {', '.join(baender)} (at most 60 s per band)?<br><br>"
             "Confirm: the transmitter is connected <b>via cable with attenuation</b> to the measuring receiver, "
-            "no antenna is connected.")
+            "no antenna is connected.<br><br>"
+            "<b>Warning:</b> to measure harmonics, the measuring receiver is also tuned <b>outside the amateur "
+            "bands</b> (receive only). The transmitter stays inside the band.")
         if antwort != QMessageBox.StandardButton.Yes:
             return
         einst_tx, einst_rx = self.e.geraet(tx_k), self.e.geraet(rx_k)
@@ -209,6 +227,7 @@ class PruefplatzDialog(QDialog):
         self.start.setEnabled(True)
         self.stopp.setEnabled(False)
         self.sichern.setEnabled(bool(self.ergebnisse))
+        self.ausserhalb.setVisible(False)
         self.zeige(erg)
         self._melden("Done." if self.ergebnisse else "No usable result.")
 
@@ -222,7 +241,7 @@ class PruefplatzDialog(QDialog):
                 self.tabelle.insertRow(r)
                 for i, t in enumerate(z):
                     item = QTableWidgetItem(t)
-                    if i == 7 and (t == "EXCEEDED" or t.startswith("ERROR")):
+                    if i == 7 and (t.startswith("EXCEEDED") or t.startswith("ERROR")):
                         item.setForeground(Qt.GlobalColor.red)
                     self.tabelle.setItem(r, i, item)
 

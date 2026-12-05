@@ -166,6 +166,10 @@ def test_pruefplatz_im_nachbau(monkeypatch):
     assert werte["Harmonic 2f"]["dbc"] == pytest.approx(-45.0, abs=1.0)      # 288 MHz: außerhalb, nur am Prüfplatz
     assert werte["Harmonic 4f"]["dbc"] == pytest.approx(-70.0, abs=1.5) and not werte["Harmonic 4f"]["messgrenze"]
     assert pr["nicht_gemessen"] == ["Harmonic 5f"]                            # jenseits des Messempfängers
+    # Warnhinweis, sobald der Empfänger außerhalb abstimmt, und Entwarnung danach
+    assert any(m.startswith(pruefplatz.WARNUNG_AUSSERHALB) for m in meldungen)
+    assert meldungen.index(pruefplatz.WIEDER_IM_BAND) > [i for i, m in enumerate(meldungen)
+                                                         if m.startswith(pruefplatz.WARNUNG_AUSSERHALB)][0]
     assert pr["einstellung"] == {"txvga": 20} and pr["pep_dbm"] == 10.0 and not pr["freigegeben"]
     # Empfänger nie außerhalb eines Amateurbands abgestimmt (Nutzerregel)
     # Empfänger außerhalb der Bänder nur für Oberwellen (Nutzer 05.12.2026), sonst immer im Band
@@ -282,3 +286,19 @@ def test_hauptfenster_pruefplatz_nur_im_labormodus(monkeypatch):
         assert not f.pruefplatz_aktion.isEnabled()
     finally:
         f.close()
+
+
+def test_pruefplatz_dialog_warnt_ausserhalb():
+    _app()
+    from hamtoolbox import pruefplatz
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui.pruefplatz_dialog import PruefplatzDialog, ergebnis_zeilen
+    d = PruefplatzDialog(konfiguration.Einstellungen())
+    d._melden(f"{pruefplatz.WARNUNG_AUSSERHALB} (288.351 MHz) – receive only, via cable")
+    assert d.ausserhalb.isVisibleTo(d) and "outside the amateur bands" in d.ausserhalb.text()
+    d._melden(pruefplatz.WIEDER_IM_BAND)
+    assert not d.ausserhalb.isVisibleTo(d)
+    z = ergebnis_zeilen("2 m", {"pep_dbm": 10.0, "anteile": [{"name": "Harmonic 2f", "f_hz": 288_351_000,
+                                                                 "dbc": -60.0}]}, "DL")
+    assert z[0][7] == "OK (receiver tuned outside the bands)"
+    d.close()
