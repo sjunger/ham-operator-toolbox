@@ -63,7 +63,10 @@ if [ ! -f "$CODEC2/bin/libcodec2.dll" ]; then
     git init -q "$QUELLEN/codec2"
     git -C "$QUELLEN/codec2" remote add origin https://github.com/drowe67/codec2.git
   fi
-  git -C "$QUELLEN/codec2" fetch -q --depth 1 origin $CODEC2_STAND
+  for versuch in 1 2 3; do   # GitHub antwortet gelegentlich kurz mit Fehler
+    GIT_TERMINAL_PROMPT=0 git -C "$QUELLEN/codec2" fetch -q --depth 1 origin $CODEC2_STAND && break
+    [ $versuch = 3 ] && { echo "codec2 konnte nicht geladen werden"; exit 1; }; sleep 20
+  done
   git -C "$QUELLEN/codec2" checkout -q FETCH_HEAD
   C2=(-DCMAKE_BUILD_TYPE=Release -DUNITTEST=OFF -DCMAKE_INSTALL_PREFIX="$CODEC2" -G Ninja)
   if [ -n "$P" ]; then C2+=(-DCMAKE_TOOLCHAIN_FILE="$HIER/windows/mingw64.cmake" -DHAMTOOLBOX_WIN_PREFIX="$PRAEFIX"); fi
