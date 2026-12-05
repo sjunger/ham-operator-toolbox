@@ -7,7 +7,7 @@ from PySide6.QtCore import QRegularExpression, Qt
 from PySide6.QtGui import QRegularExpressionValidator
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
                                QFileDialog, QFormLayout, QFrame, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
-                               QPushButton, QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton, QVBoxLayout,
+                               QMessageBox, QPushButton, QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton, QVBoxLayout,
                                QWidget)
 
 from hamtoolbox import geraete
@@ -220,7 +220,7 @@ class EinstellungenDialog(QDialog):
         gl.addWidget(self.tabelle)
         knoepfe = QHBoxLayout()
         suchen = QPushButton("Search devices")
-        suchen.clicked.connect(self._suchen)
+        suchen.clicked.connect(lambda: self._suchen(melden=True))
         datei = QPushButton("Add I/Q file …")
         datei.clicked.connect(self._datei)
         cat_knopf = QPushButton("Add CAT transceiver …")
@@ -435,13 +435,17 @@ class EinstellungenDialog(QDialog):
             from hamtoolbox.ui.freigabe_dialog import FreigabeZelle
             self.tabelle.setCellWidget(r, 7, FreigabeZelle(g.name or g.kennung, g.freigabe))
 
-    def _suchen(self) -> None:
+    def _suchen(self, melden: bool = False) -> None:
+        """Angeschlossene Geräte eintragen; `melden`: angesteckte Geräte ohne Zugriff erklären (Knopf)."""
         vorhanden = self._kennungen()
         for gef in geraete.suche():
             if gef.kennung not in vorhanden:
                 v = {"hackrf": {"lna": 24, "vga": 20, "txvga": 0},
                      "espdr-c5": {"gain": 60, "txpower_db": -6.0}}.get(gef.art, {"gain": 40, "dgain": 42, "txgain": 0})
                 self._zeile(Geraet(gef.kennung, "empfang", gef.name, 0.0, v))
+        hinweise = geraete.suche_hinweise() if melden else []
+        if hinweise:
+            QMessageBox.information(self, "Search devices", "\n\n".join(hinweise))
 
     def _datei(self) -> None:
         pfad, _ = QFileDialog.getOpenFileName(self, "Choose I/Q file", "",

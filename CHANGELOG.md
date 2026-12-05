@@ -16,6 +16,9 @@ versioning according to [Semantic Versioning](https://semver.org/).
   bundled rigctld without a console window.
 - **ffmpeg for Windows:** a single static ffmpeg.exe (ffmpeg 9.1 with x264 and zlib, GPL build) for DATV, ATV and
   voice files. HAM Operator Toolbox prefers the bundled ffmpeg and starts ffmpeg and wsprd without console windows on Windows.
+- **HackRF without access:** Search devices (Settings → Devices) now reports a HackRF that is plugged in but cannot be
+  opened, with what to do: on Windows update the firmware (2017.02.1 or newer installs WinUSB automatically) or
+  install WinUSB once with Zadig, on Linux install the udev rule. The open error says the same.
 - **Serial ports for CAT on Windows and Linux:** the port list and the port search now show COM ports (Windows) and
   /dev/ttyUSB…/ttyACM… (Linux), USB ports first and sorted naturally (COM9 before COM10); macOS is unchanged.
   The rotator hint in the settings shows the port name of the running system.

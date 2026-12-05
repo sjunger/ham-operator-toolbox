@@ -14,6 +14,7 @@ from __future__ import annotations
 import ctypes
 import ctypes.util
 import logging
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -105,17 +106,43 @@ def bibliothek():
         return lib
 
 
-def seriennummern() -> list[str]:
-    """Seriennummern aller angeschlossenen HackRF."""
+def _liste() -> tuple[list[str], int]:
+    """(Seriennummern der zugänglichen HackRF, Zahl der angesteckten ohne Zugriff). libhackrf zählt jeden HackRF am
+    USB, liest die Seriennummer aber nur, wenn es das Gerät öffnen kann – fehlt sie, fehlt der Zugriff (Windows: kein
+    WinUSB-Treiber, Linux: keine udev-Regel)."""
     lib = bibliothek()
     liste = lib.hackrf_device_list()
     if not liste:
-        return []
+        return [], 0
     try:
-        return [liste.contents.serial_numbers[i].decode() for i in range(liste.contents.devicecount)
-                if liste.contents.serial_numbers[i]]
+        roh = [liste.contents.serial_numbers[i] for i in range(liste.contents.devicecount)]
     finally:
         lib.hackrf_device_list_free(liste)
+    return [r.decode() for r in roh if r], sum(1 for r in roh if not r)
+
+
+def seriennummern() -> list[str]:
+    """Seriennummern aller angeschlossenen HackRF."""
+    return _liste()[0]
+
+
+def ohne_zugriff() -> int:
+    """Zahl der angesteckten HackRF, die sich nicht öffnen lassen."""
+    return _liste()[1]
+
+
+def zugriff_hinweis(plattform: str = sys.platform) -> str:
+    """Was zu tun ist, wenn ein HackRF angesteckt ist, sich aber nicht öffnen lässt."""
+    if plattform == "win32":
+        # Ab Firmware 2017.02.1 meldet sich der HackRF als WinUSB-Gerät (WCID); Windows 8/10/11 richtet den Treiber
+        # dann selbst ein. Ältere Firmware braucht ihn einmal von Hand.
+        return ("Windows has no WinUSB driver for it. HackRF firmware 2017.02.1 or newer gets it automatically – "
+                "update the firmware (hackrf_spiflash), or install WinUSB once with Zadig (zadig.akeo.ie). "
+                "Is another program using it?")
+    if plattform.startswith("linux"):
+        return ("No access rights: install the HackRF udev rule (Debian/Ubuntu: apt install hackrf), then unplug "
+                "and plug in the HackRF again. Is another program using it?")
+    return "Is another program using it?"
 
 
 def _pruefen(rc: int, was: str) -> None:
@@ -187,8 +214,8 @@ class HackRF(RxQuelle, TxSenke):
         rc = lib.hackrf_open_by_serial(self.seriennummer.encode() or None, ctypes.byref(self._dev))
         if rc != 0:
             self._dev = ctypes.c_void_p()
-            raise GeraeteFehler(f"HackRF {self.seriennummer or ''} cannot be opened (error {rc}) – "
-                                "connected and not used by another program?")
+            raise GeraeteFehler(f"HackRF {self.seriennummer or ''} cannot be opened (error {rc}) – is it "
+                                f"connected? {zugriff_hinweis()}")
         lib.hackrf_set_amp_enable(self._dev, 0)
         lib.hackrf_set_antenna_enable(self._dev, 0)
 

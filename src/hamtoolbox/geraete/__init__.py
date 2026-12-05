@@ -45,6 +45,19 @@ def suche() -> list[Gefunden]:
     return gefunden
 
 
+def suche_hinweise() -> list[str]:
+    """Angesteckte Geräte, die die Suche nicht nutzen kann, mit dem Weg zur Abhilfe (Windows: WinUSB-Treiber)."""
+    try:
+        from hamtoolbox.geraete import hackrf
+        n = hackrf.ohne_zugriff()
+    except GeraeteFehler:
+        return []
+    if not n:
+        return []
+    return [f"{n} HackRF connected, but HAM Operator Toolbox cannot open {'it' if n == 1 else 'them'}. "
+            f"{hackrf.zugriff_hinweis()}"]
+
+
 def erzeuge(kennung: str, ppm: float = 0.0, verstaerkung: dict | None = None) -> RxQuelle | TxSenke:
     v = verstaerkung or {}
     art = kennung.split(":", 1)[0]

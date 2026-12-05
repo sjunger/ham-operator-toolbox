@@ -204,8 +204,12 @@ der App heraus (Releases auf GitHub).
       (passt zu GPL-3 von HAM Operator Toolbox). Benötigte Bausteine in der Bau-Konfiguration geprüft (x264, MP2, MPEG-TS, H.264/
       HEVC/MPEG-2, PNG/JPEG, lavfi, scale/overlay/fps/setsar). Mitgeliefertes ffmpeg hat Vorrang; ffmpeg und wsprd
       ohne Konsolenfenster
-- [ ] Windows: HackRF-Treiber WinUSB (Zadig) im Installer erklären oder mitinstallieren, Tests auf
-      echtem Windows; querübersetzt ohne OpenMP (Homebrews MinGW hat kein libgomp), MSYS2 mit
+- [x] Windows: HackRF-Treiber WinUSB – kein eigener Treiber nötig: die HackRF-Firmware meldet sich seit Commit
+      5138486 (Juli 2016, ab Release 2017.02.1) als WinUSB-Gerät (WCID), Windows 8/10/11 richtet den Treiber selbst
+      ein. HAM Operator Toolbox erkennt angesteckte HackRF ohne Zugriff (libhackrf zählt sie ohne Seriennummer) und erklärt bei
+      „Search devices“ und beim Öffnen den Weg: Firmware aktualisieren oder WinUSB einmal mit Zadig; unter Linux die
+      udev-Regel (apt install hackrf)
+- [ ] Windows: Tests auf echtem Windows (auch mit HackRF alter Firmware); querübersetzt ohne OpenMP (Homebrews MinGW hat kein libgomp), MSYS2 mit
 - [x] Linux allgemein auf PC-Hardware (Nutzer 05.12.: wichtiger als der Pi 4): x86_64 und arm64 in Docker
       (Ubuntu 24.04) gebaut und getestet. Gefunden und behoben: JS8 baute mit GCC nicht (<optional>), JTTY plante
       seine FFTs unter Linux arm64 rund 30 s lang (Zeitgrenze je Plan 0,2 s), Speicherzugriffsfehler beim Beenden

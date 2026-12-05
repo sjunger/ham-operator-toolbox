@@ -33,7 +33,8 @@ DLLs: `native/bauen_windows.sh`, either cross-compiled with MinGW-w64 (`brew ins
 MINGW64. It also builds what Windows lacks: libhackrf with libusb, libcodec2 (the version FreeDATA needs) and Hamlib
 (rigctld, rigctl, rotctld, rotctl) and a static ffmpeg.exe (GPL build with x264; needs `nasm`), with their
 licence texts. The result in `dist/windows/_native` goes to
-`src/hamtoolbox/_native` on Windows. The HackRF needs the WinUSB driver on Windows (install it once with Zadig). SSTV needs Pillow and PySSTV
+`src/hamtoolbox/_native` on Windows. On Windows 8/10/11 the HackRF gets its WinUSB driver automatically (firmware 2017.02.1 or newer);
+older firmware needs an update or WinUSB once via Zadig – HAM Operator Toolbox says so under Search devices. SSTV needs Pillow and PySSTV
 (installed via `pip`), DATV and ATV need ffmpeg (`brew install ffmpeg`). FreeDV needs libcodec2
 (`brew install codec2`), FreeDATA a newer libcodec2 with DATAC14 and its own OFDM modes: `tools/codec2_bauen.sh`
 builds it from source into `vendor/codec2` (cmake). CAT transceivers need Hamlib (`brew install hamlib`). On a Raspberry Pi the DATV tab grays out what the computer cannot
