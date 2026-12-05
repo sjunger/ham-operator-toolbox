@@ -181,7 +181,8 @@ Labormodus wird zum Prüfplatz für alles, was nicht per CAT gesteuert wird.
 ## Architektur, Installer und Update (Nutzer 05.12.2026)
 Ziel: auf Raspberry Pi 4 und Windows nutzbar, „normale“ Anwender installieren mit einem Klick und aktualisieren aus
 der App heraus (Releases auf GitHub).
-- [ ] Architekturentscheidung (Nutzer-Wunsch: Python-Code möglichst in C). Stand: 40 700 Zeilen Python (Oberfläche,
+- [x] Architekturentscheidung (Nutzer 05.12.: „Python + gezielt C“): Python + PySide6 bleibt, Engpässe nach Messung
+      auf dem Pi 4 gezielt nach C, Nuitka optional. Ausgangspunkt der Entscheidung: Stand: 40 700 Zeilen Python (Oberfläche,
       Ablauf, Teile der DSP), 88 700 Zeilen C/C++/Fortran schon nativ (Decoder FT8/FT4, Q65, JT65/JT4, MSK144, JS8,
       WSPR, FST4, JTTY, M17, DATV-Kerne). Vorschlag offen: Python + PySide6 behalten, auf dem Pi 4 messen und die
       Engpässe gezielt nach C verlagern; Nuitka als Option (übersetzt den Python-Code als Ganzes nach C)
