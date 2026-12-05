@@ -108,6 +108,7 @@ class _Rx:
     def __init__(self, f):
         self.f, self.empfaengt, self._halt = f, False, threading.Event()
 
+    @property
     def faehigkeiten(self):
         return _Faehig()
 

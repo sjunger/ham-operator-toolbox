@@ -1244,3 +1244,26 @@ Ergebnis:
   ab etwa 1 GHz von der Frequenz ab; fürs Band eingemessen sind −52 … −63 dBc erreichbar.
 - 6 cm: Signal 35 dB schwächer als auf den anderen Bändern, die Schätzung von k lief ins Leere, Werte zwischen zwei
   Läufen bis 11 dB verschieden. Nicht belastbar; ob Dämpfungsglied und Kabel bis 6 GHz taugen, ist offen.
+
+## V37 – Prüfplatz live (05.12.2026)
+
+Aufbau wie V36: Sender HackRF …2e517453 (TX-VGA 20, Vorverstärker aus) → 10 dB Dämpfung → Messempfänger HackRF
+…2f566163 (LNA 16, VGA 16; 13 cm LNA 0). Prüfplatz (`src/hamtoolbox/pruefplatz.py`) mit Einmessen der I/Q- und
+LO-Korrektur je Band; 2 m zusätzlich über das Prüfplatz-Fenster (Start, Faden, Warnband, Speichern ins Gerät).
+Ausgangsleistung nicht gemessen, mit −25 dBm angenommen (nur für die Bewertung). Pegel relativ zum Signal, „<“ =
+unter der Messgrenze (Rauschen des Messempfängers + 10 dB, Rauschen etwa −68 … −71 dBc):
+
+| Band | k (I/Q) | d (LO) | LO-Rest | Spiegel | 2f | 3f | 4f | 5f | Dauer |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 m | −0,0080 − 0,0128j | −0,0007 − 0,0054j | < −60 | < −60 | −53 … −55 | < −59 | < −59 | < −59 | 37 s |
+| 70 cm | −0,0074 − 0,0146j | −0,0010 − 0,0072j | −57,4 | −54,3 | −58,9 | < −60 | < −60 | < −60 | |
+| 23 cm | −0,0051 − 0,0096j | −0,0046 − 0,0078j | < −56 | < −58 | < −61 | < −61 | < −61 | > 6 GHz | |
+| 13 cm | −0,0027 + 0,0069j | −0,0102 + 0,0055j | < −61 | < −60 | −58,3 | > 6 GHz | > 6 GHz | > 6 GHz | 34 s |
+| 6 cm | – | – | < −28 | < −28 | > 6 GHz | | | | |
+
+- Mit den Korrekturen sinken Spiegel und LO-Rest auf 2 m um 23,5 bzw. 24,9 dB (LO-Rest V36 ohne Korrektur −43 dBc).
+- k stimmt mit V36 überein (2 m −0,0078 − 0,0123j, 13 cm −0,0020 + 0,0068j); die LO-Korrektur ist neu.
+- 6 cm: Rauschen schon bei −38 dBc (Signal zu schwach), Schätzung verworfen – wie V36 nicht belastbar.
+- Oberwellen außerhalb der Bänder (288, 577, 721 MHz …) gemessen; Warnband und Verlauf zeigen das Abstimmen an.
+- Alle Werte halten die deutschen Grenzen bei der angenommenen Leistung weit ein (Reserve > 40 dB). Für eine echte
+  Freigabe muss die Ausgangsleistung gemessen werden.

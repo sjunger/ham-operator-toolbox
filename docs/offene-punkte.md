@@ -165,8 +165,11 @@ Labormodus wird zum Prüfplatz für alles, was nicht per CAT gesteuert wird.
 - [x] Prüfplatz im Labormodus (HAM Operator Toolbox → Test bench …): Prüfling + Messempfänger, je Band LO-Rest, Spiegel und
       Oberwellen (soweit in Amateurbändern), I/Q- und LO-Korrektur einmessen, Bewertung gegen die Grenzwerte,
       Speichern ins Gerät; im Nachbau getestet
-- [ ] Prüfplatz live mit zwei HackRF (2 m … 13 cm) – braucht Sendefreigabe; Ausgangsleistung (PEP) des HackRF bei
-      TX-VGA 20 messen oder abschätzen (für die Absolutgrenzen nötig)
+- [x] Prüfplatz live mit zwei HackRF (V37, 05.12.): 2 m … 13 cm brauchbar, Korrekturen senken Spiegel und LO-Rest
+      um etwa 24 dB, Oberwellen ≤ −53 dBc; Fenster live auf 2 m (Warnband, Speichern, Sperre ohne Freigabe)
+- [ ] Ausgangsleistung (PEP) des HackRF je Band messen (Leistungsmesser) – Voraussetzung für eine echte Freigabe
+- [ ] 6 cm mit Dämpfungsglied/Kabel bis 6 GHz wiederholen
+- [ ] Wackelnder Test `test_datv_reiter_empfaengt_bild_aus_datei[3]` (etwa jeder 5. Lauf: Sync am Dateiende verloren)
 - [x] Oberwellen außerhalb der Amateurbänder (Nutzer 05.12.: „Ja, nur Prüfplatz“): dort darf der Messempfänger
       außerhalb abstimmen – nur Empfang, über Kabel. Oberwellen jenseits seines Empfangsbereichs (HackRF: 6 GHz)
       bleiben „nicht gemessen“. Warnhinweis (Nutzer 05.12.): in der Startbestätigung, als oranges Band im Prüfplatz,

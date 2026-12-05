@@ -109,7 +109,7 @@ class Pruefplatz:
         self.rate_tx = sendemodul.RATE_SENDEN.get(art, 2_000_000.0)
         self.ablage_hz = sendemodul.ABLAGE_HZ.get(art, 0.0)
         self.durchlass_hz = sendemodul.DURCHLASS_HZ.get(art, 0.0)
-        faehig = rx.faehigkeiten()
+        faehig = rx.faehigkeiten                      # Eigenschaft der Geräte
         raten = tuple(faehig.raten) or (2_000_000.0,)
         self.f_min_hz = float(getattr(faehig, "f_min_hz", 0.0))
         self.f_max_hz = float(getattr(faehig, "f_max_hz", 1e12))
@@ -263,6 +263,7 @@ class Pruefplatz:
                 sp0, lo0 = messen(spiegel)[0], messen(lo)[0]
                 self.tx.iq_k, self.tx.lo_d = k, d
                 sp1, lo1 = messen(spiegel)[0], messen(lo)[0]
+                self.melde(f"Image {sp0 - sp1:+.1f} dB, LO leakage {lo0 - lo1:+.1f} dB lower with the corrections")
                 if sp1 < sp0 - 1:
                     erg.korrektur["iq"] = [round(k.real, 5), round(k.imag, 5)]
                 else:
@@ -287,7 +288,8 @@ class Pruefplatz:
                 grenze = p < rauschen + UEBER_RAUSCHEN_DB
                 dbc = round((max(p, rauschen + UEBER_RAUSCHEN_DB) if grenze else p) - p_sig, 1)
                 anteile.append({"name": name, "f_hz": round(f), "dbc": dbc, "messgrenze": grenze})
-                self.melde(f"{name} {f / 1e6:.3f} MHz: {'<' if grenze else ''}{dbc:+.1f} dBc")
+                self.melde(f"{name} {f / 1e6:.3f} MHz: {'<' if grenze else ''}{dbc:+.1f} dBc "
+                           f"(line {p - p_sig:+.1f} dBc, noise {rauschen - p_sig:+.1f} dBc)")
         except (Abbruch, Uebersteuert, RuntimeError, sicherheit.SendeSperre) as exc:
             erg.fehler = str(exc)
             self.melde(f"{band}: {exc}")
