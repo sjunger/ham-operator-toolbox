@@ -52,7 +52,8 @@ def erzeuge(kennung: str, ppm: float = 0.0, verstaerkung: dict | None = None) ->
         from hamtoolbox.geraete.hackrf import HackRF
         return HackRF(kennung, ppm, lna=v.get("lna", 24), vga=v.get("vga", 20), txvga=v.get("txvga", 0),
                       bandfilter=bool(v.get("bandfilter", 0)),
-                      iq_k=complex(float(v.get("iq_re", 0.0)), float(v.get("iq_im", 0.0))))
+                      iq_k=complex(float(v.get("iq_re", 0.0)), float(v.get("iq_im", 0.0))),
+                      iq_baender={n: complex(float(w[0]), float(w[1])) for n, w in v.get("iq_baender", {}).items()})
     if art == "esp32c5":
         from hamtoolbox.geraete.esp32c5 import ESP32C5
         return ESP32C5(kennung, ppm, gain=v.get("gain", 40), dgain=v.get("dgain", 42), txgain=v.get("txgain", 0))

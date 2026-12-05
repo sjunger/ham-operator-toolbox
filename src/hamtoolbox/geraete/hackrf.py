@@ -136,12 +136,15 @@ class HackRF(RxQuelle, TxSenke):
     """Ein HackRF One. Halbduplex: Empfang und Senden schließen sich am selben Gerät aus."""
 
     def __init__(self, kennung: str, ppm: float = 0.0, lna: int = 24, vga: int = 20, txvga: int = 0,
-                 bandfilter: bool = False, iq_k: complex = 0j):
+                 bandfilter: bool = False, iq_k: complex = 0j, iq_baender: dict[str, complex] | None = None):
         super().__init__(ppm)
         #: Vorverzerrung gegen den Spiegel beim Senden: gesendet wird (x − k·x̄)/(1 + |k|). Der HackRF hat auf KW kaum
         #: Spiegelunterdrückung (V31: Spiegel −1,5 … −2,5 dB); k wird mit werkzeuge/messung/iq_kalibrieren.py eingemessen
         #: und darf sich während einer Aussendung ändern (Kalibrierung)
         self.iq_k = complex(iq_k)
+        #: k je Amateurband (Name wie in sicherheit, z. B. "13 cm"); gilt statt iq_k, wenn die Sendemitte in dem Band
+        #: liegt. Ab etwa 1 GHz hängt k von der Frequenz ab (V36: k aus KW verschlechtert 13 cm um 8 dB)
+        self.iq_baender = {n: complex(k) for n, k in (iq_baender or {}).items()}
         #: externes Bandfilter am Ausgang (Haken unter Einstellungen → Geräte): auf Bändern, die schmaler sind als das
         #: Basisbandfilter (KW, 4 m), darf gesendet werden, solange Mitte, Signal und Spiegel im Band liegen
         self.bandfilter = bool(bandfilter)
@@ -267,6 +270,10 @@ class HackRF(RxQuelle, TxSenke):
         return self._rx_aktiv
 
     # --- Senden --------------------------------------------------------------------------------
+    def iq_k_fuer(self, band_name: str | None) -> complex:
+        """I/Q-Korrektur für das Band der Sendemitte: Eintrag fürs Band, sonst der allgemeine Wert iq_k."""
+        return self.iq_baender.get(band_name, self.iq_k) if band_name else self.iq_k
+
     def starte_senden(self, mitte_hz: float, rate: float, quelle: SendeQuelle,
                       beim_ende: Callable[[], None] | None = None,
                       belegt_hz: tuple[float, float] | None = None, kabeltest: bool = False) -> None:
@@ -288,6 +295,8 @@ class HackRF(RxQuelle, TxSenke):
         lib.hackrf_set_txvga_gain(self._dev, int(self.txvga))
         lib.hackrf_set_amp_enable(self._dev, 0)
         ende_gemeldet = threading.Event()
+        band = sicherheit.amateurband(mitte_hz)
+        band_name = band[2] if band else None
 
         def rueckruf(t):
             n = t.contents.buffer_length
@@ -303,8 +312,9 @@ class HackRF(RxQuelle, TxSenke):
                         threading.Thread(target=beim_ende, daemon=True).start()
                 return 1
             x = np.asarray(x, np.complex64)
-            if self.iq_k:
-                x = vorverzerren(x, self.iq_k)
+            k = self.iq_k_fuer(band_name)
+            if k:
+                x = vorverzerren(x, k)
             m = min(len(x), n // 2)
             puffer[0:2 * m:2] = np.clip(np.round(x[:m].real * 127), -127, 127)
             puffer[1:2 * m:2] = np.clip(np.round(x[:m].imag * 127), -127, 127)

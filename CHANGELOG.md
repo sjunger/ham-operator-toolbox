@@ -6,6 +6,12 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **I/Q correction per band** for the HackRF (Settings → Devices → I/Q correction → Bands…). Above about 1 GHz the
+  correction depends on the frequency: the HF value improves 2 m and 70 cm, but makes 13 cm worse. With a value measured
+  per band (`werkzeuge/messung/spiegel_zwei_hackrf.py --einmessen`) the image is at −52 … −63 dBc on 2 m … 13 cm.
+  Bands without their own value use the general value.
+
 ## [0.18.0] – 2026-12-04 – HackRF on HF with band filter and I/Q correction
 
 ### Added

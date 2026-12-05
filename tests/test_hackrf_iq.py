@@ -42,13 +42,13 @@ def test_iq_korrektur_in_den_einstellungen():
                  konfiguration.Geraet("hackrf:0000ef01", "empfang", "HackRF 2", 0.0, {"lna": 8})]
     d = EinstellungenDialog(e)
     try:
-        iq = d.tabelle.cellWidget(0, 6)
+        iq = d.tabelle.cellWidget(0, 6).feld
         assert isinstance(iq, QLineEdit) and iq.text() == "-0.0107, -0.0094"
         assert "iq_" not in d.tabelle.item(0, 4).text()
-        assert d.tabelle.cellWidget(1, 6).text() == ""
+        assert d.tabelle.cellWidget(1, 6).feld.text() == ""
         assert d.tabelle.cellWidget(0, 3).text() == "0.000"           # Error [ppm] mit Dezimalpunkt
         iq.setText("-0.0108, -0.0104")
-        d.tabelle.cellWidget(1, 6).setText("0.01, 0.02")
+        d.tabelle.cellWidget(1, 6).feld.setText("0.01, 0.02")
         d._ok()
         assert e.geraete[0].verstaerkung == {"txvga": 30, "iq_re": -0.0108, "iq_im": -0.0104}
         assert e.geraete[1].verstaerkung == {"lna": 8, "iq_re": 0.01, "iq_im": 0.02}
@@ -59,3 +59,50 @@ def test_iq_korrektur_in_den_einstellungen():
     finally:
         d.close()
         d.deleteLater()
+
+
+def test_iq_korrektur_je_band():
+    """k je Band: Dialog, Speichern im Geräteeintrag, Auswahl nach Band im Treiber (sonst allgemeiner Wert)."""
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from hamtoolbox import geraete
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui.einstellungen_dialog import EinstellungenDialog, IqBaenderDialog
+    e = konfiguration.Einstellungen()
+    e.geraete = [konfiguration.Geraet("hackrf:0000abcd", "empfang+senden", "HackRF", 0.0,
+                                      {"txvga": 20, "iq_re": -0.0108, "iq_im": -0.0104,
+                                       "iq_baender": {"2 m": [-0.0078, -0.0123]}})]
+    d = EinstellungenDialog(e)
+    try:
+        zelle = d.tabelle.cellWidget(0, 6)
+        assert zelle.knopf.text() == "Bands (1)" and "iq_" not in d.tabelle.item(0, 4).text()
+        b = IqBaenderDialog(zelle.baender)
+        namen = [b.tabelle.item(r, 0).text() for r in range(b.tabelle.rowCount())]
+        assert b.tabelle.cellWidget(namen.index("2 m"), 1).text() == "-0.0078, -0.0123"
+        b.tabelle.cellWidget(namen.index("13 cm"), 1).setText("-0.0020, 0.0068")
+        b.tabelle.cellWidget(namen.index("2 m"), 1).setText("")
+        zelle.baender = b.werte()
+        b.close()
+        d._ok()
+        v = e.geraete[0].verstaerkung
+        assert v["iq_baender"] == {"13 cm": [-0.002, 0.0068]} and v["iq_re"] == -0.0108
+        hrf = geraete.erzeuge("hackrf:0000abcd", 0.0, v)
+        assert hrf.iq_k_fuer("13 cm") == complex(-0.002, 0.0068)
+        assert hrf.iq_k_fuer("2 m") == complex(-0.0108, -0.0104)
+        assert hrf.iq_k_fuer(None) == complex(-0.0108, -0.0104)
+        zelle.baender = {}
+        d._ok()
+        assert "iq_baender" not in e.geraete[0].verstaerkung
+    finally:
+        d.close()
+
+
+def test_iq_baender_werden_gespeichert(tmp_path):
+    """Die Werte je Band überstehen Speichern und Laden der Einstellungen."""
+    from hamtoolbox.dienste import konfiguration
+    pfad = tmp_path / "einstellungen.json"
+    e = konfiguration.Einstellungen()
+    e.geraete = [konfiguration.Geraet("hackrf:0000abcd", verstaerkung={"iq_baender": {"23 cm": [-0.0054, -0.0091]}})]
+    konfiguration.speichere(e, pfad)
+    g = konfiguration.lade(pfad).geraete[0]
+    assert g.verstaerkung["iq_baender"] == {"23 cm": [-0.0054, -0.0091]}
