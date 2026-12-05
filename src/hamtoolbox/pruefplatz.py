@@ -1,0 +1,300 @@
+"""Prüfplatz im Labormodus: ein Sender (Prüfling) sendet je Band einen Dauerton über Kabel mit Dämpfung, ein zweites
+SDR (Messempfänger, ohne AGC) misst Signal, LO-Rest, Spiegel und Oberwellen relativ zum Signal. Für den HackRF werden
+I/Q- und LO-Korrektur je Band eingemessen. Ergebnis ist ein Messprotokoll je Band (Format: geraete/freigabe.py), aus
+dem der Funkamateur die Freigabe für den normalen Funkbetrieb erteilt.
+
+Grundlage: werkzeuge/messung/spiegel_zwei_hackrf.py (V36). Der Empfänger wird nur in Amateurbändern abgestimmt
+(Nutzer: keine Abstimmung außerhalb der Bänder); Oberwellen außerhalb der Bänder werden deshalb nicht gemessen und im
+Protokoll so vermerkt. Jeder Anteil wird gemessen, ohne dass der Gleichanteil oder die eigenen Spiegel des Empfängers
+darauf fallen; Anteile unter dem Rauschen des Empfängers gehen als obere Schranke (Messgrenze) ins Protokoll.
+"""
+
+from __future__ import annotations
+
+import collections
+import datetime
+import threading
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from hamtoolbox.geraete import sicherheit
+
+SETZEN_S = 0.6            # Umstimmen des Empfängers bzw. neue Korrektur im Sendepuffer
+UEBERSTEUERT = 0.95
+UEBER_RAUSCHEN_DB = 10.0  # so weit muss eine Linie über dem Rauschen liegen, sonst gilt der Wert als Messgrenze
+OBERWELLEN = (2, 3, 4, 5)
+TON_HZ = 1_500.0
+
+#: Dial-Frequenz je Band (Ton 1500 Hz darüber); sonst ein Drittel ins Band
+DIAL = {"160 m": 1_840_000, "80 m": 3_573_000, "60 m": 5_357_000, "40 m": 7_074_000, "30 m": 10_136_000,
+        "20 m": 14_074_000, "17 m": 18_100_000, "15 m": 21_074_000, "12 m": 24_915_000, "10 m": 28_074_000,
+        "6 m": 50_313_000, "4 m": 70_154_000, "2 m": 144_174_000, "70 cm": 432_174_000, "23 cm": 1_296_174_000,
+        "13 cm": 2_320_174_000, "9 cm": 3_400_174_000, "6 cm": 5_760_174_000, "3 cm": 10_368_174_000}
+
+
+class Abbruch(Exception):
+    pass
+
+
+class Uebersteuert(Exception):
+    pass
+
+
+def dial_fuer(band: str) -> float:
+    if band in DIAL:
+        return float(DIAL[band])
+    for a, b, n in sicherheit.baender_der_region():
+        if n == band:
+            return float(a + (b - a) / 3)
+    raise ValueError(f"Unknown band {band}")
+
+
+def schaetzen(messen: Callable[[complex], float], start: complex = 0j, schritte=(0.05, None, None),
+              melde: Callable[[str], None] = print) -> complex:
+    """Korrekturwert c aus Leistungen allein: P(c) = G·|b − c|². Aus P(c), P(c ± r), P(c ± jr) folgen G und b ohne
+    Bezug auf das Signal. `messen(c)` setzt c und misst den Anteil in dB; jeder Schritt verfeinert um die letzte
+    Schätzung (r None: ein Drittel von |c|, mindestens 0,005). Gilt für I/Q-Korrektur (Spiegel) und LO-Korrektur."""
+    c = start
+    for r in schritte:
+        r = r or max(0.005, abs(c) / 3)
+        lin = {d: 10 ** (messen(c + d) / 10) for d in (0, r, -r, 1j * r, -1j * r)}
+        g = (lin[r] + lin[-r] + lin[1j * r] + lin[-1j * r] - 4 * lin[0]) / (4 * r * r)
+        if g <= 0:
+            melde("Estimate not usable (noise too high)")
+            break
+        c = c + ((lin[-r] - lin[r]) + 1j * (lin[-1j * r] - lin[1j * r])) / (4 * g * r)
+        melde(f"  r {r:.3f}: {c.real:+.4f}{c.imag:+.4f}j")
+    return c
+
+
+@dataclass
+class Einstellung:
+    baender: list[str]
+    pep_dbm: float                   # Ausgangsleistung des Prüflings (PEP), vom Nutzer gemessen oder Datenblatt
+    filter: str = ""                 # verwendetes Filter/Zubehör (Messung am Antennenanschluss mit Zubehör)
+    einmessen: bool = True           # HackRF: I/Q- und LO-Korrektur je Band einmessen
+    dauer_s: float = 60.0            # Höchstdauer der Aussendung je Band
+    suche_ppm: float = 40.0
+
+
+@dataclass
+class Ergebnis:
+    band: str
+    protokoll: dict = field(default_factory=dict)
+    korrektur: dict = field(default_factory=dict)     # {"iq": [re, im], "lo": [re, im]}
+    fehler: str = ""
+
+
+class Pruefplatz:
+    """Führt die Messung durch. `tx`, `rx` sind geöffnete Geräte (geraete.erzeuge); `melde` bekommt Fortschritt."""
+
+    def __init__(self, tx, rx, tx_kennung: str, rx_kennung: str, melde: Callable[[str], None] = print,
+                 abbruch: threading.Event | None = None):
+        from hamtoolbox.modi import sender as sendemodul
+        self.tx, self.rx = tx, rx
+        self.tx_kennung, self.rx_kennung = tx_kennung, rx_kennung
+        self.melde = melde
+        self.abbruch = abbruch or threading.Event()
+        art = tx_kennung.split(":", 1)[0]
+        self.rate_tx = sendemodul.RATE_SENDEN.get(art, 2_000_000.0)
+        self.ablage_hz = sendemodul.ABLAGE_HZ.get(art, 0.0)
+        self.durchlass_hz = sendemodul.DURCHLASS_HZ.get(art, 0.0)
+        raten = tuple(rx.faehigkeiten().raten) or (2_000_000.0,)
+        self.rate_rx = 2_000_000.0 if 2_000_000.0 in raten else float(max(raten))
+        self.nfft = 1 << int(np.ceil(np.log2(self.rate_rx * 0.25)))
+        self.schutz_hz = self.rate_rx * 0.005
+        self.gleich_hz = self.rate_rx * 0.025
+        self.abstaende = [s * self.rate_rx * f for f in (0.15, 0.2, 0.125, 0.25, 0.1, 0.3) for s in (-1, 1)]
+        self._bloecke: collections.deque = collections.deque(maxlen=64)
+        self.korrigierbar = hasattr(tx, "iq_k") and hasattr(tx, "lo_d")
+
+    # --- Empfang ---------------------------------------------------------------------------
+    def _pruefen_abbruch(self) -> None:
+        if self.abbruch.is_set():
+            raise Abbruch("Stopped")
+
+    def empfaengermitte(self, ziel: float, andere: list[float]) -> float | None:
+        """Empfängermitte im Amateurband des Ziels, Ziel abseits des Gleichanteils, kein anderer Anteil (auch nicht
+        als Empfängerspiegel) näher als schutz_hz. None: das Ziel liegt außerhalb der Amateurbänder."""
+        band = sicherheit.amateurband(ziel)
+        if band is None:
+            return None
+        for abstand in self.abstaende:
+            mitte = ziel - abstand
+            if not band[0] <= mitte <= band[1]:
+                continue
+            o = ziel - mitte
+            if abs(o) < self.gleich_hz:
+                continue
+            if all(abs((x - mitte) - o) >= self.schutz_hz and abs(-(x - mitte) - o) >= self.schutz_hz for x in andere):
+                return mitte
+        if band[0] <= ziel <= band[1]:          # schmales Band: Mitte mit kleinstem zulässigem Abstand
+            for mitte in (ziel - self.gleich_hz * 1.2, ziel + self.gleich_hz * 1.2):
+                if band[0] <= mitte <= band[1]:
+                    return mitte
+        return None
+
+    def _block(self, b) -> None:
+        self._bloecke.append((time.time(), b.samples))
+
+    def aufnehmen(self, mitte: float) -> np.ndarray:
+        if self.rx.empfaengt:
+            self.rx.setze_frequenz(mitte)
+        else:
+            self.rx.starte_empfang(mitte, self.rate_rx, self._block)
+        time.sleep(SETZEN_S)
+        t0 = time.time()
+        while sum(len(x) for t, x in self._bloecke if t >= t0) < self.nfft:
+            self._pruefen_abbruch()
+            if time.time() - t0 > 5.0:
+                raise RuntimeError("Measuring receiver delivers no data")
+            time.sleep(0.02)
+        z = np.concatenate([x for t, x in self._bloecke if t >= t0])[-self.nfft:]
+        if float(np.max(np.abs(z))) >= UEBERSTEUERT:
+            raise Uebersteuert("Measuring receiver overloaded – lower its gain (Settings → Devices → Gain) "
+                               "or add attenuation")
+        return z
+
+    def linie(self, z: np.ndarray, erwartet_hz: float, fenster_hz: float) -> tuple[float, float, float]:
+        """(Pegel der stärksten Linie in dB, ihr Offset, Rauschpegel in dB derselben Breite) im Bereich erwartet ±
+        fenster, Offset relativ zur Empfängermitte."""
+        n = len(z)
+        s = np.abs(np.fft.fft(z * np.hanning(n))) ** 2
+        f = np.fft.fftfreq(n, 1 / self.rate_rx)
+        m = np.flatnonzero((np.abs(f - erwartet_hz) <= fenster_hz) & (np.abs(f) >= self.gleich_hz / 2))
+        if not len(m):
+            return -300.0, erwartet_hz, -300.0
+        i = m[np.argmax(s[m])]
+        p = 10 * np.log10(s[max(0, i - 3): i + 4].sum() + 1e-30)
+        umgebung = np.flatnonzero((np.abs(f - erwartet_hz) <= max(fenster_hz, 20_000.0)) & (np.abs(f) >= self.gleich_hz / 2))
+        rauschen = 10 * np.log10(np.median(s[umgebung]) * 7 + 1e-30)
+        return float(p), float(f[i]), float(rauschen)
+
+    # --- Messung je Band -------------------------------------------------------------------
+    def band(self, band: str, e: Einstellung) -> Ergebnis:
+        from hamtoolbox.geraete import freigabe
+        erg = Ergebnis(band)
+        dial = dial_fuer(band)
+        signal = dial + TON_HZ
+        von, bis = signal - 50, signal + 50
+        if self.ablage_hz:
+            lo = sicherheit.sendemitte(von, bis, signal - self.ablage_hz, self.durchlass_hz, kabeltest=True,
+                                       bandfilter=True)
+        else:
+            lo = signal - 10_000.0 if sicherheit.amateurband(signal - 10_000.0) else signal + 10_000.0
+        spiegel = 2 * lo - signal
+        ablage = signal - lo
+        self.melde(f"== {band}: tone {signal / 1e6:.6f} MHz, LO {lo / 1e6:.6f} MHz, image {spiegel / 1e6:.6f} MHz")
+        stand = {"n": 0, "stop": False}
+        t_ende = time.time() + e.dauer_s
+        rate_tx = self.rate_tx
+
+        def quelle(n):
+            if stand["stop"] or time.time() > t_ende:
+                return None
+            k = stand["n"] + np.arange(n)
+            stand["n"] += n
+            return (0.9 * np.exp(2j * np.pi * ablage / rate_tx * k)).astype(np.complex64)
+
+        versatz = {"hz": 0.0}
+
+        def messen(ziel: float, fenster_hz: float = 2_000.0, andere: tuple = ()) -> tuple[float, float] | None:
+            """(Pegel, Rauschen) des Anteils bei ziel, None wenn außerhalb der Bänder."""
+            self._pruefen_abbruch()
+            alle = [x + versatz["hz"] for x in (signal, lo, spiegel, *andere) if x != ziel]
+            mitte = self.empfaengermitte(ziel + versatz["hz"], alle)
+            if mitte is None:
+                return None
+            z = self.aufnehmen(mitte)
+            p, gefunden, rauschen = self.linie(z, ziel + versatz["hz"] - mitte, fenster_hz)
+            if ziel == signal and fenster_hz > 5_000:
+                versatz["hz"] += gefunden - (ziel + versatz["hz"] - mitte)
+            return p, rauschen
+
+        if self.korrigierbar:
+            self.tx.iq_k, self.tx.lo_d = 0j, 0j
+            self.tx.iq_baender, self.tx.lo_baender = {}, {}
+        try:
+            self.tx.starte_senden(lo, rate_tx, quelle, belegt_hz=(von, bis), kabeltest=True)
+            time.sleep(0.5)
+            messen(signal, max(5_000.0, signal * e.suche_ppm * 1e-6))
+            self.melde(f"Frequency offset transmitter/receiver: {versatz['hz']:+.0f} Hz")
+            if self.korrigierbar and e.einmessen and self.ablage_hz:
+                def mit_k(k):
+                    self.tx.iq_k = k
+                    return messen(spiegel)[0]
+
+                def mit_d(d):
+                    self.tx.lo_d = d
+                    return messen(lo)[0]
+                self.melde("I/Q correction:")
+                k = schaetzen(mit_k, 0j, (0.05, None, None), self.melde)
+                self.tx.iq_k = k
+                self.melde("LO correction:")
+                d = schaetzen(mit_d, 0j, (0.02, None, None), self.melde)
+                # Korrektur nur übernehmen, wenn sie den Anteil wirklich verringert
+                self.tx.iq_k, self.tx.lo_d = 0j, 0j
+                sp0, lo0 = messen(spiegel)[0], messen(lo)[0]
+                self.tx.iq_k, self.tx.lo_d = k, d
+                sp1, lo1 = messen(spiegel)[0], messen(lo)[0]
+                if sp1 < sp0 - 1:
+                    erg.korrektur["iq"] = [round(k.real, 5), round(k.imag, 5)]
+                else:
+                    self.tx.iq_k = 0j
+                if lo1 < lo0 - 1:
+                    erg.korrektur["lo"] = [round(d.real, 5), round(d.imag, 5)]
+                else:
+                    self.tx.lo_d = 0j
+            # Endmessung mit den übernommenen Korrekturen
+            p_sig, _ = messen(signal)
+            anteile = []
+            namen = [("LO leakage", lo), ("Image", spiegel)]
+            namen += [(f"Harmonic {n}f", n * signal) for n in OBERWELLEN]
+            for name, f in namen:
+                r = messen(f, 2_000.0 if "Harmonic" not in name else max(5_000.0, f * e.suche_ppm * 1e-6))
+                if r is None:
+                    self.melde(f"{name} {f / 1e6:.3f} MHz: outside the amateur bands – not measured")
+                    anteile.append({"name": name, "f_hz": round(f), "nicht_gemessen": True})
+                    continue
+                p, rauschen = r
+                grenze = p < rauschen + UEBER_RAUSCHEN_DB
+                dbc = round((max(p, rauschen + UEBER_RAUSCHEN_DB) if grenze else p) - p_sig, 1)
+                anteile.append({"name": name, "f_hz": round(f), "dbc": dbc, "messgrenze": grenze})
+                self.melde(f"{name} {f / 1e6:.3f} MHz: {'<' if grenze else ''}{dbc:+.1f} dBc")
+        except (Abbruch, Uebersteuert, RuntimeError, sicherheit.SendeSperre) as exc:
+            erg.fehler = str(exc)
+            self.melde(f"{band}: {exc}")
+            return erg
+        finally:
+            stand["stop"] = True
+            try:
+                self.tx.stoppe_senden()
+            except Exception:                         # noqa: BLE001 – Gerät evtl. schon weg
+                pass
+        einst = {k: getattr(self.tx, a) for k, a in (("txvga", "txvga"), ("txgain", "txgain"),
+                                                     ("txpower_db", "tx_leistung_db")) if hasattr(self.tx, a)}
+        erg.protokoll = {
+            "datum": datetime.date.today().isoformat(), "pep_dbm": float(e.pep_dbm), "f_hz": round(signal),
+            "einstellung": einst, "filter": e.filter, "messempfaenger": self.rx_kennung, "quelle": "test bench",
+            "regelwerk": freigabe.regelwerk(), "freigegeben": False,
+            "anteile": [a for a in anteile if not a.get("nicht_gemessen")],
+            "nicht_gemessen": [a["name"] for a in anteile if a.get("nicht_gemessen")],
+            "korrektur": dict(erg.korrektur),
+        }
+        return erg
+
+    def alle(self, e: Einstellung) -> list[Ergebnis]:
+        aus = []
+        try:
+            for b in e.baender:
+                if self.abbruch.is_set():
+                    break
+                aus.append(self.band(b, e))
+                time.sleep(0.5)
+        finally:
+            if self.rx.empfaengt:
+                self.rx.stoppe_empfang()
+        return aus

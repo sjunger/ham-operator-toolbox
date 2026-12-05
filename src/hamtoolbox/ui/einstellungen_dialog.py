@@ -39,7 +39,9 @@ def verstaerkung_aus(text: str) -> dict:
     return werte
 
 
-EIGENE_SPALTEN = ("bandfilter", "iq_re", "iq_im", "iq_baender")      # stehen in eigenen Spalten, nicht unter „Gain“
+EIGENE_SPALTEN = ("bandfilter", "iq_re", "iq_im", "iq_baender", "lo_baender")      # stehen in eigenen Spalten, nicht unter „Gain“
+#: Gerätearten mit Freigabe je Band (SDR und Selbstbau; CAT-Funkgeräte brauchen keine)
+FREIGABE_ARTEN = ("hackrf", "esp32c5", "espdr-c5")
 IQ_MUSTER = r"^\s*(-?\d*\.?\d+\s*,\s*-?\d*\.?\d+)?\s*$"
 
 
@@ -68,42 +70,52 @@ def iq_feld(text: str = "") -> QLineEdit:
 
 
 class IqBaenderDialog(QDialog):
-    """I/Q-Korrektur je Amateurband; ein leeres Band nimmt den allgemeinen Wert der Gerätezeile."""
+    """I/Q- und LO-Korrektur je Amateurband; ein leeres Band nimmt bei I/Q den allgemeinen Wert der Gerätezeile,
+    bei LO keine Korrektur."""
 
-    def __init__(self, baender: dict, parent=None):
+    def __init__(self, baender: dict, lo_baender: dict | None = None, parent=None):
         super().__init__(parent)
         from hamtoolbox.geraete import sicherheit
-        self.setWindowTitle("I/Q correction per band")
+        lo_baender = lo_baender or {}
+        self.setWindowTitle("Corrections per band")
         lay = QVBoxLayout(self)
-        hinweis = QLabel("Per band, measured with werkzeuge/messung/spiegel_zwei_hackrf.py --einmessen. "
-                         "Empty: the general value of the device row applies.")
+        hinweis = QLabel("Per band, calibrated in the test bench (lab mode). I/Q correction suppresses the image, "
+                         "LO correction the LO leakage. Empty I/Q: the general value of the device row applies; "
+                         "empty LO: no LO correction.")
         hinweis.setWordWrap(True)
         lay.addWidget(hinweis)
         namen = [n for _a, _b, n in sicherheit.baender_der_region()]
-        self.tabelle = QTableWidget(len(namen), 2)
-        self.tabelle.setHorizontalHeaderLabels(["Band", "I/Q correction"])
+        self.tabelle = QTableWidget(len(namen), 3)
+        self.tabelle.setHorizontalHeaderLabels(["Band", "I/Q correction", "LO correction"])
         self.tabelle.verticalHeader().hide()
-        self.tabelle.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        for spalte in (1, 2):
+            self.tabelle.horizontalHeader().setSectionResizeMode(spalte, QHeaderView.ResizeMode.Stretch)
         for r, name in enumerate(namen):
             item = QTableWidgetItem(name)
             item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
             self.tabelle.setItem(r, 0, item)
             w = baender.get(name)
             self.tabelle.setCellWidget(r, 1, iq_feld(iq_text({"iq_re": w[0], "iq_im": w[1]}) if w else ""))
+            w = lo_baender.get(name)
+            self.tabelle.setCellWidget(r, 2, iq_feld(iq_text({"iq_re": w[0], "iq_im": w[1]}) if w else ""))
         lay.addWidget(self.tabelle)
         knoepfe = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         knoepfe.accepted.connect(self.accept)
         knoepfe.rejected.connect(self.reject)
         lay.addWidget(knoepfe)
-        self.resize(360, 640)
+        self.resize(480, 640)
 
-    def werte(self) -> dict:
+    def werte(self, spalte: int = 1) -> dict:
+        """Werte je Band: Spalte 1 I/Q-Korrektur, Spalte 2 LO-Korrektur."""
         aus = {}
         for r in range(self.tabelle.rowCount()):
-            v = iq_aus(self.tabelle.cellWidget(r, 1).text())
+            v = iq_aus(self.tabelle.cellWidget(r, spalte).text())
             if v:
                 aus[self.tabelle.item(r, 0).text()] = [v["iq_re"], v["iq_im"]]
         return aus
+
+    def lo_werte(self) -> dict:
+        return self.werte(2)
 
 
 class IqZelle(QWidget):
@@ -121,22 +133,26 @@ class IqZelle(QWidget):
         lay.addWidget(self.feld)
         lay.addWidget(self.knopf)
         self.baender = {n: list(w) for n, w in v.get("iq_baender", {}).items()}
+        self.lo_baender = {n: list(w) for n, w in v.get("lo_baender", {}).items()}
         self._beschriften()
 
     def _beschriften(self) -> None:
-        self.knopf.setText(f"Bands ({len(self.baender)})" if self.baender else "Bands…")
-        self.knopf.setToolTip("I/Q correction per band" + (": " + ", ".join(self.baender) if self.baender else ""))
+        alle = sorted(set(self.baender) | set(self.lo_baender))
+        self.knopf.setText(f"Bands ({len(alle)})" if alle else "Bands…")
+        self.knopf.setToolTip("Corrections per band" + (": " + ", ".join(alle) if alle else ""))
 
     def _baender(self) -> None:
-        d = IqBaenderDialog(self.baender, self)
+        d = IqBaenderDialog(self.baender, self.lo_baender, self)
         if d.exec():
-            self.baender = d.werte()
+            self.baender, self.lo_baender = d.werte(), d.lo_werte()
             self._beschriften()
 
     def werte(self) -> dict:
         v = iq_aus(self.feld.text())
         if self.baender:
             v["iq_baender"] = {n: list(w) for n, w in self.baender.items()}
+        if self.lo_baender:
+            v["lo_baender"] = {n: list(w) for n, w in self.lo_baender.items()}
         return v
 
 
@@ -144,7 +160,7 @@ class EinstellungenDialog(QDialog):
     def __init__(self, e: Einstellungen, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Settings")
-        self.resize(980, 600)
+        self.resize(1100, 600)
         self.e = e
         lay = QVBoxLayout(self)
         self.reiter = QTabWidget()
@@ -177,22 +193,26 @@ class EinstellungenDialog(QDialog):
 
         gb = QGroupBox("Devices")
         gl = QVBoxLayout(gb)
-        self.tabelle = QTableWidget(0, 7)
+        self.tabelle = QTableWidget(0, 8)
         self.tabelle.setHorizontalHeaderLabels(["Device", "ID", "Role", "Error [ppm]", "Gain", "Band filter",
-                                                "I/Q correction"])
+                                                "I/Q correction", "Release"])
         self.tabelle.horizontalHeaderItem(5).setToolTip(
             "External band filter fitted at the transmitter output: the HackRF may then transmit on bands narrower than "
             "its 1.75 MHz filter (HF, 4 m) – center, signal and image stay in the band, the filter keeps the rest out")
         self.tabelle.horizontalHeaderItem(6).setToolTip(
             "Suppresses the image of the HackRF transmitter: the values iq_re, iq_im that "
             "werkzeuge/messung/iq_kalibrieren.py measures, e.g. -0.0108, -0.0104. Empty: no correction. "
-            "Bands…: own values per band (above about 1 GHz the correction depends on the frequency)")
+            "Bands…: own values per band, also the LO correction (above about 1 GHz the correction depends on the "
+            "frequency) – calibrated in the test bench (lab mode)")
+        self.tabelle.horizontalHeaderItem(7).setToolTip(
+            "Bands on which the device may transmit in normal operation. Without a release, SDR and home-built "
+            "transmitters work in lab mode via cable only; transceivers with CAT need no release")
         self.tabelle.verticalHeader().hide()
         self.tabelle.setWordWrap(False)
         self.tabelle.setTextElideMode(Qt.TextElideMode.ElideMiddle)   # Ende der Seriennummer bzw. des Ports bleibt sichtbar
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.tabelle.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        for spalte in (0, 2, 3, 4, 5, 6):   # nichts abschneiden; nur die ID darf gekürzt werden
+        for spalte in (0, 2, 3, 4, 5, 6, 7):   # nichts abschneiden; nur die ID darf gekürzt werden
             self.tabelle.horizontalHeader().setSectionResizeMode(spalte, QHeaderView.ResizeMode.ResizeToContents)
         self.tabelle.cellDoubleClicked.connect(lambda r, _s: self._cat(r)
                                                if self.tabelle.item(r, 1).text().startswith("cat:") else None)
@@ -409,6 +429,9 @@ class EinstellungenDialog(QDialog):
             filt.setToolTip(self.tabelle.horizontalHeaderItem(5).toolTip())
             self.tabelle.setCellWidget(r, 5, filt)
             self.tabelle.setCellWidget(r, 6, IqZelle(g.verstaerkung, self.tabelle.horizontalHeaderItem(6).toolTip()))
+        if g.kennung.split(":", 1)[0] in FREIGABE_ARTEN:
+            from hamtoolbox.ui.freigabe_dialog import FreigabeZelle
+            self.tabelle.setCellWidget(r, 7, FreigabeZelle(g.name or g.kennung, g.freigabe))
 
     def _suchen(self) -> None:
         vorhanden = self._kennungen()
@@ -460,9 +483,13 @@ class EinstellungenDialog(QDialog):
             iq = self.tabelle.cellWidget(r, 6)
             if isinstance(iq, IqZelle):
                 v.update(iq.werte())
-            neu.append(Geraet(kennung=self.tabelle.item(r, 1).text(), rolle=self.tabelle.cellWidget(r, 2).currentData(),
+            kennung = self.tabelle.item(r, 1).text()
+            zelle = self.tabelle.cellWidget(r, 7)
+            alt = e.geraet(kennung)
+            fg = zelle.freigaben if zelle is not None else (alt.freigabe if alt else {})
+            neu.append(Geraet(kennung=kennung, rolle=self.tabelle.cellWidget(r, 2).currentData(),
                               name=self.tabelle.item(r, 0).text(), ppm=self.tabelle.cellWidget(r, 3).value(),
-                              verstaerkung=v))
+                              verstaerkung=v, freigabe=fg))
         e.geraete = neu
         e.dienste.ntp_server = self.ntp.text().strip() or "pool.ntp.org"
         e.dienste.wsprnet = self.wsprnet.isChecked()

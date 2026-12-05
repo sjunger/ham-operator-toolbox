@@ -26,7 +26,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from hamtoolbox.geraete import sicherheit
+from hamtoolbox.geraete import freigabe, sicherheit
 from hamtoolbox.geraete.basis import (Faehigkeiten, GeraeteFehler, IqBlock, RxQuelle, SendeQuelle, TxSenke,
                                    Zeitbezug)
 
@@ -308,6 +308,7 @@ class ESP32C5(RxQuelle, TxSenke):
         von, bis = belegt_hz or (mitte_hz - rate / 2, mitte_hz + rate / 2)
         # DAC-Abbilder bei ±500 kHz (Phase 0: −17 … −25 dBc) gehören zum Durchlassbereich
         sicherheit.pruefe(mitte_hz, von, bis, durchlass_hz=TX_DURCHLASS_HZ, kabeltest=kabeltest)
+        freigabe.pruefe(self.kennung, self.name, mitte_hz, {"txgain": self.txgain}, kabeltest)
         self.oeffnen()
         assert self.p
         self.stoppe_empfang()

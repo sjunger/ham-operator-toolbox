@@ -19,7 +19,7 @@ from hamtoolbox.dienste.standort import parse_location
 from hamtoolbox.empfang import Empfang
 from hamtoolbox.modi.ablauf import Dekodierer, SlotErgebnis, SlotSammler
 from hamtoolbox.geraete.basis import TxSenke
-from hamtoolbox.geraete import sicherheit
+from hamtoolbox.geraete import freigabe, sicherheit
 from hamtoolbox.geraete.sicherheit import SendeSperre
 from hamtoolbox.modi import sender as sendemodul
 from hamtoolbox.modi import betriebsarten as ba
@@ -273,6 +273,12 @@ class Hauptfenster(QMainWindow):
         self.labor_aktion.setCheckable(True)
         self.labor_aktion.toggled.connect(self._labor)
         menue.addAction(self.labor_aktion)
+        self.pruefplatz_aktion = QAction("Test bench … (lab mode)", self)
+        self.pruefplatz_aktion.setToolTip("Measure unwanted emissions of a transmitter per band with a second SDR and "
+                                          "calibrate its corrections – the basis for releasing it for normal operation")
+        self.pruefplatz_aktion.setEnabled(False)
+        self.pruefplatz_aktion.triggered.connect(self.pruefplatz)
+        menue.addAction(self.pruefplatz_aktion)
         self.es_aktion = QAction("Sporadic-E tab (FT8/FT4/Q65 on 10/6/4/2 m)", self)
         self.es_aktion.setCheckable(True)
         self.es_aktion.setChecked(self.e.sitzung.es_reiter)
@@ -1035,6 +1041,7 @@ class Hauptfenster(QMainWindow):
             pass
 
     def _geraete_liste(self) -> None:
+        freigabe.setze(self.e.geraete)                # Sendefreigabe je Gerät und Band (nicht im Labormodus)
         eintraege = [(g.kennung, g.name or g.kennung) for g in self.e.geraete if "empfang" in g.rolle]
         if not eintraege:
             eintraege = [(g.kennung, g.name) for g in geraete.suche() if g.empfang]
@@ -1270,8 +1277,31 @@ class Hauptfenster(QMainWindow):
                 return
         self.halt_tx()
         sicherheit.FREIGABE.labor = an
+        self.pruefplatz_aktion.setEnabled(an)
         self._pruefmodus_anzeigen()
         self._baender_anbieten()
+
+    def pruefplatz(self) -> None:
+        """Prüfplatz öffnen: Empfang und Sendegerät der Hauptansicht freigeben, damit der Prüfplatz beide SDR nutzt."""
+        from hamtoolbox.ui.pruefplatz_dialog import PruefplatzDialog
+        if not sicherheit.FREIGABE.labor:
+            return
+        self.halt_tx()
+        if self.empfang.laeuft:
+            self.kopf.start.setChecked(False)
+        if self.tx_geraet:
+            try:
+                self.tx_geraet.schliessen()
+            except Exception:
+                log.exception("Transmitter could not be closed")
+            self.tx_geraet = None
+
+        def speichern():
+            if self._sitzung_speichern:              # übergebene Einstellungen (Tests) nicht in die Datei schreiben
+                konfiguration.speichere(self.e)
+            freigabe.setze(self.e.geraete)
+
+        PruefplatzDialog(self.e, speichern, self).exec()
 
     def ueber(self) -> None:
         QMessageBox.about(self, "About HAM Operator Toolbox",

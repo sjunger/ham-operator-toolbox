@@ -20,7 +20,7 @@ from collections.abc import Callable
 
 import numpy as np
 
-from hamtoolbox.geraete import sicherheit
+from hamtoolbox.geraete import freigabe, sicherheit
 from hamtoolbox.geraete.basis import (Faehigkeiten, GeraeteFehler, IqBlock, RxQuelle, SendeQuelle, TxSenke,
                                    Zeitbezug)
 
@@ -132,11 +132,17 @@ def vorverzerren(x: np.ndarray, k: complex) -> np.ndarray:
     return ((x - k * np.conj(x)) / (1.0 + abs(k))).astype(np.complex64)
 
 
+def lo_korrigieren(x: np.ndarray, d: complex) -> np.ndarray:
+    """Gleichanteil d gegen das LO-Übersprechen addieren; geteilt durch 1 + |d| bleibt |x| ≤ 1."""
+    return ((x + d) / (1.0 + abs(d))).astype(np.complex64)
+
+
 class HackRF(RxQuelle, TxSenke):
     """Ein HackRF One. Halbduplex: Empfang und Senden schließen sich am selben Gerät aus."""
 
     def __init__(self, kennung: str, ppm: float = 0.0, lna: int = 24, vga: int = 20, txvga: int = 0,
-                 bandfilter: bool = False, iq_k: complex = 0j, iq_baender: dict[str, complex] | None = None):
+                 bandfilter: bool = False, iq_k: complex = 0j, iq_baender: dict[str, complex] | None = None,
+                 lo_baender: dict[str, complex] | None = None):
         super().__init__(ppm)
         #: Vorverzerrung gegen den Spiegel beim Senden: gesendet wird (x − k·x̄)/(1 + |k|). Der HackRF hat auf KW kaum
         #: Spiegelunterdrückung (V31: Spiegel −1,5 … −2,5 dB); k wird mit werkzeuge/messung/iq_kalibrieren.py eingemessen
@@ -145,6 +151,10 @@ class HackRF(RxQuelle, TxSenke):
         #: k je Amateurband (Name wie in sicherheit, z. B. "13 cm"); gilt statt iq_k, wenn die Sendemitte in dem Band
         #: liegt. Ab etwa 1 GHz hängt k von der Frequenz ab (V36: k aus KW verschlechtert 13 cm um 8 dB)
         self.iq_baender = {n: complex(k) for n, k in (iq_baender or {}).items()}
+        #: LO-Korrektur je Band: ein kleiner Gleichanteil d im Basisband hebt das Übersprechen des LO auf (V36: LO-Rest
+        #: −35 … −43 dBc). `lo_d` gilt für alle Bänder ohne eigenen Wert und darf sich während einer Aussendung ändern
+        self.lo_baender = {n: complex(d) for n, d in (lo_baender or {}).items()}
+        self.lo_d = 0j
         #: externes Bandfilter am Ausgang (Haken unter Einstellungen → Geräte): auf Bändern, die schmaler sind als das
         #: Basisbandfilter (KW, 4 m), darf gesendet werden, solange Mitte, Signal und Spiegel im Band liegen
         self.bandfilter = bool(bandfilter)
@@ -274,6 +284,10 @@ class HackRF(RxQuelle, TxSenke):
         """I/Q-Korrektur für das Band der Sendemitte: Eintrag fürs Band, sonst der allgemeine Wert iq_k."""
         return self.iq_baender.get(band_name, self.iq_k) if band_name else self.iq_k
 
+    def lo_d_fuer(self, band_name: str | None) -> complex:
+        """LO-Korrektur für das Band der Sendemitte: Eintrag fürs Band, sonst lo_d."""
+        return self.lo_baender.get(band_name, self.lo_d) if band_name else self.lo_d
+
     def starte_senden(self, mitte_hz: float, rate: float, quelle: SendeQuelle,
                       beim_ende: Callable[[], None] | None = None,
                       belegt_hz: tuple[float, float] | None = None, kabeltest: bool = False) -> None:
@@ -284,6 +298,7 @@ class HackRF(RxQuelle, TxSenke):
         filter_hz = tx_filter_hz(mitte_hz, belegt_hz)
         sicherheit.pruefe(mitte_hz, von, bis, durchlass_hz=max(filter_hz, rate if not belegt_hz else 0),
                           kabeltest=kabeltest, bandfilter=self.bandfilter)
+        freigabe.pruefe(self.kennung, self.name, mitte_hz, {"txvga": self.txvga}, kabeltest)
         if self._rx_aktiv:
             raise GeraeteFehler(f"{self.name} is receiving (half duplex) – stop receiving first")
         if not 0 <= self.txvga <= 47:
@@ -315,6 +330,9 @@ class HackRF(RxQuelle, TxSenke):
             k = self.iq_k_fuer(band_name)
             if k:
                 x = vorverzerren(x, k)
+            d = self.lo_d_fuer(band_name)
+            if d:
+                x = lo_korrigieren(x, d)
             m = min(len(x), n // 2)
             puffer[0:2 * m:2] = np.clip(np.round(x[:m].real * 127), -127, 127)
             puffer[1:2 * m:2] = np.clip(np.round(x[:m].imag * 127), -127, 127)

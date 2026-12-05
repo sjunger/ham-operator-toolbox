@@ -13,6 +13,13 @@ def eigenes_home(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def keine_freigabeverwaltung(monkeypatch):
+    """Die Sendefreigabe je Gerät setzt das Hauptfenster global; jeder Test beginnt ohne (wie die Messskripte)."""
+    from hamtoolbox.geraete import freigabe
+    monkeypatch.setattr(freigabe, "FREIGABEN", None)
+
+
+@pytest.fixture(autouse=True)
 def kein_regenradar(monkeypatch):
     """Tests rufen den DWD-Kartendienst nie ab (Regenradar der Rain-Scatter-Ansicht)."""
     from hamtoolbox.dienste import regenradar

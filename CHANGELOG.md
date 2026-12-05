@@ -7,6 +7,13 @@ versioning according to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Release per device and band** for normal operation. Transceivers with CAT need none; SDR and home-built
+  transmitters (HackRF, ESP32-C5) without a release transmit in lab mode via cable only. A release needs a measurement
+  report; HAM Operator Toolbox rates it against the limits for unwanted emissions (Germany: BNetzA Vfg. 33/2007, USA: 47 CFR
+  97.307, elsewhere ITU-R SM.329) and asks for confirmation if they are exceeded. Settings → Devices → Release.
+- **Test bench** in lab mode (HAM Operator Toolbox → Test bench …): a second SDR measures LO leakage, image and harmonics of the
+  device under test per band, calibrates the HackRF's I/Q and LO correction and stores the report in the device.
+- **LO correction per band** for the HackRF (suppresses the LO leakage), next to the I/Q correction under Bands….
 - **I/Q correction per band** for the HackRF (Settings → Devices → I/Q correction → Bands…). Above about 1 GHz the
   correction depends on the frequency: the HF value improves 2 m and 70 cm, but makes 13 cm worse. With a value measured
   per band (`werkzeuge/messung/spiegel_zwei_hackrf.py --einmessen`) the image is at −52 … −63 dBc on 2 m … 13 cm.

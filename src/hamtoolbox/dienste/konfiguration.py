@@ -55,6 +55,7 @@ class Geraet:
     name: str = ""
     ppm: float = 0.0           # Frequenzfehler (+ = LO zu hoch), wird beim Abstimmen ausgeglichen
     verstaerkung: dict = field(default_factory=dict)  # gerätespezifisch, z. B. {"lna": 24, "vga": 20}
+    freigabe: dict = field(default_factory=dict)      # je Band Messprotokoll und Freigabe (geraete/freigabe.py)
 
 
 @dataclass

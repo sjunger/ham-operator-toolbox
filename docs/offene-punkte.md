@@ -146,11 +146,32 @@ gelöscht, bis es im Changelog steht.
       – [ ] 6 cm nicht belastbar (Signal 35 dB schwächer, Schätzung ohne Ergebnis) – mit Dämpfungsglied bis 6 GHz wiederholen
       – [x] I/Q-Korrektur je Band in der App (Nutzer 05.12.): Einstellungen → Geräte → „I/Q correction“ → „Bands…“;
         ein leeres Band nimmt den allgemeinen Wert
-      – [ ] Danach entscheiden:
-        Warnung/Sperre beim Senden mit HackRF, Bandfilter-Haken für KW zurücknehmen?
+      – [x] Danach entscheiden (Nutzer 05.12.): Freigabe je Gerät und Band, siehe „Freigabe und Prüfplatz“ unten.
+        Bandfilter-Haken für KW bleibt (Grundlage der KW-Freigabe ist dann das Messprotokoll mit Filter).
         Skript vorbereitet (04.12.): `werkzeuge/messung/spiegel_zwei_hackrf.py` – zweiter HackRF ohne AGC, LO-Rest und
         Spiegel je Band ohne/mit `--k`, `--einmessen` für k fürs Band, Quarzversatz wird gesucht, Übersteuerung
         gemeldet; im Nachbau geprüft (Werte exakt wiedergefunden, auch bei 121 kHz Versatz auf 6 cm)
+
+## Freigabe und Prüfplatz (Nutzer 05.12.2026)
+Selbstbau ist die DNA des Amateurfunks: SDR und Selbstbaugeräte sollen auch im normalen Betrieb nutzbar sein, der
+Labormodus wird zum Prüfplatz für alles, was nicht per CAT gesteuert wird.
+- [x] Grenzwerte nachgeschlagen: `docs/grenzwerte-nebenaussendungen.md` (DE Vfg. 33/2007 im Original, ITU-R SM.329-12
+      im Original, USA 47 CFR 97.307; übrige Länder nach ITU)
+- [x] Freigabe je Gerät und Band (`geraete/freigabe.py`): CAT-Funkgeräte ohne Freigabe; HackRF, ESP32-C5 ohne
+      Freigabe nur im Labormodus. Freigabe nur mit Messprotokoll; überschrittene Grenzwerte erst nach Bestätigung.
+      Sendepegel im Betrieb höchstens wie bei der Messung (txvga/txgain/txpower_db)
+- [x] Einstellungen → Geräte → Spalte „Release“: Protokolle ansehen, von Hand eintragen, Bänder freigeben
+- [x] LO-Korrektur je Band im HackRF (Gleichanteil gegen das LO-Übersprechen), unter „Bands…“ neben I/Q
+- [x] Prüfplatz im Labormodus (HAM Operator Toolbox → Test bench …): Prüfling + Messempfänger, je Band LO-Rest, Spiegel und
+      Oberwellen (soweit in Amateurbändern), I/Q- und LO-Korrektur einmessen, Bewertung gegen die Grenzwerte,
+      Speichern ins Gerät; im Nachbau getestet
+- [ ] Prüfplatz live mit zwei HackRF (2 m … 13 cm) – braucht Sendefreigabe; Ausgangsleistung (PEP) des HackRF bei
+      TX-VGA 20 messen oder abschätzen (für die Absolutgrenzen nötig)
+- [ ] Entscheiden: Oberwellen liegen meist außerhalb der Amateurbänder (z. B. 2 m → 288 MHz). Darf der
+      Messempfänger am Prüfplatz dafür außerhalb der Bänder abstimmen (nur Empfang, über Kabel)? Bisher Regel:
+      keine Abstimmung außerhalb. Ohne das bleiben 2f/4f/5f „nicht gemessen“
+- [ ] Bereitschafts-/Empfangsgrenzen (DE: −57 dBm bzw. −47 dBm) im Prüfplatz messen
+- [ ] Länder außer DE/USA einzeln prüfen (UK, Kanada, Australien, Japan …)
 
 ## Tests, die noch ausstehen
 - [x] FreeDV live über die HackRF-Kabelstrecke (V21: 700D, 700E, 1600 ohne Bitfehler)

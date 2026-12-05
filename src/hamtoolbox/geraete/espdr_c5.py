@@ -29,7 +29,7 @@ from collections.abc import Callable
 import numpy as np
 from scipy import signal
 
-from hamtoolbox.geraete import sicherheit
+from hamtoolbox.geraete import freigabe, sicherheit
 from hamtoolbox.geraete.basis import (Faehigkeiten, GeraeteFehler, IqBlock, RxQuelle, SendeQuelle, TxSenke,
                                    Zeitbezug)
 
@@ -330,6 +330,7 @@ class EspdrC5(RxQuelle, TxSenke):
         _, _, thermal, txlink, txmodes = _espdr()
         von, bis = belegt_hz or (mitte_hz - rate / 2, mitte_hz + rate / 2)
         sicherheit.pruefe(mitte_hz, von, bis, durchlass_hz=TX_DURCHLASS_HZ, kabeltest=kabeltest)
+        freigabe.pruefe(self.kennung, self.name, mitte_hz, {"txpower_db": self.tx_leistung_db}, kabeltest)
         if not txlink.in_band(mitte_hz, "esp32c5"):
             raise GeraeteFehler(f"ESP32-C5 (espdr) transmits only on {txlink.bands_text('esp32c5')}")
         if max(abs(von - mitte_hz), abs(bis - mitte_hz)) > txmodes.MAX_Q4 * txmodes.Q4_HZ:
