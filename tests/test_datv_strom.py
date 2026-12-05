@@ -304,10 +304,12 @@ def test_datv_reiter_empfaengt_bild_aus_datei(tmp_path, norm):
     f.datv._empfang_anstossen()
     assert f._datv_rx is not None
     ende = time.time() + 30
-    while time.time() < ende and f._datv_rx[1].bild()[0] < 5:
+    emp = f._datv_rx[1]
+    # Bis 5 Bilder da sind und Sync besteht: an der Nahtstelle der Dateischleife bricht der Strom ab, der Empfänger
+    # verliert dort kurz den Sync und fängt sich neu (wackelte bis 05.12.2026, wenn die Prüfung genau dort lag)
+    while time.time() < ende and not (emp.bild()[0] >= 5 and emp.stand.sync):
         app.processEvents()
         time.sleep(0.05)
-    emp = f._datv_rx[1]
     assert emp.stand.sync and emp.stand.pakete > 100 and emp.bild()[0] >= 5
     assert type(f.datv.parameter()) is type(par) and emp.par == par
     ende = time.time() + 3                    # Anzeige folgt im Takt des Reiters (früher wackelte der Test daran)

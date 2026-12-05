@@ -169,7 +169,8 @@ Labormodus wird zum Prüfplatz für alles, was nicht per CAT gesteuert wird.
       um etwa 24 dB, Oberwellen ≤ −53 dBc; Fenster live auf 2 m (Warnband, Speichern, Sperre ohne Freigabe)
 - [ ] Ausgangsleistung (PEP) des HackRF je Band messen (Leistungsmesser) – Voraussetzung für eine echte Freigabe
 - [ ] 6 cm mit Dämpfungsglied/Kabel bis 6 GHz wiederholen
-- [ ] Wackelnder Test `test_datv_reiter_empfaengt_bild_aus_datei[3]` (etwa jeder 5. Lauf: Sync am Dateiende verloren)
+- [x] Wackelnder Test `test_datv_reiter_empfaengt_bild_aus_datei[3]` behoben (05.12.): wartet jetzt auch auf Sync –
+      an der Nahtstelle der Dateischleife fängt sich der Empfänger kurz neu
 - [x] Oberwellen außerhalb der Amateurbänder (Nutzer 05.12.: „Ja, nur Prüfplatz“): dort darf der Messempfänger
       außerhalb abstimmen – nur Empfang, über Kabel. Oberwellen jenseits seines Empfangsbereichs (HackRF: 6 GHz)
       bleiben „nicht gemessen“. Warnhinweis (Nutzer 05.12.): in der Startbestätigung, als oranges Band im Prüfplatz,
