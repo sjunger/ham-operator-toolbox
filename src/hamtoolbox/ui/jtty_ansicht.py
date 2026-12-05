@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QGridLayout, QHBoxLayout, QHea
 from hamtoolbox.dienste import makros as makrodienst
 from hamtoolbox.ui.makros import MakroDialog
 from hamtoolbox.modi import jtty
+from hamtoolbox.ui import festbreit
 
 
 class JttyAnsicht(QWidget):
@@ -36,8 +37,7 @@ class JttyAnsicht(QWidget):
         for i in range(3):
             k.setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
         k.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
-        schrift = self.liste.font()
-        schrift.setFamily("Menlo")
+        schrift = festbreit(self.liste.font())
         self.liste.setFont(schrift)
         self.liste.cellDoubleClicked.connect(self._doppelklick)
         lay.addWidget(self.liste, 1)

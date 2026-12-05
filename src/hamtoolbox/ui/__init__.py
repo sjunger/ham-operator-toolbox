@@ -1,6 +1,26 @@
 """Oberfläche: ein Fenster, angelehnt an WSJT-X."""
 
 
+def festbreit_familie() -> str:
+    """Festbreitenschrift für Tabellen, Empfangstexte und die Frequenzanzeige: Menlo auf dem Mac, sonst die des
+    Systems (Windows Consolas, Linux z. B. DejaVu Sans Mono) – „Menlo“ fehlt dort, die Ersatzschrift wäre
+    meist nicht festbreit und verschöbe Spalten."""
+    import sys
+    if sys.platform == "darwin":
+        return "Menlo"
+    from PySide6.QtGui import QFontDatabase
+    return QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont).family()
+
+
+def festbreit(schrift):
+    """Kopie von `schrift` in der Festbreitenschrift (Größe bleibt)."""
+    from PySide6.QtGui import QFont
+    f = QFont(schrift)
+    f.setFamily(festbreit_familie())
+    f.setStyleHint(QFont.StyleHint.Monospace)
+    return f
+
+
 def formulare_ausrichten(wurzel) -> None:
     """Formulare links ausrichten und Eingabefelder mitwachsen lassen. Auf macOS setzt Qt QFormLayout sonst
     zentriert und mit fester Feldbreite – die Bedienung stünde schmal in der Mitte breiter Fenster."""

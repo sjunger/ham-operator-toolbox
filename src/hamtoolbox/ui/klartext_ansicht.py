@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (QCheckBox, QGridLayout, QHBoxLayout, QLabel, QLin
 
 from hamtoolbox.dienste import makros as makrodienst
 from hamtoolbox.ui.makros import CqSchleife, MakroDialog
+from hamtoolbox.ui import festbreit
 
 _RUF = re.compile(r"^(?=.*\d)(?=.*[A-Z])[A-Z0-9/]{3,11}$")
 
@@ -84,8 +85,7 @@ class KlartextAnsicht(QWidget):
 
         self.empfang = QPlainTextEdit()
         self.empfang.setReadOnly(True)
-        schrift = self.empfang.font()
-        schrift.setFamily("Menlo")
+        schrift = festbreit(self.empfang.font())
         self.empfang.setFont(schrift)
         self.empfang.setMaximumBlockCount(5000)
         self.empfang.mouseDoubleClickEvent = self._doppelklick

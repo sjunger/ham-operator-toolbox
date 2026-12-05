@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QFormLayout, QGroup
 
 from hamtoolbox.modi.packet import aprs, ax25
 from hamtoolbox.modi.packet import verbindung as vb
+from hamtoolbox.ui import festbreit
 
 SPALTEN = ("UTC", "From", "To", "Path", "Content", "APRS")
 
@@ -151,8 +152,7 @@ class PacketAnsicht(QWidget):
         self.terminal.setReadOnly(True)
         self.terminal.setMaximumBlockCount(3000)
         self.terminal.setMinimumHeight(90)
-        schrift = self.terminal.font()
-        schrift.setFamily("Menlo")
+        schrift = festbreit(self.terminal.font())
         self.terminal.setFont(schrift)
         vl.addWidget(self.terminal)
         self.v_eingabe = QLineEdit()

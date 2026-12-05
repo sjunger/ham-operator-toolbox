@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QComb
                                QSizePolicy, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from hamtoolbox.modi.nachrichten import standard
+from hamtoolbox.ui import festbreit
 
 SPALTEN = ("UTC", "dB", "DT", "Freq", "Message")
 
@@ -64,8 +65,7 @@ class Meldungsliste(QTableWidget):
         for i in range(len(SPALTEN) - 1):
             kopf.setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
         kopf.setSectionResizeMode(len(SPALTEN) - 1, QHeaderView.ResizeMode.Stretch)
-        schrift = self.font()
-        schrift.setFamily("Menlo")
+        schrift = festbreit(self.font())
         self.setFont(schrift)
 
     def _doppel(self, zeile: int, _spalte: int) -> None:

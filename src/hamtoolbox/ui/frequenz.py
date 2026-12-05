@@ -10,6 +10,7 @@ from __future__ import annotations
 from PySide6.QtCore import QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter
 from PySide6.QtWidgets import QLineEdit, QSizePolicy, QWidget
+from hamtoolbox.ui import festbreit_familie
 
 
 class FrequenzAnzeige(QWidget):
@@ -22,7 +23,8 @@ class FrequenzAnzeige(QWidget):
         self._wahl: int | None = 3            # gewählte Stelle (Zehnerpotenz in Hz), Vorgabe 1 kHz
         self._maus: int | None = None
         self._felder: list[tuple[QRect, int | None]] = []
-        self.schrift = QFont("Menlo", punkte)
+        self.schrift = QFont(festbreit_familie(), punkte)
+        self.schrift.setStyleHint(QFont.StyleHint.Monospace)
         self.schrift.setBold(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setMouseTracking(True)

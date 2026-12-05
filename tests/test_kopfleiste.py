@@ -110,6 +110,17 @@ def test_frequenzanzeige():
     assert abs(w.value() - 2320.065) < 1e-9
 
 
+def _breiteste(fenster, n=8):
+    """Für die Fehlermeldung: die sichtbaren Teile mit der größten Mindestbreite (Klasse, Text, Breite, Schrift)."""
+    from PySide6.QtWidgets import QWidget
+    teile = []
+    for w in fenster.findChildren(QWidget):
+        if w.isVisibleTo(fenster):
+            text = w.text()[:40] if hasattr(w, "text") and callable(w.text) else ""
+            teile.append((w.minimumSizeHint().width(), type(w).__name__, text, w.font().family()))
+    return sorted(teile, reverse=True)[:n]
+
+
 def test_mindestbreite_nur_vom_sichtbaren_arbeitsplatz():
     """Unsichtbare Arbeitsplätze und Reiter (z. B. das breite HELL-Bild) dürfen das Fenster nicht verbreitern.
     Schrift fest 12 px (Segoe UI 9 pt bei 100 % unter Windows, Grundschrift ohne Bildschirm unter macOS/Linux): die
@@ -129,7 +140,8 @@ def test_mindestbreite_nur_vom_sichtbaren_arbeitsplatz():
         for m in ("HELL", "FreeDV", "PSK31", "SSTV", "APRS/Packet", "FT8"):
             f.kopf.modus.setCurrentText(m)
             app.processEvents()
-            assert f.minimumSizeHint().width() < 1400, f"{m}: {f.minimumSizeHint().width()} px, Schrift {schrift.family()}"
+            assert f.minimumSizeHint().width() < 1400, \
+                f"{m}: {f.minimumSizeHint().width()} px, Schrift {schrift.family()}; breiteste Teile: {_breiteste(f)}"
         f.close()
     finally:
         app.setFont(vorher)

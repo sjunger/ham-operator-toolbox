@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QDialog, QDialogBut
                                QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from hamtoolbox.dienste import logbuch, logserver
+from hamtoolbox.ui import festbreit
 
 SPALTEN = ("Date", "UTC", "Callsign", "Band", "Mode", "Frequency", "sent", "rcvd", "Locator",
            "QRZ", "Club Log", "eQSL", "LoTW", "DCL", "Comment")
@@ -417,8 +418,7 @@ class CabrilloDialog(QDialog):
         lay.addLayout(oben)
         self.vorschau = QPlainTextEdit()
         self.vorschau.setReadOnly(True)
-        schrift = self.vorschau.font()
-        schrift.setFamily("Menlo")
+        schrift = festbreit(self.vorschau.font())
         self.vorschau.setFont(schrift)
         lay.addWidget(self.vorschau, 2)
         self.warn = QLabel("")
