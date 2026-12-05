@@ -251,6 +251,9 @@ der App heraus (Releases auf GitHub).
       - [x] CI baut die Pakete für Linux x86_64/arm64, macOS und Windows, prüft sie entpackt mit `--check` und
             stellt die ZIP-Dateien als Artefakte bereit (paket-…); codec2 überall im selben festen Stand
       - [ ] macOS-Paket auf einem Mac ohne Homebrew prüfen (Zertifikate, Bibliotheken, „Dennoch öffnen“)
+      - [ ] Windows: Mindestbreite des Fensters auf echtem Rechner prüfen (1366/1400 px, Skalierung 100 % und 125 %);
+            der CI-Test misst mit fester 12-px-Schrift, weil Qt ohne Bildschirm unter Windows eine viel breitere
+            Ersatzschrift nimmt (dort FT8 1679 px statt 1113 px)
       - [ ] Handbuch mit Screenshots als PDF, im Repository bereitgestellt (Nutzer 05.12.2026): Einrichtung,
             Geräte, jede Betriebsart mit Bild des Arbeitsplatzes, Log/Logserver; englisch wie die Software
 - [ ] Update aus der App: GitHub-Releases prüfen (abschaltbar), Änderungen anzeigen, passenden Installer laden,

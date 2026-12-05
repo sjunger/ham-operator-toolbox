@@ -111,16 +111,28 @@ def test_frequenzanzeige():
 
 
 def test_mindestbreite_nur_vom_sichtbaren_arbeitsplatz():
-    """Unsichtbare Arbeitsplätze und Reiter (z. B. das breite HELL-Bild) dürfen das Fenster nicht verbreitern."""
-    app, f = _fenster()
-    f.resize(1200, 800)
-    f.show()
-    app.processEvents()
-    for m in ("HELL", "FreeDV", "PSK31", "SSTV", "APRS/Packet", "FT8"):
-        f.kopf.modus.setCurrentText(m)
+    """Unsichtbare Arbeitsplätze und Reiter (z. B. das breite HELL-Bild) dürfen das Fenster nicht verbreitern.
+    Schrift fest 12 px (Segoe UI 9 pt bei 100 % unter Windows, Grundschrift ohne Bildschirm unter macOS/Linux): die
+    Ersatzschrift von Qt ohne Bildschirm unter Windows ist viel breiter und sagt über echte Rechner nichts."""
+    from PySide6.QtGui import QFont
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    vorher = app.font()
+    schrift = QFont(vorher)
+    schrift.setPixelSize(12)
+    app.setFont(schrift)
+    try:
+        app, f = _fenster()
+        f.resize(1200, 800)
+        f.show()
         app.processEvents()
-        assert f.minimumSizeHint().width() < 1400, m
-    f.close()
+        for m in ("HELL", "FreeDV", "PSK31", "SSTV", "APRS/Packet", "FT8"):
+            f.kopf.modus.setCurrentText(m)
+            app.processEvents()
+            assert f.minimumSizeHint().width() < 1400, f"{m}: {f.minimumSizeHint().width()} px, Schrift {schrift.family()}"
+        f.close()
+    finally:
+        app.setFont(vorher)
 
 
 @pytest.mark.parametrize("band,ap", [("80 m|FREEDV", "freedv"), ("20 m|PSK31", "klartext"), ("80 m|HELL", "hell"),
