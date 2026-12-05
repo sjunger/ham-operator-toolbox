@@ -676,6 +676,8 @@ def test_rigctld_ohne_shell_path(monkeypatch, tmp_path):
     prog = tmp_path / "rigctld"
     prog.write_text("#!/bin/sh\n")
     prog.chmod(0o755)
+    from hamtoolbox import nativ
+    monkeypatch.setattr(nativ, "NATIV", tmp_path / "leer")         # ohne mitgeliefertes rigctld (Anwenderpaket)
     monkeypatch.setenv("PATH", "/usr/bin:/bin")
     monkeypatch.setattr(cat, "SUCHORDNER", (str(tmp_path),))
     assert cat.programm_pfad("rigctld") == str(prog)
