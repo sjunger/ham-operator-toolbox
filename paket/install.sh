@@ -16,18 +16,15 @@ fi
 echo "== HAM Operator Toolbox: setup =="
 if command -v apt-get >/dev/null 2>&1; then
   echo
-  echo "1/3  Installing system packages (sound, Qt, HackRF, Hamlib, ffmpeg, codec2). Your password may be asked."
+  echo "1/3  Installing system packages (sound, Qt, HackRF, Hamlib, ffmpeg). Your password may be asked."
   PAKETE=(libportaudio2 libxcb-cursor0 libxkbcommon-x11-0 libegl1 libgl1 libfontconfig1 libdbus-1-3
           libhackrf0 hackrf libhamlib-utils ffmpeg)
-  # codec2 (FreeDV, M17): package name depends on the release
-  CODEC2="$(apt-cache --names-only search '^libcodec2-[0-9.]+$' 2>/dev/null | awk '{print $1}' | sort -V | tail -1)"
-  [ -n "$CODEC2" ] && PAKETE+=("$CODEC2")
   sudo apt-get update
   sudo apt-get install -y "${PAKETE[@]}"
 else
   echo
   echo "1/3  This is not a Debian-based system. Please install these with your package manager:"
-  echo "     PortAudio, libxcb-cursor, HackRF (libhackrf and its udev rule), Hamlib (rigctld), ffmpeg, codec2"
+  echo "     PortAudio, libxcb-cursor, HackRF (libhackrf and its udev rule), Hamlib (rigctld), ffmpeg"
 fi
 
 echo

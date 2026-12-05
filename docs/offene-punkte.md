@@ -219,8 +219,8 @@ der App heraus (Releases auf GitHub).
       (JS8 gab seine FFTW-Pläne frei, während andere Decoder-Fäden noch FFTW nutzten). amd64 lief nur emuliert
       (Docker auf Apple Silicon): dort scheitert allein der ATV-Rundlauf, weil die Emulation ein Vollbild in 0,25 s
       statt 0,04 s moduliert – auf echter x86-Hardware über GitHub Actions gegenprüfen
-- [ ] Linux: FreeDATA braucht ein codec2 nach 1.2.0 (Ubuntu hat 1.2.0) – im Installer mitliefern
-      (tools/codec2_bauen.sh); Linux-Test mit echter Hardware (HackRF, CAT, Soundkarte) steht aus
+- [x] Linux: FreeDATA braucht ein codec2 nach 1.2.0 (Ubuntu hat 1.2.0) – liegt jetzt im Linux-Paket
+- [ ] Linux-Test mit echter Hardware (HackRF, CAT, Soundkarte) steht aus
 - [ ] Raspberry Pi 4/5 (Nice-to-have, aber nicht unwichtig): ganz am Ende messen, dann Engpässe gezielt nach C
 - [ ] Release-Pakete statt Installer (Nutzer 05.12.2026): je System ein ZIP – entpacken, Programm starten; ggf.
       Install-Skript (Fehlendes nachinstallieren, Desktop-Symbol); README.txt (kurze Einführung), Change.txt,
@@ -246,8 +246,10 @@ der App heraus (Releases auf GitHub).
       - [x] README.txt (je System), Change.txt (aus CHANGELOG.md), LICENCE.txt (GPL-3 + Liste der fremden Teile),
             licences/ mit allen Lizenztexten; Linux install.sh (apt, dialout/plugdev, Menüeintrag), Windows
             „Desktop shortcut.bat“; `--check` zeigt unter Windows ein Fenster
-      - [ ] Linux install.sh und Windows-Verknüpfung auf echten Systemen ausprobieren; im Linux-Paket fehlen noch
-            HackRF, Hamlib, codec2, ffmpeg (kommen per install.sh aus apt; FreeDATA braucht neueres codec2)
+      - [ ] Linux install.sh und Windows-Verknüpfung auf echten Systemen ausprobieren. Linux-Paket bringt codec2
+            (fester Stand, native/linux/fremd.sh) mit; HackRF, Hamlib und ffmpeg kommen per install.sh aus apt
+      - [x] CI baut die Pakete für Linux x86_64/arm64, macOS und Windows, prüft sie entpackt mit `--check` und
+            stellt die ZIP-Dateien als Artefakte bereit (paket-…); codec2 überall im selben festen Stand
       - [ ] macOS-Paket auf einem Mac ohne Homebrew prüfen (Zertifikate, Bibliotheken, „Dennoch öffnen“)
       - [ ] Handbuch mit Screenshots als PDF, im Repository bereitgestellt (Nutzer 05.12.2026): Einrichtung,
             Geräte, jede Betriebsart mit Bild des Arbeitsplatzes, Log/Logserver; englisch wie die Software

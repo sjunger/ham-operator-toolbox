@@ -74,7 +74,7 @@ def _zertifikate() -> tuple[bool, str]:
     return n > 0, f"{n} root certificates ({quelle})"
 
 
-def ausgeben() -> int:
+def ausgeben(datei: str | None = None) -> int:
     from hamtoolbox import APP_NAME, __version__
     zeilen = [f"{APP_NAME} {__version__} – check of the bundled components"]
     fehler = 0
@@ -83,7 +83,10 @@ def ausgeben() -> int:
         fehler += not ok
     zeilen.append("All components found." if not fehler else f"{fehler} component(s) missing.")
     text = "\n".join(zeilen)
-    if sys.stdout is not None:
+    if datei:
+        with open(datei, "w", encoding="utf-8") as f:
+            f.write(text + "\n")
+    elif sys.stdout is not None:
         print(text, flush=True)
     else:                                   # Windows-Programm ohne Konsole: Liste im Fenster zeigen
         from PySide6.QtGui import QFont

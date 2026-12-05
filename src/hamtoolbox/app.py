@@ -44,9 +44,11 @@ def zahlenformat() -> None:
 
 def main() -> int:
     zertifikate()
-    if "--check" in sys.argv:                 # Selbstprüfung der mitgelieferten Teile, ohne Fenster
+    if "--check" in sys.argv:                 # Selbstprüfung der mitgelieferten Teile, ohne Hauptfenster
         from hamtoolbox.pruefung import ausgeben
-        return ausgeben()
+        i = sys.argv.index("--check")             # --check <Datei>: Liste in die Datei (CI, Windows ohne Konsole)
+        datei = sys.argv[i + 1] if i + 1 < len(sys.argv) and not sys.argv[i + 1].startswith("-") else None
+        return ausgeben(datei)
     _protokoll()
     from hamtoolbox import APP_NAME
     if sys.platform == "darwin":

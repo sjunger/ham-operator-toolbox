@@ -14,8 +14,10 @@ versioning according to [Semantic Versioning](https://semver.org/).
 - **User packages:** `tools/paket_bauen.py` builds a folder per system that starts without Python or other
   installations, and zips it: the program, README.txt (short introduction for each system), Change.txt,
   LICENCE.txt (GPL-3 and the list of contained parts) and the licence texts in `licences/`. The macOS package
-  contains HackRF, Hamlib, codec2 and its own ffmpeg. Linux gets `install.sh` (system packages, access to HackRF
-  and serial ports, menu entry), Windows a script for a desktop shortcut.
+  contains HackRF, Hamlib, codec2 and its own ffmpeg, the Linux package codec2 (new enough for FreeDATA). Linux
+  gets `install.sh` (system packages, access to HackRF and serial ports, menu entry), Windows a script for a
+  desktop shortcut. GitHub Actions builds the packages for Linux x86_64/arm64, macOS and Windows and checks them
+  unpacked with `--check`.
 - **Self-check:** `--check` lists every bundled library and helper program and whether it was found; on Windows
   it shows the list in a window.
 - **Linux and Windows builds** of the native libraries: `native/bauen.sh` now also builds on Linux x86_64 and arm64
