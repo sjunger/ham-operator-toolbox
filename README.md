@@ -26,7 +26,18 @@ when an external band filter is fitted (Band filter tick), with I/Q correction a
 
 Codecs from WSJT-X (GPL-3.0) for Q65, JT65/JT4, MSK144, JTTY, WSPR (wsprd), FST4 and FST4W, JS8 decoder from JS8Call
 (GPL-3.0), CW decoder from KV4P-HT and LoRa physical layer from SatSDR (both own projects), M17 channel coding from
-libm17 of the M17 Project (GPL-2.0-or-later); voice for FreeDV and M17 with libcodec2. Building needs gfortran, FFTW
+libm17 of the M17 Project (GPL-2.0-or-later); voice for FreeDV and M17 with libcodec2.
+
+## Getting started
+
+Download the package for your computer from the Releases page (Windows, macOS, Linux x86_64 or arm64), unpack the
+ZIP file into a folder of your choice and start the program in that folder – no installation, no Python, no
+developer tools. The included README.txt explains each step, including the optional install script (desktop icon,
+drivers on Linux). Packages come with the first beta release.
+
+## Building from source (developers)
+
+Only needed to work on the program itself. Building needs gfortran, FFTW
 and Boost (`brew install gcc fftw boost`; Debian/Ubuntu: `apt install gfortran cmake ninja-build libfftw3-dev
 libboost-dev`); `native/bauen.sh` fetches Eigen itself and builds on macOS and on Linux (x86_64 and arm64). Windows
 DLLs: `native/bauen_windows.sh`, either cross-compiled with MinGW-w64 (`brew install mingw-w64`) or natively in MSYS2
@@ -39,8 +50,6 @@ older firmware needs an update or WinUSB once via Zadig – HAM Operator Toolbox
 (`brew install codec2`), FreeDATA a newer libcodec2 with DATAC14 and its own OFDM modes: `tools/codec2_bauen.sh`
 builds it from source into `vendor/codec2` (cmake). CAT transceivers need Hamlib (`brew install hamlib`). On a Raspberry Pi the DATV tab grays out what the computer cannot
 do in real time; `werkzeuge/messung/datv_leistung.py` measures this without hardware.
-
-## Getting started
 
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -e '.[dev]'
