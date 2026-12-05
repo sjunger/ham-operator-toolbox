@@ -186,8 +186,22 @@ der App heraus (Releases auf GitHub).
       Ablauf, Teile der DSP), 88 700 Zeilen C/C++/Fortran schon nativ (Decoder FT8/FT4, Q65, JT65/JT4, MSK144, JS8,
       WSPR, FST4, JTTY, M17, DATV-Kerne). Vorschlag offen: Python + PySide6 behalten, auf dem Pi 4 messen und die
       Engpässe gezielt nach C verlagern; Nuitka als Option (übersetzt den Python-Code als Ganzes nach C)
-- [ ] Windows: native Bibliotheken als .dll bauen (MinGW-w64/gfortran, FFTW, Boost), HackRF-, Hamlib-, ffmpeg- und
-      codec2-Bibliotheken mitliefern, Pfade/Ports (COM statt /dev/cu…) prüfen
+- [x] Native Bibliotheken plattformunabhängig laden (src/hamtoolbox/nativ.py: .dylib/.so/.dll, unter Windows
+      os.add_dll_directory für die mitgelieferten DLLs)
+- [x] Windows: eigene Bibliotheken als .dll (native/bauen_windows.sh: MinGW-w64 quer von macOS/Linux oder direkt in
+      MSYS2; FFTW, libgfortran, libstdc++ … werden mit eingesammelt). Exporte gegen macOS geprüft; auf einem echten
+      Windows noch nicht gelaufen (kein Windows-Rechner; dafür GitHub Actions, .github/workflows/bauen.yml)
+- [ ] Windows: HackRF-, Hamlib-, ffmpeg- und codec2-Bibliotheken mitliefern, Pfade/Ports (COM statt /dev/cu…) und
+      Tests auf echtem Windows prüfen; querübersetzt ohne OpenMP (Homebrews MinGW hat kein libgomp), MSYS2 mit
+- [x] Linux allgemein auf PC-Hardware (Nutzer 05.12.: wichtiger als der Pi 4): x86_64 und arm64 in Docker
+      (Ubuntu 24.04) gebaut und getestet. Gefunden und behoben: JS8 baute mit GCC nicht (<optional>), JTTY plante
+      seine FFTs unter Linux arm64 rund 30 s lang (Zeitgrenze je Plan 0,2 s), Speicherzugriffsfehler beim Beenden
+      (JS8 gab seine FFTW-Pläne frei, während andere Decoder-Fäden noch FFTW nutzten). amd64 lief nur emuliert
+      (Docker auf Apple Silicon): dort scheitert allein der ATV-Rundlauf, weil die Emulation ein Vollbild in 0,25 s
+      statt 0,04 s moduliert – auf echter x86-Hardware über GitHub Actions gegenprüfen
+- [ ] Linux: FreeDATA braucht ein codec2 nach 1.2.0 (Ubuntu hat 1.2.0) – im Installer mitliefern
+      (tools/codec2_bauen.sh); Linux-Test mit echter Hardware (HackRF, CAT, Soundkarte) steht aus
+- [ ] Raspberry Pi 4/5 (Nice-to-have, aber nicht unwichtig): ganz am Ende messen, dann Engpässe gezielt nach C
 - [ ] Installer je Plattform, automatisch gebaut von GitHub Actions bei jedem Release-Tag: Windows .exe (Inno Setup),
       macOS .dmg (signiert und notarisiert), Raspberry Pi/Linux .deb (arm64, amd64)
 - [ ] Update aus der App: GitHub-Releases prüfen (abschaltbar), Änderungen anzeigen, passenden Installer laden,

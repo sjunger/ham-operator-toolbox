@@ -20,6 +20,7 @@ from collections.abc import Callable
 
 import numpy as np
 
+from hamtoolbox import nativ
 from hamtoolbox.geraete import freigabe, sicherheit
 from hamtoolbox.geraete.basis import (Faehigkeiten, GeraeteFehler, IqBlock, RxQuelle, SendeQuelle, TxSenke,
                                    Zeitbezug)
@@ -67,13 +68,14 @@ def bibliothek():
     with _lib_lock:
         if _lib is not None:
             return _lib
-        kandidaten = [ctypes.util.find_library("hackrf"), "/opt/homebrew/lib/libhackrf.dylib",
-                      "/usr/local/lib/libhackrf.dylib", "libhackrf.so.0", "hackrf.dll"]
+        kandidaten = [ctypes.util.find_library("hackrf")] + nativ.fremd(
+            ["/opt/homebrew/lib/libhackrf.dylib", "/usr/local/lib/libhackrf.dylib"], ["libhackrf.so.0"],
+            ["hackrf.dll", "libhackrf.dll"])
         for k in kandidaten:
             if not k:
                 continue
             try:
-                lib = ctypes.CDLL(k)
+                lib = nativ.lade(k)
                 break
             except OSError:
                 continue

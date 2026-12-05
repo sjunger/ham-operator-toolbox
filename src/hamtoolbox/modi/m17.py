@@ -10,15 +10,14 @@ des LSF), letzter Rahmen mit gesetztem Ende-Bit, EOT-Kennung.
 from __future__ import annotations
 
 import ctypes
-import sys
 import threading
 from collections import deque
 from dataclasses import dataclass
 from functools import lru_cache
-from pathlib import Path
 
 import numpy as np
 from scipy import signal
+from hamtoolbox import nativ
 
 RATE = 48_000
 SPS = 10                                   # Abtastwerte je Symbol
@@ -32,7 +31,6 @@ SYM_FRAME, SYM_PLD, SYM_SYNC = 192, 184, 8
 TYP_STROM_SPRACHE = 0x0005                 # Stream, Sprache, unverschlüsselt, CAN 0
 SYNC_LSF, SYNC_STR, EOT = 0x55F7, 0xFF5D, 0x555D
 _SYMBOLE = (1, 3, -1, -3)                  # Dibit → Symbol (libm17 symbol_map)
-_NATIV = Path(__file__).resolve().parent.parent / "_native"
 _lock = threading.Lock()
 
 
@@ -43,8 +41,7 @@ class Lsf(ctypes.Structure):
 
 @lru_cache(maxsize=1)
 def _lib():
-    endung = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
-    lib = ctypes.CDLL(str(_NATIV / f"libm17c.{endung}"))
+    lib = nativ.lade(nativ.pfad("libm17c"))
     f, u8, u16, u32 = ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_uint8), ctypes.c_uint16, ctypes.c_uint32
     lib.set_LSF.argtypes = [ctypes.POINTER(Lsf), ctypes.c_char_p, ctypes.c_char_p, u16, u8]
     lib.set_LSF.restype = ctypes.c_int8

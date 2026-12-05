@@ -14,13 +14,13 @@ from __future__ import annotations
 
 import ctypes
 import re
-import sys
 import threading
 from pathlib import Path
 
 import numpy as np
 
 from hamtoolbox.modi.ftx import Dekodierung
+from hamtoolbox import nativ
 
 RATE = 12_000
 BAUD = 2000.0
@@ -49,8 +49,7 @@ def dauer(modus: str) -> float:
 
 
 def _pfad() -> Path:
-    endung = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
-    return Path(__file__).resolve().parent.parent / "_native" / f"libmskc.{endung}"
+    return nativ.pfad("libmskc")
 
 
 def verfuegbar() -> bool:
@@ -64,7 +63,7 @@ def bibliothek():
             p = _pfad()
             if not p.exists():
                 raise RuntimeError(f"MSK144 library missing ({p}) – run native/bauen.sh with gfortran")
-            lib = ctypes.CDLL(str(p))
+            lib = nativ.lade(p)
             lib.msk_c_encode.argtypes = [ctypes.c_char_p, ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int),
                                          ctypes.c_char_p]
             lib.msk_c_encode.restype = ctypes.c_int

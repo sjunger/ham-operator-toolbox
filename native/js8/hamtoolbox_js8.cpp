@@ -1,6 +1,7 @@
 // C-Schnittstelle von HAM Operator Toolbox zu JS8.cpp (JS8Call): Töne erzeugen und einen Empfangsabschnitt dekodieren.
 // Die Decoder-Klassen aus JS8.cpp liegen in einem anonymen Namensraum; deshalb wird der (um den Qt-Worker
 // gekürzte) Quelltext hier eingebunden.
+#include <new>
 #include "JS8_kern.cpp"
 
 #include <cstdio>
@@ -18,7 +19,12 @@ namespace
     template <typename Mode>
     DecodeMode<Mode> & decoder()
     {
-        static DecodeMode<Mode> d;     // FFT-Pläne nur einmal anlegen
+        // FFT-Pläne nur einmal anlegen. Absichtlich ohne Destruktor: der liefe beim Prozessende
+        // (fftwf_destroy_plan), während Python-Daemon-Fäden anderer Decoder noch FFTW benutzen können – der
+        // FFTW-Planer ist nicht fadensicher (Linux: Speicherzugriffsfehler beim Beenden). Der Speicher ist statisch
+        // und damit wie bei einer statischen Variablen mit Nullen vorbelegt; JS8.cpp verlässt sich darauf.
+        alignas(DecodeMode<Mode>) static unsigned char speicher[sizeof(DecodeMode<Mode>)];
+        static DecodeMode<Mode> & d = *new (speicher) DecodeMode<Mode>;
         return d;
     }
 }

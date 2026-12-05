@@ -7,6 +7,10 @@ versioning according to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Linux and Windows builds** of the native libraries: `native/bauen.sh` now also builds on Linux x86_64 and arm64
+  (GCC), `native/bauen_windows.sh` builds the Windows DLLs with MinGW-w64 (cross-compiled or in MSYS2). Native
+  libraries load the same way on all platforms. A GitHub Actions workflow builds and tests on Linux x86_64/arm64,
+  macOS and Windows.
 - **Release per device and band** for normal operation. Transceivers with CAT need none; SDR and home-built
   transmitters (HackRF, ESP32-C5) without a release transmit in lab mode via cable only. A release needs a measurement
   report; HAM Operator Toolbox rates it against the limits for unwanted emissions (Germany: BNetzA Vfg. 33/2007, USA: 47 CFR
@@ -18,6 +22,12 @@ versioning according to [Semantic Versioning](https://semver.org/).
   correction depends on the frequency: the HF value improves 2 m and 70 cm, but makes 13 cm worse. With a value measured
   per band (`werkzeuge/messung/spiegel_zwei_hackrf.py --einmessen`) the image is at −52 … −63 dBc on 2 m … 13 cm.
   Bands without their own value use the general value.
+
+### Fixed
+- **JTTY on Linux:** the decoder planned its FFTs for about 30 s (FFTW_MEASURE) before the first decode on Linux
+  arm64; planning time is now limited to 0.2 s per plan.
+- **JS8 with GCC:** the JS8 library did not build with GCC (missing `<optional>`).
+- **Crash on exit (Linux):** JS8 freed its FFT plans while other decoder threads could still use FFTW.
 
 ## [0.18.0] – 2026-12-04 – HackRF on HF with band filter and I/Q correction
 

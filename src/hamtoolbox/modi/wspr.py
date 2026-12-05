@@ -11,7 +11,6 @@ from __future__ import annotations
 import ctypes
 import re
 import subprocess
-import sys
 import tempfile
 import threading
 import wave
@@ -20,6 +19,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+from hamtoolbox import nativ
 
 RATE = 12_000
 NSPS = 8192
@@ -32,21 +32,19 @@ BANDBREITE_HZ = 4 * TONABSTAND            # ≈ 6 Hz
 #: Leistungsangaben, die WSPR zulässt (dBm, Endziffer 0, 3 oder 7)
 DBM = [0, 3, 7, 10, 13, 17, 20, 23, 27, 30, 33, 37, 40, 43, 47, 50, 53, 57, 60]
 
-_NATIV = Path(__file__).resolve().parent.parent / "_native"
 _lock = threading.Lock()
 
 
 @lru_cache(maxsize=1)
 def _lib():
-    endung = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
-    lib = ctypes.CDLL(str(_NATIV / f"libwsprc.{endung}"))
+    lib = nativ.lade(nativ.pfad("libwsprc"))
     lib.hamtoolbox_wspr_symbole.argtypes = [ctypes.c_char_p, ctypes.POINTER(ctypes.c_ubyte)]
     lib.hamtoolbox_wspr_symbole.restype = ctypes.c_int
     return lib
 
 
 def dekoder() -> Path:
-    return _NATIV / ("hamtoolbox-wsprd.exe" if sys.platform == "win32" else "hamtoolbox-wsprd")
+    return nativ.programm("hamtoolbox-wsprd")
 
 
 def verfuegbar() -> bool:

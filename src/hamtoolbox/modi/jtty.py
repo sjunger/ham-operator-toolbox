@@ -16,13 +16,13 @@ from __future__ import annotations
 
 import ctypes
 import logging
-import sys
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from hamtoolbox import nativ
 
 log = logging.getLogger(__name__)
 
@@ -33,14 +33,14 @@ SYMBOLE_JE_RAHMEN = 59
 RAHMEN_S = SYMBOLE_JE_RAHMEN * NSPS / RATE   # 1,888
 BANDBREITE = 4 * BAUD               # ≈ 125–127 Hz
 MAX_PUFFER_S = 120.0                # danach beginnt der Empfangspuffer neu
+FFTW_PLANUNG_S = 0.2                # Höchstzeit je FFTW-Plan (s)
 
 _lib = None
 _lib_lock = threading.Lock()
 
 
 def _pfad() -> Path:
-    endung = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
-    return Path(__file__).resolve().parent.parent / "_native" / f"libjttyc.{endung}"
+    return nativ.pfad("libjttyc")
 
 
 def verfuegbar() -> bool:
@@ -54,7 +54,7 @@ def bibliothek():
             p = _pfad()
             if not p.exists():
                 raise RuntimeError(f"JTTY library missing ({p}) – run native/bauen.sh with gfortran")
-            lib = ctypes.CDLL(str(p))
+            lib = nativ.lade(p)
             lib.jtty_c_encode.argtypes = [ctypes.c_char_p, ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int),
                                           ctypes.c_char_p]
             lib.jtty_c_wave.argtypes = [ctypes.POINTER(ctypes.c_int), ctypes.c_int, ctypes.c_float,
@@ -64,6 +64,9 @@ def bibliothek():
             lib.jtty_c_updates.argtypes = [ctypes.c_char_p, ctypes.POINTER(ctypes.c_int64),
                                            ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_float),
                                            ctypes.POINTER(ctypes.c_bool), ctypes.POINTER(ctypes.c_int)]
+            if hasattr(lib, "jtty_c_fftw_zeitlimit"):   # FFTW_MEASURE-Planung begrenzen (Linux arm64 sonst ~30 s)
+                lib.jtty_c_fftw_zeitlimit.argtypes = [ctypes.c_double]
+                lib.jtty_c_fftw_zeitlimit(FFTW_PLANUNG_S)
             _lib = lib
         return _lib
 

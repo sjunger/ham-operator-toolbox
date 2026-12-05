@@ -19,6 +19,8 @@ from pathlib import Path
 import numpy as np
 from scipy import signal as sp
 
+from hamtoolbox import nativ
+
 log = logging.getLogger(__name__)
 
 MODI = {"FREEDV": 7, "FREEDV-700D": 7, "FREEDV-700E": 13, "FREEDV-1600": 0}   # „FREEDV“ = Bandeintrag, 700D
@@ -41,13 +43,14 @@ def _laden():
     global _lib
     if _lib is not None:
         return _lib
-    kandidaten = [ctypes.util.find_library("codec2"), "/opt/homebrew/lib/libcodec2.dylib",
-                  "/usr/local/lib/libcodec2.dylib", "libcodec2.so.1.2", "libcodec2.so"]
+    kandidaten = [ctypes.util.find_library("codec2")] + nativ.fremd(
+        ["/opt/homebrew/lib/libcodec2.dylib", "/usr/local/lib/libcodec2.dylib"], ["libcodec2.so.1.2", "libcodec2.so"],
+        ["libcodec2.dll", "codec2.dll"])
     for k in kandidaten:
         if not k:
             continue
         try:
-            lib = ctypes.CDLL(k)
+            lib = nativ.lade(k)
             break
         except OSError:
             continue

@@ -24,8 +24,13 @@ if(ANFANG LESS 0 OR ENDE LESS ANFANG)
 endif()
 string(SUBSTRING "${QUELLE}" 0 ${ANFANG} TEIL1)
 string(SUBSTRING "${QUELLE}" ${ENDE} -1 TEIL2)
-file(WRITE ${CMAKE_BINARY_DIR}/JS8_kern.cpp "${TEIL1}${TEIL2}")
+# JS8.cpp bindet <optional> nicht selbst ein; libc++ (macOS) liefert es über andere Kopfdateien mit, libstdc++ (GCC
+# unter Linux und MinGW) nicht.
+file(WRITE ${CMAKE_BINARY_DIR}/JS8_kern.cpp "#include <optional>\n${TEIL1}${TEIL2}")
 add_library(js8c SHARED hamtoolbox_js8.cpp)
 target_include_directories(js8c PRIVATE ${CMAKE_BINARY_DIR} js8call qtstub ${PROJEKT} ${FFTW3_INC} ${BOOST_INC})
 target_compile_options(js8c PRIVATE -O2 -Wno-deprecated-declarations)
 target_link_libraries(js8c PRIVATE ${FFTW3F})
+if(WIN32)
+  target_compile_definitions(js8c PRIVATE _USE_MATH_DEFINES)   # M_PI in MinGW
+endif()

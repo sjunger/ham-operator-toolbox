@@ -16,6 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
+from hamtoolbox import nativ
 from hamtoolbox.modi.freedata import c2modi
 from hamtoolbox.modi.freedata.c2modi import FREEDV_MODE
 
@@ -36,7 +37,8 @@ def _kandidaten() -> list[str]:
         if lib.is_dir():
             aus += [str(p) for p in sorted(lib.glob("libcodec2*.dylib")) + sorted(lib.glob("libcodec2*.so*"))]
             break
-    return aus + ["/opt/homebrew/lib/libcodec2.dylib", "/usr/local/lib/libcodec2.dylib", "libcodec2.so.1.2",
+    return aus + nativ.fremd([], [], ["libcodec2.dll", "codec2.dll"]) + [
+                  "/opt/homebrew/lib/libcodec2.dylib", "/usr/local/lib/libcodec2.dylib", "libcodec2.so.1.2",
                   "libcodec2.so"]
 
 
@@ -49,7 +51,7 @@ def lib():
         gruende = []
         for k in _kandidaten():
             try:
-                l = ctypes.CDLL(k)
+                l = nativ.lade(k)
             except OSError:
                 continue
             _signaturen(l)

@@ -6,6 +6,8 @@
 ! jtty_c_feed   : fortlaufenden Empfangspuffer (int16, 12 kS/s) übergeben; kz = gültige Länge. Ein kürzerer
 !                 Puffer als beim letzten Aufruf startet die Suche neu (wie in WSJT-X).
 ! jtty_c_updates: neue bzw. fortgeschriebene Nachrichten abholen (höchstens 30 je Aufruf).
+! jtty_c_fftw_zeitlimit: Höchstzeit je FFTW-Plan in Sekunden. Der Decoder plant seine Sync-FFTs mit FFTW_MEASURE;
+!                 ohne Grenze dauert das mit dem FFTW von Linux arm64 rund 30 s (Pi 4: Minuten), unter macOS kaum.
 
 subroutine jtty_c_encode(cmsg,itone,nsym,cnorm) bind(C,name='jtty_c_encode')
   use iso_c_binding, only: c_char,c_int,c_null_char
@@ -90,3 +92,16 @@ subroutine jtty_c_updates(text,ids,freqs,tsync,eom,count) bind(C,name='jtty_c_up
      eom(i)=logical(e(i),c_bool)
   enddo
 end subroutine jtty_c_updates
+
+subroutine jtty_c_fftw_zeitlimit(sekunden) bind(C,name='jtty_c_fftw_zeitlimit')
+  use iso_c_binding, only: c_double
+  implicit none
+  real(c_double), value :: sekunden
+  interface
+     subroutine fftwf_set_timelimit(t) bind(C,name='fftwf_set_timelimit')
+       import c_double
+       real(c_double), value :: t
+     end subroutine fftwf_set_timelimit
+  end interface
+  call fftwf_set_timelimit(sekunden)
+end subroutine jtty_c_fftw_zeitlimit

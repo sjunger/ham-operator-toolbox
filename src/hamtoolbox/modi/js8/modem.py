@@ -10,12 +10,12 @@ Wellenform wie der JS8Call-Modulator: phasenstetige FSK, am Ende auf 1,7 % des l
 from __future__ import annotations
 
 import ctypes
-import sys
 import threading
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from hamtoolbox import nativ
 
 RATE = 12_000
 SYMBOLE = 79
@@ -68,8 +68,7 @@ class Empfangen:
 
 
 def _bibliothek_pfad() -> Path:
-    endung = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
-    return Path(__file__).resolve().parents[2] / "_native" / f"libjs8c.{endung}"
+    return nativ.pfad("libjs8c")
 
 
 _lib = None
@@ -84,7 +83,7 @@ def bibliothek():
             pfad = _bibliothek_pfad()
             if not pfad.exists():
                 raise RuntimeError(f"libjs8c missing ({pfad}) – please run tools/js8_quellen.sh and native/bauen.sh")
-            lib = ctypes.CDLL(str(pfad))
+            lib = nativ.lade(pfad)
             lib.js8c_encode.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_char_p, ctypes.POINTER(ctypes.c_int)]
             lib.js8c_encode.restype = ctypes.c_int
             lib.js8c_decode.argtypes = [ctypes.c_int, ctypes.POINTER(ctypes.c_int16), ctypes.c_int, ctypes.c_int,

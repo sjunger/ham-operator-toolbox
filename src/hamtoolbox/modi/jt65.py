@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import ctypes
 import re
-import sys
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,6 +23,7 @@ import numpy as np
 from scipy import signal
 
 from hamtoolbox.modi.ftx import Dekodierung
+from hamtoolbox import nativ
 
 RATE = 12_000
 PERIODE_S = 60.0
@@ -90,8 +90,7 @@ def modus_aus_name(name: str) -> JtModus:
 
 
 def _pfad() -> Path:
-    endung = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
-    return Path(__file__).resolve().parent.parent / "_native" / f"libjtc.{endung}"
+    return nativ.pfad("libjtc")
 
 
 def verfuegbar() -> bool:
@@ -105,7 +104,7 @@ def bibliothek():
             p = _pfad()
             if not p.exists():
                 raise RuntimeError(f"JT65/JT4 library missing ({p}) – run native/bauen.sh with gfortran")
-            lib = ctypes.CDLL(str(p))
+            lib = nativ.lade(p)
             for n in ("jt65_c_encode", "jt4_c_encode"):
                 getattr(lib, n).argtypes = [ctypes.c_char_p, ctypes.POINTER(ctypes.c_int), ctypes.c_char_p]
                 getattr(lib, n).restype = ctypes.c_int

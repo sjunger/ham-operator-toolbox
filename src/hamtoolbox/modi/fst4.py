@@ -10,7 +10,6 @@ Mitte der vier Töne. Beginn 1 s nach Periodenbeginn.
 from __future__ import annotations
 
 import ctypes
-import sys
 import tempfile
 import threading
 from dataclasses import dataclass
@@ -19,6 +18,7 @@ from math import erf, log, pi, sqrt
 from pathlib import Path
 
 import numpy as np
+from hamtoolbox import nativ
 
 RATE = 12_000
 NN = 160
@@ -28,15 +28,13 @@ PERIODEN_FST4W = (120, 300, 900, 1800)
 START_S = 1.0
 MAXERG = 50
 
-_NATIV = Path(__file__).resolve().parent.parent / "_native"
 _lock = threading.Lock()
 _DATEN = Path(tempfile.gettempdir()) / "hamtoolbox_fst4"
 
 
 @lru_cache(maxsize=1)
 def _lib():
-    endung = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
-    lib = ctypes.CDLL(str(_NATIV / f"libfst4c.{endung}"))
+    lib = nativ.lade(nativ.pfad("libfst4c"))
     lib.fst4_c_encode.argtypes = [ctypes.c_char_p, ctypes.c_int, ctypes.POINTER(ctypes.c_int), ctypes.c_char_p]
     lib.fst4_c_decode.argtypes = [ctypes.POINTER(ctypes.c_int16)] + [ctypes.c_int] * 8 + [ctypes.c_char_p] * 3 + \
         [ctypes.c_char_p, ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_float),

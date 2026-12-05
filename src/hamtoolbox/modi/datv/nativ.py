@@ -7,11 +7,11 @@ Fehlt die Bibliothek (native/bauen.sh nicht ausgeführt), rechnen die Aufrufer i
 from __future__ import annotations
 
 import ctypes
-import sys
 import threading
 from pathlib import Path
 
 import numpy as np
+from hamtoolbox import nativ as plattform
 
 _lib = None
 _lock = threading.Lock()
@@ -21,8 +21,7 @@ _f8 = np.ctypeslib.ndpointer(np.float64, flags="C_CONTIGUOUS")
 
 
 def _pfad() -> Path:
-    endung = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
-    return Path(__file__).resolve().parent.parent.parent / "_native" / f"libdatvc.{endung}"
+    return plattform.pfad("libdatvc")
 
 
 def verfuegbar() -> bool:
@@ -40,7 +39,7 @@ def bibliothek():
             p = _pfad()
             if not p.exists():
                 raise RuntimeError(f"DATV library missing ({p}) – run native/bauen.sh")
-            lib = ctypes.CDLL(str(p))
+            lib = plattform.lade(p)
             lib.datv_viterbi_block.argtypes = [_i8, _i8, ctypes.c_long, _i8, _u8]
             lib.datv_viterbi_block.restype = ctypes.c_int
             lib.datv_viterbi_neu.argtypes = [_i8, ctypes.c_long]

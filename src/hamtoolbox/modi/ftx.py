@@ -14,12 +14,12 @@ from __future__ import annotations
 
 import ctypes
 import os
-import sys
 import threading
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from hamtoolbox import nativ
 
 RATE = 12_000
 PERIODE_S = {"FT8": 15.0, "FT4": 7.5, "FT2": 3.75}
@@ -52,8 +52,7 @@ class Dekodierung:
 
 
 def _bibliothek_pfad() -> Path:
-    endung = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
-    return Path(__file__).resolve().parent.parent / "_native" / f"libftxc.{endung}"
+    return nativ.pfad("libftxc")
 
 
 _lib = None
@@ -67,7 +66,7 @@ def bibliothek():
             pfad = _bibliothek_pfad()
             if not pfad.exists():
                 raise RuntimeError(f"libftx missing ({pfad}) – please run native/bauen.sh")
-            lib = ctypes.CDLL(str(pfad))
+            lib = nativ.lade(pfad)
             lib.ftx_decoder_new.restype = ctypes.c_void_p
             lib.ftx_decoder_free.argtypes = [ctypes.c_void_p]
             lib.ftx_decoder_add_call.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
