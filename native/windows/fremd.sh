@@ -51,7 +51,7 @@ fi
   # --- Hamlib (Programme und libhamlib-4.dll; ohne USB-, Readline-, C++- und Skriptanbindung) ------------------------
   if [ ! -f "$PRAEFIX/bin/rigctld.exe" ]; then
     holen $HAMLIB.tar.gz https://github.com/Hamlib/Hamlib/releases/download/4.7.2/$HAMLIB.tar.gz $HAMLIB_SHA256
-    ( cd "$QUELLEN/$HAMLIB" && ./configure ${HOST[@]+"${HOST[@]}"} --prefix="$PRAEFIX" --enable-shared --disable-static \
+    ( cd "$QUELLEN/$HAMLIB" && CFLAGS="$CFLAGS -include assert.h" ./configure ${HOST[@]+"${HOST[@]}"} --prefix="$PRAEFIX" --enable-shared --disable-static \
         --without-readline --without-libusb --without-cxx-binding --without-xml-support --without-indi \
         --disable-winradio >/dev/null && make -j"$KERNE" >/dev/null && make install >/dev/null )
   fi

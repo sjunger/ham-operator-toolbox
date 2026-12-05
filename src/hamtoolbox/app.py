@@ -22,6 +22,9 @@ def zahlenformat() -> None:
 
 
 def main() -> int:
+    if "--check" in sys.argv:                 # Selbstprüfung der mitgelieferten Teile, ohne Fenster
+        from hamtoolbox.pruefung import ausgeben
+        return ausgeben()
     _protokoll()
     from hamtoolbox import APP_NAME
     if sys.platform == "darwin":

@@ -1,4 +1,4 @@
-# ffmpeg für Windows, von native/bauen_windows.sh eingebunden (source). HAM Operator Toolbox ruft ffmpeg als Programm auf:
+# ffmpeg für Windows und macOS, eingebunden (source) von native/bauen_windows.sh bzw. native/macos/fremd.sh. HAM Operator Toolbox ruft ffmpeg als Programm auf:
 #  - DATV senden: H.264 (libx264) + MP2 in MPEG-TS mit fester Rate, Testbild/Ton aus lavfi (testsrc2, sine)
 #  - DATV empfangen: MPEG-TS → H.264/HEVC/MPEG-2 → RGB-Rohbilder
 #  - ATV und FreeDV/M17: beliebige Video-, Bild- und Tondateien lesen; Filter scale, overlay, fps, setsar
@@ -12,11 +12,13 @@ ZLIB=zlib-1.4;      ZLIB_SHA256=02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76
 X264_STAND=b35605ace3ddf7c1a5d67a2eb553f034aef41d55   # x264 stable, 2025-06-08
 FF="$BAU/ffmpeg-praefix"
 
-if [ ! -f "$FF/bin/ffmpeg.exe" ]; then
+WIN=1; [[ "$(uname -s)" == Darwin ]] && [ -z "$P" ] && WIN=0
+FF_PROG="$FF/bin/ffmpeg"; [ "$WIN" = 1 ] && FF_PROG="$FF/bin/ffmpeg.exe"
+if [ ! -f "$FF_PROG" ]; then
   command -v nasm >/dev/null || { echo "Fehlt: nasm (brew install nasm bzw. pacman -S mingw-w64-x86_64-nasm)"; exit 1; }
   mkdir -p "$FF/lib" "$FF/include" "$FF/bin"
   # --- zlib (statisch) ----------------------------------------------------------------------------------------------
-  if [ ! -f "$FF/lib/libz.a" ]; then
+  if [ "$WIN" = 1 ] && [ ! -f "$FF/lib/libz.a" ]; then        # macOS: zlib des Systems
     holen $ZLIB.tar.gz https://github.com/madler/zlib/releases/download/v1.4/$ZLIB.tar.gz $ZLIB_SHA256
     make -C "$QUELLEN/$ZLIB" -f win32/Makefile.gcc PREFIX="$P" libz.a >/dev/null
     cp "$QUELLEN/$ZLIB/libz.a" "$FF/lib/"
@@ -38,10 +40,11 @@ if [ ! -f "$FF/bin/ffmpeg.exe" ]; then
   fi
   # --- ffmpeg ---------------------------------------------------------------------------------------------------------
   holen $FFMPEG.tar.xz https://ffmpeg.org/releases/$FFMPEG.tar.xz $FFMPEG_SHA256
-  FF_OPT=(--prefix="$FF" --enable-gpl --enable-libx264 --enable-zlib --enable-w32threads --disable-autodetect
+  FF_OPT=(--prefix="$FF" --enable-gpl --enable-libx264 --enable-zlib --disable-autodetect
           --disable-network --disable-doc --disable-ffplay --disable-ffprobe --disable-debug --enable-static
-          --disable-shared --pkg-config=pkg-config --pkg-config-flags=--static
-          --extra-cflags="-I$FF/include" --extra-ldflags="-L$FF/lib -static")
+          --disable-shared --pkg-config=pkg-config --pkg-config-flags=--static --extra-cflags="-I$FF/include")
+  if [ "$WIN" = 1 ]; then FF_OPT+=(--enable-w32threads --extra-ldflags="-L$FF/lib -static")
+  else FF_OPT+=(--enable-pthreads --extra-ldflags="-L$FF/lib"); fi
   if [ -n "$P" ]; then FF_OPT+=(--arch=x86_64 --target-os=mingw32 --cross-prefix="$P"); fi
   ( cd "$QUELLEN/$FFMPEG" &&
     PKG_CONFIG_LIBDIR="$FF/lib/pkgconfig" PKG_CONFIG_PATH="$FF/lib/pkgconfig" ./configure "${FF_OPT[@]}" >/dev/null &&

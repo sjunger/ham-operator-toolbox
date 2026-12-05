@@ -69,7 +69,7 @@ def bibliothek():
     with _lib_lock:
         if _lib is not None:
             return _lib
-        kandidaten = [ctypes.util.find_library("hackrf")] + nativ.fremd(
+        kandidaten = nativ.mitgeliefert("libhackrf") + [ctypes.util.find_library("hackrf")] + nativ.fremd(
             ["/opt/homebrew/lib/libhackrf.dylib", "/usr/local/lib/libhackrf.dylib"], ["libhackrf.so.0"],
             ["hackrf.dll", "libhackrf.dll"])
         for k in kandidaten:

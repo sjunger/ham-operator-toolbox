@@ -48,6 +48,13 @@ def lade(p: str | Path) -> ctypes.CDLL:
     return ctypes.CDLL(str(p))
 
 
+def mitgeliefert(name: str) -> list[str]:
+    """Fremde Bibliothek, die im Anwenderpaket in _native liegt (z. B. "libhackrf"), sonst leer – sie geht der
+    Systembibliothek vor."""
+    p = NATIV / f"{name}.{endung()}"
+    return [str(p)] if p.is_file() else []
+
+
 def fremd(namen_mac: list[str], namen_linux: list[str], namen_windows: list[str]) -> list[str]:
     """Kandidaten für eine fremde Bibliothek in Suchreihenfolge; unter Windows zuerst die mitgelieferte in _native."""
     if sys.platform == "win32":

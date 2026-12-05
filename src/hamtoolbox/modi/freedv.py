@@ -43,7 +43,7 @@ def _laden():
     global _lib
     if _lib is not None:
         return _lib
-    kandidaten = [ctypes.util.find_library("codec2")] + nativ.fremd(
+    kandidaten = nativ.mitgeliefert("libcodec2") + [ctypes.util.find_library("codec2")] + nativ.fremd(
         ["/opt/homebrew/lib/libcodec2.dylib", "/usr/local/lib/libcodec2.dylib"], ["libcodec2.so.1.2", "libcodec2.so"],
         ["libcodec2.dll", "codec2.dll"])
     for k in kandidaten:
