@@ -182,8 +182,7 @@ def s_stufe(db_s9: float) -> str:
 SUCHORDNER = ("/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin")
 
 
-#: Windows: Hilfsprogramme ohne eigenes Konsolenfenster starten (die App ist ein Fensterprogramm)
-OHNE_FENSTER = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+OHNE_FENSTER = nativ.OHNE_FENSTER
 
 
 def programm_pfad(name: str) -> str | None:

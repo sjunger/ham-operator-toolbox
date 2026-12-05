@@ -122,7 +122,8 @@ def dekodiere(audio: np.ndarray, dial_hz: float, tief: bool = True, arbeitsordne
             w.setframerate(RATE)
             w.writeframes(x16.tobytes())
         argumente = [str(dekoder()), "-a", ordner, "-f", f"{dial_hz / 1e6:.6f}"] + (["-d"] if tief else []) + [str(wav)]
-        erg = subprocess.run(argumente, capture_output=True, text=True, timeout=120, cwd=ordner)
+        erg = subprocess.run(argumente, capture_output=True, text=True, timeout=120, cwd=ordner,
+                             creationflags=nativ.OHNE_FENSTER)
     aus = []
     for zeile in erg.stdout.splitlines():
         m = _ZEILE.match(zeile)

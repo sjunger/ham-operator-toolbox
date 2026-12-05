@@ -14,6 +14,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
 - **Windows package contents:** `native/bauen_windows.sh` also builds libhackrf (with libusb), libcodec2 and Hamlib
   (rigctld, rigctl, rotctld, rotctl) for Windows from pinned sources and adds their licence texts. HAM Operator Toolbox starts the
   bundled rigctld without a console window.
+- **ffmpeg for Windows:** a single static ffmpeg.exe (ffmpeg 9.1 with x264 and zlib, GPL build) for DATV, ATV and
+  voice files. HAM Operator Toolbox prefers the bundled ffmpeg and starts ffmpeg and wsprd without console windows on Windows.
 - **Serial ports for CAT on Windows and Linux:** the port list and the port search now show COM ports (Windows) and
   /dev/ttyUSB…/ttyACM… (Linux), USB ports first and sorted naturally (COM9 before COM10); macOS is unchanged.
   The rotator hint in the settings shows the port name of the running system.

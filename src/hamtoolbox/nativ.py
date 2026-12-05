@@ -14,6 +14,8 @@ import threading
 from pathlib import Path
 
 NATIV = Path(__file__).resolve().parent / "_native"
+#: Windows: Hilfsprogramme (rigctld, ffmpeg, wsprd) ohne eigenes Konsolenfenster starten (die App ist ein Fensterprogramm)
+OHNE_FENSTER = 0x08000000 if sys.platform == "win32" else 0   # subprocess.CREATE_NO_WINDOW
 _freigegeben: list = []
 _sperre = threading.Lock()
 

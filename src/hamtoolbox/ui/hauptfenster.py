@@ -2384,7 +2384,7 @@ class Hauptfenster(QMainWindow):
         from hamtoolbox.geraete.hackrf import tx_filter_hz
         from hamtoolbox.modi.atv.betrieb import AtvQuelle, ffmpeg_befehl, ton_befehl
         from hamtoolbox.modi.atv.modulation import FM
-        from hamtoolbox.modi.datv.empfaenger import ffmpeg_pfad
+        from hamtoolbox.modi.datv.empfaenger import FFMPEG_FEHLT, ffmpeg_pfad
         if self._atv or self._datv or (self.aussendung and self.aussendung.laeuft):
             self.atv.zustand.setText("Already transmitting – stop first")
             return
@@ -2392,7 +2392,7 @@ class Hauptfenster(QMainWindow):
             return
         ffmpeg = ffmpeg_pfad()
         if not ffmpeg:
-            QMessageBox.warning(self, "ATV", "ffmpeg missing (brew install ffmpeg).")
+            QMessageBox.warning(self, "ATV", FFMPEG_FEHLT + ".")
             return
         geraet = self._sendegeraet()
         if geraet is None:

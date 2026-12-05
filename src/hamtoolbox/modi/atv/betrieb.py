@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
+from hamtoolbox import nativ
 from hamtoolbox.modi.atv import pal
 from hamtoolbox.modi.atv.modulation import AtvParameter, Demodulator, Modulator
 
@@ -72,10 +73,12 @@ class AtvQuelle:
         self._ton_proc: subprocess.Popen | None = None
         self.dateiton = tonbefehl is not None
         if tonbefehl:
-            self._ton_proc = subprocess.Popen(tonbefehl, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            self._ton_proc = subprocess.Popen(tonbefehl, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                              creationflags=nativ.OHNE_FENSTER)
             threading.Thread(target=self._ton_lesen, daemon=True, name="atv-ffmpeg-ton").start()
         if befehl:
-            self._proc = subprocess.Popen(befehl, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self._proc = subprocess.Popen(befehl, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                          creationflags=nativ.OHNE_FENSTER)
             threading.Thread(target=self._lesen, daemon=True, name="atv-ffmpeg").start()
         threading.Thread(target=self._rechnen, daemon=True, name="atv-mod").start()
 

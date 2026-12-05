@@ -239,7 +239,7 @@ def sprache_aus_datei(pfad: str | Path, ffmpeg: str = "ffmpeg") -> np.ndarray:
     """Beliebige Audiodatei → Sprache 8 kHz mono int16 (über ffmpeg)."""
     import subprocess
     roh = subprocess.run([ffmpeg, "-loglevel", "error", "-i", str(pfad), "-ac", "1", "-ar", "8000", "-f", "s16le",
-                          "pipe:1"], capture_output=True, check=True).stdout
+                          "pipe:1"], capture_output=True, check=True, creationflags=nativ.OHNE_FENSTER).stdout
     return np.frombuffer(roh, "<i2").copy()
 
 

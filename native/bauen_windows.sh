@@ -10,7 +10,7 @@
 # libmskc.dll, libwsprc.dll, libfst4c.dll, hamtoolbox-wsprd.exe und den benötigten Laufzeit-DLLs (FFTW, libgfortran,
 # libstdc++, libgcc_s, libwinpthread, libquadmath). Unter Windows gehört der Inhalt nach src/hamtoolbox/_native.
 # Dazu die fremden Teile für Geräte und Sprache (native/windows/fremd.sh): libhackrf mit libusb, libcodec2 und
-# Hamlib (rigctld.exe, rigctl.exe, rotctld.exe, rotctl.exe, libhamlib-4.dll). ffmpeg ist nicht dabei.
+# Hamlib (rigctld.exe, rigctl.exe, rotctld.exe, rotctl.exe, libhamlib-4.dll) sowie ffmpeg.exe (native/windows/ffmpeg.sh).
 #
 # OpenMP: Homebrews MinGW hat kein libgomp, querübersetzt laufen die Fortran-Teile einthreadig (HAMTOOLBOX_OPENMP=OFF).
 # Unter MSYS2 ist OpenMP an.
@@ -82,6 +82,8 @@ ${P}gcc -O3 -shared -o "$BAU/libdatvc.dll" "$HIER/datv/datv.c" -lm
 
 # Fremde Bibliotheken und Programme (HackRF, codec2, Hamlib)
 source "$HIER/windows/fremd.sh"
+# ffmpeg (DATV, ATV, Sprachdateien) als einzelnes statisches ffmpeg.exe
+source "$HIER/windows/ffmpeg.sh"
 
 # --- einsammeln ----------------------------------------------------------------------------------------------------
 rm -f "$ZIEL"/*.dll "$ZIEL"/*.exe
@@ -94,6 +96,7 @@ for f in libusb-1.0.dll libhackrf.dll libhamlib-4.dll rigctld.exe rigctl.exe rot
   cp "$PRAEFIX/bin/$f" "$ZIEL/" || { echo "Fehlt: $PRAEFIX/bin/$f"; exit 1; }
 done
 cp "$CODEC2/bin/libcodec2.dll" "$ZIEL/"
+cp "$FF/bin/ffmpeg.exe" "$ZIEL/"
 
 # Lizenztexte der mitgelieferten fremden Teile (gehören in jedes Paket, das sie weitergibt)
 rm -rf "$ZIEL/lizenzen"; mkdir -p "$ZIEL/lizenzen"
@@ -104,6 +107,9 @@ lizenz() {  # lizenz <Name> <Datei …>
   [ -n "$(ls "$ZIEL/lizenzen/$name")" ] || { echo "Lizenztext fehlt: $name"; exit 1; }
 }
 lizenz codec2 "$QUELLEN/codec2/COPYING"
+lizenz ffmpeg "$QUELLEN/$FFMPEG/COPYING.GPLv2" "$QUELLEN/$FFMPEG/COPYING.GPLv3" "$QUELLEN/$FFMPEG/LICENSE.md"
+lizenz x264 "$QUELLEN/x264/COPYING"
+lizenz zlib "$QUELLEN/$ZLIB/LICENSE"
 if [ -n "$P" ]; then
   lizenz fftw "$BAU/fftw/$FFTW/COPYING"
   lizenz libusb "$QUELLEN/$LIBUSB/COPYING"
@@ -123,7 +129,7 @@ SYSROOT="$(dirname "$(dirname "$(command -v ${P}gcc)")")"
 [ -z "$P" ] || while IFS= read -r d; do SUCHE+=("$d"); done < <(find -L "$SYSROOT" -name 'lib*.dll' -exec dirname {} \; 2>/dev/null | sort -u)
 SYSTEM=" kernel32.dll user32.dll msvcrt.dll advapi32.dll ws2_32.dll shell32.dll ole32.dll oleaut32.dll ucrtbase.dll
   iphlpapi.dll setupapi.dll cfgmgr32.dll winusb.dll winmm.dll gdi32.dll bcrypt.dll crypt32.dll secur32.dll mswsock.dll
-  shlwapi.dll version.dll dnsapi.dll comdlg32.dll "   # gehören zu Windows
+  shlwapi.dll version.dll dnsapi.dll comdlg32.dll avicap32.dll psapi.dll "   # gehören zu Windows
 abhaengig() { for f in "$ZIEL"/*.dll "$ZIEL"/*.exe; do ${P}objdump -p "$f" | sed -n 's/^[[:space:]]*DLL Name: //p'; done | sort -u; }
 for runde in 1 2 3 4; do   # mehrere Runden: mitkopierte DLLs haben selbst Abhängigkeiten
   for dll in $(abhaengig); do

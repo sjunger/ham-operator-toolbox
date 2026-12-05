@@ -31,7 +31,8 @@ and Boost (`brew install gcc fftw boost`; Debian/Ubuntu: `apt install gfortran c
 libboost-dev`); `native/bauen.sh` fetches Eigen itself and builds on macOS and on Linux (x86_64 and arm64). Windows
 DLLs: `native/bauen_windows.sh`, either cross-compiled with MinGW-w64 (`brew install mingw-w64`) or natively in MSYS2
 MINGW64. It also builds what Windows lacks: libhackrf with libusb, libcodec2 (the version FreeDATA needs) and Hamlib
-(rigctld, rigctl, rotctld, rotctl), with their licence texts. The result in `dist/windows/_native` goes to
+(rigctld, rigctl, rotctld, rotctl) and a static ffmpeg.exe (GPL build with x264; needs `nasm`), with their
+licence texts. The result in `dist/windows/_native` goes to
 `src/hamtoolbox/_native` on Windows. The HackRF needs the WinUSB driver on Windows (install it once with Zadig). SSTV needs Pillow and PySSTV
 (installed via `pip`), DATV and ATV need ffmpeg (`brew install ffmpeg`). FreeDV needs libcodec2
 (`brew install codec2`), FreeDATA a newer libcodec2 with DATAC14 and its own OFDM modes: `tools/codec2_bauen.sh`

@@ -199,7 +199,12 @@ der App heraus (Releases auf GitHub).
       /dev/cu.… wie bisher); USB zuerst, natürlich sortiert (Portsuche X6200: COM10 vor COM9)
 - [x] Rotor-Hinweis in den Einstellungen nennt den Port je System (macOS /dev/cu.usbserial-…, Linux /dev/ttyUSB0,
       Windows COM3)
-- [ ] Windows: ffmpeg mitliefern (DATV/ATV; groß, eigene Lizenzfrage GPL/LGPL-Bau), HackRF-Treiber WinUSB (Zadig) im Installer erklären oder mitinstallieren, Tests auf
+- [x] Windows: ffmpeg mitliefern – native/windows/ffmpeg.sh baut ein statisches ffmpeg.exe (33 MB, nur
+      Windows-Systembibliotheken): ffmpeg 9.1 (signiert), x264 stable (fester Commit), zlib 1.4 (signiert); GPL-Bau
+      (passt zu GPL-3 von HAM Operator Toolbox). Benötigte Bausteine in der Bau-Konfiguration geprüft (x264, MP2, MPEG-TS, H.264/
+      HEVC/MPEG-2, PNG/JPEG, lavfi, scale/overlay/fps/setsar). Mitgeliefertes ffmpeg hat Vorrang; ffmpeg und wsprd
+      ohne Konsolenfenster
+- [ ] Windows: HackRF-Treiber WinUSB (Zadig) im Installer erklären oder mitinstallieren, Tests auf
       echtem Windows; querübersetzt ohne OpenMP (Homebrews MinGW hat kein libgomp), MSYS2 mit
 - [x] Linux allgemein auf PC-Hardware (Nutzer 05.12.: wichtiger als der Pi 4): x86_64 und arm64 in Docker
       (Ubuntu 24.04) gebaut und getestet. Gefunden und behoben: JS8 baute mit GCC nicht (<optional>), JTTY plante

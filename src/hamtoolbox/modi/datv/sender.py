@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import logging
 import math
-import shutil
 import subprocess
 import threading
 from collections import deque
@@ -17,6 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
+from hamtoolbox import nativ
 from hamtoolbox.modi.datv.dvbs import TS, DvbsModulator, DvbsParameter, Pulsformer
 from hamtoolbox.modi.datv.dvbs2 import Dvbs2Modulator, Dvbs2Parameter
 from hamtoolbox.modi.datv.dvbt import DvbtModulator, DvbtParameter
@@ -56,7 +56,8 @@ def kennung_bild(rufzeichen: str, locator: str = "") -> Path:
 def ffmpeg_befehl(par: DvbsParameter, rufzeichen: str, locator: str = "", quelle: str | Path | None = None,
                   video_anteil: float = 0.8) -> list[str]:
     """ffmpeg-Aufruf für einen CBR-Transportstrom mit der Nutzrate des Kanals; Kennung als Einblendung."""
-    ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
+    from hamtoolbox.modi.datv.empfaenger import ffmpeg_pfad
+    ffmpeg = ffmpeg_pfad() or "ffmpeg"
     rate = int(par.nutzrate)
     video = max(50_000, int(rate * video_anteil) - 40_000)
     text = f"{rufzeichen} {locator}".strip()
@@ -108,7 +109,8 @@ class DatvQuelle:
         self._ende = threading.Event()
         self._proc: subprocess.Popen | None = None
         if befehl:
-            self._proc = subprocess.Popen(befehl, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self._proc = subprocess.Popen(befehl, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                          creationflags=nativ.OHNE_FENSTER)
             threading.Thread(target=self._lesen, daemon=True, name="datv-ts").start()
         elif pakete is not None:
             self._einspeisen(pakete)

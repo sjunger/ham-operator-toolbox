@@ -20,6 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
+from hamtoolbox import nativ
 from hamtoolbox.modi.datv.dvbs import DvbsParameter
 from hamtoolbox.modi.datv.dvbs2 import Dvbs2Parameter
 from hamtoolbox.modi.datv.dvbs_strom import SPS, DatvStand, DvbsStrom
@@ -33,9 +34,15 @@ BREITE, HOEHE = 640, 360
 _MAX_WARTEN = 64                  # IQ-Blöcke in der Warteschlange, darüber wird verworfen
 
 
+#: Hinweis, wenn ffmpeg fehlt (unter Windows liegt es dem Paket bei)
+FFMPEG_FEHLT = "ffmpeg missing (macOS: brew install ffmpeg, Linux: apt install ffmpeg)"
+
+
 def ffmpeg_pfad() -> str | None:
-    """ffmpeg auch dann finden, wenn die App ohne Shell-PATH gestartet wurde (Starter auf dem Schreibtisch)."""
-    for p in (shutil.which("ffmpeg"), "/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"):
+    """Zuerst das mitgelieferte ffmpeg (Windows: _native/ffmpeg.exe), dann im PATH – auch wenn die App ohne
+    Shell-PATH gestartet wurde (Starter auf dem Schreibtisch) – und in den Homebrew-Ordnern."""
+    for p in (str(nativ.programm("ffmpeg")), shutil.which("ffmpeg"), "/opt/homebrew/bin/ffmpeg",
+              "/usr/local/bin/ffmpeg"):
         if p and Path(p).exists():
             return p
     return None
@@ -102,9 +109,9 @@ class DatvEmpfang:
         if mit_bild:
             ff = ffmpeg or ffmpeg_pfad()
             if not ff:
-                raise RuntimeError("ffmpeg missing (brew install ffmpeg) – no picture without ffmpeg")
+                raise RuntimeError(f"{FFMPEG_FEHLT} – no picture without ffmpeg")
             self._proc = subprocess.Popen(decoder_befehl(ff), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                          stderr=subprocess.DEVNULL)
+                                          stderr=subprocess.DEVNULL, creationflags=nativ.OHNE_FENSTER)
             threading.Thread(target=self._bilder_lesen, daemon=True, name="datv-bild").start()
         self._faden = threading.Thread(target=self._rechnen, daemon=True, name="datv-rx")
         self._faden.start()
