@@ -35,7 +35,7 @@ class QsoBereich(QWidget):
         self.rapport, self.empfangen = QLineEdit(rapport), QLineEdit(rapport)
         for w, breite in ((self.gegen, 110), (self.loc, 80), (self.rapport, 50), (self.empfangen, 50)):
             w.setMaximumWidth(breite)
-        self.loc.setPlaceholderText("JO31jf")
+        self.loc.setPlaceholderText("AA00aa")
         felder = (("DX station", self.gegen), ("Name", self.name), ("QTH", self.qth), ("Locator", self.loc),
                   ("sent", self.rapport), ("rcvd", self.empfangen))
         for i, (text, w) in enumerate(felder):
