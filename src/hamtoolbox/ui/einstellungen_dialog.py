@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QWidget)
 
 from hamtoolbox import geraete
+from hamtoolbox.geraete import rotor as rotor_geraet
 from hamtoolbox.dienste.konfiguration import Einstellungen, Geraet
 
 ROLLEN = [("empfang", "Receive"), ("senden", "Transmit"), ("empfang+senden", "Receive + Transmit"), ("aus", "not used")]
@@ -265,7 +266,8 @@ class EinstellungenDialog(QDialog):
         self.rotor_park.setValue(e.rotor.park_az)
         self.rotor_park.setToolTip("For rotators without their own park command")
         rl.addRow("Park direction", self.rotor_park)
-        t = QLabel("Start rotctld e.g. with “rotctld -m 202 -r /dev/cu.usbserial-…” (model per “rotctl -l”).")
+        t = QLabel(f"Start rotctld e.g. with “rotctld -m 202 -r {rotor_geraet.beispielport()}” "
+                   "(model per “rotctl -l”).")
         t.setWordWrap(True)
         t.setStyleSheet("color: gray")
         rl.addRow(t)

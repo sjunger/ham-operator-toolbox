@@ -1,12 +1,21 @@
 """Rotorsteuerung über Hamlib `rotctld` (TCP, Standard-Port 4533): Richtung setzen („P az el“), lesen („p“),
 anhalten („S“) und parken („K“).
 
-Start z. B.: rotctld -m 202 -r /dev/cu.usbserial-… (Modellnummer laut `rotctl -l`).
+Start z. B.: rotctld -m 202 -r /dev/cu.usbserial-… (macOS), -r /dev/ttyUSB0 (Linux), -r COM3 (Windows);
+Modellnummer laut `rotctl -l`.
 """
 
 from __future__ import annotations
 
 import socket
+import sys
+
+#: Beispiel für den seriellen Port des Rotors je Betriebssystem (Hinweis in den Einstellungen)
+BEISPIELPORT = {"darwin": "/dev/cu.usbserial-…", "win32": "COM3"}
+
+
+def beispielport(plattform: str = sys.platform) -> str:
+    return BEISPIELPORT.get(plattform, "/dev/ttyUSB0")
 
 
 class RotorFehler(OSError):

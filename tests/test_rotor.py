@@ -208,3 +208,10 @@ def test_hauptfenster(tmp_path, monkeypatch):
     konfiguration.speichere(e, tmp_path / "e.toml")
     geladen = konfiguration.lade(tmp_path / "e.toml").rotor
     assert geladen.port == 4600 and geladen.folgt_qso
+
+
+def test_beispielport_je_system():
+    from hamtoolbox.geraete import rotor
+    assert rotor.beispielport("darwin") == "/dev/cu.usbserial-…"
+    assert rotor.beispielport("win32") == "COM3"
+    assert rotor.beispielport("linux") == "/dev/ttyUSB0"

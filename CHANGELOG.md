@@ -16,6 +16,7 @@ versioning according to [Semantic Versioning](https://semver.org/).
   bundled rigctld without a console window.
 - **Serial ports for CAT on Windows and Linux:** the port list and the port search now show COM ports (Windows) and
   /dev/ttyUSB…/ttyACM… (Linux), USB ports first and sorted naturally (COM9 before COM10); macOS is unchanged.
+  The rotator hint in the settings shows the port name of the running system.
 - **Release per device and band** for normal operation. Transceivers with CAT need none; SDR and home-built
   transmitters (HackRF, ESP32-C5) without a release transmit in lab mode via cable only. A release needs a measurement
   report; HAM Operator Toolbox rates it against the limits for unwanted emissions (Germany: BNetzA Vfg. 33/2007, USA: 47 CFR

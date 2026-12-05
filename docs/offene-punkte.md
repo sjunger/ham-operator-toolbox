@@ -197,8 +197,8 @@ der App heraus (Releases auf GitHub).
       Mitgeliefertes rigctld hat Vorrang und startet ohne Konsolenfenster. Exporte gegen den Python-Code geprüft
 - [x] Serielle Ports für CAT auf allen Systemen (pyserial: Windows COM…, Linux /dev/ttyUSB…/ttyACM…, macOS
       /dev/cu.… wie bisher); USB zuerst, natürlich sortiert (Portsuche X6200: COM10 vor COM9)
-- [ ] Rotor-Hinweis in den Einstellungen nennt nur den macOS-Port (/dev/cu.usbserial-…) – nicht angepasst, weil nur
-      CAT verlangt war
+- [x] Rotor-Hinweis in den Einstellungen nennt den Port je System (macOS /dev/cu.usbserial-…, Linux /dev/ttyUSB0,
+      Windows COM3)
 - [ ] Windows: ffmpeg mitliefern (DATV/ATV; groß, eigene Lizenzfrage GPL/LGPL-Bau), HackRF-Treiber WinUSB (Zadig) im Installer erklären oder mitinstallieren, Tests auf
       echtem Windows; querübersetzt ohne OpenMP (Homebrews MinGW hat kein libgomp), MSYS2 mit
 - [x] Linux allgemein auf PC-Hardware (Nutzer 05.12.: wichtiger als der Pi 4): x86_64 und arm64 in Docker
