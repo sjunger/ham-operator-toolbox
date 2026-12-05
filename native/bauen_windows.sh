@@ -128,14 +128,12 @@ lizenz codec2 "$QUELLEN/codec2/COPYING"
 lizenz ffmpeg "$QUELLEN/$FFMPEG/COPYING.GPLv2" "$QUELLEN/$FFMPEG/COPYING.GPLv3" "$QUELLEN/$FFMPEG/LICENSE.md"
 lizenz x264 "$QUELLEN/x264/COPYING"
 lizenz zlib "$QUELLEN/$ZLIB/LICENSE"
-if [ -n "$P" ]; then
-  lizenz fftw "$BAU/fftw/$FFTW/COPYING"
-  lizenz libusb "$QUELLEN/$LIBUSB/COPYING"
-  lizenz hackrf "$QUELLEN/$HACKRF/COPYING"
-  lizenz hamlib "$QUELLEN/$HAMLIB/COPYING" "$QUELLEN/$HAMLIB/COPYING.LIB"
-else
-  for paket in fftw libusb hackrf hamlib; do lizenz $paket "$PRAEFIX"/share/licenses/$paket/*; done
-fi
+lizenz libusb "$QUELLEN/$LIBUSB/COPYING"
+lizenz hackrf "$QUELLEN/$HACKRF/COPYING"
+lizenz hamlib "$QUELLEN/$HAMLIB/COPYING" "$QUELLEN/$HAMLIB/COPYING.LIB"
+# FFTW: querübersetzt aus dem Quelltext, unter MSYS2 das Paket (dessen Lizenzordner nicht immer vorhanden ist; der
+# Text ist die GPL-2.0, als Ersatz in native/windows/lizenzen/fftw)
+lizenz fftw "$BAU/fftw/$FFTW/COPYING" "$PRAEFIX"/share/licenses/fftw/* "$HIER/windows/lizenzen/fftw/COPYING"
 
 # Laufzeit-DLLs: alle von unseren Dateien verlangten DLLs, die nicht zu Windows gehören, aus dem MinGW-Baum holen
 SUCHE=("$PRAEFIX/bin")

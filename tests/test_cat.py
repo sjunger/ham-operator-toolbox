@@ -678,7 +678,7 @@ def test_rigctld_ohne_shell_path(monkeypatch, tmp_path):
     prog.chmod(0o755)
     from hamtoolbox import nativ
     monkeypatch.setattr(nativ, "NATIV", tmp_path / "leer")         # ohne mitgeliefertes rigctld (Anwenderpaket)
-    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    monkeypatch.setenv("PATH", str(tmp_path / "leer"))          # ohne Homebrew-Ordner (und ohne rigctld des Systems)
     monkeypatch.setattr(cat, "SUCHORDNER", (str(tmp_path),))
     assert cat.programm_pfad("rigctld") == str(prog)
     monkeypatch.setattr(cat, "SUCHORDNER", ())
