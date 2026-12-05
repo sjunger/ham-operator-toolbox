@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "ham-operator-toolbox"
 dynamic = ["version"]
-description = "Digitale Amateurfunk-Betriebsarten, Schwerpunkt 13 cm und 6 cm (ESP32-C5, HackRF One, CAT-Geräte)"
+description = "Digital amateur radio modes from 160 m to 3 cm (HackRF One, CAT transceivers, ESP32-C5)"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "GPL-3.0-or-later" }

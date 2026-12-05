@@ -1,7 +1,5 @@
 # Messprotokoll – Tests mit zwei HackRF One (ab 23.11.2026)
 
-Bis 0.18 hieß das Programm „HAM Operator Toolbox“; die Einträge behalten den damaligen Namen (heute: HAM Operator Toolbox).
-
 Aufbau: HackRF …2e517453 (Senden) → Kabel → 40-dB-Dämpfungsglied → HackRF …2f566163 (Empfang).
 Sender immer mit TX-VGA 0 und Verstärker aus, Antennenspeisung aus.
 

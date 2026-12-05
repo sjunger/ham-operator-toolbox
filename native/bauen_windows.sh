@@ -16,9 +16,26 @@
 # Unter MSYS2 ist OpenMP an.
 set -euo pipefail
 HIER="$(cd "$(dirname "$0")" && pwd)"
+# gfortran schreibt den vollen Quellpfad in die Bibliothek (Fehlerorte), -ffile-prefix-map hilft dort nicht. Deshalb
+# über einen neutralen Verweis bauen, damit weder Ordnername noch Benutzername im Ergebnis stehen (nicht unter
+# MSYS2, dort legt ln -s eine Kopie an; in GitHub Actions ist der Pfad ohnehin neutral).
+if [[ "$(uname -s)" != MINGW* ]]; then
+  NEUTRAL="${TMPDIR:-/tmp}"; NEUTRAL="${NEUTRAL%/}/ham-operator-toolbox"
+  if [ "$HIER" != "$NEUTRAL/native" ]; then
+    ln -sfn "$(cd "$HIER/.." && pwd -P)" "$NEUTRAL"
+    exec "$NEUTRAL/native/$(basename "$0")" "$@"
+  fi
+fi
+# Keine Baupfade in den Binärdateien (Fortran-Fehlerorte, __FILE__, Debug-Infos): Repository-Wurzel → „.“
+WURZEL="$(cd "$HIER/.." && pwd)"
+PFAD_KARTE="-ffile-prefix-map=$WURZEL=."
+export CFLAGS="${CFLAGS:-} $PFAD_KARTE" CXXFLAGS="${CXXFLAGS:-} $PFAD_KARTE" FFLAGS="${FFLAGS:-} $PFAD_KARTE"
 TRIPEL=x86_64-w64-mingw32
-BAU="$HIER/windows/build"
+BAU="${HAMTOOLBOX_BAU:-${TMPDIR:-/tmp}/hamtoolbox-bau-windows}"   # außerhalb des Repositorys: ffmpeg
+# schreibt seine configure-Zeile samt Pfaden ins Programm; der Ordnername verrät so nichts über den Rechner
 PRAEFIX="$BAU/praefix"
+PFAD_KARTE="$PFAD_KARTE -ffile-prefix-map=$BAU=."
+export CFLAGS="$CFLAGS -ffile-prefix-map=$BAU=." CXXFLAGS="$CXXFLAGS -ffile-prefix-map=$BAU=." FFLAGS="$FFLAGS -ffile-prefix-map=$BAU=."
 ZIEL="$HIER/../dist/windows/_native"
 if [[ "$(uname -s)" == MINGW* ]]; then
   P=""; PRAEFIX="${MINGW_PREFIX:-/mingw64}"; OPENMP="${HAMTOOLBOX_OPENMP:-ON}"   # direkt unter MSYS2

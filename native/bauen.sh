@@ -11,6 +11,20 @@
 #  - libm17c:  M17-Kanalkodierung (libm17 des M17 Project, C)
 set -euo pipefail
 HIER="$(cd "$(dirname "$0")" && pwd)"
+# gfortran schreibt den vollen Quellpfad in die Bibliothek (Fehlerorte), -ffile-prefix-map hilft dort nicht. Deshalb
+# über einen neutralen Verweis bauen, damit weder Ordnername noch Benutzername im Ergebnis stehen (nicht unter
+# MSYS2, dort legt ln -s eine Kopie an; in GitHub Actions ist der Pfad ohnehin neutral).
+if [[ "$(uname -s)" != MINGW* ]]; then
+  NEUTRAL="${TMPDIR:-/tmp}"; NEUTRAL="${NEUTRAL%/}/ham-operator-toolbox"
+  if [ "$HIER" != "$NEUTRAL/native" ]; then
+    ln -sfn "$(cd "$HIER/.." && pwd -P)" "$NEUTRAL"
+    exec "$NEUTRAL/native/$(basename "$0")" "$@"
+  fi
+fi
+# Keine Baupfade in den Binärdateien (Fortran-Fehlerorte, __FILE__, Debug-Infos): Repository-Wurzel → „.“
+WURZEL="$(cd "$HIER/.." && pwd)"
+PFAD_KARTE="-ffile-prefix-map=$WURZEL=."
+export CFLAGS="${CFLAGS:-} $PFAD_KARTE" CXXFLAGS="${CXXFLAGS:-} $PFAD_KARTE" FFLAGS="${FFLAGS:-} $PFAD_KARTE"
 ZIEL="$HIER/../src/hamtoolbox/_native"
 mkdir -p "$ZIEL"
 cmake -S "$HIER/libftx" -B "$HIER/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -G Ninja >/dev/null
@@ -19,7 +33,7 @@ rm -f "$ZIEL"/libftxc.*; cp "$HIER"/build/libftxc.* "$ZIEL"/   # erst löschen: 
 # DATV-Kerne (Viterbi, QPSK-PLL): eine C-Datei, ohne CMake
 case "$(uname)" in Darwin) DATV=libdatvc.dylib ;; *) DATV=libdatvc.so ;; esac
 rm -f "$ZIEL/$DATV"
-cc -O3 -shared -fPIC -o "$ZIEL/$DATV" "$HIER/datv/datv.c" -lm
+cc -O3 $PFAD_KARTE -shared -fPIC -o "$ZIEL/$DATV" "$HIER/datv/datv.c" -lm
 # M17: Referenzbibliothek libm17 (C, ohne Fortran)
 cmake -S "$HIER/m17" -B "$HIER/m17/build" -DCMAKE_BUILD_TYPE=Release -G Ninja >/dev/null
 cmake --build "$HIER/m17/build"
@@ -54,4 +68,8 @@ if command -v gfortran >/dev/null; then
 else
   echo "Hinweis: gfortran fehlt – JTTY, JT65, JT4, MSK144, WSPR und FST4 werden nicht gebaut (brew install gcc)."
 fi
+# Debug-Infos und lokale Symbole entfernen (sonst stehen Pfade der Objektdateien in den Bibliotheken)
+for f in "$ZIEL"/*; do
+  case "$(uname)" in Darwin) strip -S -x "$f" 2>/dev/null || true ;; *) strip --strip-debug "$f" 2>/dev/null || true ;; esac
+done
 ls -l "$ZIEL"

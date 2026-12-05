@@ -129,11 +129,10 @@ gelöscht, bis es im Changelog steht.
       Muster 0.19.0-beta.1) –
       Nutzer 27.11.: 1.0.0 verschoben; vorher die übrigen
       offenen Schritte (bis dahin 0.x, zuletzt 0.18.0)
-      – [x] Umbenannt von „HAM Operator Toolbox“ (Name schon vergeben) in **HAM Operator Toolbox** (Nutzer 05.12.): Paket
-        `hamtoolbox`, Befehl `ham-operator-toolbox`, `HAMTOOLBOX_HOME`, Kennung `HAM-Operator-Toolbox` gegenüber
-        Diensten; alte Ordner und Logdateien `hamtoolbox_log*.adi` werden beim ersten Start übernommen. PyPI und GitHub
-        frei (05.12.); ähnlich: App „HAM-Toolbox“ (machamradio.com, iOS/macOS). Marken nicht geprüft. Repository:
-        github.com/sjunger/ham-operator-toolbox (privat, noch nicht gepusht)
+      – [x] Programmname **HAM Operator Toolbox** (Nutzer 05.12.): Paket `hamtoolbox`, Befehl
+        `ham-operator-toolbox`, `HAMTOOLBOX_HOME`, Kennung `HAM-Operator-Toolbox` gegenüber Diensten. PyPI und
+        GitHub frei (05.12.); ähnlich: App „HAM-Toolbox“ (machamradio.com, iOS/macOS). Marken nicht geprüft.
+        Repository: github.com/sjunger/ham-operator-toolbox (privat)
 
 - [x] **HackRF auf KW und 4 m senden** (Nutzer 01.12.: „ESP32 und HackRF sollen nutzbar sein“; Entscheidung: mit
       Bandfilter-Haken). Haken „Band filter“ je HackRF unter Einstellungen → Geräte; dann Mitte (LO), Signal und

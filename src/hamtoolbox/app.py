@@ -22,11 +22,7 @@ def zahlenformat() -> None:
 
 
 def main() -> int:
-    from hamtoolbox.dienste import pfade
-    umzuege = pfade.alte_ordner_uebernehmen()   # vor dem ersten Zugriff auf die Ordner
     _protokoll()
-    for alt, neu in umzuege:
-        logging.getLogger(__name__).info("Übernommen: %s → %s", alt, neu)
     from hamtoolbox import APP_NAME
     if sys.platform == "darwin":
         from hamtoolbox.macos import setze_prozessname
