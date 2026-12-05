@@ -493,7 +493,9 @@ def test_sendezustand_wird_waehrend_des_sendens_abgefragt(rig, monkeypatch):
     d = _geraet(rig, sk, monkeypatch)
     d._dial = 14_074_000.0
     d.starte_senden(14_075_500.0, RATE, lambda n: np.ones(n, np.complex64), belegt_hz=(14_075_450.0, 14_075_550.0))
-    time.sleep(0.4)
+    ende = time.time() + 5                              # langsame CI-Rechner: warten, bis drei Abfragen da sind
+    while sum(1 for b in rig.befehle if b == "t") < 3 and time.time() < ende:
+        time.sleep(0.05)
     abfragen = sum(1 for b in rig.befehle if b == "t")
     rig.ptt = 0                                         # Transceiver hört von selbst auf
     time.sleep(0.2)
