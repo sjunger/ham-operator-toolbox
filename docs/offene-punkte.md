@@ -245,9 +245,14 @@ der App heraus (Releases auf GitHub).
 
 - [ ] **Transverter-Offset in der Frequenzliste prüfen/ausbauen** (Nutzer 05.12.2026: „Gibt es schon ein Offset für
       Transverter?“). Stand: je Eintrag der Bandtabelle „Converter oscillator“ (`lo_mhz`) – das Gerät stimmt auf
-      Dial − LO ab, beim Empfang und Senden; dazu „TX offset (satellite)“ (`sende_versatz_mhz`, QO-100). Offen: LO
-      oberhalb der Dial-Frequenz (Kehrlage, Seitenband tauschen), Transverter einmal je Gerät/Station statt je Eintrag,
-      Bandgrenzen-Prüfung auf der HF-Frequenz statt der ZF, Hinweis zur Sendeleistung an der ZF, Live-Test
+      Dial − LO ab, beim Empfang und Senden; dazu „TX offset (satellite)“ (`sende_versatz_mhz`, QO-100). Offen:
+      – Transverter **je Gerät mehrere, je Zielband einer** (Nutzer 05.12.: „einmal je Gerät reicht nicht“ – am Xiegu
+        X6200 ein Transverter 10 m → 2 m und 70 cm, also ZF 10 m mit je eigenem LO für 2 m und für 70 cm). Je Eintrag:
+        Zielband(e), LO, ZF-Bereich, ggf. Kehrlage; die Bandliste nutzt automatisch den passenden Transverter des
+        gewählten Geräts (CAT-Gerät stimmt auf die ZF ab, Anzeige/Log/Spots auf der HF)
+      – LO oberhalb der Dial-Frequenz (Kehrlage, Seitenband tauschen)
+      – Bandgrenzen-Prüfung auf der HF-Frequenz statt der ZF; Sendefreigabe am X6200 auf 10 m nur als ZF
+      – Hinweis zur Sendeleistung an der ZF (Transverter-Eingang), Live-Test mit X6200 + Transverter
 
 ## Tests, die noch ausstehen
 - [x] FreeDV live über die HackRF-Kabelstrecke (V21: 700D, 700E, 1600 ohne Bitfehler)
