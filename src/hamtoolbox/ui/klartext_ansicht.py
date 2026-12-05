@@ -96,6 +96,7 @@ class KlartextAnsicht(QWidget):
         legende = QLabel("Callsigns: gray = worked today · struck through = blacklist · green = Wish List · "
                          "double-click takes over, right-click for the lists")
         legende.setStyleSheet("color: gray")
+        legende.setWordWrap(True)                 # breite Schriften (Windows) dürfen das Fenster nicht verbreitern
         lay.addWidget(legende)
 
         from hamtoolbox.ui.qso_bereich import QsoBereich

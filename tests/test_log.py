@@ -4,6 +4,7 @@ LoTW über TQSL, WSJT-X-UDP, ADIF-UDP) – ohne echte Server."""
 import socket
 import stat
 import struct
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -101,6 +102,7 @@ def test_eqsl_ohne_zugang_in_der_url(server):
     assert logserver.eqsl("DO6SJR", "x", _qso(), url=server + "/imp").abschalten
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="TQSL-Ersatz ist ein Shell-Skript")
 def test_lotw_ueber_tqsl(tmp_path):
     tqsl = tmp_path / "tqsl"
     tqsl.write_text("#!/bin/sh\necho \"$@\" > \"$(dirname \"$0\")/aufruf.txt\"\necho 'Final Status: Success (0)' >&2\n"
@@ -185,5 +187,6 @@ def test_einstellungsdatei_nur_fuer_besitzer(tmp_path):
     e = konfiguration.Einstellungen()
     e.logserver.qrz_schluessel = "geheim"
     konfiguration.speichere(e, tmp_path / "e.toml")
-    assert (tmp_path / "e.toml").stat().st_mode & 0o077 == 0
+    if sys.platform != "win32":                 # Windows: %APPDATA% ist über die Zugriffsrechte nur für den Nutzer
+        assert (tmp_path / "e.toml").stat().st_mode & 0o077 == 0
     assert konfiguration.lade(tmp_path / "e.toml").logserver.qrz_schluessel == "geheim"
