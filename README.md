@@ -1,5 +1,11 @@
 # HAM Operator Toolbox
 
+> **About this project:** HAM Operator Toolbox is a private, non-commercial project. I wrote it for my
+> own needs at the station, and I am happy to share it with other radio amateurs. It is a **beta version**:
+> it works for me, but it has not yet been tested widely, so expect rough edges. If you find a bug or
+> have an idea, please tell me – preferably as an
+> [issue on GitHub](https://github.com/sjunger/ham-operator-toolbox/issues). 73 de DO6SJR
+
 Software for digital amateur radio modes from 160 m to 3 cm (DO6SJR).
 One window, inspired by WSJT-X; devices: ESP32-C5 (experimental), HackRF One, CAT transceivers.
 
