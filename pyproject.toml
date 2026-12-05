@@ -24,6 +24,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+paket = ["pyinstaller>=6.10"]
 
 [project.gui-scripts]
 ham-operator-toolbox = "hamtoolbox.app:main"

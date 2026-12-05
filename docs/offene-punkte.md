@@ -229,6 +229,12 @@ der App heraus (Releases auf GitHub).
       Windows-Paket über GitHub Actions (privates Repository, vor dem ersten Push bestätigen). Werkzeug PyInstaller.
       Stand 05.12.: es gibt noch kein Anwenderpaket – nur die nativen Bibliotheken; siehe Bestandsaufnahme unten
       - [ ] Alle: Python, PySide6/Qt, numpy/scipy … mit PyInstaller einpacken (Anwender installieren kein Python)
+            – Stand 05.12.: `tools/paket_bauen.py` (onedir); macOS-Paket startet ohne Python (207 MB), eigene
+            Bibliotheken samt FFTW/libgfortran eingebunden, keine Homebrew-/Benutzerpfade. Fehlen noch: HackRF,
+            codec2, Hamlib, ffmpeg im macOS-Paket; Linux- und Windows-Paket; ZIP
+      - [ ] Länderdatei cty.dat: country-files.com antwortet dem Programm am 05.12. mit HTTP 403 (Abruf mit Kennung
+            „HAM-Operator-Toolbox“); klären, ob Kennung oder Server die Ursache ist; ggf. cty.dat als Vorlage beilegen
+            (Nutzungsbedingungen von AD1C prüfen)
       - [ ] macOS: eigene .dylib hängen an Homebrew (FFTW, libgfortran, libgomp, libquadmath) – mit ins Paket und
             umverlinken; libhackrf/libusb, codec2 (vendor), Hamlib (rigctld), ffmpeg fehlen im Paket ganz
       - [ ] Linux: .so hängen an System-FFTW/libgfortran; ffmpeg, Hamlib, libportaudio2, Qt-Systembibliotheken,
