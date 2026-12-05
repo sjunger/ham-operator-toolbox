@@ -4,6 +4,7 @@ Bibliotheken und Hilfsprogramme? Für Paketbau, CI und Hilfe bei Anwenderproblem
 from __future__ import annotations
 
 import subprocess
+import sys
 
 from hamtoolbox import nativ
 
@@ -59,7 +60,18 @@ def bericht() -> list[tuple[str, bool, str]]:
     aus.append(("rotctld (Hamlib)", *_programm(cat.programm_pfad("rotctld"), "--version")))
     from hamtoolbox.modi.datv.empfaenger import ffmpeg_pfad
     aus.append(("ffmpeg", *_programm(ffmpeg_pfad(), "-hide_banner", "-version")))
+    aus.append(("HTTPS certificates", *_zertifikate()))
     return aus
+
+
+def _zertifikate() -> tuple[bool, str]:
+    import os
+    import ssl
+    n = ssl.create_default_context().cert_store_stats().get("x509_ca", 0)
+    quelle = os.environ.get("SSL_CERT_FILE") or ssl.get_default_verify_paths().cafile or "system store"
+    if n == 0 and sys.platform == "win32":
+        return True, "Windows certificate store"
+    return n > 0, f"{n} root certificates ({quelle})"
 
 
 def ausgeben() -> int:
@@ -70,5 +82,15 @@ def ausgeben() -> int:
         zeilen.append(f"  {'OK  ' if ok else 'FAIL'}  {name:<26} {info}")
         fehler += not ok
     zeilen.append("All components found." if not fehler else f"{fehler} component(s) missing.")
-    print("\n".join(zeilen), flush=True)
+    text = "\n".join(zeilen)
+    if sys.stdout is not None:
+        print(text, flush=True)
+    else:                                   # Windows-Programm ohne Konsole: Liste im Fenster zeigen
+        from PySide6.QtGui import QFont
+        from PySide6.QtWidgets import QApplication, QMessageBox
+        app = QApplication.instance() or QApplication([])  # noqa: F841 – muss für das Fenster leben
+        box = QMessageBox(QMessageBox.Icon.Information if not fehler else QMessageBox.Icon.Warning,
+                          f"{APP_NAME} – check", text)
+        box.setFont(QFont("Consolas"))
+        box.exec()
     return 1 if fehler else 0

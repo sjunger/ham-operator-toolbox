@@ -11,6 +11,13 @@ versioning according to [Semantic Versioning](https://semver.org/).
   environment variable `HAMTOOLBOX_HOME`.
 
 ### Added
+- **User packages:** `tools/paket_bauen.py` builds a folder per system that starts without Python or other
+  installations, and zips it: the program, README.txt (short introduction for each system), Change.txt,
+  LICENCE.txt (GPL-3 and the list of contained parts) and the licence texts in `licences/`. The macOS package
+  contains HackRF, Hamlib, codec2 and its own ffmpeg. Linux gets `install.sh` (system packages, access to HackRF
+  and serial ports, menu entry), Windows a script for a desktop shortcut.
+- **Self-check:** `--check` lists every bundled library and helper program and whether it was found; on Windows
+  it shows the list in a window.
 - **Linux and Windows builds** of the native libraries: `native/bauen.sh` now also builds on Linux x86_64 and arm64
   (GCC), `native/bauen_windows.sh` builds the Windows DLLs with MinGW-w64 (cross-compiled or in MSYS2). Native
   libraries load the same way on all platforms. A GitHub Actions workflow builds and tests on Linux x86_64/arm64,

@@ -15,6 +15,27 @@ def _protokoll() -> None:
     logging.basicConfig(level=logging.INFO, handlers=[h, logging.StreamHandler()])
 
 
+#: Zertifikatsbündel der Systeme (macOS, Debian/Ubuntu, Fedora/openSUSE)
+SYSTEM_ZERTIFIKATE = ("/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt",
+                      "/etc/ssl/ca-bundle.pem")
+
+
+def zertifikate() -> None:
+    """HTTPS im Paket: das mitgelieferte OpenSSL sucht seine Zertifikate dort, wo es gebaut wurde (z. B. unter
+    Homebrew). Fehlen sie dort, nimmt es die des Systems (SSL_CERT_FILE). Windows nutzt ohnehin den Zertifikatspeicher."""
+    import os
+    import ssl
+    if os.environ.get("SSL_CERT_FILE") or os.environ.get("SSL_CERT_DIR"):
+        return
+    p = ssl.get_default_verify_paths()
+    if (p.cafile and os.path.isfile(p.cafile)) or (p.capath and os.path.isdir(p.capath) and os.listdir(p.capath)):
+        return
+    for datei in SYSTEM_ZERTIFIKATE:
+        if os.path.isfile(datei):
+            os.environ["SSL_CERT_FILE"] = datei
+            return
+
+
 def zahlenformat() -> None:
     """Zahlen in allen Eingabefeldern englisch (Dezimalpunkt), unabhängig von der Spracheinstellung des Systems."""
     from PySide6.QtCore import QLocale
@@ -22,6 +43,7 @@ def zahlenformat() -> None:
 
 
 def main() -> int:
+    zertifikate()
     if "--check" in sys.argv:                 # Selbstprüfung der mitgelieferten Teile, ohne Fenster
         from hamtoolbox.pruefung import ausgeben
         return ausgeben()

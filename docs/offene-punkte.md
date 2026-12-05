@@ -229,9 +229,11 @@ der App heraus (Releases auf GitHub).
       Windows-Paket über GitHub Actions (privates Repository, vor dem ersten Push bestätigen). Werkzeug PyInstaller.
       Stand 05.12.: es gibt noch kein Anwenderpaket – nur die nativen Bibliotheken; siehe Bestandsaufnahme unten
       - [ ] Alle: Python, PySide6/Qt, numpy/scipy … mit PyInstaller einpacken (Anwender installieren kein Python)
-            – Stand 05.12.: `tools/paket_bauen.py` (onedir); macOS-Paket startet ohne Python (207 MB), eigene
-            Bibliotheken samt FFTW/libgfortran eingebunden, keine Homebrew-/Benutzerpfade. Fehlen noch: HackRF,
-            codec2, Hamlib, ffmpeg im macOS-Paket; Linux- und Windows-Paket; ZIP
+            – Stand 05.12.: `tools/paket_bauen.py` (onedir) baut Programm, Anwenderordner und ZIP
+            (HAM-Operator-Toolbox-<Version>-<System>-<Arch>.zip). macOS-Paket fertig (ZIP 102 MB): HackRF, Hamlib,
+            codec2, eigenes ffmpeg, `--check` 17/17 OK nach dem Entpacken, keine Benutzerpfade. HTTPS: das
+            mitgelieferte OpenSSL sucht Zertifikate am Homebrew-Bauort – fehlen sie, nimmt das Programm die des
+            Systems (/etc/ssl/cert.pem). Offen: Linux- und Windows-Paket bauen (CI), dort testen
       - [ ] Länderdatei cty.dat: country-files.com antwortet dem Programm am 05.12. mit HTTP 403 (Abruf mit Kennung
             „HAM-Operator-Toolbox“); klären, ob Kennung oder Server die Ursache ist; ggf. cty.dat als Vorlage beilegen
             (Nutzungsbedingungen von AD1C prüfen)
@@ -241,7 +243,12 @@ der App heraus (Releases auf GitHub).
             HackRF-udev-Regel und Gruppe dialout (serielle Ports) – install.sh (apt) für Debian/Ubuntu/Raspberry Pi OS
       - [ ] Windows: Bibliotheken, Hamlib, ffmpeg, codec2, HackRF fertig (dist/windows/_native); Desktop-Symbol per
             Skript; SmartScreen-Warnung bei unsignierter EXE in README.txt erklären; X6200 (CH342) USB-Treiber prüfen
-      - [ ] README.txt, Change.txt (aus CHANGELOG.md), LICENCE.txt (GPL-3 + Lizenzen der fremden Teile)
+      - [x] README.txt (je System), Change.txt (aus CHANGELOG.md), LICENCE.txt (GPL-3 + Liste der fremden Teile),
+            licences/ mit allen Lizenztexten; Linux install.sh (apt, dialout/plugdev, Menüeintrag), Windows
+            „Desktop shortcut.bat“; `--check` zeigt unter Windows ein Fenster
+      - [ ] Linux install.sh und Windows-Verknüpfung auf echten Systemen ausprobieren; im Linux-Paket fehlen noch
+            HackRF, Hamlib, codec2, ffmpeg (kommen per install.sh aus apt; FreeDATA braucht neueres codec2)
+      - [ ] macOS-Paket auf einem Mac ohne Homebrew prüfen (Zertifikate, Bibliotheken, „Dennoch öffnen“)
       - [ ] Handbuch mit Screenshots als PDF, im Repository bereitgestellt (Nutzer 05.12.2026): Einrichtung,
             Geräte, jede Betriebsart mit Bild des Arbeitsplatzes, Log/Logserver; englisch wie die Software
 - [ ] Update aus der App: GitHub-Releases prüfen (abschaltbar), Änderungen anzeigen, passenden Installer laden,

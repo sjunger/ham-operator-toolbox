@@ -1,0 +1,43 @@
+
+==========================================================================================================
+Parts of other projects contained in this package
+==========================================================================================================
+
+HAM Operator Toolbox contains or uses the following free software. Their licence texts are in the folder
+"licences" next to this file. The source code of HAM Operator Toolbox, including the changed versions of these
+parts, is at https://github.com/sjunger/ham-operator-toolbox; the source code of the other parts is available
+from their projects (addresses below) or on request from the author of HAM Operator Toolbox.
+
+Decoders and encoders (built from source into the libraries of this package)
+  WSJT-X parts for JT65, JT9, JT4, MSK144, WSPR, FST4 and JTTY              GPL-3.0      https://wsjt.sourceforge.io
+  JS8Call parts for JS8                                                      GPL-3.0      https://github.com/js8call/js8call
+  qracodes / Q65 (Nico Palermo, IV3NWV)                                      GPL-3.0+     part of WSJT-X
+  libm17 (M17 Project)                                                       GPL-2.0+     https://github.com/M17-Project/libm17
+  pocketfft (Max-Planck-Society)                                             BSD-3-Clause https://gitlab.mpcdf.mpg.de/mtr/pocketfft
+  FFTW                                                                       GPL-2.0+     https://www.fftw.org
+  GCC runtime (libgfortran, libquadmath, libgcc)                             GPL-3.0 with GCC Runtime Library Exception
+
+Devices, voice and video
+  libhackrf (Great Scott Gadgets)                                            GPL-2.0      https://github.com/greatscottgadgets/hackrf
+  libusb                                                                     LGPL-2.1+    https://libusb.info
+  Hamlib (rigctld, rigctl, rotctld, rotctl)                                  LGPL-2.1+ / GPL-2.0+  https://hamlib.github.io
+  codec2 (David Rowe, VK5DGR)                                                LGPL-2.1     https://github.com/drowe67/codec2
+  FFmpeg (GPL build)                                                         GPL-2.0+     https://ffmpeg.org
+  x264                                                                       GPL-2.0+     https://www.videolan.org/developers/x264.html
+  zlib (Windows only)                                                        zlib         https://zlib.net
+
+Python and the user interface
+  Python                                                                     PSF-2.0      https://www.python.org
+  Qt for Python (PySide6, shiboken6) and Qt                                  LGPL-3.0     https://www.qt.io/qt-for-python
+  pyqtgraph                                                                  MIT          https://www.pyqtgraph.org
+  NumPy                                                                      BSD-3-Clause https://numpy.org
+  SciPy                                                                      BSD-3-Clause https://scipy.org
+  Pillow                                                                     MIT-CMU      https://python-pillow.org
+  pySSTV                                                                     MIT          https://github.com/dnet/pySSTV
+  pyserial                                                                   BSD-3-Clause https://github.com/pyserial/pyserial
+  python-sounddevice and PortAudio                                           MIT          https://python-sounddevice.readthedocs.io
+  cffi                                                                       MIT-0        https://cffi.readthedocs.io
+  tomli-w                                                                    MIT          https://github.com/hukkin/tomli-w
+  PyInstaller bootloader                                                     GPL-2.0 with bootloader exception
+
+The Qt libraries are used unchanged as shared libraries and can be replaced by the user (LGPL-3.0).
