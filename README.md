@@ -52,6 +52,25 @@ only”.
   leakage, image and harmonics of the device under test per band, calibrates the HackRF's I/Q and LO correction and
   stores the measurement report that a release for normal operation needs.
 
+## ESP32-C5
+
+A single ESP32-C5 board (Waveshare ESP32-C5-WIFI6-KIT) works as an experimental receiver and narrowband transmitter
+on 13 cm and 6 cm. HAM Operator Toolbox supports two firmware versions; the first one is recommended.
+
+1. **espdr firmware from [esp32-sdr-trx](https://github.com/sjunger/esp32-sdr-trx) (recommended)** – the ESP32-C5
+   port by DO6SJR of Jochen Hammes' ESP32-S3 transceiver
+   [jochenhammes/esp32-sdr-trx](https://github.com/jochenhammes/esp32-sdr-trx). Device `espdr-c5` in HAM Operator
+   Toolbox. The program loads the firmware into the board's RAM each time it opens it, the flash stays untouched.
+   Receive 2.2 to 2.6 and 4.9 to 5.95 GHz as a gapless 250 kS/s stream; transmit 2320 to 2450 and 5650 to 5850 MHz,
+   narrowband (about ±19 kHz around the centre): FM, SSB, CW, FT8, RTTY and packet. Both USB ports of the board must
+   be connected. Setup and details: [ESP32-C5 with the espdr firmware](docs/espdr-c5.md).
+2. **Zephyr firmware in [`firmware/esp32c5/`](firmware/esp32c5/)** – based on
+   [esp-sdr-zephyr](https://github.com/cyber-murmel/esp-sdr-zephyr) v0.2.0, flashed onto the board once. Device
+   `esp32c5`. Gapless reception at 250 kS/s on 13 cm and 6 cm; transmitting is experimental (strong thermal drift,
+   replicas at ±500 kHz – a filter is needed before anything is radiated).
+
+With either firmware the C5 transmits only in lab mode until it has a release for normal operation (see above).
+
 ## Building from source (developers)
 
 Only needed to work on the program itself. Building needs gfortran, FFTW
@@ -84,9 +103,7 @@ native/bauen.sh
 .venv/bin/ham-operator-toolbox
 ```
 
-Tests: `.venv/bin/pytest`. Requirements: `brew install hackrf` (libhackrf); for the ESP32-C5 the firmware from
-`firmware/esp32c5/` (see the README there), or the espdr firmware of esp32-sdr-trx as device `espdr-c5`
-([ESP32-C5 with the espdr firmware](docs/espdr-c5.md)).
+Tests: `.venv/bin/pytest`. Requirements: `brew install hackrf` (libhackrf); for the ESP32-C5 see the section ESP32-C5 above.
 
 Internal documentation (in German):
 
