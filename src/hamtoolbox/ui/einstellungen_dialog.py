@@ -188,11 +188,12 @@ class EinstellungenDialog(QDialog):
             "werkzeuge/messung/iq_kalibrieren.py measures, e.g. -0.0108, -0.0104. Empty: no correction. "
             "Bands…: own values per band (above about 1 GHz the correction depends on the frequency)")
         self.tabelle.verticalHeader().hide()
+        self.tabelle.setWordWrap(False)
+        self.tabelle.setTextElideMode(Qt.TextElideMode.ElideMiddle)   # Ende der Seriennummer bzw. des Ports bleibt sichtbar
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.tabelle.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        for spalte in (3, 5):
+        for spalte in (0, 2, 3, 4, 5, 6):   # nichts abschneiden; nur die ID darf gekürzt werden
             self.tabelle.horizontalHeader().setSectionResizeMode(spalte, QHeaderView.ResizeMode.ResizeToContents)
-        self.tabelle.setColumnWidth(6, 185)
         self.tabelle.cellDoubleClicked.connect(lambda r, _s: self._cat(r)
                                                if self.tabelle.item(r, 1).text().startswith("cat:") else None)
         gl.addWidget(self.tabelle)
@@ -387,7 +388,9 @@ class EinstellungenDialog(QDialog):
         r = self.tabelle.rowCount()
         self.tabelle.insertRow(r)
         self.tabelle.setItem(r, 0, QTableWidgetItem(g.name or g.kennung.split(":", 1)[0]))
-        self.tabelle.setItem(r, 1, QTableWidgetItem(g.kennung))
+        kennung = QTableWidgetItem(g.kennung)
+        kennung.setToolTip(g.kennung)
+        self.tabelle.setItem(r, 1, kennung)
         rolle = QComboBox()
         for wert, text in ROLLEN:
             rolle.addItem(text, wert)
@@ -441,6 +444,7 @@ class EinstellungenDialog(QDialog):
         else:
             self.tabelle.item(zeile, 0).setText(d.name.text().strip())
             self.tabelle.item(zeile, 1).setText(d.kennung())
+            self.tabelle.item(zeile, 1).setToolTip(d.kennung())
             self.tabelle.item(zeile, 4).setText(verstaerkung_text(d.werte()))
 
     def _ok(self) -> None:
