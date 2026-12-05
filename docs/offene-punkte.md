@@ -250,6 +250,11 @@ der App heraus (Releases auf GitHub).
             (fester Stand, native/linux/fremd.sh) mit; HackRF, Hamlib und ffmpeg kommen per install.sh aus apt
       - [x] CI baut die Pakete für Linux x86_64/arm64, macOS und Windows, prüft sie entpackt mit `--check` und
             stellt die ZIP-Dateien als Artefakte bereit (paket-…); codec2 überall im selben festen Stand
+      - [x] Download für Anwender über GitHub Releases (Nutzer 05.12.: Artefakte findet niemand): Versions-Tag v…
+            → CI legt das Release mit den vier geprüften ZIP-Dateien an (Text aus CHANGELOG, „-beta“ als
+            Pre-release); README hat oben einen Abschnitt „Download“
+      - [ ] Repository ist privat – Releases sieht nur der Besitzer. Vor der Beta öffentlich schalten (Entscheidung
+            Nutzer); vorher Prüfung auf alten Namen, persönliche Daten, Zugangsdaten in Repo und Historie
       - [ ] macOS-Paket auf einem Mac ohne Homebrew prüfen (Zertifikate, Bibliotheken, „Dennoch öffnen“)
       - [ ] Windows: Mindestbreite des Fensters auf echtem Rechner prüfen (1366/1400 px, Skalierung 100 % und 125 %);
             der CI-Test misst mit fester 12-px-Schrift, weil Qt ohne Bildschirm unter Windows eine viel breitere

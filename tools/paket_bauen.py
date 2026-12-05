@@ -109,6 +109,8 @@ To see the --check list: open the folder "HAM Operator Toolbox", type cmd in the
 A window shows the list.
 """,
     "linux": """
+Needs Ubuntu 24.04, Debian 13, Linux Mint 22, a current Raspberry Pi OS (64-bit) or newer.
+
 1. Unzip the ZIP file into a folder of your choice, e.g. your home folder.
 2. Once: open a terminal in this folder and run
        ./install.sh

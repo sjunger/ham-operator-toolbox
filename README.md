@@ -3,7 +3,7 @@
 Software for digital amateur radio modes from 160 m to 3 cm (DO6SJR).
 One window, inspired by WSJT-X; devices: ESP32-C5 (experimental), HackRF One, CAT transceivers.
 
-**Status: version 0.18.0.** Modes: FT8, FT4, FT2 (Decodium), JT65, JT4, Q65, MSK144, FST4, WSPR and FST4W (beacon,
+**[Download](#download)** · **Status: version 0.18.0.** Modes: FT8, FT4, FT2 (Decodium), JT65, JT4, Q65, MSK144, FST4, WSPR and FST4W (beacon,
 wsprnet.org), JTTY, PSK31/63/125, RTTY, Olivia, Feld-Hell, CW (beacon with level history for antenna alignment, CW
 decoder) and Tune, SSTV, KG-STV, packet radio (AX.25/APRS with acknowledgements, 300/1200/9600 Bd, connections with
 terminal; LoRa APRS experimental; APRS-IS iGate), FreeDV (700D/700E/1600), M17 (digital voice via FM), FreeDATA
@@ -28,12 +28,26 @@ Codecs from WSJT-X (GPL-3.0) for Q65, JT65/JT4, MSK144, JTTY, WSPR (wsprd), FST4
 (GPL-3.0), CW decoder from KV4P-HT and LoRa physical layer from SatSDR (both own projects), M17 channel coding from
 libm17 of the M17 Project (GPL-2.0-or-later); voice for FreeDV and M17 with libcodec2.
 
+## Download
+
+**[Download the program from the Releases page](https://github.com/sjunger/ham-operator-toolbox/releases)** –
+under “Assets” of the newest version, pick the ZIP file for your computer:
+
+| Computer | File |
+|---|---|
+| Windows 10/11 | `HAM-Operator-Toolbox-<version>-windows-x86_64.zip` |
+| Mac with Apple Silicon (M1 or newer) | `HAM-Operator-Toolbox-<version>-macos-arm64.zip` |
+| Linux PC | `HAM-Operator-Toolbox-<version>-linux-x86_64.zip` |
+| Linux ARM 64-bit | `HAM-Operator-Toolbox-<version>-linux-arm64.zip` |
+
+Linux needs Ubuntu 24.04, Debian 13, Linux Mint 22, a current Raspberry Pi OS (64-bit) or newer.
+The first packages come with the first beta version.
+
 ## Getting started
 
-Download the package for your computer from the Releases page (Windows, macOS, Linux x86_64 or arm64), unpack the
-ZIP file into a folder of your choice and start the program in that folder – no installation, no Python, no
-developer tools. The included README.txt explains each step, including the optional install script (desktop icon,
-drivers on Linux). Packages come with the first beta release.
+Unpack the downloaded ZIP file into a folder of your choice and start the program in that folder – no
+installation, no Python, no developer tools. The included README.txt explains each step, including the optional
+install script on Linux (system packages, device access, menu entry) and the desktop shortcut on Windows.
 
 ## Lab mode
 
