@@ -191,8 +191,13 @@ der App heraus (Releases auf GitHub).
 - [x] Windows: eigene Bibliotheken als .dll (native/bauen_windows.sh: MinGW-w64 quer von macOS/Linux oder direkt in
       MSYS2; FFTW, libgfortran, libstdc++ … werden mit eingesammelt). Exporte gegen macOS geprüft; auf einem echten
       Windows noch nicht gelaufen (kein Windows-Rechner; dafür GitHub Actions, .github/workflows/bauen.yml)
-- [ ] Windows: HackRF-, Hamlib-, ffmpeg- und codec2-Bibliotheken mitliefern, Pfade/Ports (COM statt /dev/cu…) und
-      Tests auf echtem Windows prüfen; querübersetzt ohne OpenMP (Homebrews MinGW hat kein libgomp), MSYS2 mit
+- [x] Windows: HackRF (libhackrf 2026.01.3 + libusb 1.0.30), codec2 (Stand 310777b wie für FreeDATA) und Hamlib
+      4.7.2 (rigctld/rigctl/rotctld/rotctl) mitliefern – native/windows/fremd.sh, aus festen Quellständen mit
+      Prüfsumme (libusb und Hamlib zusätzlich Signatur der Betreuer geprüft), Lizenztexte in _native/lizenzen.
+      Mitgeliefertes rigctld hat Vorrang und startet ohne Konsolenfenster. Exporte gegen den Python-Code geprüft
+- [ ] Windows: ffmpeg mitliefern (DATV/ATV; groß, eigene Lizenzfrage GPL/LGPL-Bau), serielle Ports (COM statt
+      /dev/cu…, usb_ports()), HackRF-Treiber WinUSB (Zadig) im Installer erklären oder mitinstallieren, Tests auf
+      echtem Windows; querübersetzt ohne OpenMP (Homebrews MinGW hat kein libgomp), MSYS2 mit
 - [x] Linux allgemein auf PC-Hardware (Nutzer 05.12.: wichtiger als der Pi 4): x86_64 und arm64 in Docker
       (Ubuntu 24.04) gebaut und getestet. Gefunden und behoben: JS8 baute mit GCC nicht (<optional>), JTTY plante
       seine FFTs unter Linux arm64 rund 30 s lang (Zeitgrenze je Plan 0,2 s), Speicherzugriffsfehler beim Beenden

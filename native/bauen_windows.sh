@@ -9,7 +9,8 @@
 # Ergebnis: dist/windows/_native mit libftxc.dll, libdatvc.dll, libm17c.dll, libjs8c.dll, libjttyc.dll, libjtc.dll,
 # libmskc.dll, libwsprc.dll, libfst4c.dll, hamtoolbox-wsprd.exe und den benötigten Laufzeit-DLLs (FFTW, libgfortran,
 # libstdc++, libgcc_s, libwinpthread, libquadmath). Unter Windows gehört der Inhalt nach src/hamtoolbox/_native.
-# Fremde Bibliotheken für Geräte (HackRF/libusb, codec2, Hamlib) sind nicht dabei – die liefert der Installer.
+# Dazu die fremden Teile für Geräte und Sprache (native/windows/fremd.sh): libhackrf mit libusb, libcodec2 und
+# Hamlib (rigctld.exe, rigctl.exe, rotctld.exe, rotctl.exe, libhamlib-4.dll). ffmpeg ist nicht dabei.
 #
 # OpenMP: Homebrews MinGW hat kein libgomp, querübersetzt laufen die Fortran-Teile einthreadig (HAMTOOLBOX_OPENMP=OFF).
 # Unter MSYS2 ist OpenMP an.
@@ -79,6 +80,9 @@ for m in jtty jt msk wspr fst4; do baue "$HIER/$m" "$m"; done
 # DATV-Kerne: eine C-Datei
 ${P}gcc -O3 -shared -o "$BAU/libdatvc.dll" "$HIER/datv/datv.c" -lm
 
+# Fremde Bibliotheken und Programme (HackRF, codec2, Hamlib)
+source "$HIER/windows/fremd.sh"
+
 # --- einsammeln ----------------------------------------------------------------------------------------------------
 rm -f "$ZIEL"/*.dll "$ZIEL"/*.exe
 for f in ftx/libftxc.dll m17/libm17c.dll js8/libjs8c.dll jtty/libjttyc.dll jt/libjtc.dll msk/libmskc.dll \
@@ -86,6 +90,28 @@ for f in ftx/libftxc.dll m17/libm17c.dll js8/libjs8c.dll jtty/libjttyc.dll jt/li
   cp "$BAU/$f" "$ZIEL/"
 done
 cp "$PRAEFIX"/bin/libfftw3f*.dll "$ZIEL/"
+for f in libusb-1.0.dll libhackrf.dll libhamlib-4.dll rigctld.exe rigctl.exe rotctld.exe rotctl.exe; do
+  cp "$PRAEFIX/bin/$f" "$ZIEL/" || { echo "Fehlt: $PRAEFIX/bin/$f"; exit 1; }
+done
+cp "$CODEC2/bin/libcodec2.dll" "$ZIEL/"
+
+# Lizenztexte der mitgelieferten fremden Teile (gehören in jedes Paket, das sie weitergibt)
+rm -rf "$ZIEL/lizenzen"; mkdir -p "$ZIEL/lizenzen"
+lizenz() {  # lizenz <Name> <Datei …>
+  local name="$1"; shift
+  mkdir -p "$ZIEL/lizenzen/$name"
+  for f in "$@"; do if [ -f "$f" ]; then cp "$f" "$ZIEL/lizenzen/$name/"; fi; done
+  [ -n "$(ls "$ZIEL/lizenzen/$name")" ] || { echo "Lizenztext fehlt: $name"; exit 1; }
+}
+lizenz codec2 "$QUELLEN/codec2/COPYING"
+if [ -n "$P" ]; then
+  lizenz fftw "$BAU/fftw/$FFTW/COPYING"
+  lizenz libusb "$QUELLEN/$LIBUSB/COPYING"
+  lizenz hackrf "$QUELLEN/$HACKRF/COPYING"
+  lizenz hamlib "$QUELLEN/$HAMLIB/COPYING" "$QUELLEN/$HAMLIB/COPYING.LIB"
+else
+  for paket in fftw libusb hackrf hamlib; do lizenz $paket "$PRAEFIX"/share/licenses/$paket/*; done
+fi
 
 # Laufzeit-DLLs: alle von unseren Dateien verlangten DLLs, die nicht zu Windows gehören, aus dem MinGW-Baum holen
 SUCHE=("$PRAEFIX/bin")
@@ -95,7 +121,9 @@ for n in libgcc_s_seh-1.dll libstdc++-6.dll libgfortran-5.dll libwinpthread-1.dl
 done
 SYSROOT="$(dirname "$(dirname "$(command -v ${P}gcc)")")"
 [ -z "$P" ] || while IFS= read -r d; do SUCHE+=("$d"); done < <(find -L "$SYSROOT" -name 'lib*.dll' -exec dirname {} \; 2>/dev/null | sort -u)
-SYSTEM=" kernel32.dll user32.dll msvcrt.dll advapi32.dll ws2_32.dll shell32.dll ole32.dll ucrtbase.dll "
+SYSTEM=" kernel32.dll user32.dll msvcrt.dll advapi32.dll ws2_32.dll shell32.dll ole32.dll oleaut32.dll ucrtbase.dll
+  iphlpapi.dll setupapi.dll cfgmgr32.dll winusb.dll winmm.dll gdi32.dll bcrypt.dll crypt32.dll secur32.dll mswsock.dll
+  shlwapi.dll version.dll dnsapi.dll comdlg32.dll "   # gehören zu Windows
 abhaengig() { for f in "$ZIEL"/*.dll "$ZIEL"/*.exe; do ${P}objdump -p "$f" | sed -n 's/^[[:space:]]*DLL Name: //p'; done | sort -u; }
 for runde in 1 2 3 4; do   # mehrere Runden: mitkopierte DLLs haben selbst Abhängigkeiten
   for dll in $(abhaengig); do

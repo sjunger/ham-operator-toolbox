@@ -1,6 +1,7 @@
 """CAT-Transceiver: rigctld-Protokoll, Audio ↔ I/Q, PTT-Ablauf, Sendefreigabe – gegen nachgebauten rigctld und
 nachgebaute Soundkarte (kein Gerät nötig)."""
 
+import sys
 import socket
 import threading
 import time
@@ -678,6 +679,18 @@ def test_rigctld_ohne_shell_path(monkeypatch, tmp_path):
     assert cat.programm_pfad("rigctld") == str(prog)
     monkeypatch.setattr(cat, "SUCHORDNER", ())
     assert cat.programm_pfad("rigctld") is None
+
+
+def test_mitgeliefertes_rigctld_zuerst(monkeypatch, tmp_path):
+    """Windows-Paket: rigctld.exe liegt in _native und hat Vorrang vor PATH und Homebrew."""
+    from hamtoolbox import nativ
+    mit = tmp_path / "_native"
+    mit.mkdir()
+    prog = mit / ("rigctld.exe" if sys.platform == "win32" else "rigctld")
+    prog.write_text("")
+    monkeypatch.setattr(nativ, "NATIV", mit)
+    monkeypatch.setattr(cat, "SUCHORDNER", ())
+    assert cat.programm_pfad("rigctld") == str(prog)
 
 
 class ProzessNachbau:

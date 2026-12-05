@@ -1,5 +1,6 @@
 # Native Bibliotheken bauen und die Tests laufen lassen: Linux x86_64 und arm64 (PC-Hardware), macOS (Apple Silicon),
-# Windows x86_64 (MSYS2/MinGW-w64). Die Windows-DLLs stehen danach als Artefakt „native-windows“ bereit.
+# Windows x86_64 (MSYS2/MinGW-w64). Die Windows-DLLs (eigene, HackRF, codec2, Hamlib) stehen danach als Artefakt
+# „native-windows“ bereit.
 name: Bauen und testen
 
 on:
@@ -50,6 +51,7 @@ jobs:
             git curl make
             mingw-w64-x86_64-gcc mingw-w64-x86_64-gcc-fortran mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja
             mingw-w64-x86_64-fftw mingw-w64-x86_64-boost
+            mingw-w64-x86_64-libusb mingw-w64-x86_64-hackrf mingw-w64-x86_64-hamlib
       - name: Native Bibliotheken (MinGW-w64)
         shell: msys2 {0}
         run: native/bauen_windows.sh

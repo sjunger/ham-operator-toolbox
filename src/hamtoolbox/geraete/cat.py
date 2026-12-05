@@ -36,6 +36,7 @@ from collections.abc import Callable
 import numpy as np
 from scipy import signal
 
+from hamtoolbox import nativ
 from hamtoolbox.geraete import sicherheit
 from hamtoolbox.geraete.basis import (Faehigkeiten, GeraeteFehler, IqBlock, RxQuelle, SendeQuelle, TxSenke,
                                    Zeitbezug)
@@ -179,9 +180,17 @@ def s_stufe(db_s9: float) -> str:
 SUCHORDNER = ("/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin")
 
 
+#: Windows: Hilfsprogramme ohne eigenes Konsolenfenster starten (die App ist ein Fensterprogramm)
+OHNE_FENSTER = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
 def programm_pfad(name: str) -> str | None:
-    """Hamlib-Programm (rigctld, rigctl) im PATH oder in den üblichen Homebrew-/MacPorts-Ordnern."""
+    """Hamlib-Programm (rigctld, rigctl): zuerst das mitgelieferte (Windows: _native/rigctld.exe), dann im PATH oder
+    in den üblichen Homebrew-/MacPorts-Ordnern."""
     import os
+    mit = nativ.programm(name)
+    if mit.is_file():
+        return str(mit)
     gefunden = shutil.which(name)
     if gefunden:
         return gefunden
@@ -208,7 +217,7 @@ def port_suchen(modell: int, baud: int, ports: list[str] | None = None, ausser: 
     for port in sorted(kandidaten, reverse=True):
         try:
             r = subprocess.run([rigctl, "-m", str(modell), "-r", port, "-s", str(baud), "f"], capture_output=True,
-                               text=True, timeout=6)
+                               text=True, timeout=6, creationflags=OHNE_FENSTER)
         except subprocess.TimeoutExpired:
             continue
         if r.returncode == 0 and r.stdout.strip().split("\n")[0].strip().isdigit():
@@ -220,13 +229,14 @@ def rigctld_starten(modell: int, port: str, baud: int, adresse: str) -> subproce
     """rigctld im Hintergrund starten und warten, bis es Verbindungen annimmt."""
     programm = programm_pfad("rigctld")
     if not programm:
-        raise GeraeteFehler("rigctld not found – install Hamlib (brew install hamlib)")
+        raise GeraeteFehler("rigctld not found – install Hamlib (macOS: brew install hamlib, Linux: apt install "
+                             "libhamlib-utils)")
     if not port:
         raise GeraeteFehler("No serial port set for the transceiver (Settings → Devices)")
     r = Rigctld(adresse)
     befehl = [programm, "-m", str(modell), "-r", port, "-s", str(baud), "-T", r.host, "-t", str(r.port)]
     log.info("Starting %s", " ".join(befehl))
-    proz = subprocess.Popen(befehl, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    proz = subprocess.Popen(befehl, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, creationflags=OHNE_FENSTER)
     ende = time.monotonic() + 5.0
     while time.monotonic() < ende:
         if proz.poll() is not None:
