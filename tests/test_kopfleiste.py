@@ -1,5 +1,8 @@
 """Kopfleiste: Betriebsart und Band getrennt, Reiter je Betriebsart, große Frequenzanzeige."""
 
+import os
+import sys
+
 import pytest
 from hamtoolbox.ui.kopfleiste import eintraege
 from PySide6.QtCore import QPoint, QPointF, Qt
@@ -121,6 +124,9 @@ def _breiteste(fenster, n=8):
     return sorted(teile, reverse=True)[:n]
 
 
+@pytest.mark.skipif(sys.platform == "win32" and os.environ.get("QT_QPA_PLATFORM") == "offscreen",
+                    reason="Qt ohne Bildschirm misst unter Windows Text gut doppelt so breit wie mit echten Schriften "
+                           "(Statuszeile 1184 statt 537 px) – Mindestbreite auf echtem Windows prüfen")
 def test_mindestbreite_nur_vom_sichtbaren_arbeitsplatz():
     """Unsichtbare Arbeitsplätze und Reiter (z. B. das breite HELL-Bild) dürfen das Fenster nicht verbreitern.
     Schrift fest 12 px (Segoe UI 9 pt bei 100 % unter Windows, Grundschrift ohne Bildschirm unter macOS/Linux): die
