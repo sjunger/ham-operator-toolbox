@@ -265,6 +265,9 @@ der App heraus (Releases auf GitHub).
               Hamlib-Modelle aus `rigctld -l` (312, FTX-1 = 1051), Tippen filtert, Name folgt dem Modell, Portsuche
               startet nach Modellwechsel neu; Texte ohne Xiegu-Annahmen (lokal, kommt mit 0.19.0-beta.1)
             – [ ] FTX-1 am echten Gerät prüfen (Nutzer): Port, Baudrate, Datenmodus (PKTUSB), PTT, Audio
+            – [ ] **Abstürze unter Windows** (Nutzer 06.12.: nach Bandwechsel, beim Speichern des Geräts, …) –
+              Ursache offen; neu: Fehler mit Traceback in hamtoolbox.log, harte Abstürze in crash.log
+              (%LOCALAPPDATA%\HAM Operator Toolbox\logs), Meldung mit Ordner beim ersten Fehler
       - [x] Repository öffentlich (06.12.), vorher geprüft: alter Name, Zugangsdaten, Pfade; E-Mail in allen
             Commits durch die GitHub-Noreply-Adresse ersetzt
       - [ ] macOS-Paket auf einem Mac ohne Homebrew prüfen (Zertifikate, Bibliotheken, „Dennoch öffnen“)

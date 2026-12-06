@@ -11,6 +11,9 @@ versioning according to [Semantic Versioning](https://semver.org/).
   bundled Hamlib knows (over 300, e.g. Yaesu FTX-1, Icom IC-7300); typing part of the name filters the list. A new
   transceiver is named after its model, and the automatic port search starts again with the chosen model. The hints
   in the dialog no longer assume a Xiegu transceiver.
+- **Errors are no longer lost:** an unexpected error is written with all details to `hamtoolbox.log`, and a crash
+  inside a bundled library to `crash.log` (both in the program's log folder). The first error also shows a message
+  that names the folder; the program keeps running. Before, the Windows program had nowhere to write them.
 
 ### Changed
 - **Program name HAM Operator Toolbox:** command `ham-operator-toolbox`, Python package `hamtoolbox`,

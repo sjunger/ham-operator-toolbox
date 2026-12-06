@@ -13,6 +13,49 @@ def _protokoll() -> None:
     h = RotatingFileHandler(datei, maxBytes=2_000_000, backupCount=3, encoding="utf-8")
     h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     logging.basicConfig(level=logging.INFO, handlers=[h, logging.StreamHandler()])
+    _absturz_protokoll(pfade.log_dir())
+
+
+_MELDUNG_GEZEIGT = False
+
+
+def _absturz_protokoll(ordner) -> None:
+    """Fehler nicht verschlucken: Python-Ausnahmen (auch aus Qt-Slots und Threads) mit Traceback ins hamtoolbox.log,
+    harte Abstürze in nativen Bibliotheken (Zugriffsverletzung) mit Python-Stack in crash.log. Ein windowed Windows-
+    Programm hat keine Konsole – ohne das gingen alle Spuren verloren."""
+    import faulthandler
+    import threading
+    log = logging.getLogger("hamtoolbox")
+    try:
+        faulthandler.enable(open(ordner / "crash.log", "a", encoding="utf-8"), all_threads=True)  # noqa: SIM115
+    except (OSError, RuntimeError):
+        pass
+
+    def ausnahme(typ, wert, tb) -> None:
+        global _MELDUNG_GEZEIGT
+        if issubclass(typ, KeyboardInterrupt):
+            sys.__excepthook__(typ, wert, tb)
+            return
+        log.critical("Unhandled error", exc_info=(typ, wert, tb))
+        if _MELDUNG_GEZEIGT:
+            return
+        try:
+            from PySide6.QtWidgets import QApplication, QMessageBox
+            if QApplication.instance() is not None:
+                _MELDUNG_GEZEIGT = True
+                QMessageBox.warning(None, "HAM Operator Toolbox",
+                                    f"An error occurred: {typ.__name__}: {wert}\n\nThe program keeps running. "
+                                    f"Details are in the file hamtoolbox.log in\n{ordner}\n\nPlease send this file "
+                                    "with your bug report.")
+        except Exception:  # noqa: BLE001 – die Meldung darf selbst nichts mehr auslösen
+            pass
+
+    def thread_ausnahme(a) -> None:
+        log.critical("Unhandled error in thread %s", a.thread.name if a.thread else "?",
+                     exc_info=(a.exc_type, a.exc_value, a.exc_traceback))
+
+    sys.excepthook = ausnahme
+    threading.excepthook = thread_ausnahme
 
 
 #: Zertifikatsbündel der Systeme (macOS, Debian/Ubuntu, Fedora/openSUSE)
