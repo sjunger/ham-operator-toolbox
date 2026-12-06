@@ -128,7 +128,7 @@ gelöscht, bis es im Changelog steht.
 - [ ] Veröffentlichung auf GitHub zuerst als **Beta** (Nutzer 05.12.: noch kein Release Candidate; RC erst später;
       Muster 0.19.0-beta.1) –
       Nutzer 27.11.: 1.0.0 verschoben; vorher die übrigen
-      offenen Schritte (bis dahin 0.x, zuletzt 0.19.0-beta.1)
+      offenen Schritte (bis dahin 0.x, zuletzt 0.19.0-beta.2)
       – [x] Programmname **HAM Operator Toolbox** (Nutzer 05.12.): Paket `hamtoolbox`, Befehl
         `ham-operator-toolbox`, `HAMTOOLBOX_HOME`, Kennung `HAM-Operator-Toolbox` gegenüber Diensten. PyPI und
         GitHub frei (05.12.); ähnlich: App „HAM-Toolbox“ (machamradio.com, iOS/macOS). Marken nicht geprüft.
@@ -260,6 +260,8 @@ der App heraus (Releases auf GitHub).
             und übersehen sie sonst; alles Übrige in einem Unterordner (_internal). README.txt, install.sh,
             Desktop shortcut.bat und CI-Prüfung anpassen; danach Version 0.19.0-beta.1 mit sauberer Nummer
             → umgesetzt (lokal geprüft mit macOS-Paket und nachgestelltem Windows-/Linux-Ordner)
+      - [ ] Release „v0.19.0-beta.2“ (06.12.2026): Rückmeldungen vom FTX-1-Test (Sendebalken, Zustände, Bandwechsel
+        mit CAT, Programmsymbol, Log-Ordner im Menü)
       - [x] Release „v0.19.0-beta.1“ (06.12.2026, Latest, CI-Lauf 47663765148): EXE ganz oben, CAT mit allen
             Hamlib-Modellen, Fehlerprotokoll; Windows-ZIP heruntergeladen und Aufbau geprüft
       - [ ] Windows-Test auf echtem Rechner durch den Nutzer (06.12. mittags): Start, Oberfläche, Breite

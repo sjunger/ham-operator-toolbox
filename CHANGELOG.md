@@ -6,6 +6,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.0-beta.2] – 2026-12-06 – Feedback from the first real CAT test (Yaesu FTX-1)
+
 ### Changed
 - **Settings are kept:** Hold Tx Freq, Tx even/odd and Auto Seq, and the preferences of the workspaces (e.g. CW
   speed, volume and squelch, SSTV, FreeDV, KG-STV, DATV and ATV settings, waterfall width, DX cluster filters,
