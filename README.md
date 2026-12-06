@@ -6,7 +6,7 @@
 > have an idea, please tell me – preferably as an
 > [issue on GitHub](https://github.com/sjunger/ham-operator-toolbox/issues). 73 de DO6SJR
 
-Software for digital amateur radio modes from 160 m to 3 cm (DO6SJR).
+Software for digital amateur radio modes from 160 m to 3 cm (from DO6SJR).
 One window, inspired by WSJT-X; devices: ESP32-C5 (experimental), HackRF One, CAT transceivers.
 
 **[Download](#download)** · **Status: version 0.18.0.** Modes: FT8, FT4, FT2 (Decodium), JT65, JT4, Q65, MSK144, FST4, WSPR and FST4W (beacon,
