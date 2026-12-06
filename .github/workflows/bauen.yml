@@ -155,17 +155,23 @@ jobs:
             drin' CHANGELOG.md > notizen.md
           [ -s notizen.md ] || { echo "Kein Abschnitt [$V] in CHANGELOG.md"; exit 1; }
           {
-            echo "**Download:** pick the ZIP file for your computer below (Assets), unzip it and read README.txt."
+            echo "**Download:** click the ZIP file for your computer to download it, unzip it and read README.txt."
             echo
-            echo "- Windows 10/11: \`HAM-Operator-Toolbox-$V-windows-x86_64.zip\`"
-            echo "- macOS (Apple Silicon): \`HAM-Operator-Toolbox-$V-macos-arm64.zip\`"
-            echo "- Linux PC: \`HAM-Operator-Toolbox-$V-linux-x86_64.zip\`"
-            echo "- Linux ARM 64-bit: \`HAM-Operator-Toolbox-$V-linux-arm64.zip\`"
+            U="https://github.com/${{ github.repository }}/releases/download/$TAG"
+            for z in pakete/*windows*.zip pakete/*macos*.zip pakete/*linux-x86_64*.zip pakete/*linux-arm64*.zip; do
+              [ -e "$z" ] || continue
+              n="$(basename "$z")"
+              case "$n" in
+                *windows*) w="Windows 10/11";; *macos*) w="Mac with Apple Silicon (M1 or newer)";;
+                *linux-x86_64*) w="Linux PC";; *linux-arm64*) w="Linux ARM 64-bit";; *) w="Other";;
+              esac
+              echo "- $w: [$n]($U/$n)"
+            done
             echo
             echo "Linux needs Ubuntu 24.04, Debian 13, Linux Mint 22, a current Raspberry Pi OS (64-bit) or newer."
             echo
             cat notizen.md
           } > beschreibung.md
           ls -l pakete
-          VOR=""; case "$V" in *-*) VOR="--prerelease";; esac
-          gh release create "$TAG" pakete/*.zip --title "HAM Operator Toolbox $V" --notes-file beschreibung.md $VOR
+          # Always "Latest": only then GitHub shows the Assets opened in the release list. "beta" stays in the title.
+          gh release create "$TAG" pakete/*.zip --title "HAM Operator Toolbox $V" --notes-file beschreibung.md --latest
