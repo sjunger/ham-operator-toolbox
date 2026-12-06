@@ -54,6 +54,7 @@ AUDIO_VON_HZ, AUDIO_BIS_HZ = 150.0, 3_000.0
 #: Uhrzeit (Ausgabezeit der Soundkarte); CAT-Befehle, PTT und das Öffnen der Ausgabe zählen nicht mehr dazu.
 VORGABE = {"modell": 3091, "baud": 19200, "rigctld": "127.0.0.1:4532", "starten": 1, "pegel": 0.5,
            "tx_verzug_ms": 0}
+#: Notliste, falls rigctld fehlt; sonst kommen alle Modelle aus Hamlib selbst (hamlib_modelle)
 MODELLE = {3091: "Xiegu X6200", 3087: "Xiegu X6100", 3088: "Xiegu G90", 1: "Hamlib Dummy (test)"}
 DATEN_MODUS = "PKTUSB"
 #: Hörbetrieb: der Transceiver demoduliert selbst (Hamlib-Modus je Art), HAM Operator Toolbox reicht das Audio weiter
@@ -200,6 +201,41 @@ def programm_pfad(name: str) -> str | None:
         if os.path.isfile(p) and os.access(p, os.X_OK):
             return p
     return None
+
+
+_MODELL_CACHE: dict[int, str] | None = None
+
+
+def modellliste_lesen(text: str) -> dict[int, str]:
+    """Ausgabe von `rigctld -l` → {Nummer: "Hersteller Modell"}. Spalten sind durch mindestens zwei Leerzeichen
+    getrennt: Nummer, Hersteller, Modell, Version, Status, Makro."""
+    modelle: dict[int, str] = {}
+    for zeile in text.splitlines():
+        teile = re.split(r"\s{2,}", zeile.strip())
+        if len(teile) >= 3 and teile[0].isdigit():
+            hersteller, modell = teile[1].strip(), teile[2].strip()
+            modelle[int(teile[0])] = modell if modell.lower().startswith(hersteller.lower()) else f"{hersteller} {modell}"
+    return modelle
+
+
+def hamlib_modelle() -> dict[int, str]:
+    """Alle Transceiver, die das mitgelieferte Hamlib kennt (rigctld -l), nach Hersteller und Modell sortiert;
+    ohne rigctld die kurze Notliste MODELLE."""
+    global _MODELL_CACHE
+    if _MODELL_CACHE is None:
+        modelle: dict[int, str] = {}
+        programm = programm_pfad("rigctld") or programm_pfad("rigctl")
+        if programm:
+            try:
+                r = subprocess.run([programm, "-l"], capture_output=True, text=True, timeout=15,
+                                   creationflags=OHNE_FENSTER, errors="replace")
+                modelle = modellliste_lesen(r.stdout)
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                log.warning("Hamlib model list not available: %s", exc)
+        if len(modelle) < len(MODELLE):
+            modelle = dict(MODELLE)
+        _MODELL_CACHE = dict(sorted(modelle.items(), key=lambda kv: (kv[1].lower(), kv[0])))
+    return _MODELL_CACHE
 
 
 #: macOS-Namensteile von USB-Seriell-Wandlern (gelten zusätzlich zur USB-Kennung, die pyserial meldet)

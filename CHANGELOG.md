@@ -6,6 +6,12 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **CAT transceivers:** the model list offered only three Xiegu transceivers. It now lists every transceiver the
+  bundled Hamlib knows (over 300, e.g. Yaesu FTX-1, Icom IC-7300); typing part of the name filters the list. A new
+  transceiver is named after its model, and the automatic port search starts again with the chosen model. The hints
+  in the dialog no longer assume a Xiegu transceiver.
+
 ### Changed
 - **Program name HAM Operator Toolbox:** command `ham-operator-toolbox`, Python package `hamtoolbox`,
   environment variable `HAMTOOLBOX_HOME`.

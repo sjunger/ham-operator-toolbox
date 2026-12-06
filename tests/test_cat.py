@@ -348,8 +348,8 @@ def test_dialog_und_einstellungen(rig, monkeypatch):
     monkeypatch.setattr(CatDialog, "exec", lambda self: 1)
     dlg._cat()
     zeilen = [dlg.tabelle.item(r, 1).text() for r in range(dlg.tabelle.rowCount())]
-    assert "cat:X6200" in zeilen
-    r = zeilen.index("cat:X6200")
+    assert "cat:Xiegu X6200" in zeilen                      # neuer Transceiver heißt wie sein Modell
+    r = zeilen.index("cat:Xiegu X6200")
     assert ed.verstaerkung_aus(dlg.tabelle.item(r, 4).text())["modell"] == 3091
     assert dlg.tabelle.cellWidget(r, 2).currentData() == "empfang+senden"
     for w in (d, dlg):                      # nicht erst beim Programmende von Python abräumen lassen
@@ -836,3 +836,73 @@ def test_suchreihenfolge_zweiter_port_zuerst_auch_ueber_10():
     assert cat.suchreihenfolge(["COM9", "COM10"]) == ["COM10", "COM9"]
     assert cat.suchreihenfolge(["/dev/cu.usbmodem11", "/dev/cu.usbmodem13"]) == ["/dev/cu.usbmodem13",
                                                                                   "/dev/cu.usbmodem11"]
+
+
+LISTE = """ Rig #  Mfg                    Model                   Version         Status      Macro
+     1  Hamlib                 Dummy                   20240709.0      Stable      RIG_MODEL_DUMMY
+  1051  Yaesu                  FTX-1                   20251224.0      Beta        RIG_MODEL_FTX1
+  3073  Icom                   IC-7300                 20240525.0      Stable      RIG_MODEL_IC7300
+  3091  Xiegu                  X6200                   20250517.1      Stable      RIG_MODEL_X6200
+ 29001  ADAT www.adat.ch       ADT-200A                20191206.0      Stable      RIG_MODEL_ADT_200A
+"""
+
+
+def test_modellliste_aus_hamlib():
+    m = cat.modellliste_lesen(LISTE)
+    assert m == {1: "Hamlib Dummy", 1051: "Yaesu FTX-1", 3073: "Icom IC-7300", 3091: "Xiegu X6200",
+                 29001: "ADAT www.adat.ch ADT-200A"}
+
+
+def test_modellliste_ohne_rigctld_ist_notliste(monkeypatch):
+    monkeypatch.setattr(cat, "_MODELL_CACHE", None)
+    monkeypatch.setattr(cat, "programm_pfad", lambda name: None)
+    assert cat.hamlib_modelle() == dict(sorted(cat.MODELLE.items(), key=lambda kv: (kv[1].lower(), kv[0])))
+    monkeypatch.setattr(cat, "_MODELL_CACHE", None)
+
+
+def test_dialog_alle_modelle_und_suche(monkeypatch):
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from hamtoolbox.ui import cat_dialog
+    monkeypatch.setattr(cat, "_MODELL_CACHE", None)
+    monkeypatch.setattr(cat, "hamlib_modelle", lambda: dict(sorted(cat.modellliste_lesen(LISTE).items(),
+                                                                    key=lambda kv: kv[1].lower())))
+    monkeypatch.setattr(cat, "_sd", lambda: SoundkarteNachbau())
+    d = cat_dialog.CatDialog(werte={"port": "COM3"})
+    assert d.modell.count() == 5 and d.modell.currentText() == "Xiegu X6200 (3091)"
+    assert d.name.text() == "Xiegu X6200"                        # neuer Transceiver: Name folgt dem Modell
+    d.modell.setCurrentIndex(d.modell.findData(1051))
+    assert d.werte()["modell"] == 1051 and d.name.text() == "Yaesu FTX-1"
+    d.name.setText("Mein FTX-1")
+    d.name.textEdited.emit("Mein FTX-1")
+    d.modell.setCurrentIndex(d.modell.findData(3073))
+    assert d.name.text() == "Mein FTX-1"                         # eigener Name bleibt
+    for eingabe, nr in (("ftx-1", 1051), ("7300", 3073), ("1051", 1051), ("3091 – Xiegu X6200", 3091),
+                        ("Yaesu FTX-1 (1051)", 1051), ("gibt es nicht", 3091)):
+        d.modell.setEditText(eingabe)
+        assert d.werte()["modell"] == nr, eingabe
+    d.close()
+
+
+def test_dialog_sucht_nach_modellwechsel_neu(monkeypatch):
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    from hamtoolbox.ui import cat_dialog
+    gesucht = []
+
+    def suchen(modell, baud):
+        gesucht.append(modell)
+        return "COM7" if modell == 1051 else None
+    monkeypatch.setattr(cat, "hamlib_modelle", lambda: cat.modellliste_lesen(LISTE))
+    monkeypatch.setattr(cat_dialog, "port_suchen", suchen)
+    monkeypatch.setattr(cat, "_sd", lambda: SoundkarteNachbau())
+    d = cat_dialog.CatDialog()
+    d.modell.setCurrentIndex(d.modell.findData(1051))
+    ende = time.monotonic() + 3
+    while d.port.currentText() != "COM7" and time.monotonic() < ende:
+        app.processEvents()
+        time.sleep(0.02)
+    assert d.port.currentText() == "COM7" and gesucht[0] == 3091 and gesucht[-1] == 1051
+    d.close()
+    d.deleteLater()
+    app.processEvents()

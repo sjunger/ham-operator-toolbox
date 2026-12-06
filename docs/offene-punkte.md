@@ -260,6 +260,11 @@ der App heraus (Releases auf GitHub).
             und übersehen sie sonst; alles Übrige in einem Unterordner (_internal). README.txt, install.sh,
             Desktop shortcut.bat und CI-Prüfung anpassen; danach Version 0.19.0-beta.1 mit sauberer Nummer
       - [ ] Windows-Test auf echtem Rechner durch den Nutzer (06.12. mittags): Start, Oberfläche, Breite
+            – [x] Programm startet unter Windows
+            – [x] **CAT: nur drei Xiegu-Modelle wählbar** (Nutzer mit Yaesu FTX-1: „völlig unbrauchbar“) → alle
+              Hamlib-Modelle aus `rigctld -l` (312, FTX-1 = 1051), Tippen filtert, Name folgt dem Modell, Portsuche
+              startet nach Modellwechsel neu; Texte ohne Xiegu-Annahmen (lokal, kommt mit 0.19.0-beta.1)
+            – [ ] FTX-1 am echten Gerät prüfen (Nutzer): Port, Baudrate, Datenmodus (PKTUSB), PTT, Audio
       - [x] Repository öffentlich (06.12.), vorher geprüft: alter Name, Zugangsdaten, Pfade; E-Mail in allen
             Commits durch die GitHub-Noreply-Adresse ersetzt
       - [ ] macOS-Paket auf einem Mac ohne Homebrew prüfen (Zertifikate, Bibliotheken, „Dennoch öffnen“)

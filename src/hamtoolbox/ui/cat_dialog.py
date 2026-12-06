@@ -3,8 +3,11 @@ Audiopegel und Sendeleistung; „Test connection“ liest Frequenz und Modus."""
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
-                               QHBoxLayout, QLabel, QLineEdit, QPushButton, QSpinBox, QVBoxLayout)
+import re
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QCompleter, QDialog, QDialogButtonBox, QDoubleSpinBox,
+                               QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSpinBox, QVBoxLayout)
 
 from hamtoolbox.geraete import cat
 
@@ -27,30 +30,68 @@ def soundkarten(richtung: str) -> list[str]:
     return [d["name"] for d in geraete if d[k] > 0]
 
 
+def modell_text(nr: int, name: str) -> str:
+    return f"{name} ({nr})"
+
+
+def modell_nummer(text: str, modelle: dict[int, str]) -> int | None:
+    """Hamlib-Nummer aus dem Eintrag im Feld: „Yaesu FTX-1 (1051)“, „1051“, „1051 – …“ oder ein eindeutiger Teil des
+    Namens („FTX-1“); sonst None."""
+    t = text.strip()
+    m = re.search(r"\((\d+)\)\s*$", t) or re.match(r"(\d+)\s+–", t)
+    if m:
+        return int(m.group(1))
+    if not t:
+        return None
+    if t.isdigit() and int(t) in modelle:
+        return int(t)
+    gleich = [nr for nr, n in modelle.items() if n.lower() == t.lower()]
+    treffer = gleich or [nr for nr, n in modelle.items() if t.lower() in n.lower()]
+    if len(treffer) == 1:
+        return treffer[0]
+    return int(t) if t.isdigit() else None
+
+
 def _usb_karte(namen: list[str]) -> str:
     """Vorschlag: die erste Soundkarte mit „USB“ oder „CODEC“ im Namen (eingebaute Mikrofone/Lautsprecher nicht)."""
     return next((n for n in namen if "usb" in n.lower() or "codec" in n.lower()), "")
 
 
 class CatDialog(QDialog):
-    def __init__(self, name: str = "X6200", werte: dict | None = None, parent=None):
+    def __init__(self, name: str = "", werte: dict | None = None, parent=None):
         super().__init__(parent)
         self.setWindowTitle("CAT transceiver")
         w = {**cat.VORGABE, **(werte or {})}
         lay = QVBoxLayout(self)
         f = QFormLayout()
-        self.name = QLineEdit(name)
+        self._modelle = cat.hamlib_modelle()
+        self._modell_vorher = int(w["modell"])
+        self.name = QLineEdit(name or self._modelle.get(self._modell_vorher, ""))
+        self._auto_name = not name
+        self.name.textEdited.connect(lambda _t: setattr(self, "_auto_name", False))
         f.addRow("Name", self.name)
         self.modell = QComboBox()
         self.modell.setEditable(True)
-        for nr, text in cat.MODELLE.items():
-            self.modell.addItem(f"{nr} – {text}", nr)
-        i = self.modell.findData(int(w["modell"]))
+        self.modell.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self.modell.setMaxVisibleItems(20)
+        for nr, text in self._modelle.items():
+            self.modell.addItem(modell_text(nr, text), nr)
+        i = self.modell.findData(self._modell_vorher)
         if i >= 0:
             self.modell.setCurrentIndex(i)
         else:
-            self.modell.setEditText(str(w["modell"]))
-        self.modell.setToolTip("Hamlib model number (list: rigctl -l)")
+            self.modell.setEditText(str(self._modell_vorher))
+        # Tippen filtert: „FTX“ zeigt den FTX-1, „7300“ den IC-7300
+        such = QCompleter(self.modell.model(), self.modell)
+        such.setFilterMode(Qt.MatchFlag.MatchContains)
+        such.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        such.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+        such.setMaxVisibleItems(20)
+        self.modell.setCompleter(such)
+        self.modell.lineEdit().setPlaceholderText("Type to search, e.g. FTX-1 or IC-7300")
+        self.modell.setToolTip(f"Your transceiver – {len(self._modelle)} models from Hamlib. Type part of the name "
+                               "to search.")
+        self.modell.currentIndexChanged.connect(self._modell_gewaehlt)
         f.addRow("Hamlib model", self.modell)
         self.starten = QCheckBox("HAM Operator Toolbox starts rigctld")
         self.starten.setChecked(bool(int(w.get("starten", 1))))
@@ -112,9 +153,9 @@ class CatDialog(QDialog):
         zl.addWidget(self.leistung_an, 1)
         f.addRow("TX power", zl)
         lay.addLayout(f)
-        hinweis = QLabel("The transceiver works in USB-D (data); HAM Operator Toolbox switches frequency, mode and PTT via CAT "
-                         "and sends and receives audio through its USB sound card. Narrow modes only (up to 2.8 kHz). "
-                         "Sound card: part of the name is enough.")
+        hinweis = QLabel("HAM Operator Toolbox switches frequency, mode (USB data) and PTT via CAT and sends and receives "
+                         "audio through the transceiver's USB sound card. Baud rate as set in the transceiver's menu. "
+                         "Narrow modes only (up to 2.8 kHz). Sound card: part of the name is enough.")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         lay.addWidget(hinweis)
@@ -138,11 +179,24 @@ class CatDialog(QDialog):
     def kennung(self) -> str:
         return "cat:" + (self.name.text().strip() or "Transceiver").replace(",", " ")
 
+    def _modell_gewaehlt(self, _i: int) -> None:
+        nr = self.modell.currentData()
+        if nr is not None and self._auto_name:
+            self.name.setText(self._modelle.get(int(nr), self.name.text()))
+        # anderes Modell, noch kein Port: mit dem neuen Modell suchen (eine laufende Suche prüft das am Ende selbst)
+        if nr is not None and self._suche.get("fertig") and not self.port.currentText().strip():
+            self._hintergrund_suchen()
+
+    def modell_nr(self) -> int:
+        """Gewähltes Hamlib-Modell; ein unklarer Eintrag lässt das bisherige stehen."""
+        text = self.modell.currentText()
+        if self.modell.currentData() is not None and text == self.modell.itemText(self.modell.currentIndex()):
+            return int(self.modell.currentData())
+        nr = modell_nummer(text, self._modelle)
+        return nr if nr is not None else self._modell_vorher
+
     def werte(self) -> dict:
-        modell = self.modell.currentData()
-        if modell is None or self.modell.currentText() != self.modell.itemText(self.modell.currentIndex()):
-            text = self.modell.currentText().split("–")[0].strip()
-            modell = int(text) if text.isdigit() else cat.VORGABE["modell"]
+        modell = self.modell_nr()
         w = {"modell": int(modell), "port": self.port.currentText().strip(), "baud": int(self.baud.currentData()),
              "rigctld": self.rigctld.text().strip() or cat.VORGABE["rigctld"], "starten": int(self.starten.isChecked()),
              "ton_ein": self.ton_ein.currentText().strip(), "ton_aus": self.ton_aus.currentText().strip(),
@@ -158,7 +212,7 @@ class CatDialog(QDialog):
         self.ergebnis.setText("Searching for the transceiver on the USB ports …")
         self.ergebnis.setStyleSheet("")
         modell, baud = self.werte()["modell"], int(self.baud.currentData())
-        self._suche = {"fertig": False, "port": None}
+        self._suche = {"fertig": False, "port": None, "modell": modell}
 
         def suchen():
             self._suche["port"] = port_suchen(modell, baud)
@@ -173,6 +227,9 @@ class CatDialog(QDialog):
             return
         self._suche_takt.stop()
         port = self._suche.get("port")
+        if not port and self._suche.get("modell") != self.werte()["modell"] and not self.port.currentText().strip():
+            self._hintergrund_suchen()          # Modell wurde während der Suche gewechselt
+            return
         if port and not self.port.currentText().strip():          # nichts überschreiben, was jemand eingetragen hat
             self.port.setEditText(port)
             self.ergebnis.setText(f"✓ Transceiver answers on {port}")
@@ -192,7 +249,7 @@ class CatDialog(QDialog):
             self.ergebnis.setText(f"✓ Transceiver answers on {port}")
             self.ergebnis.setStyleSheet("color: #2e7d32")
         else:
-            self.ergebnis.setText("✗ No USB port answers (model, baud rate, cable, CI-V settings?)")
+            self.ergebnis.setText("✗ No USB port answers (model, baud rate, cable, CAT settings in the transceiver?)")
             self.ergebnis.setStyleSheet("color: #b00020")
 
     def _testen(self) -> None:
