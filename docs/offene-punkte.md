@@ -260,7 +260,7 @@ der App heraus (Releases auf GitHub).
             und übersehen sie sonst; alles Übrige in einem Unterordner (_internal). README.txt, install.sh,
             Desktop shortcut.bat und CI-Prüfung anpassen; danach Version 0.19.0-beta.1 mit sauberer Nummer
             → umgesetzt (lokal geprüft mit macOS-Paket und nachgestelltem Windows-/Linux-Ordner)
-      - [ ] Release „v0.19.0-beta.2“ (06.12.2026): Rückmeldungen vom FTX-1-Test (Sendebalken, Zustände, Bandwechsel
+      - [x] Release „v0.19.0-beta.2“ (06.12.2026, Latest, CI-Lauf 47703777759): Rückmeldungen vom FTX-1-Test (Sendebalken, Zustände, Bandwechsel
         mit CAT, Programmsymbol, Log-Ordner im Menü)
       - [x] Release „v0.19.0-beta.1“ (06.12.2026, Latest, CI-Lauf 47663765148): EXE ganz oben, CAT mit allen
             Hamlib-Modellen, Fehlerprotokoll; Windows-ZIP heruntergeladen und Aufbau geprüft
