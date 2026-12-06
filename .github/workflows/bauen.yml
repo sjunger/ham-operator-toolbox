@@ -3,9 +3,19 @@
 # geprüft und als Artefakt „paket-…“ bereitgestellt; die Windows-DLLs zusätzlich als „native-windows“.
 name: Bauen und testen
 
+# Reine Doku-Änderungen lösen keinen Lauf aus (Tags laufen immer: Pfadfilter gelten für Tags nicht).
+# paket/README.txt gehört ins Paket und wird deshalb weiter geprüft.
 on:
   push:
+    paths-ignore:
+      - "README.md"
+      - "CHANGELOG.md"
+      - "docs/**"
   pull_request:
+    paths-ignore:
+      - "README.md"
+      - "CHANGELOG.md"
+      - "docs/**"
   workflow_dispatch:
 
 # Ein neuer Push auf denselben Zweig bricht den laufenden Lauf ab (Tags laufen immer zu Ende)
