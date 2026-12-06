@@ -906,3 +906,20 @@ def test_dialog_sucht_nach_modellwechsel_neu(monkeypatch):
     d.close()
     d.deleteLater()
     app.processEvents()
+
+
+def test_dialog_modell_fehlt_im_hamlib(monkeypatch):
+    """Älteres Hamlib (Ubuntu 24.04) kennt den X6200 nicht: das eingestellte Modell bleibt trotzdem gewählt."""
+    from PySide6.QtWidgets import QApplication
+    QApplication.instance() or QApplication([])
+    from hamtoolbox.ui import cat_dialog
+    ohne = {k: v for k, v in cat.modellliste_lesen(LISTE).items() if k != 3091}
+    monkeypatch.setattr(cat, "hamlib_modelle", lambda: dict(sorted(ohne.items(), key=lambda kv: kv[1].lower())))
+    monkeypatch.setattr(cat, "_sd", lambda: SoundkarteNachbau())
+    d = cat_dialog.CatDialog(werte={"port": "COM3"})
+    assert d.modell.currentData() == 3091 and d.modell.currentText() == "Xiegu X6200 (3091)"
+    assert d.werte()["modell"] == 3091 and d.name.text() == "Xiegu X6200"
+    d2 = cat_dialog.CatDialog(werte={"port": "COM3", "modell": 9999})
+    assert d2.werte()["modell"] == 9999 and d2.modell.currentText() == "Hamlib model 9999 (9999)"
+    d.close()
+    d2.close()

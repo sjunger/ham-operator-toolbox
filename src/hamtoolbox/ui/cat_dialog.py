@@ -66,7 +66,7 @@ class CatDialog(QDialog):
         f = QFormLayout()
         self._modelle = cat.hamlib_modelle()
         self._modell_vorher = int(w["modell"])
-        self.name = QLineEdit(name or self._modelle.get(self._modell_vorher, ""))
+        self.name = QLineEdit(name or self._modelle.get(self._modell_vorher, cat.MODELLE.get(self._modell_vorher, "")))
         self._auto_name = not name
         self.name.textEdited.connect(lambda _t: setattr(self, "_auto_name", False))
         f.addRow("Name", self.name)
@@ -77,10 +77,11 @@ class CatDialog(QDialog):
         for nr, text in self._modelle.items():
             self.modell.addItem(modell_text(nr, text), nr)
         i = self.modell.findData(self._modell_vorher)
-        if i >= 0:
-            self.modell.setCurrentIndex(i)
-        else:
-            self.modell.setEditText(str(self._modell_vorher))
+        if i < 0:       # Modell fehlt im Hamlib dieses Rechners (älteres Hamlib, z. B. Ubuntu 24.04): trotzdem zeigen
+            name = cat.MODELLE.get(self._modell_vorher, f"Hamlib model {self._modell_vorher}")
+            self.modell.insertItem(0, modell_text(self._modell_vorher, name), self._modell_vorher)
+            i = 0
+        self.modell.setCurrentIndex(i)
         # Tippen filtert: „FTX“ zeigt den FTX-1, „7300“ den IC-7300
         such = QCompleter(self.modell.model(), self.modell)
         such.setFilterMode(Qt.MatchFlag.MatchContains)
