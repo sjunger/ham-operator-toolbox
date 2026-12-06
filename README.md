@@ -46,7 +46,12 @@ under “Assets” of the newest version, pick the ZIP file for your computer:
 | Linux PC | `HAM-Operator-Toolbox-<version>-linux-x86_64.zip` |
 | Linux ARM 64-bit | `HAM-Operator-Toolbox-<version>-linux-arm64.zip` |
 
-Linux needs Ubuntu 24.04, Debian 13, Linux Mint 22, a current Raspberry Pi OS (64-bit) or newer.
+- **Windows:** the program is not signed. If Windows shows “Windows protected your PC”, click “More info”, then
+  “Run anyway”.
+- **macOS:** the program is not signed by Apple. The first time, open System Settings → Privacy & Security and
+  click “Open Anyway” (step by step in README.txt).
+- **Linux:** needs Ubuntu 24.04, Debian 13, Linux Mint 22, a current Raspberry Pi OS (64-bit) or newer. Run
+  `./install.sh` once.
 
 ## Getting started
 
