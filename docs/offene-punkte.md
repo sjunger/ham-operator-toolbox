@@ -253,8 +253,15 @@ der App heraus (Releases auf GitHub).
       - [x] Download für Anwender über GitHub Releases (Nutzer 05.12.: Artefakte findet niemand): Versions-Tag v…
             → CI legt das Release mit den vier geprüften ZIP-Dateien an (Text aus CHANGELOG, „-beta“ als
             Pre-release); README hat oben einen Abschnitt „Download“
-      - [ ] Repository ist privat – Releases sieht nur der Besitzer. Vor der Beta öffentlich schalten (Entscheidung
-            Nutzer); vorher Prüfung auf alten Namen, persönliche Daten, Zugangsdaten in Repo und Historie
+      - [x] Erste Beta online (06.12.2026): Pre-release „0.18.0-beta“ mit den vier geprüften Paketen aus CI-Lauf
+            47586688563 (Programm zeigt noch 0.18.0); Repository seit 06.12. öffentlich
+      - [ ] **Paketaufbau intuitiv (Nutzer 06.12.):** EXE (Windows) bzw. Startprogramm (Linux) gehört in den
+            obersten Ordner neben README.txt, nicht in den Unterordner „HAM Operator Toolbox“ – Nutzer lesen ungern
+            und übersehen sie sonst; alles Übrige in einem Unterordner (_internal). README.txt, install.sh,
+            Desktop shortcut.bat und CI-Prüfung anpassen; danach Version 0.19.0-beta.1 mit sauberer Nummer
+      - [ ] Windows-Test auf echtem Rechner durch den Nutzer (06.12. mittags): Start, Oberfläche, Breite
+      - [x] Repository öffentlich (06.12.), vorher geprüft: alter Name, Zugangsdaten, Pfade; E-Mail in allen
+            Commits durch die GitHub-Noreply-Adresse ersetzt
       - [ ] macOS-Paket auf einem Mac ohne Homebrew prüfen (Zertifikate, Bibliotheken, „Dennoch öffnen“)
       - [ ] Windows: Mindestbreite des Fensters auf echtem Rechner prüfen (1366/1400 px, Skalierung 100 % und 125 %);
             der CI-Test misst mit fester 12-px-Schrift, weil Qt ohne Bildschirm unter Windows eine viel breitere
