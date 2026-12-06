@@ -13,9 +13,9 @@ You need a valid amateur radio licence to transmit. You alone are responsible fo
 What is in this folder
 ----------------------
 
-  README.txt               this short introduction
-  Change.txt               what is new in each version
-  LICENCE.txt              the licence of this program and of the parts it contains
+  README.txt                 this short introduction
+  Change.txt                 what is new in each version
+  LICENCE.txt                the licence of this program and of the parts it contains
 {DATEIEN}
 
 {INSTALLIEREN}

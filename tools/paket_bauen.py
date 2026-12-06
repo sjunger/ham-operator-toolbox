@@ -5,7 +5,8 @@ Vorher: native/bauen.sh (macOS/Linux) bzw. die Windows-DLLs in src/hamtoolbox/_n
     .venv/bin/python tools/paket_bauen.py
 
 Ergebnis in dist/paket/: macOS „HAM Operator Toolbox.app“, sonst ein Ordner „HAM Operator Toolbox“ mit dem
-Programm darin. Die mitgelieferten Bibliotheken in _native (eigene und fremde) übernimmt PyInstaller samt ihren
+Programm und _internal; im Anwenderordner liegt das Programm (Windows: .exe) dann ganz oben, alles Übrige in
+_internal – Anwender finden es sofort, ohne README zu lesen. Die mitgelieferten Bibliotheken in _native (eigene und fremde) übernimmt PyInstaller samt ihren
 Abhängigkeiten (FFTW, libgfortran …) und verlinkt sie auf den Paketordner um.
 
 Danach der Anwenderordner HAM-Operator-Toolbox-<Version>-<System>-<Architektur>/ mit dem Programm, README.txt,
@@ -94,7 +95,7 @@ To see the --check list: open the app Terminal and type (with the path of this f
 """,
     "windows": """
 1. Unzip the whole ZIP file first (right-click -> "Extract All..."). Do not start the program inside the ZIP.
-2. Open the folder "HAM Operator Toolbox" and double-click "HAM Operator Toolbox.exe".
+2. Double-click "HAM Operator Toolbox.exe" in this folder.
 3. The first time, Windows may show "Windows protected your PC" (the program is not signed). Click
    "More info", then "Run anyway".
 4. Optional: double-click "Desktop shortcut.bat" in this folder to put a shortcut on the desktop.
@@ -104,7 +105,7 @@ firmware or install the WinUSB driver once with Zadig (https://zadig.akeo.ie).
 CAT transceivers such as the Xiegu X6200 need the USB driver of their serial chip (X6200: WCH CH342/CH343 from
 https://www.wch-ic.com) if Windows does not find one by itself.
 
-To see the --check list: open the folder "HAM Operator Toolbox", type cmd in the address bar, press Enter and type
+To see the --check list: type cmd in the address bar of this folder, press Enter and type
     "HAM Operator Toolbox.exe" --check
 A window shows the list.
 """,
@@ -117,20 +118,22 @@ Needs Ubuntu 24.04, Debian 13, Linux Mint 22, a current Raspberry Pi OS (64-bit)
    It installs what Linux needs for the program (sound, USB access for the HackRF, access to serial ports for
    CAT) and adds HAM Operator Toolbox to the application menu. It asks for your password (sudo). Log out and in
    again afterwards so that the serial port access becomes active.
-3. Start HAM Operator Toolbox from the application menu, or in the terminal with
-       "./HAM Operator Toolbox/HAM Operator Toolbox"
+3. Start HAM Operator Toolbox from the application menu, or in this folder with
+       "./HAM Operator Toolbox"
 
 To see the --check list:
-    "./HAM Operator Toolbox/HAM Operator Toolbox" --check
+    "./HAM Operator Toolbox" --check
 """,
 }
 
 DATEIEN = {
     "macos": [("HAM Operator Toolbox.app", "the program")],
-    "windows": [("HAM Operator Toolbox", "folder with the program (HAM Operator Toolbox.exe)"),
-                ("Desktop shortcut.bat", "puts a shortcut to the program on the desktop")],
-    "linux": [("HAM Operator Toolbox", "folder with the program"),
-              ("install.sh", "installs what Linux needs and adds a menu entry (run once)")],
+    "windows": [("HAM Operator Toolbox.exe", "the program - double-click to start"),
+                ("Desktop shortcut.bat", "puts a shortcut to the program on the desktop"),
+                ("_internal", "parts the program needs (leave it next to the program)")],
+    "linux": [("HAM Operator Toolbox", "the program"),
+              ("install.sh", "installs what Linux needs and adds a menu entry (run once)"),
+              ("_internal", "parts the program needs (leave it next to the program)")],
 }
 
 INSTALLIEREN = {
@@ -165,7 +168,7 @@ def readme(version: str, os_: str) -> str:
     titel = f"HAM Operator Toolbox {version}"
     t = t.replace("HAM Operator Toolbox {VERSION}\n" + "=" * 30, titel + "\n" + "=" * len(titel))
     dateien = DATEIEN[os_] + [("licences", "licence texts of the contained parts")]
-    liste = "\n".join(f"  {n:<24} {b}" for n, b in dateien)
+    liste = "\n".join(f"  {n:<26} {b}" for n, b in dateien)
     return (t.replace("{DATEIEN}", liste).replace("{INSTALLIEREN}", INSTALLIEREN[os_]).replace("{START}", START[os_])
              .replace("{ORDNER}", ORDNER[os_]))
 
@@ -252,8 +255,12 @@ def zusammenstellen(version: str) -> Path:
         raise SystemExit(f"Fehlt: {programm} – zuerst ohne --nur-zip bauen")
     if os_ == "macos":                                         # Bündel mit Symlinks: ditto erhält sie
         subprocess.check_call(["ditto", str(programm), str(ordner / programm.name)])
-    else:
-        shutil.copytree(programm, ordner / programm.name, symlinks=True)
+    else:                                                      # Programm ganz oben, Übriges in _internal
+        for teil in programm.iterdir():
+            if teil.is_dir() and not teil.is_symlink():
+                shutil.copytree(teil, ordner / teil.name, symlinks=True)
+            else:
+                shutil.copy2(teil, ordner / teil.name, follow_symlinks=False)
     nl = "\r\n" if os_ == "windows" else "\n"
 
     def text(name: str, inhalt: str) -> None:

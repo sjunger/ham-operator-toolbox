@@ -4,8 +4,8 @@
 # Run it from the unpacked folder:  ./install.sh
 set -euo pipefail
 HIER="$(cd "$(dirname "$0")" && pwd)"
-PROGRAMM="$HIER/HAM Operator Toolbox/HAM Operator Toolbox"
-ICON="$(find "$HIER/HAM Operator Toolbox" -name hamtoolbox.svg -print -quit 2>/dev/null || true)"
+PROGRAMM="$HIER/HAM Operator Toolbox"
+ICON="$(find "$HIER/_internal" -name hamtoolbox.svg -print -quit 2>/dev/null || true)"
 
 if [ ! -x "$PROGRAMM" ]; then
   echo "The program was not found next to this script: $PROGRAMM"

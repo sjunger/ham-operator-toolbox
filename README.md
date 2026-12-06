@@ -9,7 +9,7 @@
 Software for digital amateur radio modes from 160 m to 3 cm (from DO6SJR).
 One window, inspired by WSJT-X; devices: ESP32-C5 (experimental), HackRF One, CAT transceivers.
 
-**[Download](#download)** · **Status: version 0.18.0.** Modes: FT8, FT4, FT2 (Decodium), JT65, JT4, Q65, MSK144, FST4, WSPR and FST4W (beacon,
+**[Download](#download)** · **Status: version 0.19.0-beta.1.** Modes: FT8, FT4, FT2 (Decodium), JT65, JT4, Q65, MSK144, FST4, WSPR and FST4W (beacon,
 wsprnet.org), JTTY, PSK31/63/125, RTTY, Olivia, Feld-Hell, CW (beacon with level history for antenna alignment, CW
 decoder) and Tune, SSTV, KG-STV, packet radio (AX.25/APRS with acknowledgements, 300/1200/9600 Bd, connections with
 terminal; LoRa APRS experimental; APRS-IS iGate), FreeDV (700D/700E/1600), M17 (digital voice via FM), FreeDATA
@@ -47,11 +47,10 @@ under “Assets” of the newest version, pick the ZIP file for your computer:
 | Linux ARM 64-bit | `HAM-Operator-Toolbox-<version>-linux-arm64.zip` |
 
 Linux needs Ubuntu 24.04, Debian 13, Linux Mint 22, a current Raspberry Pi OS (64-bit) or newer.
-The first packages come with the first beta version.
 
 ## Getting started
 
-Unpack the downloaded ZIP file into a folder of your choice and start the program in that folder – no
+Unpack the downloaded ZIP file into a folder of your choice and double-click the program at the top of that folder – no
 installation, no Python, no developer tools. The included README.txt explains each step, including the optional
 install script on Linux (system packages, device access, menu entry) and the desktop shortcut on Windows.
 

@@ -1,7 +1,7 @@
 @echo off
 rem HAM Operator Toolbox: puts a shortcut to the program on the desktop of the current user.
 setlocal
-set "PROGRAMM=%~dp0HAM Operator Toolbox\HAM Operator Toolbox.exe"
+set "PROGRAMM=%~dp0HAM Operator Toolbox.exe"
 if not exist "%PROGRAMM%" (
   echo The program was not found: %PROGRAMM%
   echo Please unzip the whole ZIP file first and run this file in the unpacked folder.

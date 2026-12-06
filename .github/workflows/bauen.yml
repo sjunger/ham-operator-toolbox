@@ -61,7 +61,7 @@ jobs:
             P="$(echo "$T"/*/"HAM Operator Toolbox.app/Contents/MacOS/HAM Operator Toolbox")"
           else
             unzip -q "$Z" -d "$T"
-            P="$(echo "$T"/*/"HAM Operator Toolbox/HAM Operator Toolbox")"
+            P="$(echo "$T"/*/"HAM Operator Toolbox")"           # Programm ganz oben im Paketordner
           fi
           "$P" --check
       - uses: actions/upload-artifact@v4
@@ -118,7 +118,7 @@ jobs:
           $z | Format-List Name, Length
           $t = Join-Path $env:RUNNER_TEMP "entpackt"
           Expand-Archive -Path $z.FullName -DestinationPath $t -Force
-          $exe = Get-ChildItem -Recurse -Path $t -Filter "HAM Operator Toolbox.exe" | Select-Object -First 1
+          $exe = Get-Item (Join-Path (Get-ChildItem -Directory $t | Select-Object -First 1).FullName "HAM Operator Toolbox.exe")   # ganz oben
           $aus = Join-Path $env:RUNNER_TEMP "check.txt"
           $p = Start-Process -FilePath $exe.FullName -ArgumentList "--check", "`"$aus`"" -Wait -PassThru
           Get-Content $aus
