@@ -260,6 +260,8 @@ der App heraus (Releases auf GitHub).
             und übersehen sie sonst; alles Übrige in einem Unterordner (_internal). README.txt, install.sh,
             Desktop shortcut.bat und CI-Prüfung anpassen; danach Version 0.19.0-beta.1 mit sauberer Nummer
             → umgesetzt (lokal geprüft mit macOS-Paket und nachgestelltem Windows-/Linux-Ordner)
+      - [x] Release „v0.19.0-beta.1“ (06.12.2026, Latest, CI-Lauf 47663765148): EXE ganz oben, CAT mit allen
+            Hamlib-Modellen, Fehlerprotokoll; Windows-ZIP heruntergeladen und Aufbau geprüft
       - [ ] Windows-Test auf echtem Rechner durch den Nutzer (06.12. mittags): Start, Oberfläche, Breite
             – [x] Programm startet unter Windows
             – [x] **CAT: nur drei Xiegu-Modelle wählbar** (Nutzer mit Yaesu FTX-1: „völlig unbrauchbar“) → alle
