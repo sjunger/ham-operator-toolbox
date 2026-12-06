@@ -72,6 +72,8 @@ def test_fenster(kann_parken, monkeypatch):
     r = FalscherRotctld(kann_parken)
     d = rd.RotorDienst()
     f = RotorFenster(RotorEinstellung(port=r.port, park_az=180.0), d)
+    meldungen = []                    # „parking“ steht nur einen Abfragezyklus lang da: mitschreiben statt abpassen
+    d.stand.connect(lambda _az, _el, text: meldungen.append(text))
     try:
         assert not f.drehen.isEnabled() and "Settings → Devices" in f.zustand.text()
         d.verbinden("127.0.0.1", r.port)
@@ -87,7 +89,7 @@ def test_fenster(kann_parken, monkeypatch):
         f.stopp.click()
         assert warten(app, lambda: "S" in r.befehle)
         f.parken.click()
-        assert warten(app, lambda: "K" in r.befehle and "parking" in f.zustand.text())
+        assert warten(app, lambda: "K" in r.befehle and "parking" in meldungen)
         if not kann_parken:                                         # ohne „K“: Parkrichtung anfahren
             assert warten(app, lambda: f.rose.ist == 180.0)
         d.setze(45.0, 0.0)                                          # wie EME, Airplane Scatter, Meteor/Es
