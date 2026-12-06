@@ -35,6 +35,10 @@ REIHENFOLGE = tuple(m for _, gruppe in GRUPPEN for m in gruppe)
 BANDGRUPPEN = ("MF", "HF", "VHF/UHF", "Microwave", "Satellite")
 
 
+SENDE_STIL = ("QProgressBar { border: 1px solid palette(mid); border-radius: 3px; text-align: center; }"
+              "QProgressBar::chunk { background-color: #d32f2f; border-radius: 2px; }")
+
+
 def bandgruppe(b: Band) -> str:
     if b.name.upper().startswith("QO-100"):
         return "Satellite"
@@ -131,6 +135,7 @@ class Kopfleiste(QWidget):
         self.periode.setMinimumWidth(150)
         self.periode.setMaximumWidth(170)
         self.periode.setTextVisible(True)
+        self._sendet_anzeige = False
         lay.addWidget(self.periode)
         self.zeitsync = QLabel("Time: ?")
         lay.addWidget(self.zeitsync)
@@ -440,7 +445,10 @@ class Kopfleiste(QWidget):
         self.sender.setCurrentIndex(i if i >= 0 else 0)
         self.sender.blockSignals(False)
 
-    def takt(self, periode_s: float) -> None:
+    def takt(self, periode_s: float, sendet: bool = False) -> None:
+        if sendet != self._sendet_anzeige:                 # Balken rot, solange gesendet wird
+            self._sendet_anzeige = sendet
+            self.periode.setStyleSheet(SENDE_STIL if sendet else "")
         t = time.time()
         self.uhr.setText(time.strftime("%H:%M:%S UTC", time.gmtime(t)))
         s = slot(t, periode_s)

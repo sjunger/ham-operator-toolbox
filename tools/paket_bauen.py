@@ -44,6 +44,35 @@ def architektur() -> str:
     return {"x86_64": "x86_64", "amd64": "x86_64", "arm64": "arm64", "aarch64": "arm64"}.get(m, m)
 
 
+def programmsymbol(ordner: Path) -> Path | None:
+    """Programmsymbol aus resources/hamtoolbox.svg: .ico (Windows) bzw. .icns (macOS) für die EXE/App – sonst
+    setzt PyInstaller sein Python-Logo ein. Linux braucht keins (install.sh nimmt das SVG)."""
+    if system() == "linux":
+        return None
+    import os
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PIL import Image
+    from PySide6.QtCore import QRectF, Qt
+    from PySide6.QtGui import QGuiApplication, QImage, QPainter
+    from PySide6.QtSvg import QSvgRenderer
+    _app = QGuiApplication.instance() or QGuiApplication([])
+    bild = QImage(1024, 1024, QImage.Format.Format_ARGB32)
+    bild.fill(Qt.GlobalColor.transparent)
+    maler = QPainter(bild)
+    maler.setRenderHint(QPainter.RenderHint.Antialiasing)
+    QSvgRenderer(str(SRC / "resources" / "hamtoolbox.svg")).render(maler, QRectF(0, 0, 1024, 1024))
+    maler.end()
+    png = ordner / "symbol.png"
+    bild.save(str(png))
+    if system() == "windows":
+        ziel = ordner / "symbol.ico"
+        Image.open(png).save(ziel, sizes=[(g, g) for g in (16, 20, 24, 32, 40, 48, 64, 128, 256)])
+    else:
+        ziel = ordner / "symbol.icns"
+        Image.open(png).save(ziel)
+    return ziel
+
+
 def main() -> int:
     sys.path.insert(0, str(REPO / "src"))
     from hamtoolbox import __version__
@@ -61,6 +90,9 @@ def main() -> int:
               "--specpath", str(bau), "--paths", str(REPO / "src"),
               "--collect-submodules", "hamtoolbox", "--collect-data", "hamtoolbox",
               "--osx-bundle-identifier", "io.j-lab.hamtoolbox"]
+    symbol = programmsymbol(bau)
+    if symbol:
+        befehl += ["--icon", str(symbol)]
     for f in sorted(nativ.iterdir()):
         if f.is_file():
             befehl += ["--add-binary", f"{f}{trenner}hamtoolbox/_native"]

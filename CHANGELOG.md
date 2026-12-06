@@ -6,6 +6,22 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Settings are kept:** Hold Tx Freq, Tx even/odd and Auto Seq, and the preferences of the workspaces (e.g. CW
+  speed, volume and squelch, SSTV, FreeDV, KG-STV, DATV and ATV settings, waterfall width, DX cluster filters,
+  CQ loop) are restored at the next start. Switches that would transmit by themselves (Enable TX, beacons,
+  automatic replies and acknowledgements) and rotator tracking always start off.
+- **Band change with a CAT transceiver:** changing the band now also tunes the transceiver when reception was not
+  started yet – reception starts by itself.
+- **Transmitting is visible:** the period bar next to the UTC clock turns red while transmitting.
+
+### Added
+- **Open log directory** in the menu HAM Operator Toolbox (as in WSJT-X): opens the folder with ALL.TXT,
+  hamtoolbox.log and crash.log in Explorer, Finder or the file manager.
+
+### Fixed
+- **Program icon:** the Windows program and the macOS app showed the Python logo instead of the program icon.
+
 ## [0.19.0-beta.1] – 2026-12-06 – First beta with packages for Windows, macOS and Linux
 
 ### Fixed

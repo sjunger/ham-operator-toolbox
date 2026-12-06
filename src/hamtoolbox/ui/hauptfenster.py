@@ -22,6 +22,7 @@ from hamtoolbox.geraete.basis import TxSenke
 from hamtoolbox.geraete import freigabe, sicherheit
 from hamtoolbox.geraete.sicherheit import SendeSperre
 from hamtoolbox.modi import sender as sendemodul
+from hamtoolbox.ui import zustand
 from hamtoolbox.modi import betriebsarten as ba
 from hamtoolbox.modi import cw
 from hamtoolbox.modi.qso import QsoAblauf, QsoDaten
@@ -215,6 +216,9 @@ class Hauptfenster(QMainWindow):
         logbuch_aktion.setShortcut("Ctrl+L")
         logbuch_aktion.triggered.connect(self.logbuch_zeigen)
         menue.addAction(logbuch_aktion)
+        ordner_aktion = QAction("Open log directory", self)     # wie WSJT-X: ALL.TXT, hamtoolbox.log, crash.log
+        ordner_aktion.triggered.connect(self.log_ordner_oeffnen)
+        menue.addAction(ordner_aktion)
         listen_aktion = QAction("Blacklist and Wish List …", self)
         listen_aktion.setShortcut("Ctrl+B")
         listen_aktion.triggered.connect(lambda: self.activity._listen())
@@ -471,6 +475,10 @@ class Hauptfenster(QMainWindow):
 
         self.bedienung.rx_hz.setValue(int(self.e.sitzung.rx_audio_hz))
         self.bedienung.tx_hz.setValue(int(self.e.sitzung.tx_audio_hz))
+        bed, sitz = self.bedienung, self.e.sitzung      # Schalter der letzten Sitzung
+        bed.hold.setChecked(sitz.hold_tx)
+        (bed.gerade if sitz.tx_gerade else bed.ungerade).setChecked(True)
+        bed.auto_seq.setChecked(sitz.auto_seq)
         self._station_uebernehmen()
         self._geraete_liste()
         self._baender_anbieten()
@@ -504,6 +512,48 @@ class Hauptfenster(QMainWindow):
             self._ntp.timeout.connect(self._ntp_pruefen)
             self._ntp.start(15 * 60 * 1000)
         self.statusBar().showMessage(f"HAM Operator Toolbox {__version__} – ready")
+        zustand.herstellen(self._merkbare(), self.e.sitzung.bedienelemente)
+        self._rx_mit_band = True     # ab jetzt startet ein Bandwechsel den Empfang eines CAT-Transceivers
+
+    def log_ordner_oeffnen(self) -> None:
+        """Log-Ordner im Explorer/Finder/Dateimanager öffnen."""
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+        from hamtoolbox.dienste import pfade
+        ordner = pfade.log_dir()
+        if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(ordner))):
+            QMessageBox.information(self, "Log directory", f"The log directory is:\n{ordner}")
+
+    def _merkbare(self) -> dict:
+        """Bedienelemente, die über einen Neustart erhalten bleiben. Nicht hierher: was von selbst sendet (Enable
+        TX, Baken, HB/AUTO, CQ beantworten, APRS-Bestätigungen), den Rotor bewegt, Testbetrieb, und was Band oder Gerät ohnehin setzen."""
+        w, c, k = self.wasserfall, self._cluster_fenster, self.klartext       # Band-Activity-Filter: e.filter
+        el = {
+            "wasserfall_breit": w.breit_knopf, "wasserfall_schmal": w.schmal_knopf,
+            "cluster_nur_band": c.nur_band, "cluster_nur_besondere": c.nur_besondere,
+            "cw_wpm": self.cwa.wpm, "cw_traeger": self.cwa.traeger, "cw_anzahl": self.cwa.anzahl,
+            "cw_ton_auto": self.cwa.ton_auto,
+            "hoeren_lautstaerke": self.hoera.lautstaerke, "hoeren_sperre": self.hoera.sperre,
+            "hoeren_agc": self.hoera.agc,
+            "klartext_sperre": k.sperre, "klartext_afc": k.afc, "klartext_usos": k.usos,
+            "klartext_cq_pause": k.schleife.pause, "klartext_cq_anzahl": k.schleife.anzahl,
+            "hell_cq_pause": self.hell.schleife.pause, "hell_cq_anzahl": self.hell.schleife.anzahl,
+            "packet_ssid": self.packet.ssid,
+            "sstv_modus": self.sstv.modus,
+            "kgstv_modulation": self.kgstv.modulation, "kgstv_faltung": self.kgstv.faltung,
+            "kgstv_skala": self.kgstv.skala,
+            "freedv_modus": self.freedv.modus, "freedv_sperre": self.freedv.sperre,
+            "freedv_lautstaerke": self.freedv.lautstaerke,
+            "m17_lautstaerke": self.m17a.lautstaerke,
+            "freedata_bandbreite": self.freedata.bandbreite,
+            "atv_art": self.atv.art, "atv_ton": self.atv.ton, "atv_preemphase": self.atv.preemphase,
+            "atv_rx_farbe": self.atv.rx_farbe, "atv_rx_ton": self.atv.rx_ton, "atv_lautstaerke": self.atv.lautstaerke,
+            "meteor_elemente": self.meteor.elemente, "es_elemente": self.es.elemente,
+            "eme_doppler": self.eme.doppler,
+        }
+        for name in ("symbolrate", "norm", "rahmen", "piloten", "t_mod", "t_schutz", "fec"):
+            el["datv_" + name] = getattr(self.datv, name)
+        return el
 
     def _himmel_laden(self, netz: bool) -> None:
         """Meteorströme, Länder und Sternbilder (Microsite) sowie die DXCC-Länderdatei (cty.dat), je 30 Tage
@@ -1537,6 +1587,14 @@ class Hauptfenster(QMainWindow):
             self._dekodierung_einrichten()
         self.statusBar().showMessage(f"{b.anzeige}: Dial {b.dial_hz / 1e6:.6f} MHz"
                                      + (f" – {b.hinweis}" if b.hinweis else ""))
+        if self._rx_mit_band_noetig():
+            # CAT-Transceiver: der Bandwechsel soll das Gerät mitnehmen, auch wenn der Empfang noch aus ist
+            QTimer.singleShot(0, lambda: self._rx_mit_band_noetig() and self.kopf.start.setChecked(True))
+
+    def _rx_mit_band_noetig(self) -> bool:
+        """Bandwechsel im sichtbaren Fenster bei gestopptem Empfang eines CAT-Transceivers."""
+        return (getattr(self, "_rx_mit_band", False) and self.isVisible() and not self.empfang.laeuft
+                and str(self.kopf.empfaenger.currentData() or "").startswith("cat:"))
 
     def _tx_dial_hz(self) -> float:
         """Dial am Sendegerät: QO-100 sendet auf Downlink − 8089,5 MHz (Versatz aus der Bandtabelle)."""
@@ -1701,7 +1759,9 @@ class Hauptfenster(QMainWindow):
     # --- Takt ----------------------------------------------------------------------------------
     def _takt(self) -> None:
         b = self.kopf.aktuelles_band
-        self.kopf.takt(ba.periode(b.modus) if b and ba.bekannt(b.modus) else 15.0)
+        sendet = bool((self.aussendung and self.aussendung.sendet) or self._datv or self._atv or self._freedv_tx
+                      or self._echo_lauf is not None)
+        self.kopf.takt(ba.periode(b.modus) if b and ba.bekannt(b.modus) else 15.0, sendet)
 
     def _anzeigen(self) -> None:
         if not self.empfang.laeuft:
@@ -3894,6 +3954,10 @@ class Hauptfenster(QMainWindow):
         s = self.e.sitzung
         s.rx_audio_hz = float(self.bedienung.rx_hz.value())
         s.tx_audio_hz = float(self.bedienung.tx_hz.value())
+        s.hold_tx = self.bedienung.hold.isChecked()
+        s.tx_gerade = self.bedienung.gerade.isChecked()
+        s.auto_seq = self.bedienung.auto_seq.isChecked()
+        zustand.merken(self._merkbare(), s.bedienelemente)
         s.reiter = self.reiter.currentIndex()
         self._aufteilung_merken(self._ap_name)
         s.fenster_geometrie = bytes(self.saveGeometry().toBase64()).decode()

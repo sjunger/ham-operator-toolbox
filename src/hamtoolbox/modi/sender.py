@@ -226,6 +226,11 @@ class Aussendung:
     def laeuft(self) -> bool:
         return bool(self._faden and self._faden.is_alive())
 
+    @property
+    def sendet(self) -> bool:
+        """Sender ist getastet (nicht mehr nur auf den Slot wartend)."""
+        return self.laeuft and self.gestartet_um is not None and not self.abgebrochen.is_set()
+
 
 def naechster_sendeslot(jetzt: float, modus: str, gerade: bool, vorlauf_s: float = VORLAUF_S + 0.3) -> float:
     """Beginn des nächsten Slots mit der gewünschten Parität (even/odd), der noch rechtzeitig erreichbar ist."""

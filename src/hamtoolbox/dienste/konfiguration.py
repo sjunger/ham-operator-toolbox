@@ -85,6 +85,10 @@ class Sitzung:
     fst4_periode: int = 60       # FST4: Periode in s
     fst4w_periode: int = 120     # FST4W: Periode in s
     wspr_anteil: int = 20        # WSPR/FST4W: Anteil der Perioden mit Aussendung (%)
+    hold_tx: bool = False        # Hold Tx Freq
+    tx_gerade: bool = True       # Tx even/1st (sonst odd/2nd)
+    auto_seq: bool = True        # Auto Seq
+    bedienelemente: dict = field(default_factory=dict)   # weitere Vorlieben der Arbeitsplätze (ui/zustand.py)
     aufteilung: dict = field(default_factory=dict)   # Arbeitsplatz → Größen der Trennlinien
 
 
