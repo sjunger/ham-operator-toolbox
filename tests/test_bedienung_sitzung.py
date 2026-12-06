@@ -82,4 +82,5 @@ def test_menue_oeffnet_log_ordner(fenster, monkeypatch, tmp_path):
     monkeypatch.setattr(QDesktopServices, "openUrl", lambda url: geoeffnet.append(url.toLocalFile()) or True)
     aktion = next(a for a in f.menuBar().actions()[0].menu().actions() if a.text() == "Open log directory")
     aktion.trigger()
-    assert geoeffnet and geoeffnet[0].startswith(str(tmp_path))
+    from pathlib import Path
+    assert geoeffnet and Path(geoeffnet[0]).resolve().is_relative_to(tmp_path.resolve())   # Windows: C:/… statt C:\…
