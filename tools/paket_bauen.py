@@ -10,7 +10,7 @@ _internal – Anwender finden es sofort, ohne README zu lesen. Die mitgelieferte
 Abhängigkeiten (FFTW, libgfortran …) und verlinkt sie auf den Paketordner um.
 
 Danach der Anwenderordner HAM-Operator-Toolbox-<Version>-<System>-<Architektur>/ mit dem Programm, README.txt,
-Change.txt (aus CHANGELOG.md), LICENCE.txt (GPL-3 und Liste der fremden Teile), licences/ (deren Lizenztexte) und je
+Manual.pdf (Handbuch), Change.txt (aus CHANGELOG.md), LICENCE.txt (GPL-3 und Liste der fremden Teile), licences/ (deren Lizenztexte) und je
 System einem Hilfsskript (Linux install.sh, Windows Verknüpfung auf dem Desktop) – und daraus das ZIP.
 Mit --nur-zip wird nur der Ordner aus einem vorhandenen PyInstaller-Ergebnis neu zusammengestellt.
 """
@@ -29,6 +29,8 @@ REPO = Path(__file__).resolve().parent.parent
 SRC = REPO / "src" / "hamtoolbox"
 NAME = "HAM Operator Toolbox"
 PAKET = REPO / "paket"
+#: Benutzerhandbuch (tools/handbuch_bauen.py), im Paket als Manual.pdf
+HANDBUCH = REPO / "docs" / "handbuch" / "HAM-Operator-Toolbox-Manual.pdf"
 DIST = REPO / "dist" / "paket"
 #: Python-Pakete im Programm, deren Lizenztexte (aus dist-info) nach licences/ kommen
 PYTHON_PAKETE = ["PySide6", "shiboken6", "pyqtgraph", "numpy", "scipy", "pyserial", "tomli_w", "pillow", "pySSTV",
@@ -301,6 +303,7 @@ def zusammenstellen(version: str) -> Path:
     text("README.txt", readme(version, os_))
     text("Change.txt", change_txt())
     text("LICENCE.txt", licence_txt())
+    shutil.copy2(HANDBUCH, ordner / "Manual.pdf")
     lizenzen(ordner / "licences")
     if os_ == "linux":
         shutil.copy2(PAKET / "install.sh", ordner / "install.sh")

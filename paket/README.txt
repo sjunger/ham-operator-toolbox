@@ -14,6 +14,7 @@ What is in this folder
 ----------------------
 
   README.txt                 this short introduction
+  Manual.pdf                 the user manual with a picture of every workspace
   Change.txt                 what is new in each version
   LICENCE.txt                the licence of this program and of the parts it contains
 {DATEIEN}
@@ -33,6 +34,8 @@ The first start
 2. On the tab "Devices" click "Search devices". Connected HackRF, ESP32-C5 and CAT transceivers are added.
    A CAT transceiver can also be added by hand ("Add CAT transceiver ...").
 3. Close Settings, choose the mode and the band at the top of the window and click "Start RX".
+
+More help: Manual.pdf in this folder explains every mode, the log and the log services step by step.
 
 Before you transmit:
 - HackRF and ESP32-C5 only transmit on the air after a measurement has shown that their unwanted emissions are

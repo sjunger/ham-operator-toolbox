@@ -53,6 +53,9 @@ under “Assets” of the newest version, pick the ZIP file for your computer:
 - **Linux:** needs Ubuntu 24.04, Debian 13, Linux Mint 22, a current Raspberry Pi OS (64-bit) or newer. Run
   `./install.sh` once.
 
+Every ZIP file contains the **user manual** (Manual.pdf) next to the program. You can also
+[read it here](docs/handbuch/HAM-Operator-Toolbox-Manual.pdf).
+
 ## Getting started
 
 Unpack the downloaded ZIP file into a folder of your choice and double-click the program at the top of that folder – no
