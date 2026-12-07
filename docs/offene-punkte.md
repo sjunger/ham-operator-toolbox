@@ -288,8 +288,10 @@ der App heraus (Releases auf GitHub).
       - [ ] Windows: Mindestbreite des Fensters auf echtem Rechner prüfen (1366/1400 px, Skalierung 100 % und 125 %);
             der CI-Test misst mit fester 12-px-Schrift, weil Qt ohne Bildschirm unter Windows eine viel breitere
             Ersatzschrift nimmt (dort FT8 1679 px statt 1113 px)
-      - [ ] Handbuch mit Screenshots als PDF, im Repository bereitgestellt (Nutzer 05.12.2026): Einrichtung,
+      - [x] Handbuch mit Screenshots als PDF, im Repository bereitgestellt (Nutzer 05.12.2026): Einrichtung,
             Geräte, jede Betriebsart mit Bild des Arbeitsplatzes, Log/Logserver; englisch wie die Software
+            (07.12.2026: docs/handbuch/HAM-Operator-Toolbox-Manual.pdf, 44 Seiten; Quelle handbuch.typ mit Typst,
+            Bilder aus tools/handbuch_bilder.py, Bau mit tools/handbuch_bauen.py)
 - [ ] Update aus der App: GitHub-Releases prüfen (abschaltbar), Änderungen anzeigen, passenden Installer laden,
       Prüfsumme und Signatur prüfen, Installer starten
 - [x] Erst nach der Umbenennung (erledigt 05.12.: HAM Operator Toolbox)

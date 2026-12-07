@@ -6,6 +6,11 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **User manual as PDF** (`docs/handbuch/HAM-Operator-Toolbox-Manual.pdf`): installation, first start, devices
+  and services, the main window, every mode with a picture of its workspace, log and log services, DX cluster,
+  propagation tools, bands, profiles, lab mode and help for common problems.
+
 ## [0.19.0-beta.2] – 2026-12-06 – Feedback from the first real CAT test (Yaesu FTX-1)
 
 ### Changed

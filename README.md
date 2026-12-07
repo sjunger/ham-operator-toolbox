@@ -59,6 +59,9 @@ Unpack the downloaded ZIP file into a folder of your choice and double-click the
 installation, no Python, no developer tools. The included README.txt explains each step, including the optional
 install script on Linux (system packages, device access, menu entry) and the desktop shortcut on Windows.
 
+The **[user manual (PDF)](docs/handbuch/HAM-Operator-Toolbox-Manual.pdf)** shows every workspace with a picture and
+explains setup, devices, all modes, the log and the log services.
+
 ## Lab mode
 
 Lab mode is meant for measurements and tests on the bench, not for operation on the air. It is switched on in the
