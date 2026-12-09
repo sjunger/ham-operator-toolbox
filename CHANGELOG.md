@@ -6,6 +6,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.0-beta.3] – 2026-12-09 – User manual
+
 ### Added
 - **User manual as PDF** (`docs/handbuch/HAM-Operator-Toolbox-Manual.pdf`): installation, first start, devices
   and services, the main window, every mode with a picture of its workspace, log and log services, DX cluster,
