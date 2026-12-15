@@ -120,6 +120,9 @@ gelöscht, bis es im Changelog steht.
       Stationen zur Regenzelle (4/3-Erde), Streuwinkel, Pegel und S/N grob (bistatische Radargleichung); Zelle liest
       man aus der DWD-Radarkarte im Reiter (Klick: Zelle und dBZ) oder gibt sie ein (Nutzer 26.11.: Regenkarte zur
       Orientierung). Außerhalb des DWD-Gebiets RainViewer (weltweit, ohne dBZ). Offen: 3-cm-Hardware
+- [ ] **Karten auch für Tropo, MUF und Aurora** (Nutzer 15.12.2026, vorgemerkt): wie die vorhandenen Karten bei den
+      Ausbreitungswerkzeugen. Vorher klären: Datenquellen samt Nutzungsbedingungen (Ideen, ungeprüft: Aurora
+      NOAA SWPC, MUF KC2G, Tropo aus Wettermodelldaten) und bei welchen Bändern/Betriebsarten der Reiter erscheint
 - [x] APRS: automatische Bestätigungen (ack) und Wiederholen eigener Nachrichten bis zur Bestätigung (Haken)
 - [x] Packet Radio 9600 Bd G3RUH (70 cm, Breitkanal 48 kS/s) – live V19 10/10, Direwolf-Gegenprobe beidseitig
 - [x] Packet Radio: verbindungsorientierter Betrieb (AX.25 2.0, Terminal im Packet-Arbeitsplatz) – live V20 mit 1200 und 9600 Bd
