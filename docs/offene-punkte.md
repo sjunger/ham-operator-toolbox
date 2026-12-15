@@ -123,6 +123,11 @@ gelöscht, bis es im Changelog steht.
 - [ ] **Karten auch für Tropo, MUF und Aurora** (Nutzer 15.12.2026, vorgemerkt): wie die vorhandenen Karten bei den
       Ausbreitungswerkzeugen. Vorher klären: Datenquellen samt Nutzungsbedingungen (Ideen, ungeprüft: Aurora
       NOAA SWPC, MUF KC2G, Tropo aus Wettermodelldaten) und bei welchen Bändern/Betriebsarten der Reiter erscheint
+- [ ] **Handfunkgeräte über DigiRig (auch Lite) und AIOC** (Nutzer 15.12.2026, vorgemerkt für später): für die
+      FM-Betriebsarten; Ton über die USB-Soundkarte des Adapters, Frequenz am Gerät eingestellt (kein CAT).
+      Vorher klären: PTT je Adapter (ungeprüft: serielle RTS/DTR-Leitung oder CM108-GPIO), welche Betriebsarten über
+      den Mikrofon-/Lautsprecheranschluss gehen (Packet/APRS 1200 Bd, FM-SSTV …; 9600 Bd und M17 fraglich),
+      Bandgrenzen ohne Frequenzrückmeldung, Adapter und Gerät zum Testen
 - [x] APRS: automatische Bestätigungen (ack) und Wiederholen eigener Nachrichten bis zur Bestätigung (Haken)
 - [x] Packet Radio 9600 Bd G3RUH (70 cm, Breitkanal 48 kS/s) – live V19 10/10, Direwolf-Gegenprobe beidseitig
 - [x] Packet Radio: verbindungsorientierter Betrieb (AX.25 2.0, Terminal im Packet-Arbeitsplatz) – live V20 mit 1200 und 9600 Bd
