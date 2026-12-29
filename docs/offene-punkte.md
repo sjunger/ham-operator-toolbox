@@ -128,6 +128,12 @@ gelöscht, bis es im Changelog steht.
       Vorher klären: PTT je Adapter (ungeprüft: serielle RTS/DTR-Leitung oder CM108-GPIO), welche Betriebsarten über
       den Mikrofon-/Lautsprecheranschluss gehen (Packet/APRS 1200 Bd, FM-SSTV …; 9600 Bd und M17 fraglich),
       Bandgrenzen ohne Frequenzrückmeldung, Adapter und Gerät zum Testen
+- [ ] **Protokolle ARDOP, XARA (VARA) und LQ8** (Nutzer 29.12.2026, vorgemerkt); Stand einer kurzen Websuche:
+      – ARDOP: Datenmodem (u. a. Winlink); offene Umsetzung ardopcf (github.com/pflarue/ardop, laut README MIT)
+      – XARA: offenes, laut Projekt VARA-kompatibles Modem (HF/FM), Fork github.com/NR5P/xara (MIT, Rust); VARA selbst ist
+        nicht offen. Vorher klären: Rechtslage und ob es mit künftigen VARA-Versionen kompatibel bleibt
+      – LQ8: FT8-ähnlich von HB9IPH, QSO in 4 Aussendungen (60 s), Spezifikation arxiv.org/abs/2609.06427; 20 m auf
+        14,084 MHz – dort liegt bei uns schon FT2. ADIF-Eintrag laut Suche noch nicht offiziell
 - [x] APRS: automatische Bestätigungen (ack) und Wiederholen eigener Nachrichten bis zur Bestätigung (Haken)
 - [x] Packet Radio 9600 Bd G3RUH (70 cm, Breitkanal 48 kS/s) – live V19 10/10, Direwolf-Gegenprobe beidseitig
 - [x] Packet Radio: verbindungsorientierter Betrieb (AX.25 2.0, Terminal im Packet-Arbeitsplatz) – live V20 mit 1200 und 9600 Bd
