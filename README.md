@@ -7,7 +7,7 @@
 > [issue on GitHub](https://github.com/sjunger/ham-operator-toolbox/issues). 73 de DO6SJR
 
 Software for digital amateur radio modes from 160 m to 3 cm (from DO6SJR).
-One window, inspired by WSJT-X; devices: ESP32-C5 (experimental), HackRF One, CAT transceivers.
+One window, inspired by WSJT-X; devices: CAT transceivers; experimental: HackRF One and ESP32-C5.
 
 **[Download](#download)** · **Status: version 0.19.0-beta.3.** Modes: FT8, FT4, FT2 (Decodium), JT65, JT4, Q65, MSK144, FST4, WSPR and FST4W (beacon,
 wsprnet.org), JTTY, PSK31/63/125, RTTY, Olivia, Feld-Hell, CW (beacon with level history for antenna alignment, CW
@@ -24,7 +24,7 @@ with all modes from 160 m to 3 cm, QO-100 with beacon tracking. Reception via ES
 drift search, Band Activity with filters (worked, blacklist, Wish List, new DXCC, DXpeditions), map, ALL.TXT and
 PSK Reporter (optional, off). Log with ADIF and log services (QRZ.com, Club Log, eQSL, LoTW, DCL, local via UDP),
 DXpedition calendar (NG3K, DX-World), DX cluster (Telnet), rotator control (Hamlib rotctld), meteor scatter,
-Sporadic-E and EME planning (with Doppler tracking and rotator). Transmitting via HackRF (C5 experimental) with Auto
+Sporadic-E and EME planning (with Doppler tracking and rotator). Transmitting via HackRF and ESP32-C5 (both experimental) with Auto
 Seq and test generator. All modes have been tested live with two HackRF One via cable
 ([measurement log, German](docs/messprotokoll-zwei-hackrf.md)). CAT transceivers via Hamlib rigctld and their USB
 sound card for all narrow modes and listening, tested with the Xiegu X6200. The HackRF transmits on HF and 4 m

@@ -48,7 +48,7 @@
     #text(12pt, fill: gray)[Version #version]
     #v(2.5cm)
     #text(11pt)[Software for digital amateur radio modes from 160 m to 3 cm \
-      One window, inspired by WSJT-X · HackRF One, CAT transceivers, ESP32-C5]
+      One window, inspired by WSJT-X \ CAT transceivers · experimental: HackRF One and ESP32-C5]
   ]
   #v(1fr)
   #align(center, text(9.5pt, fill: gray)[
@@ -91,7 +91,7 @@ to use.
 - A computer with *Windows 10 or 11*, a *Mac with Apple Silicon* (M1 or newer) or *Linux* (Ubuntu 24.04, Debian 13,
   Linux Mint 22, a current Raspberry Pi OS 64-bit, or newer).
 - A radio: a *transceiver with CAT* and USB sound card (for example Yaesu FTX-1, Icom IC-7300, Xiegu X6200 – over
-  300 models are supported), a *HackRF One*, or an *ESP32-C5* board (experimental).
+  300 models are supported), a *HackRF One* (experimental), or an *ESP32-C5* board (experimental).
 - An internet connection is helpful (time check, country data, log services, DX cluster) but not required.
 
 == Words used in this manual
@@ -212,7 +212,7 @@ Click *Add CAT transceiver …* (or double-click an existing one):
   transceiver itself, unless you tick "set before each transmission".
 ]
 
-=== HackRF One and ESP32-C5
+=== HackRF One and ESP32-C5 (experimental)
 
 These software defined radios receive and transmit directly. In the table you can set the *error in ppm* (frequency
 correction), the *gain* and the *band filter*: on HF and 4 m the HackRF transmits only when an external band filter

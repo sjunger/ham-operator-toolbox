@@ -6,6 +6,9 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- README and user manual: the HackRF One is now marked as experimental, like the ESP32-C5.
+
 ## [0.19.0-beta.3] – 2026-12-09 – User manual
 
 ### Added
