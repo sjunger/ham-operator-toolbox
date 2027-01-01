@@ -34,6 +34,13 @@ versioning according to [Semantic Versioning](https://semver.org/).
   Packet 1200 Bd and APRS, SSTV, and listening. The program keys the radio through the adapter; frequency and FM are
   set at the radio, the status bar shows the expected frequency. Modes that do not fit into an FM channel are blocked.
   Tested with simulated adapters only, not yet with real ones. On Linux run `./install.sh` once more.
+- **Licence classes of other countries:** with a callsign from the USA, Canada, Australia, Japan or the United Kingdom
+  the profile offers the classes of that country (e.g. Technician, General, Foundation), and the program transmits only
+  on the bands, and where the rules say so only with the modes and bandwidths, of that class. Until now these callsigns
+  were treated like German classes, and in Japan transmitting was blocked completely. Please check the class in
+  Settings → Station. With a callsign from another country the program uses the full-licence bands of the DARC country
+  list, if the country is in it. Transmit power limits are not checked. For Japan the JARL band plan is not checked
+  segment by segment; the UK table was not checked against the Ofcom booklet.
 - The log file now records program version, operating system and a normal end of the program. If the previous run
   ended abnormally, this is noted at the next start, even when `crash.log` is empty.
 

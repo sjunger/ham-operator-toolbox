@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QFormLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPushButton,
                                QTableWidget, QTableWidgetItem, QVBoxLayout)
 
+from hamtoolbox.geraete.landesklassen import anzeige
 from hamtoolbox.dienste import baender as bd
 from hamtoolbox.dienste.baender import Band
 
@@ -132,7 +133,7 @@ class BaenderDialog(QDialog):
         lay.addLayout(oben)
         self.tabelle = QTableWidget(0, 6)
         self.tabelle.setHorizontalHeaderLabels(["Band", "Mode", "Dial MHz", "Countries",
-                                                f"Check (class {klasse})", "Note"])
+                                                f"Check ({anzeige(klasse)})", "Note"])
         self.tabelle.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
         self.tabelle.verticalHeader().hide()
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)

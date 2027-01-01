@@ -162,6 +162,7 @@ def lade() -> list[Band]:
 #: Ersatz ohne cty.dat (nur die Länder der Vorlage): Rufzeichenanfang → (DXCC-Präfix, Kontinent)
 _LAND_ERSATZ = [(r"^D[A-R]", "DL", "EU"), (r"^LX", "LX", "EU"), (r"^OE", "OE", "EU"), (r"^P[A-I]", "PA", "EU"),
                 (r"^(J[A-S]|7[J-N]|8[J-N])", "JA", "AS"), (r"^(A[A-L]|[KNW])", "K", "NA"), (r"^VK", "VK", "OC"),
+                (r"^([GM]|2[A-Z])", "G", "EU"), (r"^(V[AEOY]|C[F-K]|CY)", "VE", "NA"),
                 (r"^(HS|E2)", "HS", "AS")]
 
 
@@ -179,6 +180,22 @@ def land_ersatz(ruf: str) -> tuple[str | None, str | None]:
     if len(teile) > 1 and r != teile[0] or len(teile) > 1 and len(r) <= 4:
         return r, None                          # Präfix eines Gastlands, das die Ersatztabelle nicht kennt
     return None, None
+
+
+def orte(ruf: str, laender=None) -> tuple[str | None, str | None, bool]:
+    """(Land der Aussendung, Kontinent, eigenes Land?) zum Rufzeichen; `laender`: cty.dat (dienste.laender) oder None.
+    „ON/DO6SJR“ → Belgien als Gast, „G0ABC“ → England im eigenen Land."""
+    from hamtoolbox.dienste.profile import grundrufzeichen
+    from hamtoolbox.geraete.landesklassen import familie
+
+    def land(r: str) -> tuple[str | None, str | None]:
+        g = laender.gebiet(r) if laender is not None else None
+        return (g.praefix.lstrip("*"), g.kontinent) if g else land_ersatz(r)
+    if not ruf:
+        return None, None, False
+    praefix, kontinent = land(ruf)
+    heimat = land(grundrufzeichen(ruf))[0]
+    return praefix, kontinent, bool(praefix) and familie(heimat) == familie(praefix)
 
 
 def im_land(b: Band, praefix: str | None, kontinent: str | None) -> bool:

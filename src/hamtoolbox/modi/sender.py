@@ -72,7 +72,7 @@ def sendebewertung(band, klasse: str, contest: bool = False) -> tuple[bool, str]
     """Bandeintrag (dienste.baender.Band) für die Bandliste bewerten: (anbieten, Grund für „nur Empfang“).
     Nicht angeboten wird ein Eintrag, auf dem der Bandplan die Betriebsart nirgends im Audiobereich
     vorsieht; „nur Empfang“, wenn die eigene Genehmigungsklasse dort nicht senden darf."""
-    from hamtoolbox.geraete import bandplan
+    from hamtoolbox.geraete import bandplan, landesklassen
     if ba.ist_hoeren(band.modus):
         return True, "listening mode"
     tx = band.sende_dial_hz(band.dial_hz)
@@ -92,7 +92,7 @@ def sendebewertung(band, klasse: str, contest: bool = False) -> tuple[bool, str]
                                                          "RX only (transmit via cable in lab mode)")
         return False, ""
     if not bandplan.freie_audio(klasse, tx, unten, oben, bw, art, audio, contest=contest):
-        return True, f"Class {klasse} may not transmit here"
+        return True, f"{landesklassen.anzeige(klasse)} may not transmit here"
     return True, ""
 
 

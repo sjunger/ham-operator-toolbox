@@ -135,10 +135,15 @@ gelöscht, bis es im Changelog steht.
       Vorher klären: PTT je Adapter (ungeprüft: serielle RTS/DTR-Leitung oder CM108-GPIO), welche Betriebsarten über
       den Mikrofon-/Lautsprecheranschluss gehen (Packet/APRS 1200 Bd, FM-SSTV …; 9600 Bd und M17 fraglich),
       Bandgrenzen ohne Frequenzrückmeldung, Adapter und Gerät zum Testen
-- [ ] **Reihenfolge (Nutzer 01.01.2027):** nach den Handfunkgeräten ARDOP, LQ8, Bandgrenzen weiterer Länder; XARA zurückgestellt
+- [x] **Reihenfolge (Nutzer 01.01.2027), abgearbeitet:** nach den Handfunkgeräten ARDOP, LQ8, Bandgrenzen weiterer Länder; XARA zurückgestellt
 - [x] **ARDOP** (01.01.2027): Modem ardopcf als Hilfsprogramm `hamtoolbox-ardop` (native/ardop, ohne Soundkarte und ohne
       Netzwerkports), Arbeitsplatz mit Verbindung, Rundruf, Ping, Schnittstelle für Pat (nur 127.0.0.1).
       Offen: Livetest mit zwei HackRF über Kabel, Test mit Pat, Bild fürs Handbuch
+- [x] **Bandgrenzen weiterer Länder** (01.01.2027): `geraete/landesklassen.py` – nationale Klassen für USA, Kanada,
+      Australien, Japan, UK im eigenen Land (statt Gast mit A/E/N); übrige Länder: Bänder der DARC-Länderliste. Offen:
+  - [ ] UK gegen das Ofcom-Heft Ofw611 prüfen (Seite sperrt Abrufe); Foundation auf 5,7 GHz (gesperrt, Teilbänder unbelegt)
+  - [ ] Japan: Nutzung je Segment (JARL-Bandplan, Fassung 2023 noch nicht gefunden)
+  - [ ] Leistungsgrenzen je Klasse werden nirgends geprüft; weitere Länder nach Bedarf
 - [x] **LQ8** (01.01.2027): lq_lib (MIT, native/lq) mit eigenem Aufsatz für Frequenz, Zeit und S/N; QSO in vier
       Aussendungen, 40–10 m, Logdienste nach lq8.org. Töne gleich den 49 Referenznachrichten, Schwelle im Rauschen −21 dB.
       Offen: Livetest mit zwei HackRF über Kabel, Gegenprobe mit qFT8 (auch Startlage 0,5 s – Annahme), Bild fürs
@@ -208,7 +213,7 @@ Labormodus wird zum Prüfplatz für alles, was nicht per CAT gesteuert wird.
       bleiben „nicht gemessen“. Warnhinweis (Nutzer 05.12.): in der Startbestätigung, als oranges Band im Prüfplatz,
       solange der Empfänger außerhalb abgestimmt ist, im Verlauf und in der Ergebnisspalte
 - [ ] Bereitschafts-/Empfangsgrenzen (DE: −57 dBm bzw. −47 dBm) im Prüfplatz messen
-- [ ] Länder außer DE/USA einzeln prüfen (UK, Kanada, Australien, Japan …)
+- [ ] Grenzwerte für Nebenaussendungen: Länder außer DE/USA einzeln prüfen (UK, Kanada, Australien, Japan …)
 
 ## Architektur, Installer und Update (Nutzer 05.12.2026)
 Ziel: auf Raspberry Pi 4 und Windows nutzbar, „normale“ Anwender installieren mit einem Klick und aktualisieren aus

@@ -35,6 +35,7 @@ class Ort:
     CEPT-Entsprechung. Bandpläne: Region 1 hier, Regionen 2 und 3 in `bandplan_regionen`."""
     land: str = "DL"
     region: int = 1
+    eigen: bool = False      # Land des eigenen Rufzeichens (kein Gastbetrieb), siehe `landesklassen`
 
 
 ORT = Ort()
@@ -299,10 +300,27 @@ def genehmigung(klasse: str, von: float, bis: float, bandbreite_hz: float, art: 
     innerhalb der Bandgrenzen der Region)."""
     if ORT.region not in REGIONEN_MIT_BANDPLAN:
         return f"Band plan of IARU Region {ORT.region} not yet available – RX only"
+    from hamtoolbox.geraete import landesklassen
+    if ORT.eigen and landesklassen.land(ORT.land) is not None:
+        return landesklassen.grund(ORT.land, klasse, von, bis, bandbreite_hz, art)
+    if ":" in klasse:                        # nationale Klasse eines anderen Lands: nur mit CEPT-Entsprechung
+        cept = landesklassen.im_ausland(klasse)
+        if not cept:
+            return f"{landesklassen.anzeige(klasse)}: no guest privileges on record outside the own country – RX only"
+        klasse = cept
+    if ORT.eigen and ORT.land not in ("", "DL"):     # eigenes Land ohne hinterlegte Klassen: Bänder der DARC-Länderliste
+        from hamtoolbox.geraete import gastland
+        liste = gastland.baender(ORT.land, klasse)
+        if not liste and klasse != "A":
+            return f"Entry-level bands of {ORT.land} are not on record – RX only"
+        if liste:
+            if _abdeckung([Bereich(a, b, "AE", 0) for a, b in liste], von, bis) is None:
+                return f"{von / 1e6:.6f} MHz is not allowed for this licence in {ORT.land} ({gastland.quelle()})"
+            return None
     if (ORT.land and ORT.land != "DL") or ORT.region != 1:
         from hamtoolbox.geraete import gastland
         erlaubt, grund = gastland.recht(ORT.land, klasse)
-        if not erlaubt:
+        if not erlaubt and not ORT.eigen:
             return grund
         verifiziert = gastland.baender(ORT.land, klasse)
         g = gastland.land(ORT.land)

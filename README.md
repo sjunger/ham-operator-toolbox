@@ -17,7 +17,8 @@ terminal; LoRa APRS experimental; APRS-IS iGate), FreeDV (700D/700E/1600), M17 (
 directed messages, relay, inbox, all speeds at once), DATV (DVB-S, DVB-S2, DVB-T transmit and receive with picture)
 and ATV (AM-ATV and FM-ATV in color with sound), plus listening USB/LSB/AM/FM (RX only). One workspace per mode;
 half duplex on one device (one HackRF transmits and receives alternately). TX permission by license class (A/E/N,
-German amateur radio ordinance AFuV; CEPT in a guest country) and IARU band plan of Region 1, 2 or 3, with contest
+German amateur radio ordinance AFuV; national classes in the USA, Canada, Australia, Japan and the UK; CEPT in a guest
+country) and IARU band plan of Region 1, 2 or 3, with contest
 mode and a separate lab mode (see below); editable macros and CQ loop. Profiles like in WSJT-X (operator, station with
 its own log, equipment), also for club stations. Rain scatter 3 cm with rain radar map (experimental). Band table
 with all modes from 160 m to 3 cm, QO-100 with beacon tracking. Reception via ESP32-C5, HackRF One or I/Q file with

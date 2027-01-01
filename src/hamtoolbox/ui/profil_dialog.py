@@ -16,8 +16,22 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpin
 
 from hamtoolbox.dienste import profile as pm
 
-KLASSEN = [("A", "Class A"), ("E", "Class E"), ("N", "Class N")]
 REGIONEN = [(0, "Automatic (from the callsign)"), (1, "Region 1"), (2, "Region 2"), (3, "Region 3")]
+
+
+def heimat(ruf: str) -> str:
+    """DXCC-Hauptpräfix des Heimatlands zum Rufzeichen (ohne Gastland-Präfix); unbekannt → DL."""
+    global _cty
+    from hamtoolbox.dienste import baender, laender
+    if _cty is None:
+        try:
+            _cty = laender.laden(netz=False)
+        except Exception:                                # noqa: BLE001 – Datei fehlt oder ist kaputt: Ersatztabelle
+            _cty = False
+    return baender.orte(pm.grundrufzeichen(ruf), _cty or None)[0] or "DL"
+
+
+_cty = None
 
 
 class _Seite(QWidget):
@@ -26,6 +40,7 @@ class _Seite(QWidget):
     def __init__(self, dialog: "ProfilDialog", art: str, titel: str):
         super().__init__()
         self.d, self.art = dialog, art
+        self._gewollt = "A"                              # zuletzt geladene oder gewählte Klasse
         lay = QHBoxLayout(self)
         links = QVBoxLayout()
         self.liste = QListWidget()
@@ -64,6 +79,21 @@ class _Seite(QWidget):
         self.offen = False                                         # ungespeicherte Eingaben im Formular
         self._laedt = False
         self.liste.currentRowChanged.connect(self._zeigen)
+
+    def _klassen(self, wert: str | None = None) -> None:
+        """Auswahl der Genehmigungsklassen passend zum Land des Rufzeichens füllen."""
+        from hamtoolbox.geraete import landesklassen
+        if wert is not None:
+            self._gewollt = wert                         # bleibt beim Tippen eines anderen Rufzeichens gemerkt
+        land = heimat(self.ruf.text())
+        wert = landesklassen.passend(land, self._gewollt)
+        self.klasse.clear()
+        for k, text in landesklassen.auswahl(land):
+            self.klasse.addItem(text, k)
+        self.klasse.setCurrentIndex(max(0, self.klasse.findData(wert)))
+
+    def _klasse_gewaehlt(self) -> None:
+        self._gewollt = self.klasse.currentData()
 
     def beobachten(self, *felder) -> None:
         """Eingaben sofort übernehmen (nur Änderungen von Hand, nicht beim Laden)."""
@@ -295,11 +325,12 @@ class _Konfigurationen(_Seite):
         b, st = pm.benutzer(e, self.benutzer.currentData()), pm.station(e, self.station.currentData())
         if b is None or st is None:
             return
+        from hamtoolbox.geraete.landesklassen import anzeige
         kl = pm.engere_klasse(b.klasse, st.klasse)
         self.info.setText(f"Transmits as {st.rufzeichen or '–'}" + (f", operator {b.rufzeichen}" if b.rufzeichen and
                                                                    b.rufzeichen != st.rufzeichen else "")
-                          + f"; TX check with class {kl} (stricter of operator {b.klasse} and station "
-                            f"{st.klasse}); Log {st.logdatei or 'hamtoolbox_log.adi'}"
+                          + f"; TX check with {anzeige(kl)} (stricter of operator {anzeige(b.klasse)} and "
+                            f"station {anzeige(st.klasse)}); Log {st.logdatei or 'hamtoolbox_log.adi'}"
                           + (" – active" if self._aktuell is not None and self._aktuell.name == e.konfig_aktiv else
                              " – not active (“Save” or double-click activates it)"))
 
@@ -330,8 +361,6 @@ class _Benutzer(_Seite):
         super().__init__(d, "benutzer", "Operator")
         self.ruf, self.person, self.dok = QLineEdit(), QLineEdit(), QLineEdit()
         self.klasse = QComboBox()
-        for k, t in KLASSEN:
-            self.klasse.addItem(t, k)
         self.ruf.setPlaceholderText("own callsign without prefix/suffix, e.g. DO6SJR")
         self.ruf.setToolTip("Callsign of the operator (ADIF OPERATOR). Guest country prefix (ON/…) and suffixes (/P) belong "
                             "to the station.")
@@ -339,6 +368,9 @@ class _Benutzer(_Seite):
         self.form.addRow("Name", self.person)
         self.form.addRow("Class", self.klasse)
         self.form.addRow("DOK", self.dok)
+        self.ruf.textEdited.connect(lambda _t: self._klassen())
+        self.klasse.activated.connect(lambda _i: self._klasse_gewaehlt())
+        self._klassen()
         self.beobachten(self.ruf, self.person, self.klasse, self.dok)
 
     def eintraege(self):
@@ -351,7 +383,7 @@ class _Benutzer(_Seite):
         self.ruf.setText(p.rufzeichen)
         self.person.setText(p.person)
         self.dok.setText(p.dok)
-        self.klasse.setCurrentIndex(max(0, self.klasse.findData(p.klasse)))
+        self._klassen(p.klasse)
 
     def speichern(self, p):
         p.rufzeichen, p.person = self.ruf.text().strip().upper(), self.person.text().strip()
@@ -365,8 +397,6 @@ class _Stationen(_Seite):
         self.standort.setPlaceholderText("Locator, coordinates or city")
         self.standort_info = QLabel("")
         self.klasse, self.region = QComboBox(), QComboBox()
-        for k, t in KLASSEN:
-            self.klasse.addItem(t, k)
         for r, t in REGIONEN:
             self.region.addItem(t, r)
         self.log = QLabel("")
@@ -384,6 +414,9 @@ class _Stationen(_Seite):
         hinweis.setStyleSheet("color: gray")
         self.form.addRow(hinweis)
         self.standort.textChanged.connect(self._standort)
+        self.ruf.textEdited.connect(lambda _t: self._klassen())
+        self.klasse.activated.connect(lambda _i: self._klasse_gewaehlt())
+        self._klassen()
         self.beobachten(self.ruf, self.standort, self.klasse, self.region, self.dok)
 
     def eintraege(self):
@@ -406,7 +439,7 @@ class _Stationen(_Seite):
         self.ruf.setText(p.rufzeichen)
         self.standort.setText(p.standort_text or p.locator)
         self.dok.setText(p.dok)
-        self.klasse.setCurrentIndex(max(0, self.klasse.findData(p.klasse)))
+        self._klassen(p.klasse)
         self.region.setCurrentIndex(max(0, self.region.findData(p.region)))
         self.log.setText(p.logdatei or "hamtoolbox_log.adi")
 

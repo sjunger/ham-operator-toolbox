@@ -191,8 +191,9 @@ The tab *Station* holds *profiles* like WSJT-X: an *operator* (callsign, name, l
 each. Most people need only the configuration "Standard".
 
 + Open the tab *Operators*, enter your *callsign*, your *name*, your licence *class* and, if you have one, your DOK. The class decides on which
-  bands and with how much power the program lets you transmit (German classes A, E and N; with a CEPT licence
-  abroad the rules of the guest country).
+  bands the program lets you transmit (German classes A, E and N; with a callsign from the USA,
+  Canada, Australia, Japan or the United Kingdom the classes of that country; with a CEPT licence abroad the rules of
+  the guest country). The program checks bands, not your power limit.
 + Open the tab *Stations* and enter the *location* – a locator such as JO31JF – and the *IARU region* (1: Europe,
   Africa, Middle East; 2: Americas; 3: Asia-Pacific). Each station has its own *log file*.
 + Click *Save*.

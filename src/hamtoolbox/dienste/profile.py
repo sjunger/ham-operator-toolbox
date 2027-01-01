@@ -64,6 +64,17 @@ class Konfiguration:
 
 
 def engere_klasse(a: str, b: str) -> str:
+    """Strengere von Benutzer- (a) und Stationsklasse (b). Nationale Klassen („K:General“) desselben Lands nach ihrer
+    Reihenfolge; gegen A/E/N zählt ein volles A als „keine Einschränkung“."""
+    from hamtoolbox.geraete import landesklassen as lk
+    if ":" in a or ":" in b:
+        if ":" in a and ":" in b:
+            if a.partition(":")[0] == b.partition(":")[0]:
+                folge = [k for k, _ in lk.auswahl(a.partition(":")[0])]
+                return max(a, b, key=lambda k: folge.index(k) if k in folge else len(folge))
+            return a if lk.im_ausland(a) != "A" else b
+        national, cept = (a, b) if ":" in a else (b, a)
+        return national if _RANG.get(cept, 2) == 2 else cept
     return a if _RANG.get(a, 2) <= _RANG.get(b, 2) else b
 
 

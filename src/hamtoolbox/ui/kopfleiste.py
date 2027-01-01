@@ -130,6 +130,8 @@ class Kopfleiste(QWidget):
         schrift.setPointSize(schrift.pointSize() + 4)
         schrift.setBold(True)
         self.uhr.setFont(schrift)
+        self.uhr.ensurePolished()                         # Platz für breite Ziffern, sonst ist „UTC“ anfangs abgeschnitten
+        self.uhr.setMinimumWidth(self.uhr.fontMetrics().horizontalAdvance("00:00:00 UTC") + 4)
         lay.addWidget(self.uhr)
         self.periode = QProgressBar()
         self.periode.setMinimumWidth(150)

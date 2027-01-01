@@ -86,3 +86,12 @@ def keine_updatesuche(monkeypatch):
     def _gesperrt(url):
         raise OSError("kein Netz im Test")
     monkeypatch.setattr(aktualisieren, "_oeffnen", _gesperrt)
+
+
+@pytest.fixture(autouse=True)
+def _ort_zuruecksetzen():
+    """Ort der Aussendung (Land, Region) ist global und wird vom Hauptfenster gesetzt: je Test frisch."""
+    from hamtoolbox.geraete import bandplan as bp
+    bp.ORT.land, bp.ORT.region, bp.ORT.eigen = "DL", 1, False
+    yield
+    bp.ORT.land, bp.ORT.region, bp.ORT.eigen = "DL", 1, False

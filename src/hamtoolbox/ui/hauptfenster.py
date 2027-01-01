@@ -1279,12 +1279,17 @@ class Hauptfenster(QMainWindow):
         """Fußleiste: wichtige Angaben der aktiven Konfiguration."""
         from hamtoolbox.dienste import profile as pm
         from hamtoolbox.geraete import bandplan as bp
+        from hamtoolbox.geraete import landesklassen
         st = self.e.station
         teile = [pm.beschreibung(self.e)]
         if st.locator:
             teile.append(st.locator)
-        teile.append(f"Class {st.klasse}")
-        teile.append(f"Region {bp.ORT.region}" + (f", guest country {bp.ORT.land}" if bp.ORT.land != "DL" else ""))
+        klasse = st.klasse or "A"
+        if bp.ORT.eigen and ":" not in klasse:            # ältere Einstellung A/E/N im Land mit eigenen Klassen
+            klasse = landesklassen.passend(bp.ORT.land, klasse)
+        teile.append(landesklassen.anzeige(klasse))
+        ort = f", {bp.ORT.land}" if bp.ORT.eigen else f", guest country {bp.ORT.land}"
+        teile.append(f"Region {bp.ORT.region}" + (ort if bp.ORT.land != "DL" else ""))
         teile.append(f"Equipment: {self.e.ausruestung_aktiv}")
         teile.append(f"Log: {adif.datei().name}")
         if self.e.contest.art:
@@ -1322,9 +1327,13 @@ class Hauptfenster(QMainWindow):
 
     def _eigenes_land(self) -> tuple[str | None, str | None]:
         """DXCC-Hauptpräfix und Kontinent des eigenen Rufzeichens (cty.dat; ohne Daten: unbekannt)."""
+        return self._eigener_ort()[:2]
+
+    def _eigener_ort(self) -> tuple[str | None, str | None, bool]:
+        """Wie `_eigenes_land`, dazu: eigenes Land (True) oder Gastbetrieb (False)."""
         ruf = self.e.station.rufzeichen
         if not ruf:
-            return None, None
+            return None, None, False
         l = getattr(self, "_laender", None)
         if l is None:
             if not hasattr(self, "_laender_lokal"):
@@ -1334,16 +1343,25 @@ class Hauptfenster(QMainWindow):
                 except Exception:  # Datei fehlt oder ist kaputt: Land unbekannt
                     self._laender_lokal = None
             l = self._laender_lokal
-        g = l.gebiet(ruf) if l is not None else None
-        return (g.praefix.lstrip("*"), g.kontinent) if g else baender.land_ersatz(ruf)
+        return baender.orte(ruf, l)
 
     def _ort_anzeigen(self) -> None:
         """Gastland/Region in der Statuszeile (nur wenn nicht Deutschland, Region 1)."""
         from hamtoolbox.geraete import bandplan as bp
         text = ""
-        if bp.ORT.land != "DL":
-            from hamtoolbox.geraete import gastland
-            text = gastland.recht(bp.ORT.land, self.e.station.klasse or "A")[1] + " (regulations of the guest country take precedence)"
+        if bp.ORT.land != "DL" and bp.ORT.eigen:
+            from hamtoolbox.geraete import gastland, landesklassen
+            text = (landesklassen.beschreibung(bp.ORT.land, self.e.station.klasse or "A")
+                    or f"Own country {bp.ORT.land}: "
+                    + (f"bands per {gastland.quelle()}" if gastland.baender(bp.ORT.land, "A") else
+                       "national rules not on record – bands of the region as an approximation")) + " (your national rules take precedence)"
+        elif bp.ORT.land != "DL":
+            from hamtoolbox.geraete import gastland, landesklassen
+            klasse = self.e.station.klasse or "A"
+            cept = landesklassen.im_ausland(klasse)
+            text = gastland.recht(bp.ORT.land, cept)[1] if cept else \
+                f"{landesklassen.anzeige(klasse)}: no guest privileges on record – RX only"
+            text += " (regulations of the guest country take precedence)"
         if bp.ORT.region != 1:
             text += (" – " if text else "") + f"IARU region {bp.ORT.region}"
             if bp.ORT.region not in bp.REGIONEN_MIT_BANDPLAN:
@@ -1358,10 +1376,10 @@ class Hauptfenster(QMainWindow):
         """Bandliste nach Land (Rufzeichen), Bandplan und Genehmigungsklasse; im Labor-Modus alle Einträge
         des eigenen Lands."""
         angebot, nur_empfang = [], {}
-        praefix, kontinent = self._eigenes_land()
+        praefix, kontinent, eigen = self._eigener_ort()
         # Ort der Aussendung: Land (Gastland bei Präfix) und IARU-Region (Einstellung oder aus dem Land)
         from hamtoolbox.geraete import bandplan as bp
-        bp.ORT.land = praefix or "DL"
+        bp.ORT.land, bp.ORT.eigen = praefix or "DL", eigen
         bp.ORT.region = self.e.station.region or bp.region_aus(praefix, kontinent)
         self._ort_anzeigen()
         for b in baender.fuer_land(self.baender, praefix, kontinent):
@@ -1375,7 +1393,7 @@ class Hauptfenster(QMainWindow):
                 angebot.append(b)
                 if grund:
                     nur_empfang[b.schluessel] = grund
-        stand = ([b for b in angebot], dict(nur_empfang), bp.ORT.land, bp.ORT.region)
+        stand = ([b for b in angebot], dict(nur_empfang), bp.ORT.land, bp.ORT.region, bp.ORT.eigen)
         if stand == getattr(self, "_angebot_stand", None):
             return                       # unverändert: Bandwahl nicht neu auslösen (laufende Aussendung)
         self._angebot_stand = stand
