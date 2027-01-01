@@ -26,6 +26,7 @@ Kennung: `cat:NAME`.
 
 from __future__ import annotations
 
+import collections
 import logging
 import re
 import shutil
@@ -95,6 +96,8 @@ class Rigctld:
         self._sock: socket.socket | None = None
         self._lock = threading.Lock()
         self._rest = b""
+        #: absichtlich geschlossen: eine noch laufende Abfrage darf die Verbindung nicht wieder aufbauen
+        self.gesperrt = False
 
     def verbinden(self) -> None:
         if self._sock is None:
@@ -114,7 +117,10 @@ class Rigctld:
 
     def _zeile(self) -> str:
         while b"\n" not in self._rest:
-            daten = self._sock.recv(4096)
+            s = self._sock                          # ein anderer Faden kann gerade trennen
+            if s is None:
+                raise OSError("connection closed")
+            daten = s.recv(4096)
             if not daten:
                 raise OSError("rigctld closed the connection")
             self._rest += daten
@@ -124,9 +130,14 @@ class Rigctld:
     def anfrage(self, befehl: str, zeilen: int = 1) -> list[str]:
         """Befehl senden; Antwort: `zeilen` Werte oder „RPRT n“ (n < 0: Fehler → GeraeteFehler)."""
         with self._lock:
+            if self.gesperrt:
+                raise GeraeteFehler("rigctld: connection closed")
             self.verbinden()
             try:
-                self._sock.sendall((befehl + "\n").encode("ascii"))
+                s = self._sock
+                if s is None:
+                    raise OSError("connection closed")
+                s.sendall((befehl + "\n").encode("ascii"))
                 antwort = [self._zeile()]
                 if antwort[0].startswith("RPRT"):
                     code = int(antwort[0].split()[1])
@@ -298,6 +309,23 @@ def port_suchen(modell: int, baud: int, ports: list[str] | None = None, ausser: 
     return None
 
 
+def _meldungen_lesen(proz: subprocess.Popen, meldungen: collections.deque) -> None:
+    """Fehlerausgabe von rigctld laufend abholen: sonst füllt sich die Pipe (unter Windows wenige KB), und rigctld
+    bleibt mitten im Betrieb stehen. Jede Meldung einmal ins Protokoll, Wiederholungen nicht."""
+    gesehen: set[str] = set()
+    try:
+        for roh in proz.stderr:
+            zeile = roh.decode("utf-8", "replace").strip()
+            if not zeile:
+                continue
+            meldungen.append(zeile)
+            if zeile not in gesehen and len(gesehen) < 50:
+                gesehen.add(zeile)
+                log.info("rigctld: %s", zeile)
+    except (OSError, ValueError, TypeError):
+        pass
+
+
 def rigctld_starten(modell: int, port: str, baud: int, adresse: str) -> subprocess.Popen:
     """rigctld im Hintergrund starten und warten, bis es Verbindungen annimmt."""
     programm = programm_pfad("rigctld")
@@ -310,10 +338,14 @@ def rigctld_starten(modell: int, port: str, baud: int, adresse: str) -> subproce
     befehl = [programm, "-m", str(modell), "-r", port, "-s", str(baud), "-T", r.host, "-t", str(r.port)]
     log.info("Starting %s", " ".join(befehl))
     proz = subprocess.Popen(befehl, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, creationflags=OHNE_FENSTER)
+    meldungen: collections.deque[str] = collections.deque(maxlen=20)
+    leser = threading.Thread(target=_meldungen_lesen, args=(proz, meldungen), name="rigctld-meldungen", daemon=True)
+    leser.start()
     ende = time.monotonic() + 5.0
     while time.monotonic() < ende:
         if proz.poll() is not None:
-            fehler = (proz.stderr.read() or b"").decode("utf-8", "replace").strip().splitlines()
+            leser.join(1.0)
+            fehler = list(meldungen)
             raise GeraeteFehler("rigctld ended: " + (fehler[-1] if fehler else f"exit code {proz.returncode}"))
         try:
             with _verbinden((r.host, r.port), timeout=0.5):
@@ -407,6 +439,7 @@ class CatTransceiver(RxQuelle, TxSenke):
         eingestellten Port nicht, werden die anderen USB-Ports nur lesend abgefragt; ein gefundener Port wird genommen
         und in `port_korrigiert` gemeldet (die App speichert ihn). Nichts bleibt hängen: ein selbst gestartetes
         rigctld wird bei einem Fehler wieder beendet."""
+        self.rig.gesperrt = False
         if self.rig._sock is not None:
             return
         try:
@@ -466,6 +499,7 @@ class CatTransceiver(RxQuelle, TxSenke):
             self.stoppe_senden()
             self.stoppe_empfang()
         finally:
+            self.rig.gesperrt = True
             self._rigctld_beenden()
 
     def _abstimmen(self, dial_hz: float) -> None:
@@ -477,21 +511,26 @@ class CatTransceiver(RxQuelle, TxSenke):
         self._dial = float(dial_hz)
         self.ausserhalb = False
 
-    def _frequenz_folgen(self) -> None:
+    def _frequenz_folgen(self, halt: threading.Event) -> None:
         """Während des Empfangs: Frequenz am Gerät abfragen. Hat jemand am Knopf gedreht, die neue Frequenz übernehmen
-        und melden; außerhalb der Amateurbänder werden keine Empfangsdaten weitergegeben (Bandregel)."""
-        while not self._rx_halt.wait(FOLGEN_S):
+        und melden; außerhalb der Amateurbänder werden keine Empfangsdaten weitergegeben (Bandregel). `halt` gehört zu
+        genau diesem Empfang: nach einem Neustart endet der alte Faden, statt neben dem neuen weiterzulaufen."""
+        while not halt.wait(FOLGEN_S):
             if self._sendet:
                 continue
             try:
                 f = self.rig.frequenz()
             except GeraeteFehler as exc:
+                if halt.is_set():
+                    return
                 log.info("CAT: frequency query failed: %s", exc)
                 continue
             try:
                 self.s_meter_db = self.rig.s_meter_db()
             except GeraeteFehler:
                 self.s_meter_db = None
+            if halt.is_set():                       # inzwischen umgestimmt: alte Antwort nicht mehr melden
+                return
             if self._gesetzt_hz is not None and abs(f - self._gesetzt_hz) < 1.0:
                 continue
             self._gesetzt_hz = f
@@ -541,7 +580,8 @@ class CatTransceiver(RxQuelle, TxSenke):
         strom.start()
         self._rx_strom = strom
         self._rx_halt = threading.Event()
-        threading.Thread(target=self._frequenz_folgen, name="cat-frequenz", daemon=True).start()
+        threading.Thread(target=self._frequenz_folgen, args=(self._rx_halt,), name="cat-frequenz",
+                         daemon=True).start()
 
     def stoppe_empfang(self) -> None:
         self._rx_halt.set()

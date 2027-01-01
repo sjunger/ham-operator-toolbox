@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import sys
+import time
 from logging.handlers import RotatingFileHandler
 
 
@@ -58,6 +59,30 @@ def _absturz_protokoll(ordner) -> None:
     threading.excepthook = thread_ausnahme
 
 
+def _lauf_beginn(ordner, version: str):
+    """Startzeile ins Protokoll und Merkdatei „running“: liegt sie beim Start noch da, endete der letzte Lauf nicht
+    regulär (Absturz, Virenscanner, Ausschalten) – auch wenn crash.log leer blieb."""
+    import platform
+    log = logging.getLogger("hamtoolbox")
+    datei = ordner / "running"
+    try:
+        if datei.exists():
+            log.warning("The previous run did not end normally (%s)", datei.read_text(encoding="utf-8").strip())
+        datei.write_text(f"{version}, started {time.strftime('%Y-%m-%d %H:%M:%S')}\n", encoding="utf-8")
+    except OSError as exc:
+        log.info("Run marker not available: %s", exc)
+    log.info("Start: version %s, %s, Python %s", version, platform.platform(), platform.python_version())
+    return datei
+
+
+def _lauf_ende(datei) -> None:
+    logging.getLogger("hamtoolbox").info("Program ended normally")
+    try:
+        datei.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
 #: Zertifikatsbündel der Systeme (macOS, Debian/Ubuntu, Fedora/openSUSE)
 SYSTEM_ZERTIFIKATE = ("/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt",
                       "/etc/ssl/ca-bundle.pem")
@@ -93,7 +118,9 @@ def main() -> int:
         datei = sys.argv[i + 1] if i + 1 < len(sys.argv) and not sys.argv[i + 1].startswith("-") else None
         return ausgeben(datei)
     _protokoll()
-    from hamtoolbox import APP_NAME
+    from hamtoolbox import APP_NAME, __version__
+    from hamtoolbox.dienste import pfade
+    lauf = _lauf_beginn(pfade.log_dir(), __version__)
     if sys.platform == "darwin":
         from hamtoolbox.macos import setze_prozessname
         setze_prozessname(APP_NAME)  # vor der QApplication
@@ -113,7 +140,9 @@ def main() -> int:
         app.setWindowIcon(QIcon(str(symbol)))
     fenster = Hauptfenster()
     fenster.zeigen()
-    return app.exec()
+    rc = app.exec()
+    _lauf_ende(lauf)
+    return rc
 
 
 if __name__ == "__main__":

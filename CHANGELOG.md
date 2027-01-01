@@ -6,6 +6,17 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- The log file now records program version, operating system and a normal end of the program. If the previous run
+  ended abnormally, this is noted at the next start, even when `crash.log` is empty.
+
+### Fixed
+- **Transceiver (CAT):** closing the connection while a frequency query was still running could cause an error in the
+  background or open the connection again. After a restart of the reception, a late answer with the old frequency is
+  now discarded.
+- **Transceiver (CAT):** messages from rigctld are now read continuously and written to the log. Until now rigctld
+  could stall when it had many messages to report.
+
 ## [0.19.0-beta.4] – 2027-01-01 – Newer Hamlib on Linux, country file included
 
 ### Changed
