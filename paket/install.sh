@@ -37,6 +37,17 @@ for g in dialout plugdev; do
   fi
 done
 
+if command -v sudo >/dev/null 2>&1 && [ -d /etc/udev/rules.d ]; then
+  # PTT of DigiRig Lite, CM108 sound chips and AIOC through the sound chip
+  printf '%s\n' \
+    'KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0d8c", MODE="0660", GROUP="plugdev", TAG+="uaccess"' \
+    'KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", MODE="0660", GROUP="plugdev", TAG+="uaccess"' \
+    | sudo tee /etc/udev/rules.d/70-ham-operator-toolbox.rules >/dev/null
+  sudo udevadm control --reload-rules 2>/dev/null || true
+  sudo udevadm trigger --subsystem-match=hidraw 2>/dev/null || true
+  echo "     PTT of sound adapters (DigiRig Lite, AIOC) allowed"
+fi
+
 echo
 echo "3/3  Menu entry"
 ZIEL="${XDG_DATA_HOME:-$HOME/.local/share}/applications"

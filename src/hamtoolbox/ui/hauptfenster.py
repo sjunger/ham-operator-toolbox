@@ -1674,6 +1674,9 @@ class Hauptfenster(QMainWindow):
         else:
             self._js8_beenden()
         self.e.sitzung.band = b.schluessel
+        if self.empfang.laeuft and self._lo_hindernis(self.kopf.empfaenger.currentData(), b):
+            self.statusBar().showMessage(self._lo_hindernis(self.kopf.empfaenger.currentData(), b))
+            self.kopf.start.setChecked(False)
         self._dial(b.abstimm_hz)
         if ba.ist_msk(b.modus):
             # MSK144 wie WSJT-X: Ton 0 bei 1000 Hz (Signalmitte 1500 Hz, belegt ≈ 2,4 kHz)
@@ -1698,7 +1701,7 @@ class Hauptfenster(QMainWindow):
     def _rx_mit_band_noetig(self) -> bool:
         """Bandwechsel im sichtbaren Fenster bei gestopptem Empfang eines CAT-Transceivers."""
         return (getattr(self, "_rx_mit_band", False) and self.isVisible() and not self.empfang.laeuft
-                and str(self.kopf.empfaenger.currentData() or "").startswith("cat:"))
+                and str(self.kopf.empfaenger.currentData() or "").startswith(("cat:", "ht:")))
 
     def _tx_dial_hz(self) -> float:
         """Dial am Sendegerät: QO-100 sendet auf Downlink − 8089,5 MHz (Versatz aus der Bandtabelle)."""
@@ -1710,6 +1713,16 @@ class Hauptfenster(QMainWindow):
         """Dial am Gerät (bei Konvertern abzüglich LO)."""
         b = self.kopf.aktuelles_band
         return self.kopf.dial.value() * 1e6 - (b.lo_hz if b else 0)
+
+    @staticmethod
+    def _lo_hindernis(kennung: str, b, senden: bool = False) -> str | None:
+        """Transverter und Konverter (Oszillator im Bandeintrag): am ESP32-C5 nicht vorgesehen. QO-100 sendet direkt
+        auf dem Uplink (eigener Versatz), dort zählt der Oszillator nur beim Empfang."""
+        if b is None or not b.lo_hz or (senden and b.sende_versatz_hz):
+            return None
+        if str(kennung or "").split(":", 1)[0] in ("esp32c5", "espdr-c5"):
+            return f"{b.anzeige} uses a transverter or converter; this is not available with the ESP32-C5."
+        return None
 
     def _dial(self, hz: float) -> None:
         korrektur = self.wasserfall.korrektur.value()
@@ -1789,11 +1802,14 @@ class Hauptfenster(QMainWindow):
                 teile.append(f"SWR {g.swr:.1f}")
             text, stil = " · ".join(teile), "color:white; background:#a05a00; padding:1px 6px"
         elif jetzt < bis:
-            text = f"{g.name}: RX audio clipping – lower RF gain or AF level at the transceiver"
+            text = f"{g.name}: RX audio clipping – lower " + ("the volume at the radio" if hasattr(g, "einstellen_text")
+                                                                else "RF gain or AF level at the transceiver")
             stil = "color:white; background:#b00020; font-weight:bold; padding:1px 6px"
         else:
             s = g.s_meter_db
             text = f"{g.name} {s_stufe(s)} ({s:+.0f} dB)" if s is not None else f"{g.name}"
+            if getattr(g, "einstellen_text", ""):                     # Handfunkgerät ohne CAT
+                text += f": {g.einstellen_text}"
             stil = "padding:1px 6px"
         self._cat_anzeige.setText(text)
         self._cat_anzeige.setStyleSheet(stil)
@@ -1833,6 +1849,11 @@ class Hauptfenster(QMainWindow):
             self.kopf.start.setChecked(False)
             return
         b = self.kopf.aktuelles_band
+        grund = self._lo_hindernis(einst.kennung, b)
+        if grund:
+            QMessageBox.information(self, "Receive", grund)
+            self.kopf.start.setChecked(False)
+            return
         dial = self.kopf.dial.value() * 1e6 - (b.lo_hz if b else 0)
         if self.tx_geraet is not None and self._tx_kennung == einst.kennung:
             # dasselbe Gerät war zum Senden offen: freigeben, damit der Empfang es öffnen kann (Halbduplex)
@@ -1996,6 +2017,8 @@ class Hauptfenster(QMainWindow):
         self._breit_loesen()
         self._bake_einrichten()
         b = self.kopf.aktuelles_band
+        if b and hasattr(self.empfang.geraet, "setze_betriebsart"):       # Handfunkgerät: Ton oder FM weitergeben
+            self.empfang.geraet.setze_betriebsart(b.modus)
         if b and ba.ist_sstv(b.modus):
             if self.sstv_dek is None:
                 self.sstv_dek = sstv_dekoder.SstvDekoder(12_000)
@@ -2337,6 +2360,10 @@ class Hauptfenster(QMainWindow):
             QMessageBox.information(self, "Transmit", "No transmitter selected (header “Transmitter”; set the role in "
                                     "Settings to “Transmit”).")
             return None
+        grund = self._lo_hindernis(kennung, self.kopf.aktuelles_band, senden=True)
+        if grund:
+            QMessageBox.information(self, "Transmit", grund)
+            return None
         if self.empfang.laeuft and kennung == self.kopf.empfaenger.currentData():
             # Halbduplex an einem Gerät: senden über das Empfangsgerät, Empfang währenddessen pausiert
             from hamtoolbox.geraete.halbduplex import Halbduplex
@@ -2375,7 +2402,9 @@ class Hauptfenster(QMainWindow):
         if grund and not sicherheit.FREIGABE.labor:
             QMessageBox.information(self, "Transmit", f"{b.anzeige}: RX only – {grund}.")
             return False
-        if b and b.experimentell and b.schluessel not in self._experimentell_bestaetigt:
+        hackrf_lo = bool(b and b.lo_hz and not b.sende_versatz_hz           # Transverter am HackRF: nur experimentell
+                         and str(self.kopf.sender.currentData() or "").startswith("hackrf:"))
+        if b and (b.experimentell or hackrf_lo) and b.schluessel not in self._experimentell_bestaetigt:
             antwort = QMessageBox.question(
                 self, "Experimental transmission",
                 f"<b>{b.anzeige}</b> is experimental.<br><br>"

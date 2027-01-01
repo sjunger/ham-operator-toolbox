@@ -410,6 +410,7 @@ class CatTransceiver(RxQuelle, TxSenke):
         self._tx_halt = threading.Event()
         self._sendet = False
         self._ptt = False
+        self.ptt_mindest_s = PTT_MINDEST_S
         self.vorlauf_s = PTT_VORLAUF_S          # Aussendungen öffnen das Gerät so viel früher (PTT-Umschaltung)
         self.ausrichtung_ms: float | None = None   # letzte Korrektur beim Ausrichten (Diagnose)
         self.port_korrigiert: str | None = None    # beim Öffnen selbst gefundener Port (App speichert ihn)
@@ -589,7 +590,7 @@ class CatTransceiver(RxQuelle, TxSenke):
         self.rig.setze_modus(*self.rx_modus)
         sd = _sd()
         geraet = _teil(str(self.e.get("ton_ein", "")), list(sd.query_devices()), "ein")
-        wandler = Analytisch(RATE)
+        wandler = self._rx_wandler()
         zeit = Zeitbezug(RATE)
         zaehler = {"i": 0}
 
@@ -616,6 +617,10 @@ class CatTransceiver(RxQuelle, TxSenke):
         self._rx_halt = threading.Event()
         threading.Thread(target=self._frequenz_folgen, args=(self._rx_halt,), name="cat-frequenz",
                          daemon=True).start()
+
+    def _rx_wandler(self):
+        """Umwandlung Empfangston → I/Q um die Dial-Frequenz."""
+        return Analytisch(RATE)
 
     def stoppe_empfang(self) -> None:
         self._rx_halt.set()
@@ -774,7 +779,7 @@ class CatTransceiver(RxQuelle, TxSenke):
                     laut = np.flatnonzero(np.abs(x) > 1e-6)
                     if len(laut):
                         zustand["ptt_geprueft"] = True       # einmal, beim ersten Signal
-                        frueh = zustand.get("ptt_t", 0.0) + PTT_MINDEST_S - (buchse + (start + laut[0]) / RATE)
+                        frueh = zustand.get("ptt_t", 0.0) + self.ptt_mindest_s - (buchse + (start + laut[0]) / RATE)
                         if frueh > 0.005:
                             p0 = int(laut[0])
                             zustand["puffer"] = np.concatenate([x[p0:], zustand["puffer"]])
@@ -786,7 +791,7 @@ class CatTransceiver(RxQuelle, TxSenke):
                 if k:
                     dreh = np.exp(1j * (zustand["phase"] + schritt * np.arange(k)))
                     zustand["phase"] = float((zustand["phase"] + schritt * k) % (2 * np.pi))
-                    aus[start:start + k, 0] = np.clip(np.real(x * dreh) * pegel, -1.0, 1.0)
+                    aus[start:start + k, 0] = np.clip(self._tx_ton(x * dreh) * pegel, -1.0, 1.0)
                     laut = np.flatnonzero(np.abs(aus[start:start + k, 0]) > 1e-6)
                     if len(laut):
                         if not zustand.get("signal_an"):
@@ -828,6 +833,10 @@ class CatTransceiver(RxQuelle, TxSenke):
             raise
         self._tx_strom = strom
         log.info("CAT: transmitting, dial %.6f MHz, audio %.0f … %.0f Hz", dial / 1e6, von - dial, bis - dial)
+
+    def _tx_ton(self, x: np.ndarray) -> np.ndarray:
+        """Sendesignal um die Dial-Frequenz → Ton für die Soundkarte."""
+        return np.real(x)
 
     def _ptt_halten(self) -> None:
         """Solange die PTT gedrückt ist: Sendezustand abfragen (hält den Transceiver auf Sendung, meldet Abbrüche)."""

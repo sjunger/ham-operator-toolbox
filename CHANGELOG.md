@@ -21,8 +21,16 @@ versioning according to [Semantic Versioning](https://semver.org/).
   forecast up to 24 hours), MUF (highest open band for a 3000 km hop) and aurora (with Kp index). “Automatic” shows
   the map that fits the band. Data: Open-Meteo (CC BY 4.0) and NOAA SWPC; they are loaded only while the tab is
   visible. The tab can be switched off in the menu.
+- **FM handhelds on an audio adapter** (DigiRig Mobile, DigiRig Lite, AIOC): Settings → Devices → “Add FM handheld …”.
+  Packet 1200 Bd and APRS, SSTV, and listening. The program keys the radio through the adapter; frequency and FM are
+  set at the radio, the status bar shows the expected frequency. Modes that do not fit into an FM channel are blocked.
+  Tested with simulated adapters only, not yet with real ones. On Linux run `./install.sh` once more.
 - The log file now records program version, operating system and a normal end of the program. If the previous run
   ended abnormally, this is noted at the next start, even when `crash.log` is empty.
+
+### Changed
+- Band entries with a converter or transverter are no longer available with the ESP32-C5. With the HackRF they are
+  experimental: the program asks before the first transmission.
 
 ### Fixed
 - **Transceiver (CAT):** closing the connection while a frequency query was still running could cause an error in the

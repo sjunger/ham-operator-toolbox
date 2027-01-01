@@ -129,11 +129,13 @@ gelöscht, bis es im Changelog steht.
       NOAA GloTEC; Aurora: NOAA OVATION + Kp (beide gemeinfrei). KC2G nicht benutzt (keine Erlaubnis angegeben), GIRO
       nicht (Weitergabe nur an Kontoinhaber). Offen: Vergleich der Tropo- und MUF-Werte mit echten Öffnungen;
       Reiter nur im Arbeitsplatz FT8 & Co., nicht bei CW, PSK, SSTV …
-- [ ] **Handfunkgeräte über DigiRig (auch Lite) und AIOC** (Nutzer 15.12.2026, vorgemerkt für später): für die
-      FM-Betriebsarten; Ton über die USB-Soundkarte des Adapters, Frequenz am Gerät eingestellt (kein CAT).
+- [x] **Handfunkgeräte über DigiRig (auch Lite) und AIOC** (01.01.2027, geraete/handfunk.py): Packet 1200 Bd/APRS und SSTV
+      senden und empfangen, FM hören. Nur mit Nachbildungen getestet. Offen: Test mit echtem Adapter und Gerät
+      (Sendetaste je Adapter, Pegel, Vorlauf); 9600 Bd und M17 gesperrt. Ursprüngliche Notiz:
       Vorher klären: PTT je Adapter (ungeprüft: serielle RTS/DTR-Leitung oder CM108-GPIO), welche Betriebsarten über
       den Mikrofon-/Lautsprecheranschluss gehen (Packet/APRS 1200 Bd, FM-SSTV …; 9600 Bd und M17 fraglich),
       Bandgrenzen ohne Frequenzrückmeldung, Adapter und Gerät zum Testen
+- [ ] **Reihenfolge (Nutzer 01.01.2027):** nach den Handfunkgeräten ARDOP, LQ8, Bandgrenzen weiterer Länder; XARA zurückgestellt
 - [ ] **Protokolle ARDOP, XARA (VARA) und LQ8** (Nutzer 29.12.2026, vorgemerkt); Stand einer kurzen Websuche:
       – ARDOP: Datenmodem (u. a. Winlink); offene Umsetzung ardopcf (github.com/pflarue/ardop, laut README MIT)
       – XARA: offenes, laut Projekt VARA-kompatibles Modem (HF/FM), Fork github.com/NR5P/xara (MIT, Rust); VARA selbst ist
@@ -348,6 +350,8 @@ der App heraus (Releases auf GitHub).
         X6200 ein Transverter 10 m → 2 m und 70 cm, also ZF 10 m mit je eigenem LO für 2 m und für 70 cm). Je Eintrag:
         Zielband(e), LO, ZF-Bereich, ggf. Kehrlage; die Bandliste nutzt automatisch den passenden Transverter des
         gewählten Geräts (CAT-Gerät stimmt auf die ZF ab, Anzeige/Log/Spots auf der HF)
+      – **Vorgabe Nutzer 01.01.2027:** am HackRF Transverter nur experimentell (Nachfrage vor dem
+        Senden), am ESP32-C5 gar keine (Empfang und Senden gesperrt) – beides umgesetzt
       – LO oberhalb der Dial-Frequenz (Kehrlage, Seitenband tauschen)
       – Bandgrenzen-Prüfung auf der HF-Frequenz statt der ZF; Sendefreigabe am X6200 auf 10 m nur als ZF
       – Hinweis zur Sendeleistung an der ZF (Transverter-Eingang), Live-Test mit X6200 + Transverter

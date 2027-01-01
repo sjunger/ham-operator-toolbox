@@ -246,6 +246,24 @@ amateur band, too: with a 28 MHz IF, 2 m works up to 145.7 MHz.
   the program does not transmit via a transverter without this value.
 ]
 
+=== FM handheld with DigiRig or AIOC
+
+A handheld radio on an audio adapter works for *Packet 1200 Bd*, *APRS*, *SSTV* and listening. Supported adapters:
+DigiRig Mobile, DigiRig Lite and AIOC. Plug in the adapter, click *Add FM handheld …* and
+
++ choose the *Adapter*. Leave *PTT port* on "find automatically" unless several adapters are connected.
++ check the *sound input* and *sound output*: the sound card of the adapter, not the microphone of the computer.
++ click *Check adapter* (nothing is transmitted), then *Test PTT …* with a dummy load: the radio must show that it
+  transmits for one second.
+
+There is no CAT, so the program cannot tune the radio. *Set the frequency and FM at the radio yourself*; the status
+bar shows what to set, for example "set the radio to 144.8000 MHz FM". Band limits are checked against the frequency
+in the program, not against the radio.
+
+Switch off power saving, VOX and tone squelch at the radio, open the squelch and turn the volume to about half. Start
+with a low *TX audio level* and raise it until other stations decode you reliably. If the beginning of a transmission
+is cut off, raise *Delay after PTT*. 9600 Bd, M17 and all SSB modes such as FT8 are blocked with a handheld.
+
 === HackRF One and ESP32-C5 (experimental)
 
 These software defined radios receive and transmit directly. In the table you can set the *error in ppm* (frequency
@@ -621,7 +639,7 @@ aurora and ionosphere data by NOAA SWPC. Switch the tab off with #menue("HAM Ope
 its dial frequency. *Add …*, *Change …* and *Remove* edit it; each entry is checked against the band plan and your
 licence class. Transverters behind a CAT transceiver belong to the device, not to this table (see *Transverters*
 in the chapter on devices). For other converters an entry can have an oscillator frequency (*converter
-oscillator*); QO-100 entries have a transmit offset. *Restore default* returns to the original table.
+oscillator*) – not with the ESP32-C5, and experimental with the HackRF; QO-100 entries have a transmit offset. *Restore default* returns to the original table.
 
 = Profiles
 

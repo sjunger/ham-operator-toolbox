@@ -37,11 +37,13 @@ VORLAUF_S = 1.0        # Stream so früh öffnen
 RAMPE_S = 0.02
 #: Lage des Signals relativ zur Mitte des Sendegeräts (Hz)
 #: espdr-c5: polar records reach only ±19 kHz around the carrier, so the signal sits on the centre
-ABLAGE_HZ = {"hackrf": -100_000.0, "esp32c5": -30_000.0, "espdr-c5": 0.0, "senke": 0.0, "cat": 0.0}
+ABLAGE_HZ = {"hackrf": -100_000.0, "esp32c5": -30_000.0, "espdr-c5": 0.0, "senke": 0.0, "cat": 0.0, "ht": 0.0}
 #: Durchlassbereich des Sendegeräts (Hz), muss ganz im Band liegen
 #: cat: Transceiver mit eigenem SSB-Filter, Signal als USB-Audio (Treiber wählt die Dial-Frequenz)
-DURCHLASS_HZ = {"hackrf": 1_750_000.0, "esp32c5": 1_100_000.0, "espdr-c5": 1_000_000.0, "senke": 0.0, "cat": 0.0}
-RATE_SENDEN = {"hackrf": 2_000_000.0, "esp32c5": 125_000.0, "espdr-c5": 62_500.0, "senke": 48_000.0, "cat": 48_000.0}
+DURCHLASS_HZ = {"hackrf": 1_750_000.0, "esp32c5": 1_100_000.0, "espdr-c5": 1_000_000.0, "senke": 0.0, "cat": 0.0,
+                "ht": 0.0}
+RATE_SENDEN = {"hackrf": 2_000_000.0, "esp32c5": 125_000.0, "espdr-c5": 62_500.0, "senke": 48_000.0, "cat": 48_000.0,
+               "ht": 48_000.0}
 
 
 @dataclass(frozen=True)
@@ -145,11 +147,18 @@ class Aussendung:
         self.beim_ende = beim_ende
         self.rate = RATE_SENDEN.get(art, 2_000_000.0)
         unten, oben = ba.belegt(auftrag.modus)
+        bandbreite = auftrag.bandbreite_hz
+        if art == "ht":                                     # FM-Handfunkgerät: auch SSTV belegt einen ganzen FM-Kanal
+            from hamtoolbox.geraete import handfunk
+            if handfunk.weg(auftrag.modus) is None:
+                raise sicherheit.SendeSperre(handfunk.SPERRTEXT.format(auftrag.modus))
+            if handfunk.weg(auftrag.modus) == "ton":
+                unten, oben, bandbreite = -handfunk.KANAL_HZ, handfunk.KANAL_HZ, 2 * handfunk.KANAL_HZ
         von = auftrag.signal_hz + unten - 50
         bis = auftrag.signal_hz + oben + 50
         self.belegt_hz = (von, bis)
         if not kabeltest:
-            sicherheit.betrieb(von, bis, auftrag.bandbreite_hz, ba.art(auftrag.modus))   # Klasse, Bandplan
+            sicherheit.betrieb(von, bis, bandbreite, ba.art(auftrag.modus))   # Klasse, Bandplan
         durchlass = DURCHLASS_HZ.get(art, 1_750_000.0)
         bandfilter = bool(getattr(geraet, "bandfilter", False))       # externes Bandfilter am Gerät (Haken)
         self.mitte_hz = sicherheit.sendemitte(von, bis, auftrag.signal_hz - ABLAGE_HZ.get(art, -100_000.0),
@@ -199,6 +208,9 @@ class Aussendung:
             vorschlagen = getattr(self.geraet, "dial_vorschlagen", None)   # CAT-Transceiver: Dial des Bandeintrags
             if callable(vorschlagen):
                 vorschlagen(a.dial_hz)
+            sendeart = getattr(self.geraet, "sendeart", None)              # Handfunkgerät: Ton oder FM
+            if callable(sendeart):
+                sendeart(a.modus)
             self.geraet.starte_senden(self.mitte_hz, self.rate, self._quelle, fertig.set,
                                       belegt_hz=self.belegt_hz,
                                       **({"kabeltest": True} if self.kabeltest else {}))

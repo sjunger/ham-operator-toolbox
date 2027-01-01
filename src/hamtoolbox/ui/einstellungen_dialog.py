@@ -216,7 +216,7 @@ class EinstellungenDialog(QDialog):
         for spalte in (0, 2, 3, 4, 5, 6, 7):   # nichts abschneiden; nur die ID darf gekürzt werden
             self.tabelle.horizontalHeader().setSectionResizeMode(spalte, QHeaderView.ResizeMode.ResizeToContents)
         self.tabelle.cellDoubleClicked.connect(lambda r, _s: self._cat(r)
-                                               if self.tabelle.item(r, 1).text().startswith("cat:") else None)
+                                               if self.tabelle.item(r, 1).text().startswith(("cat:", "ht:")) else None)
         gl.addWidget(self.tabelle)
         knoepfe = QHBoxLayout()
         suchen = QPushButton("Search devices")
@@ -230,10 +230,15 @@ class EinstellungenDialog(QDialog):
         knoepfe.addWidget(suchen)
         knoepfe.addWidget(datei)
         knoepfe.addWidget(cat_knopf)
+        ht_knopf = QPushButton("Add FM handheld …")
+        ht_knopf.setToolTip("Handheld on an audio adapter (DigiRig Mobile or Lite, AIOC) for Packet, APRS and SSTV; "
+                            "double-click its row to change it")
+        ht_knopf.clicked.connect(lambda: self._cat(art="ht"))
+        knoepfe.addWidget(ht_knopf)
         knoepfe.addStretch(1)
         gl.addLayout(knoepfe)
         hinweis = QLabel("Error in ppm: positive if the device is too high (e.g. HackRF calibrated against LTE). "
-                         "Gain: HackRF lna, vga, txvga; ESP32-C5 gain, dgain, txgain; CAT transceiver: settings "
+                         "Gain: HackRF lna, vga, txvga; ESP32-C5 gain, dgain, txgain; CAT transceiver and FM handheld: settings "
                          "(double-click the row).")
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
@@ -465,9 +470,14 @@ class EinstellungenDialog(QDialog):
                 kennung += "?rate=2000000"
             self._zeile(Geraet(kennung, "empfang", "File", 0.0, {}))
 
-    def _cat(self, zeile: int | None = None) -> None:
-        """CAT-Transceiver hinzufügen (zeile None) oder die Zeile ändern."""
-        from hamtoolbox.ui.cat_dialog import CatDialog
+    def _cat(self, zeile: int | None = None, art: str = "cat") -> None:
+        """CAT-Transceiver oder Handfunkgerät (`art`) hinzufügen (zeile None) oder die Zeile ändern."""
+        if zeile is not None:
+            art = self.tabelle.item(zeile, 1).text().split(":", 1)[0]
+        if art == "ht":
+            from hamtoolbox.ui.handfunk_dialog import HandfunkDialog as CatDialog
+        else:
+            from hamtoolbox.ui.cat_dialog import CatDialog
         if zeile is None:
             d = CatDialog(parent=self)
         else:

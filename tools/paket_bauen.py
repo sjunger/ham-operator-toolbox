@@ -33,7 +33,7 @@ PAKET = REPO / "paket"
 HANDBUCH = REPO / "docs" / "handbuch" / "HAM-Operator-Toolbox-Manual.pdf"
 DIST = REPO / "dist" / "paket"
 #: Python-Pakete im Programm, deren Lizenztexte (aus dist-info) nach licences/ kommen
-PYTHON_PAKETE = ["PySide6", "shiboken6", "pyqtgraph", "numpy", "scipy", "pyserial", "tomli_w", "pillow", "pySSTV",
+PYTHON_PAKETE = ["PySide6", "shiboken6", "pyqtgraph", "numpy", "scipy", "pyserial", "tomli_w", "pillow", "pySSTV", "hidapi",
                  "sounddevice", "cffi", "pycparser"]
 
 

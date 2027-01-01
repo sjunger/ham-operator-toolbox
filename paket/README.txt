@@ -3,7 +3,7 @@ HAM Operator Toolbox {VERSION}
 
 Software for digital amateur radio modes from 160 m to 3 cm: FT8, FT4, Q65, JT65, MSK144, FST4, WSPR, JS8,
 PSK, RTTY, Olivia, Hell, CW, SSTV, packet radio and APRS, FreeDV, M17, FreeDATA, DATV and ATV, plus listening
-in USB, LSB, AM and FM. Devices: transceivers with CAT (for example Xiegu X6200); experimental: HackRF One and
+in USB, LSB, AM and FM. Devices: transceivers with CAT (for example Xiegu X6200), FM handhelds on DigiRig or AIOC; experimental: HackRF One and
 ESP32-C5.
 
 This program is free software (GNU GPL, version 3 or later, see LICENCE.txt). It comes WITHOUT ANY WARRANTY.

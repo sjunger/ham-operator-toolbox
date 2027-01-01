@@ -27,7 +27,8 @@ DXpedition calendar (NG3K, DX-World), DX cluster (Telnet), rotator control (Haml
 Sporadic-E and EME planning (with Doppler tracking and rotator). Transmitting via HackRF and ESP32-C5 (both experimental) with Auto
 Seq and test generator. All modes have been tested live with two HackRF One via cable
 ([measurement log, German](docs/messprotokoll-zwei-hackrf.md)). CAT transceivers via Hamlib rigctld and their USB
-sound card for all narrow modes and listening, tested with the Xiegu X6200. The HackRF transmits on HF and 4 m
+sound card for all narrow modes and listening, tested with the Xiegu X6200. FM handhelds on a DigiRig or AIOC adapter
+for Packet 1200 Bd, APRS and SSTV (not yet tested with real adapters). The HackRF transmits on HF and 4 m
 when an external band filter is fitted (Band filter tick), with I/Q correction against its image.
 
 Codecs from WSJT-X (GPL-3.0) for Q65, JT65/JT4, MSK144, JTTY, WSPR (wsprd), FST4 and FST4W, JS8 decoder from JS8Call

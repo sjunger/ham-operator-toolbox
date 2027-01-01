@@ -22,7 +22,7 @@ from hamtoolbox.geraete import sicherheit
 from hamtoolbox.geraete.sicherheit import SendeSperre
 
 #: Gerätearten, die ohne eigene Freigabe senden dürfen (Funkgeräte mit Herstellerkonformität)
-OHNE_FREIGABE = ("cat",)
+OHNE_FREIGABE = ("cat", "ht")
 
 #: Einstellungen, die die Sendeleistung erhöhen; im Betrieb höchstens so hoch wie bei der Freigabemessung
 SENDEPEGEL = ("txvga", "txgain", "txpower_db")

@@ -8,6 +8,7 @@ Kennungen:
     senke:/pfad/aufnahme         Datei-Senke (schreibt das Sendesignal als SigMF)
     cat:NAME                     CAT-Transceiver über Hamlib rigctld und seine USB-Soundkarte (Einstellungen im
                                  Geräteeintrag, siehe geraete/cat.py)
+    ht:NAME                      FM-Handfunkgerät am Tonadapter (DigiRig, AIOC), siehe geraete/handfunk.py
 """
 
 from __future__ import annotations
@@ -78,6 +79,9 @@ def erzeuge(kennung: str, ppm: float = 0.0, verstaerkung: dict | None = None) ->
     if art == "cat":
         from hamtoolbox.geraete.cat import CatTransceiver
         return CatTransceiver(kennung, ppm, v)
+    if art == "ht":
+        from hamtoolbox.geraete.handfunk import Handfunk
+        return Handfunk(kennung, ppm, v)
     if art == "datei":
         from hamtoolbox.geraete.datei import DateiQuelle
         return DateiQuelle(kennung, ppm)
