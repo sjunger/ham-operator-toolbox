@@ -257,6 +257,8 @@ DigiRig Mobile, DigiRig Lite and AIOC. Plug in the adapter, click *Add FM handhe
 + click *Check adapter* (nothing is transmitted), then *Test PTT …* with a dummy load: the radio must show that it
   transmits for one second.
 
+#bild("handfunk-dialog", [Setting up a handheld radio with an audio adapter], breite: 70%)
+
 There is no CAT, so the program cannot tune the radio. *Set the frequency and FM at the radio yourself*; the status
 bar shows what to set, for example "set the radio to 144.8000 MHz FM". Band limits are checked against the frequency
 in the program, not against the radio.
@@ -422,6 +424,8 @@ Double-click a station that calls CQ, then *Enable Tx*; Auto Seq does the rest. 
 until the 73 arrives, then the log window opens. If the other station repeats its report after your 73, it did not hear
 you: switch on *Enable Tx* once more. There are no contest messages. Reports are limited to -26 to +5 dB.
 
+#bild("lq8", [LQ8 on 20 m])
+
 LQ8 is new. It uses 7.084, 10.146, 14.084, 18.106, 21.084, 24.925 and 28.084 MHz; on 14.084 MHz there is also FT2. Both
 stations need a program with LQ8.
 
@@ -541,6 +545,8 @@ automatic repeat (ARQ). Choose a station from *Heard stations* or type its calls
 ARDOP is a data mode with automatic repeat (ARQ), known from Winlink. Both stations must use the same dial frequency in
 USB; the signal lies around 1500 Hz. The frequencies in the band table are only suggestions.
 
+#bild("ardop", [ARDOP: connection, text and heard stations])
+
 + Start reception, then tick *Enable TX*. Only then the program answers calls and pings.
 + Type the callsign of the DX station and click *Connect*. *Bandwidth* is the largest bandwidth you allow.
 + Type text and press Enter. The line below the buttons shows how many bytes are still waiting.
@@ -653,6 +659,8 @@ before a good pass. *Rain Scatter* (3 cm, experimental) shows a rain radar map w
 The tab *Propagation* in the FT8 workplace shows a map of the current conditions. *Automatic* picks the map for the
 band: MUF on HF, aurora on 6 m and 4 m, tropo from 2 m up. Move the mouse over the map to read the value at a locator.
 A double-click returns to the original section.
+
+#bild("ausbreitung", [Propagation: MUF map on 20 m])
 
 - *Tropo*: how strongly the lower air layers bend radio waves. From "enhanced" on, VHF and UHF often reach beyond the
   usual range. The second list shows the forecast for up to 24 hours. The weather model only knows coarse layers, so

@@ -162,7 +162,7 @@ gelöscht, bis es im Changelog steht.
 - [ ] Veröffentlichung auf GitHub zuerst als **Beta** (Nutzer 05.12.: noch kein Release Candidate; RC erst später;
       Muster 0.19.0-beta.1) –
       Nutzer 27.11.: 1.0.0 verschoben; vorher die übrigen
-      offenen Schritte (bis dahin 0.x, zuletzt 0.19.0-beta.4)
+      offenen Schritte (bis dahin 0.x, zuletzt 0.19.0-beta.5)
       – [x] Programmname **HAM Operator Toolbox** (Nutzer 05.12.): Paket `hamtoolbox`, Befehl
         `ham-operator-toolbox`, `HAMTOOLBOX_HOME`, Kennung `HAM-Operator-Toolbox` gegenüber Diensten. PyPI und
         GitHub frei (05.12.); ähnlich: App „HAM-Toolbox“ (machamradio.com, iOS/macOS). Marken nicht geprüft.
@@ -349,6 +349,8 @@ der App heraus (Releases auf GitHub).
       Mac auch aus dem Ordner „Programme“ (macOS kann nach Erlaubnis fragen)
 - [ ] Update-Pakete mit eigenem Schlüssel signieren: die Prüfsumme kommt wie das ZIP von GitHub und schützt nicht, wenn
       das GitHub-Konto übernommen wird
+      Vorschlag Nutzer 01.01.2027: GPG-Schlüssel. Zu klären: Prüfung in der App ohne installiertes GPG (Windows, Mac);
+      der geheime Schlüssel darf nicht bei GitHub liegen, also auf dem Rechner des Nutzers unterschreiben
 - [ ] Mac: das Update tauscht nur die App; Manual.pdf, README.txt und Change.txt daneben bleiben auf dem alten Stand
 - [x] Erst nach der Umbenennung (erledigt 05.12.: HAM Operator Toolbox)
 

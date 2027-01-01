@@ -6,6 +6,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.0-beta.5] – 2027-01-01 – LQ8, ARDOP, FM handhelds, propagation maps and updates from within the program
+
 ### Added
 - **Update from within the program:** once a day the program looks on GitHub for a new version and shows a green
   button at the bottom right; also in the menu under “Check for updates …”. It shows what is new, downloads the right
@@ -50,6 +52,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
   experimental: the program asks before the first transmission.
 
 ### Fixed
+- Highlighted rows (new DXCC, Wish List, DXpedition, messages to you) now have white text. In light mode the text was
+  black on a dark color and hard to read.
 - The country file (cty.dat) can be downloaded from country-files.com again; the server had refused the program's
   old identifier.
 - Messages that contain your own callsign in angle brackets are now marked as addressed to you.

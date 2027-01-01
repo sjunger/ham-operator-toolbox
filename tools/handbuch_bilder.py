@@ -61,14 +61,14 @@ def iq_datei(name: str, modus: str, dial_hz: float, stationen: list, slots: int 
     rausch = 10 ** (rauschen_db / 20)
     x = (rausch * (rng.standard_normal(n) + 1j * rng.standard_normal(n)) / np.sqrt(2)).astype(np.complex64)
     for s in range(slots):
-        for text, audio, snr_db in stationen:
+        for text, audio, snr_db, *spaeter in stationen:          # optional: Sekunden nach dem Beginn
             text = text() if callable(text) else text
             # S/N bezogen auf 2500 Hz wie WSJT-X: Rauschleistung in 2500 Hz = rausch² · 2500 / RATE
             pegel = rausch * np.sqrt(2500 / RATE * 10 ** (snr_db / 10))
             a = Auftrag(text=text, modus=modus, dial_hz=dial_hz, audio_hz=audio, slot_beginn=t0 + s * periode,
                         pegel=float(pegel))
             w = Wellenform(a, RATE, ABLAGE + audio)
-            k0 = int((s * periode + ba.startversatz(modus)) * RATE)
+            k0 = int((s * periode + ba.startversatz(modus) + sum(spaeter)) * RATE)
             m = max(0, min(w.n, n - k0))
             x[k0:k0 + m] += w.abschnitt(0, m)
     pfad = HOME / f"{name}.npy"
@@ -208,9 +208,9 @@ def aprs_text(quelle: str, info: str):
 
 def bild_packet() -> None:
     from hamtoolbox.modi.packet import aprs
-    st = [(aprs_text("DL1ABC-9", aprs.position(51.23, 6.78, "Mobile 144.800", "/>")), 0, 20),
-          (aprs_text("DB0XYZ", aprs.position(51.45, 7.01, "Digipeater JO31", "/#")), 0, 20),
-          (aprs_text("DL2DEF-7", aprs.nachricht("DO6SJR", "Hello from the hill", "1")), 0, 20)]
+    st = [(aprs_text("DL1ABC-9", aprs.position(51.23, 6.78, "Mobile 144.800", "/>")), 0, 20, 0.5),
+          (aprs_text("DB0XYZ", aprs.position(51.45, 7.01, "Digipeater JO31", "/#")), 0, 20, 4.0),
+          (aprs_text("DL2DEF-7", aprs.nachricht("DO6SJR", "Hello from the hill", "1")), 0, 20, 7.5)]
     modusbild("packet", "2 m|PACKET", st, 30, slots=1, dauer_s=12)
 
 
@@ -276,6 +276,9 @@ def bild_einstellungen() -> None:
     dialogbild("baender", BaenderDialog(f.baender, sicherheit.FREIGABE.klasse, False, f), (1300, 760))
     from hamtoolbox.ui.profil_dialog import ProfilDialog
     dialogbild("profile", ProfilDialog(e, [(GERAETE[0][0], GERAETE[0][2])], f), (1200, 680))
+    from hamtoolbox.ui.handfunk_dialog import HandfunkDialog
+    dialogbild("handfunk-dialog", HandfunkDialog("FM handheld", {"ptt": "rts", "port": "COM5", "pegel": 0.2,
+                                                                  "vorlauf_ms": 600}, f))
     f.close()
 
 
@@ -308,7 +311,12 @@ def bild_cluster() -> None:
 
 
 def bild_reiter(name: str, band: str, titel: str, stationen=None, **kw) -> None:
-    modusbild(name, band, stationen or [], kw.pop("sekunden", 40), nachher=lambda f: reiter(f, titel), **kw)
+    nachwarten = kw.pop("nachwarten", 0)                 # Karten aus dem Netz brauchen einen Moment
+
+    def nachher(f):
+        reiter(f, titel)
+        warten(nachwarten)
+    modusbild(name, band, stationen or [], kw.pop("sekunden", 40), nachher=nachher, **kw)
 
 
 BILDER = {"ft8": bild_ft8, "ft4": bild_ft4, "q65": bild_q65, "jt65": bild_jt65, "msk144": bild_msk144,
@@ -328,6 +336,10 @@ BILDER = {"ft8": bild_ft8, "ft4": bild_ft4, "q65": bild_q65, "jt65": bild_jt65, 
           "js8": lambda: modusbild("js8", "20 m|JS8", []),
           "freedv": lambda: modusbild("freedv", "20 m|FREEDV", []),
           "m17": lambda: modusbild("m17", "2 m|M17", []),
+          "lq8": lambda: modusbild("lq8", "20 m|LQ8", [("CQ DL1ABC JO62", 1200, -10), ("CQ OK1XYZ JO70", 1800, -14)],
+                                   40, lambda f: zeilen(f) >= 4),
+          "ardop": lambda: modusbild("ardop", "20 m|ARDOP", []),
+          "ausbreitung": lambda: bild_reiter("ausbreitung", "20 m|FT8", "Propagation", [], nachwarten=15),
           "freedata": lambda: modusbild("freedata", "20 m|FREEDATA", []),
           "hoeren": lambda: modusbild("hoeren", "20 m|USB", []),
           "datv": lambda: modusbild("datv", "20 m|FT8", [], modus="DATV"),
