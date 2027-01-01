@@ -136,6 +136,9 @@ gelöscht, bis es im Changelog steht.
       den Mikrofon-/Lautsprecheranschluss gehen (Packet/APRS 1200 Bd, FM-SSTV …; 9600 Bd und M17 fraglich),
       Bandgrenzen ohne Frequenzrückmeldung, Adapter und Gerät zum Testen
 - [ ] **Reihenfolge (Nutzer 01.01.2027):** nach den Handfunkgeräten ARDOP, LQ8, Bandgrenzen weiterer Länder; XARA zurückgestellt
+- [x] **ARDOP** (01.01.2027): Modem ardopcf als Hilfsprogramm `hamtoolbox-ardop` (native/ardop, ohne Soundkarte und ohne
+      Netzwerkports), Arbeitsplatz mit Verbindung, Rundruf, Ping, Schnittstelle für Pat (nur 127.0.0.1).
+      Offen: Livetest mit zwei HackRF über Kabel, Test mit Pat, Bild fürs Handbuch
 - [ ] **Protokolle ARDOP, XARA (VARA) und LQ8** (Nutzer 29.12.2026, vorgemerkt); Stand einer kurzen Websuche:
       – ARDOP: Datenmodem (u. a. Winlink); offene Umsetzung ardopcf (github.com/pflarue/ardop, laut README MIT)
       – XARA: offenes, laut Projekt VARA-kompatibles Modem (HF/FM), Fork github.com/NR5P/xara (MIT, Rust); VARA selbst ist

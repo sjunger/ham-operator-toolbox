@@ -64,23 +64,23 @@ class Empfaenger:
 
 
 class BurstQuelle:
-    """Sendequelle für `geraet.starte_senden`: 8-kHz-Burst (int16) → USB bei `ablage_hz` mit der Geräterate."""
+    """Sendequelle für `geraet.starte_senden`: Burst (int16, 8 kHz oder `rate_ein`) → USB bei `ablage_hz` mit der Geräterate."""
 
-    def __init__(self, audio8k: np.ndarray, rate: float, ablage_hz: float):
+    def __init__(self, audio8k: np.ndarray, rate: float, ablage_hz: float, rate_ein: int = RATE):
         from hamtoolbox.dsp.kanal import Umtaster
         x = np.asarray(audio8k, np.float32) / 32768.0
         n = 129
-        h = sp.firwin(n, 1_400.0, fs=RATE)
-        hil = (h * np.exp(2j * np.pi * 1_500.0 / RATE * (np.arange(n) - n // 2))).astype(np.complex64)
+        h = sp.firwin(n, 1_400.0, fs=rate_ein)
+        hil = (h * np.exp(2j * np.pi * 1_500.0 / rate_ein * (np.arange(n) - n // 2))).astype(np.complex64)
         a = sp.oaconvolve(np.concatenate([x, np.zeros(n)]).astype(np.complex64), hil, mode="full")
-        y = Umtaster(RATE, rate, durchlass_hz=3_000)(a.astype(np.complex64))
+        y = Umtaster(rate_ein, rate, durchlass_hz=3_000)(a.astype(np.complex64))
         k = np.arange(len(y))
         y = y * np.exp(2j * np.pi * ((ablage_hz / rate * k) % 1.0))
         spitze = float(np.max(np.abs(y))) or 1.0
         self._y = (0.9 * y / spitze).astype(np.complex64)
         self._pos = 0
         self.fertig = threading.Event()
-        self.dauer_s = len(audio8k) / RATE
+        self.dauer_s = len(audio8k) / rate_ein
 
     def __call__(self, n: int) -> np.ndarray | None:
         if self._pos >= len(self._y):

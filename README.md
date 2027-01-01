@@ -13,7 +13,7 @@ One window, inspired by WSJT-X; devices: CAT transceivers; experimental: HackRF 
 wsprnet.org), JTTY, PSK31/63/125, RTTY, Olivia, Feld-Hell, CW (beacon with level history for antenna alignment, CW
 decoder) and Tune, SSTV, KG-STV, packet radio (AX.25/APRS with acknowledgements, 300/1200/9600 Bd, connections with
 terminal; LoRa APRS experimental; APRS-IS iGate), FreeDV (700D/700E/1600), M17 (digital voice via FM), FreeDATA
-(chat with delivery and read receipts, files, images; compatible with FreeDATA 0.18), JS8 (like JS8Call: chat,
+(chat with delivery and read receipts, files, images; compatible with FreeDATA 0.18), ARDOP (text, broadcast, modem interface for Winlink programs), JS8 (like JS8Call: chat,
 directed messages, relay, inbox, all speeds at once), DATV (DVB-S, DVB-S2, DVB-T transmit and receive with picture)
 and ATV (AM-ATV and FM-ATV in color with sound), plus listening USB/LSB/AM/FM (RX only). One workspace per mode;
 half duplex on one device (one HackRF transmits and receives alternately). TX permission by license class (A/E/N,
@@ -33,7 +33,7 @@ when an external band filter is fitted (Band filter tick), with I/Q correction a
 
 Codecs from WSJT-X (GPL-3.0) for Q65, JT65/JT4, MSK144, JTTY, WSPR (wsprd), FST4 and FST4W, JS8 decoder from JS8Call
 (GPL-3.0), CW decoder from KV4P-HT and LoRa physical layer from SatSDR (both own projects), M17 channel coding from
-libm17 of the M17 Project (GPL-2.0-or-later); voice for FreeDV and M17 with libcodec2.
+libm17 of the M17 Project (GPL-2.0-or-later), ARDOP modem ardopcf (MIT); voice for FreeDV and M17 with libcodec2.
 
 ## Download
 

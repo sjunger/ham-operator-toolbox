@@ -518,6 +518,23 @@ FreeDATA is compatible with FreeDATA 0.18: chat with delivery and read receipts,
 automatic repeat (ARQ). Choose a station from *Heard stations* or type its callsign, then write the message.
 *Beacon every … min* and *answer CQ* are optional. Nothing is transmitted unless *Enable TX* is on.
 
+= ARDOP
+
+ARDOP is a data mode with automatic repeat (ARQ), known from Winlink. Both stations must use the same dial frequency in
+USB; the signal lies around 1500 Hz. The frequencies in the band table are only suggestions.
+
++ Start reception, then tick *Enable TX*. Only then the program answers calls and pings.
++ Type the callsign of the DX station and click *Connect*. *Bandwidth* is the largest bandwidth you allow.
++ Type text and press Enter. The line below the buttons shows how many bytes are still waiting.
++ *Disconnect* ends the connection properly, *Abort* at once.
+
+To send text to everyone without a connection, tick *Broadcast to all (FEC)*. Nobody confirms a broadcast; *repeat*
+makes it more robust.
+
+*Winlink:* tick *Let other programs on this computer use the modem* and enter the same port (8515) as ARDOP modem in the
+Winlink program, for example Pat. In that program switch off its own transmit control (PTT): the program keys the radio.
+Set the frequency of the Winlink station here. The interface is reachable from this computer only.
+
 = Digital voice: FreeDV and M17
 
 #bild("freedv", [FreeDV 700D on 20 m])
@@ -703,5 +720,5 @@ what you did, what you expected and what happened, and attach the log files and,
 
 HAM Operator Toolbox is free software under the GNU General Public License, version 3 or later. It comes without any
 warranty. It contains codecs from WSJT-X (GPL-3.0) for Q65, JT65/JT4, MSK144, JTTY, WSPR, FST4 and FST4W, the JS8
-decoder from JS8Call (GPL-3.0), M17 channel coding from libm17 (GPL-2.0-or-later), libcodec2 for FreeDV and M17 and
+decoder from JS8Call (GPL-3.0), M17 channel coding from libm17 (GPL-2.0-or-later), ARDOP modem ardopcf (MIT), libcodec2 for FreeDV and M17 and
 Hamlib for CAT. The licence texts of all parts are in the folder `licences` next to the program.

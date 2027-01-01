@@ -57,6 +57,14 @@ def ist_freedata(modus: str) -> bool:
     return modus.upper() == "FREEDATA"
 
 
+def ist_ardop(modus: str) -> bool:
+    """ARDOP (Daten, ARQ/FEC); belegt je nach gewählter Bandbreite bis 2 kHz um 1500 Hz über Dial (USB)."""
+    return modus.upper() == "ARDOP"
+
+
+#: ARDOP mit 2000 Hz Bandbreite plus Rand um 1500 Hz Audio
+ARDOP_BELEGT = (1_500.0 - 1_050.0, 1_500.0 + 1_050.0)
+
 #: FreeDATA belegt höchstens OFDM-2438 plus Rand um 1500 Hz Audio
 FREEDATA_BELEGT = (1_500.0 - 1_270.0, 1_500.0 + 1_270.0)
 
@@ -160,7 +168,8 @@ def bekannt(modus: str) -> bool:
 def gueltig(modus: str) -> bool:
     """Betriebsart, die HAM Operator Toolbox kennt (für Einträge der Bandtabelle)."""
     if bekannt(modus) or ist_jtty(modus) or ist_sstv(modus) or ist_kgstv(modus) or ist_packet(modus) \
-            or ist_m17(modus) or ist_hoeren(modus) or ist_freedv(modus) or ist_freedata(modus) or ist_cw(modus) or ist_tune(modus):
+            or ist_m17(modus) or ist_hoeren(modus) or ist_freedv(modus) or ist_freedata(modus) \
+            or ist_ardop(modus) or ist_cw(modus) or ist_tune(modus):
         return True
     if ist_klartext(modus):
         try:
@@ -253,6 +262,8 @@ def bandbreite(modus: str) -> float:
         return bis - von
     if ist_freedata(modus):
         return FREEDATA_BELEGT[1] - FREEDATA_BELEGT[0]
+    if ist_ardop(modus):
+        return ARDOP_BELEGT[1] - ARDOP_BELEGT[0]
     if ist_sstv(modus):
         return 2_400.0         # 1100 … 2300 Hz über der Dial-Frequenz (Audio 0 Hz)
     if ist_jtty(modus):
@@ -301,7 +312,7 @@ def art(modus: str) -> str:
 def feste_audio(modus: str) -> bool:
     """Signallage unabhängig von der TX-Audiofrequenz (Auftrag mit Audio 0 Hz)."""
     return ist_sstv(modus) or ist_kgstv(modus) or ist_packet(modus) or ist_freedv(modus) or ist_freedata(modus) \
-        or ist_m17(modus)
+        or ist_ardop(modus) or ist_m17(modus)
 
 
 def belegt(modus: str) -> tuple[float, float]:
@@ -324,6 +335,8 @@ def belegt(modus: str) -> tuple[float, float]:
         return freedv.BELEGT[modus.upper()]   # Modem-Audio um 1500 Hz über Dial (USB)
     if ist_freedata(modus):
         return FREEDATA_BELEGT
+    if ist_ardop(modus):
+        return ARDOP_BELEGT
     if ist_klartext(modus):
         return -bb / 2, bb / 2
     return 0.0, bb

@@ -163,6 +163,10 @@ class Hauptfenster(QMainWindow):
         self.freedata = FreedataAnsicht()
         self._fd = None                     # (Station, Empfänger) solange ein FreeDATA-Band gewählt ist
         self._fd_tx = None                  # Sendegerät, solange „Senden freigeben“ gilt
+        from hamtoolbox.ui.ardop_ansicht import ArdopAnsicht
+        self.ardop = ArdopAnsicht()
+        self._ardop = None                  # Station (mit Modem), solange ein ARDOP-Band gewählt ist
+        self._ardop_tx = None               # (Sendegerät, Art), solange „Enable TX“ gilt
         from hamtoolbox.ui.cw_ansicht import CwAnsicht
         self.cwa = CwAnsicht()
         from hamtoolbox.ui.js8_ansicht import Js8Ansicht
@@ -401,6 +405,9 @@ class Hauptfenster(QMainWindow):
         self.hoera.filter_geaendert.connect(self._hoer_filter)
         self.hoera.agc.toggled.connect(lambda an: setattr(self._hoer, "agc", an) if self._hoer else None)
         self.freedata.freigabe_geaendert.connect(self._fd_freigabe)
+        self.ardop.freigabe_geaendert.connect(self._ardop_freigabe)
+        self.ardop.bandbreite_geaendert.connect(lambda hz: self._ardop and self._ardop.setze_bandbreite(hz))
+        self.ardop.schnittstelle_geaendert.connect(self._ardop_schnittstelle)
         self.js8.freigabe_geaendert.connect(self._js8_freigabe)
         self.js8.senden.connect(self._js8_text_senden)
         self.js8.abbrechen.connect(self._js8_abbrechen)
@@ -634,6 +641,8 @@ class Hauptfenster(QMainWindow):
             "freedv_lautstaerke": self.freedv.lautstaerke,
             "m17_lautstaerke": self.m17a.lautstaerke,
             "freedata_bandbreite": self.freedata.bandbreite,
+            "ardop_bandbreite": self.ardop.bandbreite, "ardop_fec": self.ardop.fec_modus,
+            "ardop_schnittstelle": self.ardop.schnittstelle, "ardop_port": self.ardop.port,
             "atv_art": self.atv.art, "atv_ton": self.atv.ton, "atv_preemphase": self.atv.preemphase,
             "atv_rx_farbe": self.atv.rx_farbe, "atv_rx_ton": self.atv.rx_ton, "atv_lautstaerke": self.atv.lautstaerke,
             "meteor_elemente": self.meteor.elemente, "es_elemente": self.es.elemente,
@@ -981,6 +990,7 @@ class Hauptfenster(QMainWindow):
         zeile.addWidget(self._regen_platz_cw, 2)
         self._ap["cw"] = mit_wf("cw", cw_mit_regen, 1, 1)
         self._ap["freedata"] = mit_wf("freedata", self.freedata, 3, 7)
+        self._ap["ardop"] = mit_wf("ardop", self.ardop, 3, 7)
         self._ap["js8"] = mit_wf("js8", self.js8, 1, 3)
         self._karte_platz["packet"] = self._platz()
         self._karte_platz["packet"].layout().setContentsMargins(0, 6, 8, 6)   # nicht bündig an der Fensterkante
@@ -1059,7 +1069,7 @@ class Hauptfenster(QMainWindow):
     #: Wasserfall den Rest
     GRUNDAUFTEILUNG = {"slot": (60, 40), "jtty": (35, 65), "klartext": (35, 65), "hell": (35, 65), "sstv": (20, 80),
                        "kgstv": (20, 80), "freedv": "inhalt", "packet": (60, 40),
-                       "cw": (45, 55), "freedata": (30, 70), "js8": (25, 75)}
+                       "cw": (45, 55), "freedata": (30, 70), "ardop": (30, 70), "js8": (25, 75)}
 
     def _laenge(self, ap: QSplitter) -> int:
         return ap.width() if ap.orientation() == Qt.Orientation.Horizontal else ap.height()
@@ -1463,7 +1473,7 @@ class Hauptfenster(QMainWindow):
         zuordnung = {"JTTY": "jtty", "PSK31": "klartext", "PSK63": "klartext", "PSK125": "klartext",
                      "RTTY": "klartext", "Olivia": "klartext", "HELL": "hell", "SSTV": "sstv", "KG-STV": "kgstv",
                      "APRS/Packet": "packet", "FreeDV": "freedv", "M17": "m17", "Listen": "hoeren", "DATV": "datv", "ATV": "atv", "CW": "cw",
-                     "FreeDATA": "freedata", "JS8": "js8"}
+                     "FreeDATA": "freedata", "ARDOP": "ardop", "JS8": "js8"}
         name = zuordnung.get(fam, "slot")
         # Meteor-Scatter-Planung nur bei MSK144 (Reiter links im Arbeitsplatz FT8 & Co.)
         ms = fam == "MSK144"
@@ -1669,6 +1679,10 @@ class Hauptfenster(QMainWindow):
             self._fd_einrichten(b)          # Station auch ohne laufenden Empfang (Verlauf, Freigabe)
         else:
             self._fd_beenden()
+        if ba.ist_ardop(b.modus):
+            self._ardop_einrichten(b)
+        else:
+            self._ardop_beenden()
         if ba.ist_js8(b.modus):
             self._js8_einrichten(b)
         else:
@@ -2089,6 +2103,15 @@ class Hauptfenster(QMainWindow):
                 self.jtty_empf.beenden()
                 self.jtty_empf = None
             self._fd_einrichten(b)
+            return
+        if not (b and ba.ist_ardop(b.modus)):
+            self._ardop_beenden()
+        if b and ba.ist_ardop(b.modus):
+            self.sammler = None
+            if self.jtty_empf:
+                self.jtty_empf.beenden()
+                self.jtty_empf = None
+            self._ardop_einrichten(b)
             return
         if b and ba.ist_js8(b.modus):
             if self.jtty_empf:
@@ -2728,6 +2751,11 @@ class Hauptfenster(QMainWindow):
     def halt_tx(self) -> None:
         """Sofort aufhören zu senden."""
         self._packet_warten = []                       # wartende Packet-Rahmen verwerfen
+        for ansicht in ("freedata", "ardop"):          # Datenstationen: Freigabe weg, laufenden Burst beenden
+            if hasattr(self, ansicht):
+                getattr(self, ansicht).freigabe.setChecked(False)
+        if getattr(self, "_burst_quelle", None) is not None:
+            self._burst_quelle.beenden()
         self._echo_stoppen()
         if getattr(self, "_js8", None) is not None:
             self._js8[1].abbrechen()
@@ -3305,24 +3333,29 @@ class Hauptfenster(QMainWindow):
         if not hasattr(self, "_fd_mod"):
             self._fd_mod = modem.Modulator()
         audio = self._fd_mod.burst(mode, rahmen)
-        dial = self._tx_dial_hz()
-        u, o = funk.belegt(mode)
-        von, bis = dial + u, dial + o
-        labor = sicherheit.FREIGABE.labor
+        emp.sendet.set()
         try:
-            if not labor:
-                sicherheit.betrieb(von, bis, o - u, "digital")
-            rate = sendemodul.RATE_SENDEN.get(art, 2_000_000.0)
-            durchlass = sendemodul.DURCHLASS_HZ.get(art, 1_750_000.0)
-            mitte = sicherheit.sendemitte(von, bis, dial + 1_500.0 - sendemodul.ABLAGE_HZ.get(art, -100_000.0),
-                                          durchlass, kabeltest=labor, bandfilter=self._tx_bandfilter())
-            sicherheit.pruefe(mitte, von, bis, durchlass, kabeltest=labor,
-                              bandfilter=self._tx_bandfilter())
+            self._burst_senden(geraet, art, audio, modem.RATE, *funk.belegt(mode))
         except (SendeSperre, ValueError) as exc:
             self.freedata.melden("fehler", {"text": f"TX blocked: {exc}"})
-            return
-        quelle = funk.BurstQuelle(audio, rate, dial - mitte)
-        emp.sendet.set()
+        finally:
+            emp.sendet.clear()
+
+    def _burst_senden(self, geraet, art: str, audio, rate_ein: int, u: float, o: float) -> None:
+        """Fertigen Burst (Ton um 1500 Hz) als USB-Signal senden und bis zum Ende warten. Aus Fäden der Stationen;
+        prüft Band und Sendemitte und löst sonst SendeSperre/ValueError aus."""
+        from hamtoolbox.modi.freedata import funk
+        dial = self._tx_dial_hz()
+        von, bis = dial + u, dial + o
+        labor = sicherheit.FREIGABE.labor
+        if not labor:
+            sicherheit.betrieb(von, bis, o - u, "digital")
+        rate = sendemodul.RATE_SENDEN.get(art, 2_000_000.0)
+        durchlass = sendemodul.DURCHLASS_HZ.get(art, 1_750_000.0)
+        mitte = sicherheit.sendemitte(von, bis, dial + 1_500.0 - sendemodul.ABLAGE_HZ.get(art, -100_000.0),
+                                      durchlass, kabeltest=labor, bandfilter=self._tx_bandfilter())
+        sicherheit.pruefe(mitte, von, bis, durchlass, kabeltest=labor, bandfilter=self._tx_bandfilter())
+        self._burst_quelle = quelle = funk.BurstQuelle(audio, rate, dial - mitte, rate_ein)
         try:
             if hasattr(geraet, "dial_vorschlagen"):
                 geraet.dial_vorschlagen(dial)
@@ -3331,10 +3364,74 @@ class Hauptfenster(QMainWindow):
             quelle.fertig.wait(quelle.dauer_s + 5)
             time.sleep(0.15)
         finally:
+            self._burst_quelle = None
+            geraet.stoppe_senden()
+
+    # --- ARDOP -----------------------------------------------------------------------------------
+    def _ardop_einrichten(self, b) -> None:
+        """Modem und Station anlegen (auch ohne laufenden Empfang) und an den Empfangston hängen."""
+        from hamtoolbox.modi.ardop import modem, station
+        ok, grund = modem.verfuegbar()
+        if not ok:
+            self.ardop.kopf.setText(grund)
+            self.klartext_empf = None
+            return
+        s = self.e.station
+        ruf = (s.rufzeichen or "N0CALL").upper()
+        if self._ardop is None or (self._ardop.ruf, self._ardop.locator) != (ruf, s.locator or "JJ00aa"):
+            self._ardop_beenden()
+            self._ardop = station.Station(ruf, s.locator or "JJ00aa", self._ardop_senden, self.ardop.melden,
+                                          lambda: self._ardop_tx is not None, self.ardop.bandbreite.currentData())
+            self.ardop.setze_station(self._ardop)
+            self._ardop_schnittstelle()
+        self.klartext_empf = self._ardop
+        self._usb = UsbDemodulator()
+        self.ardop.kopf.setText(f"ARDOP – USB, dial {b.dial_hz / 1e6:.4f} MHz, signal around 1500 Hz "
+                                f"(Station {ruf})" + ("" if self.empfang.laeuft else " – start RX"))
+
+    def _ardop_beenden(self) -> None:
+        if self._ardop is not None:
+            st = self._ardop
+            self.ardop.freigabe.setChecked(False)
+            self.ardop.setze_station(None)
+            if self.klartext_empf is st:
+                self.klartext_empf = None
+            self._ardop = None
+            st.beenden()
+
+    def _ardop_freigabe(self, an: bool) -> None:
+        geraet = None
+        if an:
+            b = self.kopf.aktuelles_band
+            ok = bool(b and ba.ist_ardop(b.modus)) and self._sendefreigabe()
+            geraet = self._sendegeraet() if ok else None
+            if geraet is None:
+                self.ardop.freigabe.blockSignals(True)
+                self.ardop.freigabe.setChecked(False)
+                self.ardop.freigabe.blockSignals(False)
+                return
+            if not self.empfang.laeuft:             # ohne Empfangston steht die Uhr des Modems
+                self.kopf.start.setChecked(True)
+        self._ardop_tx = geraet
+        if self._ardop is not None:
+            self._ardop.setze_freigabe(an)
+
+    def _ardop_schnittstelle(self) -> None:
+        if self._ardop is None:
+            return
+        self._ardop.bruecke_schliessen()
+        if self.ardop.schnittstelle.isChecked():
+            port = self.ardop.port.value()
             try:
-                geraet.stoppe_senden()
-            finally:
-                emp.sendet.clear()
+                self._ardop.bruecke_oeffnen(port)
+            except OSError as exc:
+                self.ardop.melden("fehler", {"text": f"Port {port} or {port + 1} cannot be used: {exc.strerror}"})
+
+    def _ardop_senden(self, pcm, rahmen: str) -> None:
+        """Aus einem Faden der Station; Fehler zeigt die Station an."""
+        from hamtoolbox.modi.ardop import modem, station
+        if self._ardop_tx is not None:
+            self._burst_senden(*self._ardop_tx, pcm, modem.RATE, *station.belegt(rahmen))
 
     # --- JS8 ------------------------------------------------------------------------------------
     def _js8_einrichten(self, b) -> None:
@@ -4063,6 +4160,7 @@ class Hauptfenster(QMainWindow):
                 ereignis.ignore()
                 return
         self.halt_tx()
+        self._ardop_beenden()
         if getattr(self, "_cluster", None) is not None:
             self._cluster.stoppen()
             self._cluster = None

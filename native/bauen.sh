@@ -8,6 +8,7 @@
 #  - libjs8c:  JS8 (JS8Call, C++; braucht FFTW, Boost und Eigen: brew install fftw boost; tools/js8_quellen.sh)
 #  - libwsprc und hamtoolbox-wsprd: WSPR (WSJT-X lib/wsprd, C/Fortran)
 #  - libfst4c: FST4 und FST4W (WSJT-X, Fortran)
+#  - hamtoolbox-ardop: ARDOP-Modem (ardopcf, C)
 #  - libm17c:  M17-Kanalkodierung (libm17 des M17 Project, C)
 set -euo pipefail
 HIER="$(cd "$(dirname "$0")" && pwd)"
@@ -34,6 +35,10 @@ rm -f "$ZIEL"/libftxc.*; cp "$HIER"/build/libftxc.* "$ZIEL"/   # erst löschen: 
 case "$(uname)" in Darwin) DATV=libdatvc.dylib ;; *) DATV=libdatvc.so ;; esac
 rm -f "$ZIEL/$DATV"
 cc -O3 $PFAD_KARTE -shared -fPIC -o "$ZIEL/$DATV" "$HIER/datv/datv.c" -lm
+# ARDOP: Modem ardopcf als Hilfsprogramm (C)
+cmake -S "$HIER/ardop" -B "$HIER/ardop/build" -DCMAKE_BUILD_TYPE=Release -G Ninja >/dev/null
+cmake --build "$HIER/ardop/build"
+rm -f "$ZIEL"/hamtoolbox-ardop; cp "$HIER"/ardop/build/hamtoolbox-ardop "$ZIEL"/
 # M17: Referenzbibliothek libm17 (C, ohne Fortran)
 cmake -S "$HIER/m17" -B "$HIER/m17/build" -DCMAKE_BUILD_TYPE=Release -G Ninja >/dev/null
 cmake --build "$HIER/m17/build"

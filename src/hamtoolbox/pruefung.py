@@ -37,6 +37,8 @@ def bericht() -> list[tuple[str, bool, str]]:
     from hamtoolbox.modi import wspr
     d = wspr.dekoder()
     aus.append(("wsprd", d.is_file() and os.access(d, os.X_OK), str(d)))
+    from hamtoolbox.modi.ardop import modem as ardopmodem
+    aus.append(("ARDOP modem", *_programm(str(nativ.programm(ardopmodem.PROGRAMM)), "--version")))
     try:
         from hamtoolbox.geraete import hackrf
         hackrf.bibliothek()

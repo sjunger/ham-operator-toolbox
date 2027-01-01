@@ -26,7 +26,7 @@ GRUPPEN = (("Weak signal", ("FT8", "FT4", "FT2", "Q65", "JT65", "JT4", "FST4", "
            ("Beacons", ("FST4W", "WSPR")),
            ("Text", ("JS8", "JTTY", "PSK31", "PSK63", "PSK125", "RTTY", "Olivia", "HELL", "CW")),
            ("Image", ("SSTV", "KG-STV")),
-           ("Data", ("APRS/Packet", "FreeDATA")),
+           ("Data", ("APRS/Packet", "FreeDATA", "ARDOP")),
            ("Voice", ("FreeDV", "M17", "Listen")),
            ("TV", ("DATV", "ATV")))
 #: Reihenfolge der Betriebsarten in der Auswahl

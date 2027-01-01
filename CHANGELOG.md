@@ -21,6 +21,10 @@ versioning according to [Semantic Versioning](https://semver.org/).
   forecast up to 24 hours), MUF (highest open band for a 3000 km hop) and aurora (with Kp index). “Automatic” shows
   the map that fits the band. Data: Open-Meteo (CC BY 4.0) and NOAA SWPC; they are loaded only while the tab is
   visible. The tab can be switched off in the menu.
+- **ARDOP** (data mode with automatic repeat, modem ardopcf 1.0.4.1.3 built in): connect to a station and exchange
+  text, broadcast to all (FEC), ping, heard stations, bandwidth 200 to 2000 Hz. Other programs on the same computer can
+  use the modem, for example Pat for Winlink (off by default, port 8515). Tested with two modems over a simulated
+  channel, not yet on the air and not yet with Pat.
 - **FM handhelds on an audio adapter** (DigiRig Mobile, DigiRig Lite, AIOC): Settings → Devices → “Add FM handheld …”.
   Packet 1200 Bd and APRS, SSTV, and listening. The program keys the radio through the adapter; frequency and FM are
   set at the radio, the status bar shows the expected frequency. Modes that do not fit into an FM channel are blocked.
@@ -29,6 +33,7 @@ versioning according to [Semantic Versioning](https://semver.org/).
   ended abnormally, this is noted at the next start, even when `crash.log` is empty.
 
 ### Changed
+- *Halt Tx* now also stops FreeDATA (and ARDOP) at once and switches off their *Enable TX*.
 - Band entries with a converter or transverter are no longer available with the ESP32-C5. With the HackRF they are
   experimental: the program asks before the first transmission.
 

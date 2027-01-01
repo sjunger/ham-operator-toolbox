@@ -249,6 +249,8 @@ def lizenzen(ziel: Path) -> None:
         shutil.copytree(quelle, ziel, dirs_exist_ok=True)
     for name, datei in [("wsjtx", "native/jt/wsjtx/COPYING"), ("js8call", "native/js8/js8call/COPYING"),
                         ("libm17", "native/m17/libm17/LICENSE"),
+                        ("ardopcf", "native/ardop/ardopcf/LICENSE"),
+                        ("zf_log", "native/ardop/ardopcf/lib/zf_log/LICENSE"),
                         ("pocketfft", "native/libftx/third_party/pocketfft/LICENSE.md")]:
         (ziel / name).mkdir(exist_ok=True)
         shutil.copy2(REPO / datei, ziel / name)
