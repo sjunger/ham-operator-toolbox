@@ -32,6 +32,9 @@ def samples_je_symbol(symbolrate: float) -> int:
 
 def kennung_bild(rufzeichen: str, locator: str = "") -> Path:
     """PNG mit Rufzeichen (und Locator) zum Einblenden – ohne den ffmpeg-Filter drawtext (fehlt oft)."""
+    import hashlib
+    import io
+    import os
     import tempfile
 
     from PIL import Image, ImageDraw, ImageFont
@@ -48,8 +51,19 @@ def kennung_bild(rufzeichen: str, locator: str = "") -> Path:
     x0, y0, x1, y1 = probe.textbbox((0, 0), text, font=schrift)
     bild = Image.new("RGBA", (x1 - x0 + 24, y1 - y0 + 16), (0, 0, 0, 160))
     ImageDraw.Draw(bild).text((12 - x0, 8 - y0), text, font=schrift, fill=(255, 255, 255, 255))
-    pfad = Path(tempfile.gettempdir()) / f"hamtoolbox_datv_{rufzeichen.upper()}.png"
-    bild.save(pfad)
+    # Name nach dem Inhalt, nie überschreiben: ffmpeg liest die Datei laufend, auch das einer zweiten Aussendung
+    puffer = io.BytesIO()
+    bild.save(puffer, "PNG")
+    daten = puffer.getvalue()
+    pfad = Path(tempfile.gettempdir()) / f"hamtoolbox_id_{hashlib.sha256(daten).hexdigest()[:16]}.png"
+    try:
+        if pfad.read_bytes() == daten:
+            return pfad
+    except OSError:
+        pass
+    with tempfile.NamedTemporaryFile(dir=pfad.parent, prefix="hamtoolbox_id_", suffix=".tmp", delete=False) as f:
+        f.write(daten)
+    os.replace(f.name, pfad)
     return pfad
 
 

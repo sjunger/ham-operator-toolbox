@@ -11,6 +11,10 @@ versioning according to [Semantic Versioning](https://semver.org/).
   Ordinance), the United Kingdom (CEPT ERC/REC 74-01) and Australia (Class Licence 2023). For Canada, whose rules give
   no figures, the ITU limits are used.
 
+### Fixed
+- DATV and ATV: transmitting now also works with a callsign that contains a slash, such as DO6SJR/P. The picture with
+  the callsign is no longer overwritten while another transmission is still reading it.
+
 ## [0.19.0-beta.6] – 2027-01-01 – Signed releases, band limits and frequencies for Japan and the United Kingdom
 
 ### Added

@@ -221,11 +221,15 @@ def test_ton_aus_videodatei(tmp_path, art):
     e = AtvEmpfang(par, 520)
     audio = []
     try:
-        ende = time.time() + 30
+        # Erst zählen, wenn Bild und Ton der Datei laufen: ffmpeg startet unter Last spät, vorher kommt nur Stille
+        ende, laeuft = time.time() + 60, False
         while time.time() < ende and sum(len(a) for a in audio) < 48_000:
             e.block(q(int(par.rate * 0.04)))
             time.sleep(0.03)
-            audio.append(e.ton_holen())
+            a = e.ton_holen()
+            if laeuft:
+                audio.append(a)
+            laeuft = laeuft or (q.vollbilder > 0 and q._audio_n > 0)
     finally:
         q.beenden()
         e.beenden()
@@ -251,3 +255,20 @@ def test_preemphase_ccir405():
     b2, a2 = ccir405(20e6, invers=True)
     _, h2 = sp.freqz(b2, a2, worN=[1e4, 1.51e6, 5e6], fs=20e6)
     assert np.allclose(np.abs(h * h2), 1.0, atol=1e-3)
+
+
+def test_kennungsbild_wird_nicht_ueberschrieben(tmp_path, monkeypatch):
+    """Zwei Aussendungen zugleich: das Bild darf nie halb geschrieben gelesen werden; Rufzeichen mit Schrägstrich."""
+    import tempfile
+
+    from PIL import Image
+
+    from hamtoolbox.modi.datv.sender import kennung_bild
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    a = kennung_bild("DO6SJR/P", "JO31JF")
+    stand = a.stat().st_mtime_ns, a.stat().st_ino
+    assert kennung_bild("DO6SJR/P", "JO31JF") == a and (a.stat().st_mtime_ns, a.stat().st_ino) == stand
+    b = kennung_bild("DO6SJR", "JO31JF")
+    assert b != a and sorted(tmp_path.iterdir()) == sorted([a, b])
+    for pfad in (a, b):
+        Image.open(pfad).load()
