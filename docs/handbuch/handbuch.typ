@@ -343,7 +343,8 @@ frequency is set to the usual frequency of the mode on that band. Click *Start R
 - *Band Activity + Waterfall* and *Waterfall*: the spectrum above the dial. The green line marks the RX
   frequency, the red line the TX frequency. Click into the waterfall to set the RX frequency; the TX frequency
   follows unless *Hold Tx Freq* is on. Double-click a callsign written in the waterfall to answer that station,
-  right-click it for the station menu (Blacklist, Wish List).
+  right-click it for the station menu (Blacklist, Wish List). Callsigns close together move down a line. If there is
+  no room left, older ones and less important ones are not written; the Band Activity list always shows all of them.
 - *Map*: the stations you heard, with their locators.
 - Depending on band and mode further tabs appear: *Meteor-Scatter*, *Sporadic-E*, *EME*, *Airplane Scatter* and
   *Rain Scatter* (see chapter "Propagation tools").

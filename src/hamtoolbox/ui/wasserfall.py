@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, Signal, QTimer
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QLabel, QRadioButton, QSpinBox, QVBoxLayout,
                                QWidget)
 
@@ -45,6 +45,9 @@ class _Bild:
 
 FARBEN = {"cq": "#5fd38d", "an_mich": "#ff6b6b", "wunsch": "#ffd24a", "dxped": "#d58cff", "neu": "#8fb0ff",
           "gearbeitet": "#8a8a8a", "": "#e8e8e8"}
+#: Wer bei Platzmangel zuerst beschriftet wird
+VORRANG = {a: i for i, a in enumerate(("an_mich", "wunsch", "dxped", "neu", "cq", "", "gearbeitet"))}
+BESCHRIFTUNG_ZEILEN = 6                  # so viele Textzeilen darf eine Beschriftung nach unten ausweichen
 
 
 class Ansicht(QWidget):
@@ -82,6 +85,11 @@ class Ansicht(QWidget):
         self.beschriftungen: list[list] = []     # [TextItem, x, Zeile bei Erzeugung, Daten]
         self._zeilen_gesamt = 0
         self.wf.scene().sigMouseClicked.connect(self._klick)
+        self._ordnen_takt = QTimer(self)                         # mehrere Dekodierungen: nur einmal ordnen
+        self._ordnen_takt.setSingleShot(True)
+        self._ordnen_takt.timeout.connect(self._beschriftungen_ordnen)
+        for sig in (self.wf.vb.sigResized, self.wf.vb.sigRangeChanged):
+            sig.connect(lambda *_a: self.beschriftungen and self._ordnen_takt.start(0))
 
     def resizeEvent(self, e) -> None:  # noqa: N802
         super().resizeEvent(e)
@@ -129,9 +137,46 @@ class Ansicht(QWidget):
     def beschriften(self, x: float, text: str, art: str = "", daten=None) -> None:
         """Station an der Frequenz x (Achse der Ansicht) in der obersten Wasserfallzeile beschriften."""
         item = pg.TextItem(text, color=FARBEN.get(art, FARBEN[""]), anchor=(0.0, 0.0), fill=pg.mkBrush(0, 0, 0, 140))
+        item._vorrang = VORRANG.get(art, VORRANG[""])
+        item._dx = item._dy = 0.0                                # Versatz durch das Ausweichen (Achseneinheiten)
         self.wf.addItem(item)
         item.setPos(x, 0)
         self.beschriftungen.append([item, x, self._zeilen_gesamt, daten])
+        self._ordnen_takt.start(0)
+
+    def _groesse(self, item) -> tuple[float, float]:
+        """Breite und Höhe einer Beschriftung in Achseneinheiten."""
+        px, py = self.wf.vb.viewPixelSize()
+        r = item.textItem.boundingRect()
+        return r.width() * px, r.height() * py
+
+    def _beschriftungen_ordnen(self) -> None:
+        """Beschriftungen dürfen sich nicht überdecken: die neueren stehen zuerst, im selben Durchgang die wichtigeren.
+        Wer keinen Platz hat, rückt bis zu BESCHRIFTUNG_ZEILEN − 1 Textzeilen nach unten; sonst bleibt er weg. Die
+        Abstände der Beschriftungen ändern sich beim Weiterlaufen nicht, geordnet wird daher nur bei Änderungen."""
+        if not self.beschriftungen or self.wf.vb.width() <= 0:
+            return
+        rechts = self.wf.vb.viewRange()[0][1]
+        belegt = np.empty((len(self.beschriftungen), 4))         # x0, x1, y0, y1
+        n = 0
+        for b in sorted(self.beschriftungen, key=lambda b: (-b[2], b[0]._vorrang, b[1])):
+            item = b[0]
+            breite, hoehe = self._groesse(item)
+            x = min(b[1], rechts - breite) if b[1] <= rechts else b[1]      # am rechten Rand nicht abschneiden
+            for k in range(BESCHRIFTUNG_ZEILEN):
+                y = self._zeilen_gesamt - b[2] + k * hoehe
+                if k and y + hoehe > max(self.bild.zeilen, self._zeilen_gesamt - b[2] + hoehe):
+                    continue                                     # läge unter dem Wasserfall
+                v = belegt[:n]
+                if not np.any((x < v[:, 1]) & (x + breite > v[:, 0]) & (y < v[:, 3] - 1e-6) & (y + hoehe > v[:, 2] + 1e-6)):
+                    belegt[n] = x, x + breite, y, y + hoehe
+                    n += 1
+                    item._dx, item._dy = x - b[1], k * hoehe
+                    item.setPos(x, y)
+                    item.show()
+                    break
+            else:
+                item.hide()
 
     def _beschriftungen_nachfuehren(self) -> None:
         bleiben = []
@@ -140,12 +185,19 @@ class Ansicht(QWidget):
             if y >= self.bild.zeilen:
                 self.wf.removeItem(b[0])
                 continue
-            b[0].setPos(b[1], y)
+            b[0].setPos(b[1] + b[0]._dx, y + b[0]._dy)
             bleiben.append(b)
         self.beschriftungen = bleiben
 
     def beschriftung_bei(self, x: float, y: float, dx: float) -> list | None:
-        """Nächste Beschriftung um (x, y): höchstens dx entfernt (Achseneinheiten) und bis zu 25 Zeilen darunter."""
+        """Beschriftung, auf deren Text (x, y) liegt; sonst die nächste: höchstens dx entfernt (Achseneinheiten) und
+        bis zu 25 Zeilen darunter."""
+        for b in self.beschriftungen:
+            if b[0].isVisible():
+                breite, hoehe = self._groesse(b[0])
+                p = b[0].pos()
+                if p.x() <= x <= p.x() + breite and p.y() <= y <= p.y() + hoehe:
+                    return b
         beste, abstand = None, None
         for b in self.beschriftungen:
             item_y = self._zeilen_gesamt - b[2]

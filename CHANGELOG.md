@@ -27,6 +27,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
   no figures, the ITU limits are used.
 
 ### Fixed
+- Waterfall: callsigns of stations close together no longer cover each other. They move down a line; if there is no room,
+  the newest and most important ones are shown. A double-click hits the callsign you see.
 - FT8 workplace: all tabs are always visible. In a narrow window the tab bar wraps into further lines instead of hiding
   tabs behind an arrow.
 - macOS: input fields and texts are no longer squeezed in height in small windows (CW beacon, FreeDATA, EME), fields in

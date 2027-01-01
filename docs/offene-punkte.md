@@ -162,8 +162,8 @@ gelöscht, bis es im Changelog steht.
 - [ ] **XARA (VARA)** – vom Nutzer zurückgestellt (01.01.2027); ARDOP und LQ8 sind fertig (siehe oben). XARA: offenes, laut
       Projekt VARA-kompatibles Modem (HF/FM), Fork github.com/NR5P/xara (MIT, Rust); VARA selbst ist nicht offen.
       Vorher klären: Rechtslage und ob es mit künftigen VARA-Versionen kompatibel bleibt
-- [ ] Wasserfall in schmalen Fenstern: Rufzeichen dicht beieinander liegender Stationen überlagern sich (01.01.2027
-      beim Erneuern der Handbuchbilder gesehen)
+- [x] Wasserfall: Rufzeichen dicht beieinander liegender Stationen überlagern sich nicht mehr (01.01.2027): sie rücken
+      bis zu fünf Zeilen nach unten, ohne Platz fallen ältere und unwichtigere weg
 - [x] Reiterleiste im Arbeitsplatz FT8 & Co. bricht um statt Reiter hinter Pfeilen zu verstecken (01.01.2027, Nutzer:
       „Warum noch offen?“); dabei in der echten Mac-Darstellung gestauchte Felder behoben (CW-Bake, FreeDATA, EME, Dialoge).
       Windows und Linux nicht angesehen; PSK31, Hell und Packet brauchen auf dem Mac rund 830 Pixel Fensterhöhe

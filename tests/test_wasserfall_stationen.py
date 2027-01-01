@@ -83,3 +83,45 @@ def test_kombi_beim_start_beide_sichtbar(tmp_path):
     groessen = f._kombi.sizes()
     assert min(groessen) >= 120 and f.activity.isVisible() and f.wasserfall.isVisible(), groessen
     f.close()
+
+
+def _flaechen(a):
+    """Flächen der sichtbaren Beschriftungen auf dem Bildschirm (Pixel)."""
+    return [(b[3], b[0].textItem.mapRectToScene(b[0].textItem.boundingRect())) for b in a.beschriftungen
+            if b[0].isVisible()]
+
+
+def test_beschriftungen_ueberdecken_sich_nicht():
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    from hamtoolbox.ui.wasserfall import Ansicht
+    a = Ansicht("Hz", 400)
+    a.resize(470, 300)
+    a.show()
+    x = np.linspace(0, 5000, 500)
+    stationen = [(650, "CQ EA8XYZ", "cq"), (980, "CQ JA1QRP", "neu"), (1200, "CQ DL1ABC", "cq"),
+                 (1210, "G4ABC", "an_mich"), (1510, "F5ABC", "gearbeitet"), (2210, "DK5YY", ""), (4950, "CQ IK2ZZZ", "cq")]
+    for _slot in range(3):
+        for f, text, art in stationen:
+            a.beschriften(f, text, art, daten=(text, _slot))
+        for _ in range(30):
+            a.zeige(x, np.full(500, -90.0))
+        app.processEvents()
+
+    def pruefen():
+        fl = _flaechen(a)
+        for i, (_d, r) in enumerate(fl):
+            assert r.right() <= a.wf.vb.sceneBoundingRect().right() + 1
+            assert not any(r.adjusted(0.5, 0.5, -0.5, -0.5).intersects(q.adjusted(0.5, 0.5, -0.5, -0.5))
+                           for _e, q in fl[:i])
+        return [d for d, _r in fl]
+    schmal = pruefen()
+    assert {t for _f, t, _a in stationen} == {d[0] for d in schmal if d[1] == 2}      # neuester Durchgang vollständig
+    b = next(b for b in a.beschriftungen if b[3] == ("CQ DL1ABC", 2))                   # musste ausweichen
+    assert b[0]._dy > 0
+    br, ho = a._groesse(b[0])
+    assert a.beschriftung_bei(b[0].pos().x() + br / 2, b[0].pos().y() + ho / 2, 150) is b     # Klick trifft den Text
+    a.resize(1800, 900)                                         # mehr Platz: nach dem Vergrößern wieder alle
+    for _ in range(4):
+        app.processEvents()
+    assert len(pruefen()) == len(a.beschriftungen) == 3 * len(stationen)
