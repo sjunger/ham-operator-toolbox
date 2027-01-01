@@ -48,6 +48,7 @@ class Station:
         self.gegenstation, self.modemzustand, self.offen = "", "DISC", 0
         self.sendet = threading.Event()
         self.bruecke: Bruecke | None = None
+        self.einrichten_offen = False            # eigene Einstellungen setzen, sobald getrennt ist
         self._rahmen = ""
         self._pegel = 0.0
         self._rest = bytearray()
@@ -82,6 +83,21 @@ class Station:
 
     def trennen(self) -> None:
         self.modem.befehl("DISCONNECT")
+
+    def programm_weg(self) -> None:
+        """Fremdes Programm hat die Schnittstelle verlassen: Verbindung trennen, dann eigene Einstellungen setzen.
+        Erst nach dem Trennen: PROTOCOLMODE bricht es sonst ab, und die Gegenstation wartet bis zum Zeitlimit."""
+        if self.modemzustand in VERBUNDEN:
+            self.einrichten_offen = True
+            self.modem.befehl("DISCONNECT")
+            self.modem.befehl("PURGEBUFFER")
+            if self.modemzustand != "DISC" or not self.einrichten_offen:
+                return                                      # weiter in `_befehl`, sobald das Modem DISC meldet
+            self.einrichten_offen = False
+        else:
+            self.modem.befehl("ABORT")
+            self.modem.befehl("PURGEBUFFER")
+        self._einrichten()
 
     def abbrechen(self) -> None:
         self.modem.befehl("ABORT")
@@ -147,10 +163,15 @@ class Station:
     def _befehl(self, t: str) -> None:
         wort, _, rest = t.strip().partition(" ")
         if wort == "NEWSTATE":
-            self.modemzustand = rest.strip().upper()
+            vorher, self.modemzustand = self.modemzustand, rest.strip().upper()
             self._melden("zustand", {"zustand": self.modemzustand})
-            if self.modemzustand == "DISC" and self.bruecke is None:
-                self.modem.befehl("PROTOCOLMODE ARQ")        # nach einem Rundruf wieder Verbindungen annehmen
+            if self.modemzustand == "DISC" and self.einrichten_offen:
+                self.einrichten_offen = False
+                self._einrichten()
+            elif self.modemzustand == "DISC" and vorher == "FECSEND" and not (self.bruecke and self.bruecke.belegt):
+                # nach einem eigenen Rundruf wieder Verbindungen annehmen; nur dann, denn PROTOCOLMODE bricht auch
+                # einen gerade begonnenen Anruf ab
+                self.modem.befehl("PROTOCOLMODE ARQ")
         elif wort == "CONNECTED":
             teile = rest.split()
             self.gegenstation = teile[0] if teile else ""
@@ -237,6 +258,11 @@ class Bruecke:
             self.schliessen()
             raise
 
+    @property
+    def belegt(self) -> bool:
+        """Ein Programm ist verbunden."""
+        return self._c["befehl"] is not None
+
     def _annehmen(self, s: socket.socket, name: str) -> None:
         while not self._zu:
             try:
@@ -246,6 +272,7 @@ class Bruecke:
             with self._lock:
                 self._c[name] = c
             if name == "befehl":
+                self.station.einrichten_offen = False       # neues Programm bringt eigene Einstellungen mit
                 self.station._melden("programm", {"an": True})
             try:
                 (self._befehle if name == "befehl" else self._daten)(c)
@@ -255,9 +282,7 @@ class Bruecke:
                 self._c[name] = None
             c.close()
             if name == "befehl" and not self._zu:       # Programm weg: trennen, eigene Einstellungen wieder setzen
-                self.station.modem.befehl("DISCONNECT" if self.station.modemzustand in VERBUNDEN else "ABORT")
-                self.station.modem.befehl("PURGEBUFFER")
-                self.station._einrichten()
+                self.station.programm_weg()
                 self.station._melden("programm", {"an": False})
 
     def _befehle(self, c: socket.socket) -> None:

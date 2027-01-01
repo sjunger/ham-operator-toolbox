@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QFormLayout, QGroup
 
 from hamtoolbox.modi.packet import aprs, ax25
 from hamtoolbox.modi.packet import verbindung as vb
-from hamtoolbox.ui import festbreit
+from hamtoolbox.ui import festbreit, hinterlegen
 
 SPALTEN = ("UTC", "From", "To", "Path", "Content", "APRS")
 
@@ -325,7 +325,7 @@ class PacketAnsicht(QWidget):
             if eigene:
                 item.setForeground(QColor("#d32f2f"))
             elif an_mich:
-                item.setBackground(QColor("#8b1c1c"))
+                hinterlegen(item, "#8b1c1c")
             self.liste.setItem(z, i, item)
         if not eigene and an_mich and self.auto_ack.isChecked():
             self._bestaetigungen(r, a)

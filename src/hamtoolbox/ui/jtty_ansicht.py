@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QGridLayout, QHBoxLayout, QHea
 from hamtoolbox.dienste import makros as makrodienst
 from hamtoolbox.ui.makros import MakroDialog
 from hamtoolbox.modi import jtty
-from hamtoolbox.ui import festbreit
+from hamtoolbox.ui import festbreit, hinterlegen
 
 
 class JttyAnsicht(QWidget):
@@ -138,6 +138,6 @@ class JttyAnsicht(QWidget):
             if eigene:
                 item.setForeground(Qt.GlobalColor.red)
             elif self.eigen and self.eigen.upper() in m.text.upper().split():
-                item.setBackground(Qt.GlobalColor.darkRed)
+                hinterlegen(item, "#8b1c1c")
             self.liste.setItem(r, i, item)
         self.liste.scrollToBottom()

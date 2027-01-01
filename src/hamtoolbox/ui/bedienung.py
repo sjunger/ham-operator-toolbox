@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QComb
                                QSizePolicy, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from hamtoolbox.modi.nachrichten import standard
-from hamtoolbox.ui import festbreit
+from hamtoolbox.ui import festbreit, hinterlegen
 
 SPALTEN = ("UTC", "dB", "DT", "Freq", "Message")
 
@@ -89,8 +89,7 @@ class Meldungsliste(QTableWidget):
     def zeile(self, utc: str, db: int, dt: float, freq: int, text: str, hervorheben: str = "",
               daten=None, hinweis: str = "") -> None:
         """`hervorheben`: "" | "cq" | "an_mich" | "wunsch" | "dxped" | "neu" | "gearbeitet"."""
-        farben = {"cq": QColor("#1f5f2a"), "an_mich": QColor("#8b1c1c"), "wunsch": QColor("#8a6d00"),
-                  "dxped": QColor("#6a2a8f"), "neu": QColor("#2a3f8f")}
+        farben = {"cq": "#1f5f2a", "an_mich": "#8b1c1c", "wunsch": "#8a6d00", "dxped": "#6a2a8f", "neu": "#2a3f8f"}
         r = self.rowCount()
         self.insertRow(r)
         for i, wert in enumerate((utc, f"{db:+d}", f"{dt:.1f}", str(freq), text)):
@@ -98,7 +97,7 @@ class Meldungsliste(QTableWidget):
             if i < 4:
                 item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             if hervorheben in farben:
-                item.setBackground(farben[hervorheben])
+                hinterlegen(item, farben[hervorheben])
             elif hervorheben == "gearbeitet":
                 item.setForeground(QColor("#8a8a8a"))
             if hinweis:

@@ -90,6 +90,7 @@ def test_band_activity_filtert(tmp_path, monkeypatch):
     assert "CQ LZ1AB KN22" not in texte and "CQ 3D2AG RG78" in texte and "CQ DL1ABC JO62" in texte
     z_wunsch = next(z for z in range(liste.rowCount()) if liste.item(z, 4) and "3D2AG" in liste.item(z, 4).text())
     assert liste.item(z_wunsch, 4).background().color().name() == "#8a6d00"
+    assert liste.item(z_wunsch, 4).foreground().color().name() == "#ffffff"        # lesbar auch in der hellen Ansicht
     z_alt = next(z for z in range(liste.rowCount()) if liste.item(z, 4) and "DL1ABC" in liste.item(z, 4).text())
     assert liste.item(z_alt, 4).foreground().color().name() == "#8a8a8a"
     # Einstellung „heute gearbeitet: ausblenden“ über die Filterleiste

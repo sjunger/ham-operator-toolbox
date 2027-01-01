@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleS
 from hamtoolbox.himmel import astro, meteor
 from hamtoolbox.himmel import es as esmodell
 from hamtoolbox.himmel.daten import Himmelsdaten
+from hamtoolbox.ui import hinterlegen
 from hamtoolbox.ui.himmel_ansicht import Himmelsansicht, Kompass
 
 ES_MIN_KM, ES_MAX_KM = esmodell.EIN_SPRUNG_MIN_KM, round(esmodell.EIN_SPRUNG_MAX_KM, -1)
@@ -338,7 +339,7 @@ class MeteorAnsicht(QWidget):
             offen = name in o.offen
             item = QTableWidgetItem("open" if offen else "–")
             if offen:
-                item.setBackground(pg.mkColor("#1f5f2a"))
+                hinterlegen(item, "#1f5f2a")
             self.es_baender.setItem(i, 2, item)
         self.kompass.punkte = [(b.richtung, min(1.0, b.km / (2 * ES_MAX_KM))) for b in self._berichte
                                if jetzt - b.t < 900]

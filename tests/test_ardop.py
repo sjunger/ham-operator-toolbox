@@ -119,6 +119,22 @@ def test_stationen_text_und_freigabe():
         p.ende()
 
 
+def test_rundruf_der_app_danach_wieder_anrufbar():
+    p = _Paar()
+    try:
+        befehle, echt = [], p.st["a"].modem.befehl
+        p.st["a"].modem.befehl = lambda t: (befehle.append(t), echt(t))
+        p.st["a"]._befehl("NEWSTATE DISC ")                          # Ruhezustand ohne Rundruf: nichts senden
+        assert not befehle
+        p.st["a"].rundruf("CQ CQ", "4FSK.500.100")
+        assert _warte(lambda: p.art("b", "text"), 30) and p.art("b", "text")[0]["art"] == "FEC"
+        assert _warte(lambda: "PROTOCOLMODE ARQ" in befehle, 30)
+        p.st["b"].anrufen("DO6SJR")
+        assert _warte(lambda: p.art("a", "verbunden") and p.art("b", "verbunden"), 30)
+    finally:
+        p.ende()
+
+
 def test_ohne_freigabe_keine_aussendung():
     gesendet, meldungen = [], []
     s = station.Station("DO6SJR", "JN48", lambda p, r: gesendet.append(r), lambda a, d: meldungen.append((a, d)),
@@ -132,12 +148,22 @@ def test_ohne_freigabe_keine_aussendung():
         s.beenden()
 
 
+def _port_paar() -> int:
+    """Port, dessen Nachfolger auch frei ist (die Schnittstelle braucht beide)."""
+    while True:
+        with socket.socket() as x, socket.socket() as y:
+            x.bind(("127.0.0.1", 0))
+            try:
+                y.bind(("127.0.0.1", x.getsockname()[1] + 1))
+            except (OSError, OverflowError):
+                continue
+            return x.getsockname()[1]
+
+
 def test_schnittstelle_fuer_andere_programme():
-    with socket.socket() as frei:
-        frei.bind(("127.0.0.1", 0))
-        port = min(frei.getsockname()[1], 65_000)
     p = _Paar()
     try:
+        port = _port_paar()
         p.st["a"].bruecke_oeffnen(port)
         assert all(s.getsockname()[0] == "127.0.0.1" for s in p.st["a"].bruecke._s)     # nicht im Netz erreichbar
         c = socket.create_connection(("127.0.0.1", port), 5)
@@ -157,8 +183,14 @@ def test_schnittstelle_fuer_andere_programme():
         while len(roh) < 2 + len(erwartet):
             roh += d.recv(4096)
         assert struct.unpack(">H", roh[:2])[0] == len(erwartet) and roh[2:] == erwartet
+        st, befehle = p.st["a"], []
+        echt = st.modem.befehl
+        st.modem.befehl = lambda t: (befehle.append((t, st.modemzustand)), echt(t))
         c.close()                                                   # Programm weg: Verbindung wird getrennt
-        assert _warte(lambda: p.art("b", "getrennt"), 20)
+        assert _warte(lambda: p.art("b", "getrennt"), 30)
+        assert _warte(lambda: any(t.startswith("PROTOCOLMODE") for t, _z in befehle), 30)
+        assert befehle[0][0] == "DISCONNECT"                        # eigene Einstellungen erst nach dem Trennen, sonst
+        assert all(z == "DISC" for t, z in befehle[2:])             # wartet die Gegenstation bis zum Zeitlimit
         d.close()
     finally:
         p.ende()

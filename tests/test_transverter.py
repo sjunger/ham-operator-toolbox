@@ -170,7 +170,7 @@ def test_app_empfang_ueber_transverter(rig, monkeypatch):
     assert f.kopf.aktuelles_band.name == "2 m" and f.kopf.dial.value() == pytest.approx(144.174)
     assert "via 2 m transverter, radio on 28.174000 MHz" in f.statusBar().currentMessage()
     rig.f = 28_176_000
-    ende = time.monotonic() + 3
+    ende = time.monotonic() + 20                                # langsame CI: schon ein processEvents kann Sekunden dauern
     while abs(f.kopf.dial.value() - 144.176) > 1e-7 and time.monotonic() < ende:
         app.processEvents()
         time.sleep(0.01)

@@ -21,6 +21,13 @@ def festbreit(schrift):
     return f
 
 
+def hinterlegen(item, farbe: str) -> None:
+    """Tabellenzeile dunkel hinterlegen, Schrift weiß – sonst steht in der hellen Ansicht Schwarz auf Dunkel."""
+    from PySide6.QtGui import QColor
+    item.setBackground(QColor(farbe))
+    item.setForeground(QColor("#ffffff"))
+
+
 def formulare_ausrichten(wurzel) -> None:
     """Formulare links ausrichten und Eingabefelder mitwachsen lassen. Auf macOS setzt Qt QFormLayout sonst
     zentriert und mit fester Feldbreite – die Bedienung stünde schmal in der Mitte breiter Fenster."""

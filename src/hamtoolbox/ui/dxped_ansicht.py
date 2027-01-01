@@ -6,15 +6,15 @@ from __future__ import annotations
 import datetime as dt
 
 from PySide6.QtCore import Qt, QUrl, Signal
-from PySide6.QtGui import QColor, QDesktopServices
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
                                QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
-from hamtoolbox.ui import Teiler
+from hamtoolbox.ui import Teiler, hinterlegen
 from hamtoolbox.dienste.dxpeditionen import DXpedition, Kalender
 
 SPALTEN = ("Status", "Callsign", "Entity", "Start", "End", "QSL", "Frequencies", "Source")
-FARBE = {"QRV": QColor("#1f5f2a"), "upcoming": QColor("#2a3f8f"), "announced": QColor("#4a4a4a")}
+FARBE = {"QRV": "#1f5f2a", "upcoming": "#2a3f8f", "announced": "#4a4a4a"}
 
 
 class DXpeditionFenster(QWidget):
@@ -142,7 +142,7 @@ class DXpeditionFenster(QWidget):
                 if i == 0:
                     item.setData(Qt.ItemDataRole.UserRole, d)
                     if zustand in FARBE:
-                        item.setBackground(FARBE[zustand])
+                        hinterlegen(item, FARBE[zustand])
                 if gearbeitet:
                     item.setToolTip("already in the log")
                 self.tabelle.setItem(r, i, item)
