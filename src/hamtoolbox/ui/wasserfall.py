@@ -11,11 +11,12 @@ from __future__ import annotations
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QHBoxLayout, QLabel, QRadioButton, QSpinBox, QVBoxLayout,
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QLabel, QRadioButton, QSpinBox, QVBoxLayout,
                                QWidget)
 
 from hamtoolbox.dsp.kanal import AUSGANG
 from hamtoolbox.dsp.spektrum import Zeile
+from hamtoolbox.ui.umbruch import UmbruchZeile, gruppe
 
 FARBTABELLE = pg.colormap.get("inferno")
 SCHMAL_FFT = 2048
@@ -202,23 +203,22 @@ class Wasserfall(QWidget):
     def __init__(self, zeilen: int = 400, parent=None):
         super().__init__(parent)
         lay = QVBoxLayout(self)
-        oben = QHBoxLayout()
+        self.info = QLabel("")
+        oben = UmbruchZeile(rechts=self.info)
         self.breit_knopf = QRadioButton("Wideband")
         self.schmal_knopf = QRadioButton("Narrow 0–5 kHz")
         self.schmal_knopf.setChecked(True)
-        gruppe = QButtonGroup(self)
-        gruppe.addButton(self.breit_knopf)
-        gruppe.addButton(self.schmal_knopf)
+        knopfgruppe = QButtonGroup(self)
+        knopfgruppe.addButton(self.breit_knopf)
+        knopfgruppe.addButton(self.schmal_knopf)
         oben.addWidget(self.schmal_knopf)
         oben.addWidget(self.breit_knopf)
-        oben.addSpacing(16)
-        oben.addWidget(QLabel("Correction"))
         self.korrektur = QSpinBox()
         self.korrektur.setRange(-60_000, 60_000)
         self.korrektur.setSuffix(" Hz")
         self.korrektur.setToolTip("Compensate the frequency offset of the receiver: positive if the signals appear too high "
                                   "(in addition to the ppm calibration of the device)")
-        oben.addWidget(self.korrektur)
+        oben.addWidget(gruppe(QLabel("Correction"), self.korrektur))
         self.bake = QCheckBox("Beacon")
         self.bake.setToolTip("Track the correction continuously from the beacon position (QO-100: middle beacon "
                              "10489.750 MHz, compensates the LNB drift). Only for bands with a beacon.")
@@ -229,9 +229,7 @@ class Wasserfall(QWidget):
         oben.addWidget(self.driftsuche)
         self.drift = QLabel("Drift: –")
         oben.addWidget(self.drift)
-        oben.addStretch(1)
-        self.info = QLabel("")
-        oben.addWidget(self.info)
+        oben.rechts_anfuegen()
         lay.addLayout(oben)
         self.breit = Ansicht("Frequency [MHz]", zeilen)
         self.schmal = Ansicht("Audio frequency above dial [Hz]", zeilen)

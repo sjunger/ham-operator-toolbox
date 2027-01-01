@@ -14,11 +14,12 @@ import time
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
-                               QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton, QSpinBox,
+from PySide6.QtWidgets import (QAbstractItemView, QApplication, QBoxLayout, QCheckBox, QComboBox, QDoubleSpinBox,
+                               QFormLayout, QGroupBox, QHeaderView, QLabel, QLineEdit, QPushButton, QSpinBox,
                                QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from hamtoolbox.himmel import flugscatter as fs
+from hamtoolbox.ui.umbruch import UmbruchZeile, gruppe
 
 QUELLEN = [("netz", "Network (adsb.lol)"), ("sbs", "own receiver (SBS)"), ("beide", "Network and own receiver")]
 FOLGEN = [("aus", "do not track the rotator"), ("mitte", "Path midpoint"), ("flugzeug", "selected aircraft")]
@@ -48,18 +49,17 @@ class FlugscatterAnsicht(QWidget):
         self._laden = False
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        kopf = QHBoxLayout()
-        kopf.addWidget(QLabel("DX station"))
+        self.stand = QLabel("")
+        self.stand.setStyleSheet("color: gray")
+        kopf = UmbruchZeile(rechts=self.stand)
         self.g_loc = QLineEdit()
         self.g_loc.setPlaceholderText("Locator, e.g. JN58td")
-        self.g_loc.setMinimumWidth(110)
-        self.g_loc.setMaximumWidth(140)
-        kopf.addWidget(self.g_loc)
-        kopf.addWidget(QLabel("Source"))
+        self.g_loc.setFixedWidth(self.g_loc.fontMetrics().horizontalAdvance(self.g_loc.placeholderText()) + 20)
+        kopf.addWidget(gruppe(QLabel("DX station"), self.g_loc))
         self.quelle = QComboBox()
         for k, t in QUELLEN:
             self.quelle.addItem(t, k)
-        kopf.addWidget(self.quelle)
+        kopf.addWidget(gruppe(QLabel("Source"), self.quelle))
         self.sbs_host = QLineEdit()
         self.sbs_host.setMinimumWidth(110)
         self.sbs_host.setMaximumWidth(140)
@@ -68,20 +68,16 @@ class FlugscatterAnsicht(QWidget):
         self.sbs_port.setRange(1, 65535)
         kopf.addWidget(self.sbs_host)
         kopf.addWidget(self.sbs_port)
-        kopf.addWidget(QLabel("at most"))
         self.max_quer = QDoubleSpinBox()
         self.max_quer.setRange(2, 100)
         self.max_quer.setSuffix(" km from the path")
-        kopf.addWidget(self.max_quer)
+        kopf.addWidget(gruppe(QLabel("at most"), self.max_quer))
         self.ton = QCheckBox("Sound before pass")
         kopf.addWidget(self.ton)
-        kopf.addStretch(1)
-        self.stand = QLabel("")
-        self.stand.setStyleSheet("color: gray")
-        kopf.addWidget(self.stand)
+        kopf.rechts_anfuegen()
         lay.addLayout(kopf)
 
-        mitte = QHBoxLayout()
+        self._mitte = mitte = QBoxLayout(QBoxLayout.Direction.LeftToRight)
         self.karte = pg.PlotWidget(background="#0f1a24")
         self.karte.setAspectLocked(True)
         self.karte.showGrid(x=True, y=True, alpha=0.15)
@@ -120,12 +116,14 @@ class FlugscatterAnsicht(QWidget):
         af = QFormLayout(ant)
         self.richtungen = QLabel("–")
         self.richtungen.setStyleSheet("font-size: 15px; font-weight: bold")
+        self.richtungen.setWordWrap(True)
         af.addRow("", self.richtungen)
         self.folgen = QComboBox()
         for k, t in FOLGEN:
             self.folgen.addItem(t, k)
         af.addRow("Rotator tracking", self.folgen)
         self.r_info = QLabel("")
+        self.r_info.setWordWrap(True)
         af.addRow("", self.r_info)
         self._ant_form = af
         rechts.addWidget(ant)
@@ -152,6 +150,13 @@ class FlugscatterAnsicht(QWidget):
         self._takt = QTimer(self)
         self._takt.timeout.connect(self._sekunde)
         self._takt.start(1000)
+
+    def resizeEvent(self, e) -> None:  # noqa: N802
+        """Schmal: Liste unter der Karte statt daneben, sonst sind nur wenige Spalten zu sehen."""
+        super().resizeEvent(e)
+        richtung = QBoxLayout.Direction.TopToBottom if self.width() < 760 else QBoxLayout.Direction.LeftToRight
+        if richtung != self._mitte.direction():
+            self._mitte.setDirection(richtung)
 
     # --- Einstellungen ---------------------------------------------------------------------------
     def setze_einstellung(self, st: fs.FlugscatterEinstellung) -> None:

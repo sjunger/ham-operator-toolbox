@@ -167,7 +167,9 @@ gelöscht, bis es im Changelog steht.
         14,084 MHz – dort liegt bei uns schon FT2. ADIF-Eintrag laut Suche noch nicht offiziell
 - [x] EME-Reiter erzwang rund 1640 Pixel Fensterbreite, sonst abgeschnittene Texte (01.01.2027): Seiten ordnen sich um,
       Fenster bis 1133 Pixel möglich
-- [ ] Airplane Scatter erzwingt noch 1452, der Wasserfall-Reiter 1314 Pixel Fensterbreite (gemessen 01.01.2027)
+- [x] Airplane Scatter (1452) und Wasserfall (1314 Pixel) erzwangen ebenfalls Fensterbreite (01.01.2027): Bedienzeile
+      bricht um (`ui/umbruch.py`), beide kommen mit rund 1000 Pixeln aus
+- [ ] Weitere breite Reiter (gemessen 01.01.2027): Meteor-Scatter 1677, Sporadic-E 1472, Rain Scatter 1425 Pixel
 - [x] APRS: automatische Bestätigungen (ack) und Wiederholen eigener Nachrichten bis zur Bestätigung (Haken)
 - [x] Packet Radio 9600 Bd G3RUH (70 cm, Breitkanal 48 kS/s) – live V19 10/10, Direwolf-Gegenprobe beidseitig
 - [x] Packet Radio: verbindungsorientierter Betrieb (AX.25 2.0, Terminal im Packet-Arbeitsplatz) – live V20 mit 1200 und 9600 Bd

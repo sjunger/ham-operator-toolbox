@@ -26,6 +26,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
 ### Fixed
 - EME tab: it no longer forces the window to a width of more than 1600 pixels, which cut off texts on smaller screens. The
   pages now rearrange when space is short; the Budget and Antenna/Sked pages can be scrolled then.
+- Airplane Scatter and Waterfall tabs: the controls wrap into further lines in a narrow window instead of forcing its width;
+  Airplane Scatter then shows the list of passes below the map.
 - Operating abroad: the bands per country now come from the DARC CEPT country list as of 2027-01-01. Some bands were missing
   before, for example 20 m above 14.1 MHz for CEPT novices in Hungary.
 - DATV and ATV: transmitting now also works with a callsign that contains a slash, such as DO6SJR/P. The picture with
