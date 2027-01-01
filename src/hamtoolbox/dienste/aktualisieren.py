@@ -10,8 +10,10 @@ Ablauf
    kommen die alten Dateien zurück. Das Ergebnis liest die App beim nächsten Start (`ergebnis()`).
 
 Angefasst werden nur die Dateien und Ordner des Pakets selbst; Einstellungen und Log liegen ohnehin woanders.
-Die Prüfsumme kommt von derselben Stelle wie das ZIP: sie schützt vor Übertragungsfehlern und fremden Servern, nicht
-vor einem übernommenen GitHub-Konto. Eine Signatur mit eigenem Schlüssel gibt es noch nicht.
+Die Prüfsumme von GitHub schützt vor Übertragungsfehlern und fremden Servern, nicht vor einem übernommenen Konto. Dafür
+ist die GPG-Unterschrift da (`signatur.py`): Liegt der öffentliche Schlüssel dem Programm bei, zählen nur Releases mit
+SHA256SUMS und SHA256SUMS.asc, und geladen wird nur, was der Schlüssel des Projekts unterschrieben hat. Ohne Schlüssel
+(noch keiner erzeugt) bleibt es bei der Prüfsumme.
 """
 
 from __future__ import annotations
@@ -36,7 +38,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from hamtoolbox import APP_NAME, __version__
-from hamtoolbox.dienste import pfade
+from hamtoolbox.dienste import pfade, signatur
 from hamtoolbox.nativ import OHNE_FENSTER
 
 log = logging.getLogger(__name__)
@@ -49,6 +51,7 @@ ZEITLIMIT_S = 30.0
 PRUEFEN_ALLE_S = 24 * 3600.0
 ARBEITSORDNER = "_update"
 SCHALTER = "--install-update"
+SUMMEN, UNTERSCHRIFT = "SHA256SUMS", "SHA256SUMS.asc"
 
 
 class UpdateFehler(Exception):
@@ -82,6 +85,8 @@ class Neu:
     version: str
     aenderungen: str                  # Markdown, alle Versionen seit der eigenen
     datei: Datei | None               # None: kein Paket für dieses System
+    summen_url: str = ""              # leer: Release ohne Unterschrift
+    unterschrift_url: str = ""
 
 
 def system() -> tuple[str, str]:
@@ -96,8 +101,19 @@ def _aenderungen(text: str) -> str:
     return text.replace("\r\n", "\n")[i:].strip() if i >= 0 else ""
 
 
-def auswerten(releases: list[dict], eigene: str = __version__, os_arch: tuple[str, str] | None = None) -> Neu | None:
-    """Neueste passende Version oder None. Wer eine fertige Version benutzt, bekommt keine Vorabversion angeboten."""
+def _adressen(release: dict) -> dict[str, str]:
+    """{Dateiname: Adresse} der Dateien eines Release, nur vom eigenen Projekt."""
+    return {str(a.get("name")): str(a["browser_download_url"]) for a in release.get("assets", [])
+            if str(a.get("browser_download_url", "")).startswith(DOWNLOAD_PRAEFIX)}
+
+
+def auswerten(releases: list[dict], eigene: str = __version__, os_arch: tuple[str, str] | None = None,
+              signiert: bool | None = None) -> Neu | None:
+    """Neueste passende Version oder None. Wer eine fertige Version benutzt, bekommt keine Vorabversion angeboten.
+    `signiert`: nur Releases mit Unterschrift (Vorgabe: sobald dem Programm ein Schlüssel beiliegt). Frisch gebaute
+    Releases erscheinen dadurch erst, wenn der Herausgeber sie unterschrieben hat."""
+    if signiert is None:
+        signiert = bool(signatur.projektschluessel())
     ich = version_schluessel(eigene)
     if ich is None:
         return None
@@ -105,6 +121,9 @@ def auswerten(releases: list[dict], eigene: str = __version__, os_arch: tuple[st
     for r in releases:
         v = version_schluessel(str(r.get("tag_name", "")))
         if r.get("draft") or v is None or v <= ich or (ich[3] == 3 and v[3] != 3):
+            continue
+        if signiert and not {SUMMEN, UNTERSCHRIFT} <= _adressen(r).keys():
+            log.info("Release %s is not signed (yet) – ignored", r.get("tag_name"))
             continue
         neuere.append((v, r))
     if not neuere:
@@ -120,7 +139,8 @@ def auswerten(releases: list[dict], eigene: str = __version__, os_arch: tuple[st
             datei = Datei(name, a["browser_download_url"], int(a["size"]), summe[7:])
     texte = [f"## Version {str(r['tag_name']).removeprefix('v')}\n\n{_aenderungen(str(r.get('body') or ''))}"
              for _v, r in neuere]
-    return Neu(version, "\n\n".join(texte), datei)
+    adressen = _adressen(neuere[0][1])
+    return Neu(version, "\n\n".join(texte), datei, adressen.get(SUMMEN, ""), adressen.get(UNTERSCHRIFT, ""))
 
 
 def _oeffnen(url: str):
@@ -204,6 +224,29 @@ def laden(d: Datei, ziel: Path, fortschritt: Callable[[float], None], halt: thre
     if n != d.groesse or summe.hexdigest() != d.sha256:
         ziel.unlink(missing_ok=True)
         raise UpdateFehler("The downloaded file is incomplete or changed (checksum does not match). Please try again.")
+
+
+def unterschrift_pruefen(neu: Neu) -> None:
+    """Prüfsumme des Pakets mit der unterschriebenen Liste vergleichen. Ohne beiliegenden Schlüssel: nichts zu tun."""
+    schluessel = signatur.projektschluessel()
+    if not schluessel:
+        return
+    if not neu.summen_url or not neu.unterschrift_url:
+        raise UpdateFehler("This version is not signed. Nothing was changed.")
+    teile = []
+    for url in (neu.summen_url, neu.unterschrift_url):
+        with _oeffnen(url) as antwort:
+            teile.append(antwort.read(1 << 16))
+    try:
+        k = signatur.pruefen(teile[0], teile[1].decode("ascii", "replace"), schluessel)
+        summe = signatur.pruefsummen(teile[0]).get(neu.datei.name)
+    except signatur.SignaturFehler as exc:
+        raise UpdateFehler(f"The signature of the new version is not valid ({exc}). Please do not install this "
+                           "version. Nothing was changed.") from exc
+    if summe != neu.datei.sha256:
+        raise UpdateFehler("The file on GitHub is not the one that was signed. Please do not install this version. "
+                           "Nothing was changed.")
+    log.info("Update %s: signature valid, key %s", neu.version, k.fingerabdruck)
 
 
 def _sicher(name: str) -> PurePosixPath:
@@ -310,6 +353,8 @@ def vorbereiten(neu: Neu, o: Ort, fortschritt: Callable[[str, float], None], hal
         # ZIP, entpackte neue Version, deren Kopie – und etwas Luft
         if shutil.disk_usage(o.arbeit).free < neu.datei.groesse * 8:
             raise UpdateFehler(f"Not enough free disk space (about {neu.datei.groesse * 8 / 1e9:.1f} GB needed).")
+        fortschritt("Checking the signature …", -1)
+        unterschrift_pruefen(neu)
         zip_ = o.arbeit / "update.zip"
         laden(neu.datei, zip_, lambda a: fortschritt("Downloading …", a), halt)
         fortschritt("Unpacking …", -1)
@@ -435,14 +480,26 @@ def _ergebnisdatei() -> Path:
     return pfade.cache_dir() / "update-result.json"
 
 
+def _namen(ordner: Path, programm: Path, neu: Path) -> dict[str, str]:
+    """Was ausgetauscht wird: {Name im Paket: Name am Ziel}. Auf dem Mac liegt das Bündel oft allein in „Programme“ oder
+    zwischen fremden Dateien; Handbuch, README usw. nur dann, wenn es der entpackte Paketordner ist."""
+    namen = {p.name: p.name for p in sorted(neu.iterdir())}
+    if sys.platform != "darwin":
+        return namen
+    buendel = {f"{APP_NAME}.app": programm.name}
+    try:
+        kopf = (ordner / "README.txt").read_text(encoding="utf-8", errors="replace")[:len(APP_NAME)]
+        paketordner = kopf == APP_NAME and all((ordner / n).exists() for n in ("Change.txt", "LICENCE.txt", "licences"))
+    except OSError:
+        paketordner = False
+    return namen | buendel if paketordner else buendel
+
+
 def einsetzen(plandatei: str, geduld_s: float = 30.0, warten_s: float = 90.0) -> int:
     """Aufruf `--install-update <Plan>` der neuen Version."""
     plan = json.loads(Path(plandatei).read_text(encoding="utf-8"))
     ordner, programm, arbeit = Path(plan["ordner"]), Path(plan["programm"]), Path(plan["arbeit"])
-    if sys.platform == "darwin":
-        namen = {f"{APP_NAME}.app": programm.name}                      # nur das Bündel, nichts daneben
-    else:
-        namen = {p.name: p.name for p in sorted((arbeit / "new").iterdir())}
+    namen = _namen(ordner, programm, arbeit / "new")
     erg = {"ok": True, "version": plan["version"], "vorher": plan["vorher"], "arbeit": str(arbeit), "fehler": ""}
     if not warte_auf_ende(int(plan["pid"]), warten_s):
         erg |= {"ok": False, "fehler": "the running program did not close in time"}

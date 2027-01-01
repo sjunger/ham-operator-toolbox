@@ -17,6 +17,12 @@ from hamtoolbox.dienste import aktualisieren as a
 OS = ("linux", "x86_64")
 
 
+@pytest.fixture(autouse=True)
+def _ohne_schluessel(monkeypatch):
+    """Diese Tests laufen ohne Projektschlüssel; die Unterschrift prüft test_signatur.py."""
+    monkeypatch.setattr(a.signatur, "projektschluessel", lambda: [])
+
+
 def _release(tag, text="### Added\n- x", os_arch=OS, **extra):
     v = tag.removeprefix("v")
     name = f"HAM-Operator-Toolbox-{v}-{os_arch[0]}-{os_arch[1]}.zip"
@@ -169,6 +175,22 @@ def test_einsetzen_meldet_ergebnis_und_startet_neu(tmp_path, monkeypatch, klappt
     assert erg["ok"] is klappt and erg["version"] == "2.0.0" and a.ergebnis() is None
     a.aufraeumen(a.Ort(ordner, ordner / "P", arbeit), 1)
     assert not arbeit.exists()
+
+
+@pytest.mark.parametrize("paketordner", [True, False])
+def test_mac_tauscht_handbuch_und_readme_nur_im_paketordner(tmp_path, monkeypatch, paketordner):
+    monkeypatch.setattr(sys, "platform", "darwin")
+    neu, ordner = tmp_path / "new", tmp_path / "da"
+    for w in (neu, ordner):
+        (w / "licences").mkdir(parents=True)
+        for n in ("README.txt", "Change.txt", "LICENCE.txt", "Manual.pdf"):
+            (w / n).write_text("HAM Operator Toolbox")
+    (neu / "HAM Operator Toolbox.app").mkdir()
+    if not paketordner:                              # z. B. „Programme“ oder ein Ordner mit fremder README.txt
+        (ordner / "README.txt").write_text("Etwas anderes")
+    namen = a._namen(ordner, ordner / "Meine Toolbox.app", neu)
+    assert namen.pop("HAM Operator Toolbox.app") == "Meine Toolbox.app"
+    assert sorted(namen) == (["Change.txt", "LICENCE.txt", "Manual.pdf", "README.txt", "licences"] if paketordner else [])
 
 
 def test_laufendes_programm_wird_nicht_ausgetauscht(tmp_path, monkeypatch):

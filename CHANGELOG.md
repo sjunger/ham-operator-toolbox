@@ -6,6 +6,14 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Updates can be signed with the GPG key of the project. Once the program contains the public key, it offers only signed
+  versions and installs only files that match the signature. GPG is not needed on your computer.
+
+### Fixed
+- Mac: an update now also replaces the manual, README.txt, Change.txt and the licences if the program is still in the
+  unzipped folder. Until now only the program itself was replaced.
+
 ## [0.19.0-beta.5] – 2027-01-01 – LQ8, ARDOP, FM handhelds, propagation maps and updates from within the program
 
 ### Added

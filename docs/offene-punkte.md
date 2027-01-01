@@ -347,11 +347,14 @@ der App heraus (Releases auf GitHub).
       Auf dem Mac mit zwei echten Paketen durchgespielt (lokaler Server statt GitHub). Ab der Version nach beta.4 nutzbar
 - [ ] Update unter Windows und Linux mit echten Paketen testen (Virenscanner, gesperrte Dateien, lange Pfade), auf dem
       Mac auch aus dem Ordner „Programme“ (macOS kann nach Erlaubnis fragen)
-- [ ] Update-Pakete mit eigenem Schlüssel signieren: die Prüfsumme kommt wie das ZIP von GitHub und schützt nicht, wenn
-      das GitHub-Konto übernommen wird
-      Vorschlag Nutzer 01.01.2027: GPG-Schlüssel. Zu klären: Prüfung in der App ohne installiertes GPG (Windows, Mac);
-      der geheime Schlüssel darf nicht bei GitHub liegen, also auf dem Rechner des Nutzers unterschreiben
-- [ ] Mac: das Update tauscht nur die App; Manual.pdf, README.txt und Change.txt daneben bleiben auf dem alten Stand
+- [ ] Update-Pakete mit eigenem Schlüssel signieren (Nutzer 01.01.2027: GPG). Gebaut: dienste/signatur.py (Prüfung ohne
+      installiertes GPG), tools/release_signieren.py (unterschreibt SHA256SUMS auf dem Rechner des Nutzers). Offen:
+      – Nutzer erzeugt den Schlüssel, sichert ihn und legt den öffentlichen Teil ab (`--schluessel`); ohne Schlüssel
+        prüft das Programm wie bisher nur die Prüfsumme
+      – danach jedes Release nach dem Bau unterschreiben, vorher wird es nicht angeboten
+      – die Prüfung macht die ALTE Version: wirksam erst für Updates ab der ersten Version mit Schlüssel
+- [x] Mac: das Update tauscht auch Manual.pdf, README.txt, Change.txt, LICENCE.txt und licences/, wenn die App noch im
+      entpackten Paketordner liegt (01.01.2027); in „Programme“ weiterhin nur die App
 - [x] Erst nach der Umbenennung (erledigt 05.12.: HAM Operator Toolbox)
 
 - [x] **Mehrere Transverter je CAT-Gerät** (01.01.2027): HF-Bereich → ZF, LO-Ablage und Steuerleistung je Transverter,
