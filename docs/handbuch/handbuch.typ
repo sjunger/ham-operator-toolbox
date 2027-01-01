@@ -155,6 +155,23 @@ You may move the app into the folder *Applications*.
   asks for your password. Log out and in again afterwards.
 + Start HAM Operator Toolbox from the application menu, or in the folder with `"./HAM Operator Toolbox"`.
 
+== Updates
+
+Once a day the program looks for a new version on GitHub. If there is one, a green button *Update* appears at the
+bottom right of the main window. You can also look yourself: #menue("HAM Operator Toolbox", "Check for updates …").
+
++ Click the green button. The window shows what is new.
++ Click *Download update*. You can go on working meanwhile. The program compares the checksum of the file and tests
+  whether the new version runs on your computer.
++ Click *Install and restart*. The program closes, is replaced and starts again; this takes up to a minute. It does
+  not do this while a transmission is running.
+
+Your settings and your log are kept. If something goes wrong, the old version is put back. If the program cannot
+write to its own folder, it says so; then download the ZIP file as described above and replace the folder yourself.
+
+The daily look is switched off in #menue("Settings", "Services") under *Updates*. Nothing about you or your station
+is sent.
+
 == Checking the installation
 
 If something does not start, run the program with the option `--check`. It lists every part it needs and
@@ -251,10 +268,11 @@ program without a radio – the pictures in this manual were made that way.
 #bild("einstellungen-dienste", [Settings, tab Services])
 
 The tab *Services* collects everything that uses the internet. All of it is optional and switched off except the
-time check:
+time check and the look for new versions:
 
 - *Time*: the program checks the computer clock against an NTP server. FT8 and similar modes need a clock that is
   correct to within about one second; the result is shown at the top right ("Time: +12 ms").
+- *Updates*: looks for a new version once a day; see the chapter "Installation".
 - *PSK Reporter* and *wsprnet.org*: report the stations you receive.
 - *DX cluster* and *APRS-IS*: see the chapters "DX cluster" and "Packet radio and APRS".
 - *Upload log entries live*: each new QSO goes immediately to QRZ.com, Club Log, eQSL, LoTW or local programs.

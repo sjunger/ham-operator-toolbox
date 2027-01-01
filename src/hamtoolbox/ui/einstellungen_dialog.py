@@ -279,6 +279,15 @@ class EinstellungenDialog(QDialog):
         df.addRow("NTP server", self.ntp)
         s_dienste.addWidget(zeit)
 
+        upd = QGroupBox("Updates")
+        ul = QVBoxLayout(upd)
+        self.updates = QCheckBox("Look for a new version once a day (github.com)")
+        self.updates.setChecked(e.dienste.updates)
+        self.updates.setToolTip("Only asks for the list of versions; nothing about you or your station is sent. "
+                                "Nothing is downloaded or installed without your click.")
+        ul.addWidget(self.updates)
+        s_dienste.addWidget(upd)
+
         psk = QGroupBox("PSK Reporter")
         pl = QVBoxLayout(psk)
         self.psk = QCheckBox("Send reception reports to PSK Reporter (pskreporter.info)")
@@ -499,6 +508,7 @@ class EinstellungenDialog(QDialog):
         e.geraete = neu
         e.dienste.ntp_server = self.ntp.text().strip() or "pool.ntp.org"
         e.dienste.wsprnet = self.wsprnet.isChecked()
+        e.dienste.updates = self.updates.isChecked()
         e.dienste.dxcluster = self.cluster.isChecked()
         e.dienste.dxcluster_adresse = self.cluster_adresse.text().strip() or "dxc.ve7cc.net:23"
         e.rotor.aktiv = self.rotor_aktiv.isChecked()

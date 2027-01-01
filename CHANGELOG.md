@@ -7,6 +7,11 @@ versioning according to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Update from within the program:** once a day the program looks on GitHub for a new version and shows a green
+  button at the bottom right; also in the menu under “Check for updates …”. It shows what is new, downloads the right
+  ZIP file, compares its checksum, tests the new version and replaces the program after your click on “Install and
+  restart”. If that fails, the old version is put back. Settings and log are kept. Can be switched off in Settings →
+  Services. Works for updates from this version on.
 - **Several transverters per transceiver (CAT)**, e.g. 28 MHz → 2 m and 70 cm: Settings → Devices → double-click the
   transceiver → “Transverters …”. The program picks the transverter that matches the band and sets the radio to the
   IF; display, log, spots and band limits use the real frequency. Each transverter has its own LO offset and drive

@@ -8,9 +8,9 @@ import time
 from logging.handlers import RotatingFileHandler
 
 
-def _protokoll() -> None:
+def _protokoll(name: str = "hamtoolbox.log") -> None:
     from hamtoolbox.dienste import pfade
-    datei = pfade.log_dir() / "hamtoolbox.log"
+    datei = pfade.log_dir() / name
     h = RotatingFileHandler(datei, maxBytes=2_000_000, backupCount=3, encoding="utf-8")
     h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     logging.basicConfig(level=logging.INFO, handlers=[h, logging.StreamHandler()])
@@ -117,6 +117,10 @@ def main() -> int:
         i = sys.argv.index("--check")             # --check <Datei>: Liste in die Datei (CI, Windows ohne Konsole)
         datei = sys.argv[i + 1] if i + 1 < len(sys.argv) and not sys.argv[i + 1].startswith("-") else None
         return ausgeben(datei)
+    from hamtoolbox.dienste import aktualisieren
+    if aktualisieren.SCHALTER in sys.argv:    # neue Version tauscht die Dateien der alten aus (kein Fenster)
+        _protokoll("update.log")
+        return aktualisieren.einsetzen(sys.argv[sys.argv.index(aktualisieren.SCHALTER) + 1])
     _protokoll()
     from hamtoolbox import APP_NAME, __version__
     from hamtoolbox.dienste import pfade

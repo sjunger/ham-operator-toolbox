@@ -105,6 +105,8 @@ class Dienste:
     aprsis_adresse: str = "rotate.aprs2.net:14580"
     aprsis_igate: bool = True  # gehörte APRS-Rahmen weitergeben (Empfangs-iGate)
     aprsis_js8: bool = True    # JS8-Nachrichten an @APRSIS weitergeben
+    updates: bool = True       # einmal am Tag auf GitHub nach einer neuen Version sehen
+    update_geprueft: float = 0.0   # Zeitpunkt der letzten Suche (Unix)
 
 
 @dataclass

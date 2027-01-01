@@ -56,6 +56,9 @@ under “Assets” of the newest version, pick the ZIP file for your computer:
 Every ZIP file contains the **user manual** (Manual.pdf) next to the program. You can also
 [read it here](docs/handbuch/HAM-Operator-Toolbox-Manual.pdf).
 
+**Updates:** the program tells you when there is a new version and can download and install it (menu “Check for
+updates …”). Up to and including 0.19.0-beta.4 please download the new ZIP file yourself.
+
 ## Getting started
 
 Unpack the downloaded ZIP file into a folder of your choice and double-click the program at the top of that folder – no

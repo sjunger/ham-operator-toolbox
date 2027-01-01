@@ -327,8 +327,14 @@ der App heraus (Releases auf GitHub).
             Geräte, jede Betriebsart mit Bild des Arbeitsplatzes, Log/Logserver; englisch wie die Software
             (07.12.2026: docs/handbuch/HAM-Operator-Toolbox-Manual.pdf, 44 Seiten; Quelle handbuch.typ mit Typst,
             Bilder aus tools/handbuch_bilder.py, Bau mit tools/handbuch_bauen.py)
-- [ ] Update aus der App: GitHub-Releases prüfen (abschaltbar), Änderungen anzeigen, passenden Installer laden,
-      Prüfsumme und Signatur prüfen, Installer starten
+- [x] Update aus der App (01.01.2027): GitHub-Releases prüfen (täglich, abschaltbar), Änderungen anzeigen, passendes ZIP
+      laden, SHA-256 prüfen, Probelauf der neuen Version, Austausch mit Rückweg, Neustart (dienste/aktualisieren.py).
+      Auf dem Mac mit zwei echten Paketen durchgespielt (lokaler Server statt GitHub). Ab der Version nach beta.4 nutzbar
+- [ ] Update unter Windows und Linux mit echten Paketen testen (Virenscanner, gesperrte Dateien, lange Pfade), auf dem
+      Mac auch aus dem Ordner „Programme“ (macOS kann nach Erlaubnis fragen)
+- [ ] Update-Pakete mit eigenem Schlüssel signieren: die Prüfsumme kommt wie das ZIP von GitHub und schützt nicht, wenn
+      das GitHub-Konto übernommen wird
+- [ ] Mac: das Update tauscht nur die App; Manual.pdf, README.txt und Change.txt daneben bleiben auf dem alten Stand
 - [x] Erst nach der Umbenennung (erledigt 05.12.: HAM Operator Toolbox)
 
 - [x] **Mehrere Transverter je CAT-Gerät** (01.01.2027): HF-Bereich → ZF, LO-Ablage und Steuerleistung je Transverter,

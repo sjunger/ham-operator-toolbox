@@ -45,6 +45,10 @@ def config_dir() -> Path:
     return _anlegen(_basis("config"))
 
 
+def cache_dir() -> Path:
+    return _anlegen(_basis("cache"))
+
+
 def log_dir() -> Path:
     return _anlegen(_basis("logs"))
 

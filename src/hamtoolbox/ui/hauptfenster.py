@@ -311,6 +311,10 @@ class Hauptfenster(QMainWindow):
         self.ab_aktion.setChecked(self.e.sitzung.ausbreitung_reiter)
         self.ab_aktion.toggled.connect(self._ausbreitung_reiter)
         menue.addAction(self.ab_aktion)
+        update_aktion = QAction("Check for updates …", self)
+        update_aktion.setMenuRole(QAction.MenuRole.ApplicationSpecificRole)
+        update_aktion.triggered.connect(lambda: self.update_zeigen())
+        menue.addAction(update_aktion)
         ueber = QAction("About HAM Operator Toolbox", self)
         ueber.setMenuRole(QAction.MenuRole.AboutRole)
         ueber.triggered.connect(self.ueber)
@@ -520,8 +524,84 @@ class Hauptfenster(QMainWindow):
             self._ntp.timeout.connect(self._ntp_pruefen)
             self._ntp.start(15 * 60 * 1000)
         self.statusBar().showMessage(f"HAM Operator Toolbox {__version__} – ready")
+        self._update_einrichten(ntp_pruefen)
         zustand.herstellen(self._merkbare(), self.e.sitzung.bedienelemente)
         self._rx_mit_band = True     # ab jetzt startet ein Bandwechsel den Empfang eines CAT-Transceivers
+
+    # --- Update ----------------------------------------------------------------------------------
+    def _update_einrichten(self, netz: bool) -> None:
+        """Knopf in der Fußzeile (nur sichtbar, wenn es etwas Neues gibt), tägliche Suche, Ergebnis des letzten
+        Austauschs. Gesucht wird nur im fertigen Paket; aus dem Quelltext nur über das Menü."""
+        from PySide6.QtWidgets import QPushButton
+        from hamtoolbox.dienste import aktualisieren
+        from hamtoolbox.ui.regenscatter_ansicht import _Holer
+        self._update_neu = None
+        self._update_fenster = None
+        self._beenden_ohne_frage = False
+        self._update_knopf = QPushButton()
+        self._update_knopf.setStyleSheet("color:white; background:#1b7f3b; font-weight:bold; padding:1px 8px")
+        self._update_knopf.clicked.connect(lambda: self.update_zeigen(self._update_neu))
+        self._update_knopf.hide()
+        self.statusBar().addPermanentWidget(self._update_knopf)
+        self._update_holer = _Holer(self)
+        self._update_holer.fertig.connect(self._update_gesucht)
+        o = aktualisieren.ort()
+        if o is None:
+            return
+        erg = aktualisieren.ergebnis()
+        if erg and erg.get("ok"):
+            self.statusBar().showMessage(f"Updated from {erg.get('vorher')} to {erg.get('version')}", 30000)
+        elif erg:
+            QTimer.singleShot(1500, lambda: QMessageBox.warning(
+                self, "Update", f"The update to version {erg.get('version')} could not be installed: "
+                f"{erg.get('fehler')}\n\nVersion {__version__} is still in place."))
+        threading.Thread(target=aktualisieren.aufraeumen, args=(o,), daemon=True, name="update-aufraeumen").start()
+        if netz:
+            self._update_takt = QTimer(self)
+            self._update_takt.timeout.connect(self._update_suchen)
+            self._update_takt.start(3600 * 1000)
+            QTimer.singleShot(20000, self._update_suchen)        # nicht beim Start stören
+
+    def _update_suchen(self) -> None:
+        from hamtoolbox.dienste import aktualisieren
+        d = self.e.dienste
+        if d.updates and abs(time.time() - d.update_geprueft) >= aktualisieren.PRUEFEN_ALLE_S:
+            self._update_holer.starten("suche", aktualisieren.suchen)
+
+    def _update_gesucht(self, _art: str, erg) -> None:
+        if isinstance(erg, Exception):
+            log.info("Update check failed: %s", erg)
+            return
+        self.e.dienste.update_geprueft = time.time()
+        self._update_neu = erg
+        self._update_knopf.setVisible(erg is not None)
+        if erg is not None:
+            self._update_knopf.setText(f"Update: {erg.version}")
+            self._update_knopf.setToolTip("A new version is available – click to see what is new")
+
+    def update_zeigen(self, neu=None) -> None:
+        from hamtoolbox.ui.update_dialog import UpdateDialog
+        if self._update_fenster is None or not self._update_fenster.isVisible():
+            self._update_fenster = UpdateDialog(self._update_einsetzen, neu, self)
+            self._update_fenster.gefunden.connect(lambda n: self._update_gesucht("suche", n))
+        self._update_fenster.show()
+        self._update_fenster.raise_()
+        self._update_fenster.activateWindow()
+
+    def _update_einsetzen(self, plandatei) -> str | None:
+        """Austausch anstoßen und die App beenden; nie während einer Aussendung."""
+        from PySide6.QtWidgets import QApplication
+        from hamtoolbox.dienste import aktualisieren
+        if self._datv or self._atv or (self.aussendung and self.aussendung.laeuft):
+            return "A transmission is running. Please stop it first."
+        try:
+            aktualisieren.starten(plandatei)
+        except OSError as exc:
+            return f"The update could not be started: {exc}"
+        self._beenden_ohne_frage = True
+        self.close()
+        QApplication.quit()
+        return None
 
     def log_ordner_oeffnen(self) -> None:
         """Log-Ordner im Explorer/Finder/Dateimanager öffnen."""
@@ -3943,7 +4023,7 @@ class Hauptfenster(QMainWindow):
     # --- Ende ----------------------------------------------------------------------------------
     def closeEvent(self, ereignis) -> None:  # noqa: N802 (Qt-API)
         from PySide6.QtGui import QGuiApplication
-        if self.isVisible() and QGuiApplication.platformName() != "offscreen":
+        if self.isVisible() and QGuiApplication.platformName() != "offscreen" and not self._beenden_ohne_frage:
             sendet = bool(self.aussendung and self.aussendung.laeuft)
             antwort = QMessageBox.question(
                 self, "Quit HAM Operator Toolbox",

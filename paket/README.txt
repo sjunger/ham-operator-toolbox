@@ -48,8 +48,12 @@ Before you transmit:
 Your settings and your log
 --------------------------
 
-The program keeps your settings and your log (ADIF) in its own folder, not in this one. You can therefore
-replace this folder with a newer version at any time without losing anything:
+The program tells you when there is a new version. Click the green button at the bottom right (or menu
+HAM Operator Toolbox -> Check for updates ...) to download and install it. Own files in this folder are kept,
+except inside "_internal" and "licences".
+
+The program keeps your settings and your log (ADIF) in its own folder, not in this one. You can therefore also
+replace this folder with a newer version yourself at any time without losing anything:
 {ORDNER}
 
 If something does not work

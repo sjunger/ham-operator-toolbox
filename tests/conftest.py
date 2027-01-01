@@ -76,3 +76,13 @@ def keine_ausbreitungsdaten(monkeypatch):
     def _gesperrt(url):
         raise OSError("kein Netz im Test")
     monkeypatch.setattr(ausbreitung, "_holen", _gesperrt)
+
+
+@pytest.fixture(autouse=True)
+def keine_updatesuche(monkeypatch):
+    """Tests fragen GitHub nie nach Releases."""
+    from hamtoolbox.dienste import aktualisieren
+
+    def _gesperrt(url):
+        raise OSError("kein Netz im Test")
+    monkeypatch.setattr(aktualisieren, "_oeffnen", _gesperrt)
