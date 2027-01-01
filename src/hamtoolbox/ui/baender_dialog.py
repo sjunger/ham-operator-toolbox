@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
 from hamtoolbox.geraete.landesklassen import anzeige
 from hamtoolbox.dienste import baender as bd
 from hamtoolbox.dienste.baender import Band
+from hamtoolbox.ui.umbruch import platz_fuer_hinweis
 
 FARBE = {"fehler": "#b00020", "aus": "#9e9e9e", "empfang": "#e65100", "ok": ""}
 TEXT = {"fehler": "Error", "aus": "not offered", "empfang": "RX only", "ok": "TX possible"}
@@ -65,6 +66,8 @@ class EintragDialog(QDialog):
         self.laender.setPlaceholderText("empty = international; otherwise e.g. DL LX or EU (prefix per callsign, continent)")
         self.ausnahme = QLineEdit(b.bandplan_ausnahme)
         self.ausnahme.setPlaceholderText("only for established use outside the band plan (reason)")
+        for feld in (self.laender, self.ausnahme):
+            platz_fuer_hinweis(feld)
         f.addRow("Band", self.name)
         f.addRow("Mode", self.modus)
         f.addRow("Dial (USB)", self.dial)

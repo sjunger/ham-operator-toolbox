@@ -7,6 +7,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
                                QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
+from hamtoolbox.ui.umbruch import platz_fuer_hinweis
 
 SPALTEN = ["UTC", "kHz", "DX", "Country", "Mode", "Spotter", "Comment"]
 FARBEN = {"wunsch": "#2e7d32", "dxped": "#7b1fa2", "neu": "#1565c0", "gearbeitet": "#9e9e9e"}
@@ -25,6 +26,7 @@ class DXClusterFenster(QWidget):
         self.suche = QLineEdit()
         self.suche.setPlaceholderText("Search: callsign, country, mode …")
         self.suche.setClearButtonEnabled(True)
+        platz_fuer_hinweis(self.suche)
         self.nur_band = QCheckBox("current band only")
         self.nur_besondere = QCheckBox("only Wish List, DXpedition, new DXCC")
         self.zustand = QLabel("Off – Settings → Services → DX-Cluster")

@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QFormLayout, QGroup
 from hamtoolbox.modi.packet import aprs, ax25
 from hamtoolbox.modi.packet import verbindung as vb
 from hamtoolbox.ui import festbreit, hinterlegen
+from hamtoolbox.ui.umbruch import UmbruchZeile, gruppe, platz_fuer_hinweis
 
 SPALTEN = ("UTC", "From", "To", "Path", "Content", "APRS")
 
@@ -126,22 +127,20 @@ class PacketAnsicht(QWidget):
         # --- Verbindung (AX.25 verbindungsorientiert, Terminal) ---------------------------------------------
         gv = QGroupBox("Connection (terminal)")
         vl = QVBoxLayout(gv)
-        z = QHBoxLayout()
-        z.addWidget(QLabel("Connect to"))
+        z = UmbruchZeile()
         self.v_gegen = QLineEdit()
         self.v_gegen.setPlaceholderText("DB0XYZ-1")
         self.v_gegen.setMaximumWidth(110)
-        z.addWidget(self.v_gegen)
-        z.addWidget(QLabel("via"))
+        z.addWidget(gruppe(QLabel("Connect to"), self.v_gegen))
         self.v_ueber = QLineEdit()
         self.v_ueber.setPlaceholderText("Digipeater, e.g. DB0ABC")
-        z.addWidget(self.v_ueber, 1)
+        platz_fuer_hinweis(self.v_ueber)
+        z.addWidget(gruppe(QLabel("via"), self.v_ueber))
         self.v_verbinden = QPushButton("Connect")
         self.v_verbinden.clicked.connect(lambda _c=False: self._verbinden())
         self.v_trennen = QPushButton("Disconnect")
         self.v_trennen.clicked.connect(lambda _c=False: self.verbindung.trennen())
-        z.addWidget(self.v_verbinden)
-        z.addWidget(self.v_trennen)
+        z.addWidget(gruppe(self.v_verbinden, self.v_trennen))
         self.v_annehmen = QCheckBox("Accept calls")
         self.v_annehmen.setToolTip("Accept connection requests to your own callsign with SSID (transmits UA and "
                                    "acknowledgements without further click – only with TX enabled)")

@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QHBoxLayout, QHeade
 
 from hamtoolbox.ui import Teiler, hinterlegen
 from hamtoolbox.dienste.dxpeditionen import DXpedition, Kalender
+from hamtoolbox.ui.umbruch import platz_fuer_hinweis
 
 SPALTEN = ("Status", "Callsign", "Entity", "Start", "End", "QSL", "Frequencies", "Source")
 FARBE = {"QRV": "#1f5f2a", "upcoming": "#2a3f8f", "announced": "#4a4a4a"}
@@ -33,6 +34,7 @@ class DXpeditionFenster(QWidget):
         self.suche = QLineEdit()
         self.suche.setPlaceholderText("Search: callsign, entity, mode …")
         self.suche.setClearButtonEnabled(True)
+        platz_fuer_hinweis(self.suche)
         self.nur_qrv = QCheckBox("QRV only")
         self.laden = QPushButton("Reload")
         self.laden.setToolTip("Fetch NG3K ADXO and DX-World again (otherwise once a day)")

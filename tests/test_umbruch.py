@@ -99,3 +99,18 @@ def test_rain_scatter(app, monkeypatch):
     _pruefen(app, w, (1200,))
     assert w.teiler.orientation() == Qt.Orientation.Vertical
     w.close()
+
+
+def test_js8_passt_in_schmales_fenster(app):
+    from hamtoolbox.modi.js8 import protokoll
+    from hamtoolbox.ui.js8_ansicht import Js8Ansicht
+    w = Js8Ansicht(protokoll.Js8Einstellung())
+    assert w.minimumSizeHint().width() <= 900
+
+
+def test_eingabehinweise_ganz_lesbar(app):
+    """Platzhaltertexte in schmalen Zeilen: das Feld ist mindestens so breit wie der Text."""
+    from hamtoolbox.ui.dxcluster_ansicht import DXClusterFenster
+    from hamtoolbox.ui.dxped_ansicht import DXpeditionFenster
+    for w in (DXClusterFenster(), DXpeditionFenster()):
+        assert w.suche.minimumWidth() > w.suche.fontMetrics().horizontalAdvance(w.suche.placeholderText())

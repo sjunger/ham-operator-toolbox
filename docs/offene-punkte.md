@@ -348,8 +348,9 @@ der App heraus (Releases auf GitHub).
                 Schließen, verspätete alte Frequenz nach Neustart, nicht abgeholte rigctld-Meldungen (rigctld konnte
                 stehen bleiben). Ob das die Windows-Abstürze waren, ist offen; neu im Protokoll: Version, System,
                 reguläres Ende bzw. Hinweis auf abgebrochenen letzten Lauf
-              – Code 139 am Ende der lokalen Tests: Qt/PySide räumt beim Beenden übrig gebliebene Testfenster ab; beim
-                Beenden der App selbst (6 Läufe, Mac, ohne Bildschirm) trat es nicht auf
+              – Code 139 am Ende der lokalen Tests: Qt/PySide räumt beim Beenden übrig gebliebene Testfenster ab; die
+                Tests enden jetzt ohne dieses Aufräumen. Beim Beenden der App selbst (18 Läufe, Mac, ohne Bildschirm)
+                trat es nicht auf
       - [x] Repository öffentlich (06.12.), vorher geprüft: alter Name, Zugangsdaten, Pfade; E-Mail in allen
             Commits durch die GitHub-Noreply-Adresse ersetzt
       - [ ] macOS-Paket auf einem Mac ohne Homebrew prüfen (Zertifikate, Bibliotheken, „Dennoch öffnen“)

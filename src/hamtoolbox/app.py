@@ -52,6 +52,8 @@ def _absturz_protokoll(ordner) -> None:
             pass
 
     def thread_ausnahme(a) -> None:
+        if a.exc_type is RuntimeError and "Signal source has been deleted" in str(a.exc_value):
+            return                       # Fenster während einer laufenden Netzabfrage geschlossen: kein Fehler
         log.critical("Unhandled error in thread %s", a.thread.name if a.thread else "?",
                      exc_info=(a.exc_type, a.exc_value, a.exc_traceback))
 

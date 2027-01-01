@@ -26,3 +26,19 @@ def test_ausnahmen_landen_im_protokoll(tmp_path, monkeypatch, caplog):
     assert (tmp_path / "crash.log").exists()
     import faulthandler
     faulthandler.enable(sys.__stderr__)                           # wie vorher bei pytest
+
+
+def test_fenster_waehrend_netzabfrage_geschlossen(tmp_path, monkeypatch, caplog):
+    """Qt-Objekt schon gelöscht, wenn das Ergebnis kommt: kein Fehler im Protokoll; andere Fehler weiterhin."""
+    monkeypatch.setattr(sys, "excepthook", sys.excepthook)
+    monkeypatch.setattr(threading, "excepthook", threading.excepthook)
+    from hamtoolbox import app
+    app._absturz_protokoll(tmp_path)
+
+    def lauf(text):
+        raise RuntimeError(text)
+    for text in ("Signal source has been deleted", "echter Fehler"):
+        t = threading.Thread(target=lauf, args=(text,))
+        t.start()
+        t.join()
+    assert "echter Fehler" in caplog.text and "Signal source" not in caplog.text

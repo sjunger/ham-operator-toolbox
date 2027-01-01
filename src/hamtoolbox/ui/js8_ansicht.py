@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
 
 from hamtoolbox.modi.js8 import protokoll as p
 from hamtoolbox.modi.js8.modem import SUBMODI
+from hamtoolbox.ui.umbruch import UmbruchZeile, gruppe, platz_fuer_hinweis
 
 _SUBMODUS_TEXT = {k: f"{k} ({s.periode_s} s, {s.bandbreite_hz:.0f} Hz, down to {s.schwelle_db} dB)" for k, s in
                   SUBMODI.items()}
@@ -45,6 +46,8 @@ class Js8Einstellungen(QDialog):
         self.status.setPlaceholderText("e.g. QRV, IDLE")
         self.gruppen = QLineEdit(" ".join(e.gruppen))
         self.gruppen.setPlaceholderText("@GROUP/1 @NET …")
+        for feld in (self.info, self.gruppen):
+            platz_fuer_hinweis(feld)
         self.sperr = QLineEdit(" ".join(e.sperrliste))
         self.nur = QLineEdit(" ".join(e.nur_liste))
         self.hb_min = QSpinBox()
@@ -177,18 +180,17 @@ class Js8Ansicht(QWidget):
         self.kopf = QLabel("Choose a band with mode JS8")
         lay.addWidget(self.kopf)
 
-        oben = QHBoxLayout()
+        oben = UmbruchZeile()                # bricht bei schmalem Fenster um
         self.freigabe = QCheckBox("Enable TX")
         self.freigabe.setToolTip("Only then HAM Operator Toolbox transmits – including heartbeat acknowledgements and AUTO replies")
         self.freigabe.toggled.connect(self.freigabe_geaendert)
         oben.addWidget(self.freigabe)
-        oben.addWidget(QLabel("Speed"))
         self.submodus = QComboBox()
         for k, t in _SUBMODUS_TEXT.items():
             self.submodus.addItem(t, k)
         self.submodus.setCurrentIndex(max(0, self.submodus.findData(einst.submodus)))
         self.submodus.currentIndexChanged.connect(self._submodus)
-        oben.addWidget(self.submodus)
+        oben.addWidget(gruppe(QLabel("Speed"), self.submodus))
         self.mehrfach = QCheckBox("decode all")
         self.mehrfach.setToolTip("Receive Normal, Fast, Turbo and Slow at the same time (like multi-decode in JS8Call); "
                                  "transmission uses the chosen speed")
@@ -214,15 +216,12 @@ class Js8Ansicht(QWidget):
         self.hb_knopf.clicked.connect(self.heartbeat)
         self.cq_knopf = QPushButton("CQ")
         self.cq_knopf.clicked.connect(self.cq)
-        oben.addWidget(self.hb_knopf)
-        oben.addWidget(self.cq_knopf)
-        oben.addStretch(1)
+        oben.addWidget(gruppe(self.hb_knopf, self.cq_knopf))
         self.postfach_knopf = QPushButton("Inbox")
         self.postfach_knopf.clicked.connect(self._postfach)
-        oben.addWidget(self.postfach_knopf)
         einst_knopf = QPushButton("Station …")
         einst_knopf.clicked.connect(self._einstellungen)
-        oben.addWidget(einst_knopf)
+        oben.addWidget(gruppe(self.postfach_knopf, einst_knopf))
         lay.addLayout(oben)
 
         teiler = QSplitter(Qt.Orientation.Horizontal)
@@ -253,7 +252,7 @@ class Js8Ansicht(QWidget):
         self.verlauf = QTextBrowser()
         self.verlauf.setOpenLinks(False)
         ul.addWidget(self.verlauf, 1)
-        abfragen = QHBoxLayout()
+        abfragen = UmbruchZeile()
         self.gewaehlt = QLabel("No station selected (click a callsign)")
         abfragen.addWidget(self.gewaehlt)
         self._abfrageknoepfe = []
@@ -275,15 +274,13 @@ class Js8Ansicht(QWidget):
         mehr.setMenu(menue)
         abfragen.addWidget(mehr)
         self._abfrageknoepfe.append(mehr)
-        abfragen.addStretch(1)
         log_knopf = QPushButton("Log …")
         log_knopf.setToolTip("Log the QSO with the selected station (ADIF MFSK/JS8)")
         log_knopf.clicked.connect(lambda: self._station and self.loggen.emit(self._station))
-        abfragen.addWidget(log_knopf)
         self._abfrageknoepfe.insert(0, log_knopf)
         abwaehlen = QPushButton("Deselect")
         abwaehlen.clicked.connect(self.abwaehlen)
-        abfragen.addWidget(abwaehlen)
+        abfragen.addWidget(gruppe(log_knopf, abwaehlen))
         ul.addLayout(abfragen)
         eingabe = QHBoxLayout()
         self.eingabe = QPlainTextEdit()

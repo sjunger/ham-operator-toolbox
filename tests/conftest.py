@@ -95,3 +95,17 @@ def _ort_zuruecksetzen():
     bp.ORT.land, bp.ORT.region, bp.ORT.eigen, bp.ORT.locator = "DL", 1, False, ""
     yield
     bp.ORT.land, bp.ORT.region, bp.ORT.eigen, bp.ORT.locator = "DL", 1, False, ""
+
+
+def pytest_unconfigure(config):
+    """Nach dem letzten Test und dem Bericht ohne Qt-Aufräumen enden: Shiboken stürzt beim Abbau übrig gebliebener
+    Testfenster gelegentlich ab (Code 139) und verdeckte damit das Testergebnis."""
+    import sys
+    if "PySide6.QtWidgets" in sys.modules and hasattr(config, "_hamtoolbox_status"):
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(config._hamtoolbox_status)
+
+
+def pytest_sessionfinish(session, exitstatus):
+    session.config._hamtoolbox_status = int(exitstatus)

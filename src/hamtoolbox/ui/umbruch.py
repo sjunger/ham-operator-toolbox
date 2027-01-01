@@ -6,6 +6,12 @@ from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt
 from PySide6.QtWidgets import QBoxLayout, QFrame, QHBoxLayout, QLabel, QLayout, QScrollArea, QWidget
 
 
+def platz_fuer_hinweis(feld) -> None:
+    """Eingabefeld mindestens so breit wie sein Platzhaltertext (samt Löschknopf)."""
+    feld.setMinimumWidth(feld.fontMetrics().horizontalAdvance(feld.placeholderText())
+                         + (44 if feld.isClearButtonEnabled() else 20))
+
+
 def gruppe(*teile: QWidget) -> QWidget:
     """Elemente, die beim Umbruch zusammenbleiben (Bezeichnung und Feld)."""
     w = QWidget()

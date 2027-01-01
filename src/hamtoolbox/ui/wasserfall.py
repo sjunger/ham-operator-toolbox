@@ -141,7 +141,7 @@ class Ansicht(QWidget):
                     beste, abstand = b, a
         return beste
 
-    def setze_marker(self, name: str, x: float | None, farbe: str, text: str = "") -> None:
+    def setze_marker(self, name: str, x: float | None, farbe: str, text: str = "", hoehe: float = 0.85) -> None:
         if x is None:
             if name in self.marker:
                 for p in (self.spek, self.wf):
@@ -155,7 +155,7 @@ class Ansicht(QWidget):
                 linie = pg.InfiniteLine(angle=90, movable=False,
                                         pen=pg.mkPen(farbe, width=1, style=Qt.PenStyle.DashLine),
                                         label=text if p is self.spek else None,
-                                        labelOpts={"color": farbe, "position": 0.95})
+                                        labelOpts={"color": farbe, "position": hoehe})
                 linie._marker_name = name
                 p.addItem(linie)
                 if p is self.spek:
@@ -285,7 +285,7 @@ class Wasserfall(QWidget):
         self.dial_hz = dial_hz
         self.rx_audio_hz = rx_audio
         self.schmal.setze_marker("rx", rx_audio, "#5fd38d", "RX")
-        self.schmal.setze_marker("tx", tx_audio, "#ff6b6b", "TX")
+        self.schmal.setze_marker("tx", tx_audio, "#ff6b6b", "TX", 0.55)     # tiefer: RX und TX oft gleich
         self.breit.setze_marker("dial", dial_hz / 1e6, "#c39bd3", "Dial")
         self.breit.setze_marker("rx", (dial_hz + rx_audio) / 1e6, "#5fd38d", "")
         for i, f in enumerate(self.stoerlinien_hz):
