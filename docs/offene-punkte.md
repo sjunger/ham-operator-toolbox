@@ -278,7 +278,8 @@ der App heraus (Releases auf GitHub).
             und übersehen sie sonst; alles Übrige in einem Unterordner (_internal). README.txt, install.sh,
             Desktop shortcut.bat und CI-Prüfung anpassen; danach Version 0.19.0-beta.1 mit sauberer Nummer
             → umgesetzt (lokal geprüft mit macOS-Paket und nachgestelltem Windows-/Linux-Ordner)
-      - [ ] Release „v0.19.0-beta.4“ (01.01.2027): Hamlib 4.7.2 für Linux, Länderdatei, CQ im Wasserfall, UCRT64
+      - [x] Release „v0.19.0-beta.4“ (01.01.2027, Latest, CI-Lauf 53066777952):
+            Hamlib 4.7.2 für Linux, Länderdatei, CQ im Wasserfall, UCRT64
       - [x] Release „v0.19.0-beta.3“ (09.12.2026, Latest, CI-Lauf 48359179705, macOS-Job nach Runner-Engpass
             neu gestartet): Benutzerhandbuch als Manual.pdf in jedem ZIP
       - [x] Release „v0.19.0-beta.2“ (06.12.2026, Latest, CI-Lauf 47703777759): Rückmeldungen vom FTX-1-Test (Sendebalken, Zustände, Bandwechsel
