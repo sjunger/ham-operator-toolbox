@@ -14,6 +14,7 @@ Decoders and encoders (built from source into the libraries of this package)
   qracodes / Q65 (Nico Palermo, IV3NWV)                                      GPL-3.0+     part of WSJT-X
   libm17 (M17 Project)                                                       GPL-2.0+     https://github.com/M17-Project/libm17
   ardopcf (ARDOP modem; Rick Muething, John Wiseman, Peter LaRue)            MIT          https://github.com/pflarue/ardop
+  lq_lib (LQ8; Luis Quesada, HB9IPH)                                         MIT          https://github.com/lquesada/lq_lib
   Reed-Solomon coder in ardopcf (Simon Rockliff)                             free use     native/ardop/ardopcf/lib/rockliff/rrs.c
   pocketfft (Max-Planck-Society)                                             BSD-3-Clause https://gitlab.mpcdf.mpg.de/mtr/pocketfft
   FFTW                                                                       GPL-2.0+     https://www.fftw.org

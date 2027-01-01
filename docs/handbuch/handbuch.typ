@@ -407,6 +407,23 @@ FT2 (from the Decodium project) is a fast variant with shorter slots. It works l
 
 #bild("ft2", [FT2])
 
+== LQ8
+
+LQ8 (by HB9IPH) has the same 15 second slots as FT8 and is 50 Hz wide, but a contact needs only four transmissions:
+
+#table(columns: 2, [*Message*], [*Meaning*],
+  [CQ DL1ABC JO62], [general call (Tx6)],
+  [DL1ABC K1ABC FN42 -11], [answer with locator and report (Tx1)],
+  [K1ABC DL1ABC R-07], [report back (Tx3)],
+  [DL1ABC K1ABC 73], [confirmation (Tx5)])
+
+Double-click a station that calls CQ, then *Enable Tx*; Auto Seq does the rest. If you called CQ, your report is repeated
+until the 73 arrives, then the log window opens. If the other station repeats its report after your 73, it did not hear
+you: switch on *Enable Tx* once more. There are no contest messages. Reports are limited to -26 to +5 dB.
+
+LQ8 is new. It uses 7.084, 10.146, 14.084, 18.106, 21.084, 24.925 and 28.084 MHz; on 14.084 MHz there is also FT2. Both
+stations need a program with LQ8.
+
 = Q65, JT65, JT4 and FST4
 
 These modes reach further than FT8 with longer slots (30 to 120 seconds). They are used for VHF/UHF/microwave
@@ -720,5 +737,5 @@ what you did, what you expected and what happened, and attach the log files and,
 
 HAM Operator Toolbox is free software under the GNU General Public License, version 3 or later. It comes without any
 warranty. It contains codecs from WSJT-X (GPL-3.0) for Q65, JT65/JT4, MSK144, JTTY, WSPR, FST4 and FST4W, the JS8
-decoder from JS8Call (GPL-3.0), M17 channel coding from libm17 (GPL-2.0-or-later), ARDOP modem ardopcf (MIT), libcodec2 for FreeDV and M17 and
+decoder from JS8Call (GPL-3.0), M17 channel coding from libm17 (GPL-2.0-or-later), ARDOP modem ardopcf (MIT), LQ8 from lq_lib (MIT), libcodec2 for FreeDV and M17 and
 Hamlib for CAT. The licence texts of all parts are in the folder `licences` next to the program.

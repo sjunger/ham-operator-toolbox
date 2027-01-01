@@ -298,6 +298,7 @@ class Bedienung(QWidget):
         g = QGridLayout(tx)
         self.tx_text: list[QLineEdit] = []
         self.tx_wahl = QButtonGroup(self)
+        self.lq8 = False
         for i in range(6):
             wahl = QRadioButton(f"Tx{i + 1}")
             self.tx_wahl.addButton(wahl, i)
@@ -410,11 +411,31 @@ class Bedienung(QWidget):
         if an:
             self.setze_tx_index(5)
 
+    def setze_lq8(self, an: bool) -> None:
+        """LQ8: QSO mit vier Aussendungen, daher ohne Tx2 und Tx4; keine Contest-Nachrichten."""
+        if an == self.lq8:
+            return
+        self.lq8 = an
+        for i in (1, 3):
+            self.tx_wahl.button(i).setVisible(not an)
+            self.tx_text[i].setVisible(not an)
+        if an and self.tx_index in (1, 3):
+            self.setze_tx_index(5)
+        self.contest.setVisible(not an and not self.bake)
+        self.nummer.setVisible(not an and not self.bake and bool(self.contest_art))
+        self.nachrichten_erneuern()
+
     def nachrichten_erneuern(self) -> None:
         if self.bake:
             ruf = max(self.eigen_ruf.upper().split("/") or [""], key=len)     # WSPR: Grundrufzeichen
             for i, feld in enumerate(self.tx_text):
                 feld.setText(f"{ruf} {self.eigen_loc[:4].upper()} {self.bake_dbm}" if i == 5 else "")
+            return
+        if self.lq8:
+            from hamtoolbox.modi.nachrichten import lq8
+            for feld, text in zip(self.tx_text, lq8(self.eigen_ruf, self.eigen_loc, self.dx_ruf.text(),
+                                                    self.rapport.value())):
+                feld.setText(text)
             return
         from hamtoolbox.modi.nachrichten import contest
         nr = int(self.nr_qso) if getattr(self, "nr_qso", "").isdigit() else self.nummer.value()

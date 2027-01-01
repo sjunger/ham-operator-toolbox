@@ -23,7 +23,7 @@ _verbinden = socket.create_connection           # in Tests ersetzbar
 _SPOT = re.compile(r"^DX de\s+([A-Z0-9/\-#]+?)-?#?:\s+([\d.]+)\s+([A-Z0-9/]+)\s+(.*?)\s*(\d{4})Z(?:\s+([A-R]{2}\d{2}))?\s*$",
                    re.I)
 #: Betriebsart aus dem Kommentar → Familie der Bandauswahl
-_MODI = (("FT8", "FT8"), ("FT4", "FT4"), ("FT2", "FT2"), ("JS8", "JS8"), ("Q65", "Q65"), ("MSK144", "MSK144"),
+_MODI = (("FT8", "FT8"), ("FT4", "FT4"), ("FT2", "FT2"), ("LQ8", "LQ8"), ("JS8", "JS8"), ("Q65", "Q65"), ("MSK144", "MSK144"),
          ("JT65", "JT65"), ("JT4", "JT4"), ("FST4W", "FST4W"), ("FST4", "FST4"), ("WSPR", "WSPR"), ("PSK31", "PSK31"),
          ("PSK63", "PSK63"), ("PSK125", "PSK125"), ("BPSK31", "PSK31"), ("RTTY", "RTTY"), ("OLIVIA", "Olivia"),
          ("HELL", "HELL"), ("SSTV", "SSTV"), ("FREEDV", "FreeDV"), ("M17", "M17"), ("CW", "CW"))

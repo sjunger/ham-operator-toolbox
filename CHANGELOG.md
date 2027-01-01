@@ -25,6 +25,11 @@ versioning according to [Semantic Versioning](https://semver.org/).
   text, broadcast to all (FEC), ping, heard stations, bandwidth 200 to 2000 Hz. Other programs on the same computer can
   use the modem, for example Pat for Winlink (off by default, port 8515). Tested with two modems over a simulated
   channel, not yet on the air and not yet with Pat.
+- **LQ8** (HB9IPH, library lq_lib built in): weak-signal mode like FT8 (15 s, 50 Hz wide) with a contact in four
+  transmissions: CQ, call with locator and report, report, 73. Auto Seq follows this sequence; the station that called
+  CQ logs when the 73 arrives. Entries for 40 to 10 m with the frequencies from lq8.org. Logged as MFSK/LQ8; LoTW and
+  QRZ.com get DATA/LQ8 and eQSL gets MFSK, as lq8.org recommends. Checked against the reference messages of lq_lib
+  and with simulated noise, not yet on the air. The start time in the slot (0.5 s, as with FT8) is an assumption.
 - **FM handhelds on an audio adapter** (DigiRig Mobile, DigiRig Lite, AIOC): Settings → Devices → “Add FM handheld …”.
   Packet 1200 Bd and APRS, SSTV, and listening. The program keys the radio through the adapter; frequency and FM are
   set at the radio, the status bar shows the expected frequency. Modes that do not fit into an FM channel are blocked.
@@ -38,6 +43,7 @@ versioning according to [Semantic Versioning](https://semver.org/).
   experimental: the program asks before the first transmission.
 
 ### Fixed
+- Messages that contain your own callsign in angle brackets are now marked as addressed to you.
 - **Transceiver (CAT):** closing the connection while a frequency query was still running could cause an error in the
   background or open the connection again. After a restart of the reception, a late answer with the old frequency is
   now discarded.

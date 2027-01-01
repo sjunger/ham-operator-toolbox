@@ -105,6 +105,18 @@ def _post_datei(url: str, felder: dict, dateifeld: str, dateiname: str, inhalt: 
         return exc.code, exc.read().decode("utf-8", "replace") if exc.fp else str(exc)
 
 
+def _modus_fuer(dienst: str, satz: dict) -> dict:
+    """LQ8 steht noch nicht in der ADIF-Liste. Nach lq8.org nehmen LoTW und QRZ.com es als DATA/LQ8 an, eQSL nur als
+    MFSK ohne Untermodus (Stand 01.01.2027). Im eigenen Log bleibt MFSK/LQ8."""
+    if satz.get("SUBMODE", "").upper() != "LQ8":
+        return satz
+    if dienst in ("lotw", "qrz"):
+        return {**satz, "MODE": "DATA"}
+    if dienst == "eqsl":
+        return {k: v for k, v in satz.items() if k != "SUBMODE"}
+    return satz
+
+
 def qrz(schluessel: str, satz: dict, url: str = QRZ_URL) -> Ergebnis:
     try:
         code, text = _post(url, {"KEY": schluessel, "ACTION": "INSERT", "ADIF": logbuch.datensatz(satz)})
@@ -250,6 +262,7 @@ def udp_adif(ziel: str, satz: dict) -> Ergebnis:
 # --- zusammen ------------------------------------------------------------------------------------
 def senden(dienst: str, z: Zugaenge, saetze: list[dict], rufzeichen: str = "") -> list[Ergebnis]:
     """Datensätze an einen Dienst; je Datensatz ein Ergebnis (LoTW: ein Ergebnis für alle)."""
+    saetze = [_modus_fuer(dienst, s) for s in saetze]
     if dienst == "lotw":
         return [lotw(z.tqsl_pfad, z.lotw_standort, saetze)]
     aus = []

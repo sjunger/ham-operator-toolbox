@@ -74,7 +74,7 @@ def pruefe(server: str = STANDARD_SERVER, timeout: float = 3.0) -> Zeitpruefung:
 
 # --- Zeitraster -----------------------------------------------------------------------------------
 
-PERIODE_S = {"FT8": 15.0, "FT4": 7.5, "FT2": 3.75}
+PERIODE_S = {"FT8": 15.0, "FT4": 7.5, "FT2": 3.75, "LQ8": 15.0}
 
 
 @dataclass(frozen=True)

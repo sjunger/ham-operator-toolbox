@@ -19,6 +19,14 @@ def standard(eigen: str, locator: str, gegen: str = "", rapport: int = -10) -> l
     ]
 
 
+def lq8(eigen: str, locator: str, gegen: str = "", rapport: int = -10) -> list[str]:
+    """LQ8: QSO mit vier Aussendungen – CQ (Tx6), Anruf mit Locator und Rapport (Tx1), R+Rapport (Tx3), 73 (Tx5).
+    Tx2 und Tx4 gibt es nicht (leer). Rapport nur −26 … +5 dB."""
+    from hamtoolbox.modi.lq8 import RAPPORT
+    t = standard(eigen, locator, gegen, max(RAPPORT[0], min(RAPPORT[1], rapport)))
+    return [f"{t[0]} {t[1].split()[-1]}", "", t[2], "", t[4], t[5]]
+
+
 def contest(art: str, eigen: str, locator: str, gegen: str = "", rapport: int = -10, nummer: int = 1,
             rs: int = 59) -> list[str]:
     """Tx1–Tx6 im Contest-Betrieb wie WSJT-X.

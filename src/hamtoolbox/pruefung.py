@@ -8,7 +8,7 @@ import sys
 
 from hamtoolbox import nativ
 
-EIGENE = ["libftxc", "libdatvc", "libm17c", "libjs8c", "libjttyc", "libjtc", "libmskc", "libwsprc", "libfst4c"]
+EIGENE = ["libftxc", "libdatvc", "libm17c", "libjs8c", "libjttyc", "libjtc", "libmskc", "libwsprc", "libfst4c", "liblqc"]
 
 
 def _programm(pfad: str | None, *argumente: str) -> tuple[bool, str]:

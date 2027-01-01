@@ -71,7 +71,7 @@ def bewerten(ruf: str, text: str, snr: int, band: str, modus: str, eigen: str, l
     """Bewertung einer Dekodierung; `band`/`modus` in ADIF-Schreibweise (20m, FT8 bzw. MFSK/FT4 …);
     `dxped`: DXpedition aus dem Kalender, die zum Rufzeichen gehört (oder None)."""
     woerter = text.upper().split()
-    an_mich = bool(eigen) and eigen.upper() in woerter
+    an_mich = bool(eigen) and eigen.upper() in [w.strip("<>") for w in woerter]
     cq = bool(woerter) and woerter[0] == "CQ"
     b = Bewertung(art="an_mich" if an_mich else "cq" if cq else "")
     basis = _basis(ruf)

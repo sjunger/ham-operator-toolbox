@@ -9,6 +9,7 @@
 #  - libwsprc und hamtoolbox-wsprd: WSPR (WSJT-X lib/wsprd, C/Fortran)
 #  - libfst4c: FST4 und FST4W (WSJT-X, Fortran)
 #  - hamtoolbox-ardop: ARDOP-Modem (ardopcf, C)
+#  - liblqc:   LQ8 (lq_lib, C++)
 #  - libm17c:  M17-Kanalkodierung (libm17 des M17 Project, C)
 set -euo pipefail
 HIER="$(cd "$(dirname "$0")" && pwd)"
@@ -43,6 +44,10 @@ rm -f "$ZIEL"/hamtoolbox-ardop; cp "$HIER"/ardop/build/hamtoolbox-ardop "$ZIEL"/
 cmake -S "$HIER/m17" -B "$HIER/m17/build" -DCMAKE_BUILD_TYPE=Release -G Ninja >/dev/null
 cmake --build "$HIER/m17/build"
 rm -f "$ZIEL"/libm17c.*; cp "$HIER"/m17/build/libm17c.* "$ZIEL"/
+# LQ8: lq_lib (C++)
+cmake -S "$HIER/lq" -B "$HIER/lq/build" -DCMAKE_BUILD_TYPE=Release -G Ninja >/dev/null
+cmake --build "$HIER/lq/build"
+rm -f "$ZIEL"/liblqc.*; cp "$HIER"/lq/build/liblqc.* "$ZIEL"/
 # JS8: Eigen-Kopfdateien bei Bedarf holen (vendor/Eigen, nicht im Repository)
 "$HIER/../tools/js8_quellen.sh" >/dev/null
 cmake -S "$HIER/js8" -B "$HIER/js8/build" -DCMAKE_BUILD_TYPE=Release -G Ninja >/dev/null

@@ -88,6 +88,8 @@ def _adif_modus(m: str) -> tuple[str, str]:
     m = m.upper()
     if m in ("FT4", "FT2") or m.startswith("Q65"):
         return "MFSK", m if m in ("FT4", "FT2") else "Q65"      # FT2: Untermodus seit ADIF 3.1.7
+    if m == "LQ8":
+        return "MFSK", "LQ8"                 # so empfiehlt es lq8.org; noch nicht in der ADIF-Liste (01.01.2027)
     if m in ("PSK31", "PSK63", "PSK125"):
         return "PSK", m
     if m.startswith("RTTY"):

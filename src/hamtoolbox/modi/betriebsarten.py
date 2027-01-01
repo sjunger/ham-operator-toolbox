@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from hamtoolbox.modi import cw, fst4, ftx, hell, jt65, m17, msk144, olivia, psk, q65, rtty, wspr
+from hamtoolbox.modi import cw, fst4, ftx, hell, jt65, lq8, m17, msk144, olivia, psk, q65, rtty, wspr
 
 
 def ist_jtty(modus: str) -> bool:
@@ -72,6 +72,11 @@ FREEDATA_BELEGT = (1_500.0 - 1_270.0, 1_500.0 + 1_270.0)
 def ist_klartext(modus: str) -> bool:
     """Tastatur-Betriebsarten ohne Zeitraster, auf die Signalmitte abgestimmt (Reiter „PSK/RTTY/Olivia“, „HELL“)."""
     return ist_psk(modus) or ist_rtty(modus) or ist_olivia(modus) or ist_hell(modus)
+
+
+def ist_lq8(modus: str) -> bool:
+    """LQ8 (HB9IPH): 15 s, eigenes QSO mit vier Aussendungen."""
+    return lq8.ist_lq8(modus)
 
 
 def ist_q65(modus: str) -> bool:
@@ -148,6 +153,8 @@ def ist_msk(modus: str) -> bool:
 
 
 def bekannt(modus: str) -> bool:
+    if ist_lq8(modus):
+        return True
     if modus in ftx.PERIODE_S or ist_msk(modus) or ist_js8(modus) or ist_wspr(modus) or ist_fst4(modus):
         return True
     if ist_jt(modus):
@@ -181,6 +188,8 @@ def gueltig(modus: str) -> bool:
 
 
 def periode(modus: str) -> float:
+    if ist_lq8(modus):
+        return lq8.PERIODE_S
     if ist_wspr(modus):
         return float(wspr.PERIODE_S)
     if ist_fst4(modus):
@@ -195,6 +204,8 @@ def periode(modus: str) -> float:
 
 
 def dauer(modus: str) -> float:
+    if ist_lq8(modus):
+        return lq8.DAUER_S
     if ist_wspr(modus):
         return wspr.DAUER_S
     if ist_fst4(modus):
@@ -209,6 +220,8 @@ def dauer(modus: str) -> float:
 
 
 def startversatz(modus: str) -> float:
+    if ist_lq8(modus):
+        return lq8.STARTVERSATZ_S
     if ist_jtty(modus) or ist_cw(modus) or ist_tune(modus) or ist_sstv(modus) or ist_klartext(modus) \
             or ist_kgstv(modus) or ist_packet(modus) or ist_m17(modus) or ist_hoeren(modus):
         return 0.0
@@ -228,6 +241,8 @@ def startversatz(modus: str) -> float:
 
 
 def tonabstand(modus: str) -> float:
+    if ist_lq8(modus):
+        return lq8.TONABSTAND_HZ
     if ist_wspr(modus):
         return wspr.TONABSTAND
     if ist_fst4(modus):
@@ -242,6 +257,8 @@ def tonabstand(modus: str) -> float:
 
 
 def bandbreite(modus: str) -> float:
+    if ist_lq8(modus):
+        return lq8.BANDBREITE_HZ
     if ist_cw(modus):
         return cw.BANDBREITE
     if ist_tune(modus):
@@ -373,6 +390,8 @@ def phase_rate(text: str, modus: str) -> int:
 
 def phase12(text: str, modus: str) -> np.ndarray:
     """Phasenverlauf der Aussendung bei 12 kS/s mit Ton 0 bei 0 Hz (für den Sender)."""
+    if ist_lq8(modus):
+        return ftx.gfsk_phase(lq8.toene(text), "FT8", 0.0, ftx.RATE)     # gleiche 8-GFSK (BT 2,0) wie FT8
     if ist_cw(modus):
         return np.zeros(len(cw.huellkurve(text, cw.modus_aus_name(modus), ftx.RATE)))
     if ist_tune(modus):

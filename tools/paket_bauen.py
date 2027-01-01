@@ -250,6 +250,7 @@ def lizenzen(ziel: Path) -> None:
     for name, datei in [("wsjtx", "native/jt/wsjtx/COPYING"), ("js8call", "native/js8/js8call/COPYING"),
                         ("libm17", "native/m17/libm17/LICENSE"),
                         ("ardopcf", "native/ardop/ardopcf/LICENSE"),
+                        ("lq_lib", "native/lq/lq_lib/LICENSE"),
                         ("zf_log", "native/ardop/ardopcf/lib/zf_log/LICENSE"),
                         ("pocketfft", "native/libftx/third_party/pocketfft/LICENSE.md")]:
         (ziel / name).mkdir(exist_ok=True)

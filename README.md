@@ -9,7 +9,7 @@
 Software for digital amateur radio modes from 160 m to 3 cm (from DO6SJR).
 One window, inspired by WSJT-X; devices: CAT transceivers; experimental: HackRF One and ESP32-C5.
 
-**[Download](#download)** · **Status: version 0.19.0-beta.4.** Modes: FT8, FT4, FT2 (Decodium), JT65, JT4, Q65, MSK144, FST4, WSPR and FST4W (beacon,
+**[Download](#download)** · **Status: version 0.19.0-beta.4.** Modes: FT8, FT4, FT2 (Decodium), LQ8, JT65, JT4, Q65, MSK144, FST4, WSPR and FST4W (beacon,
 wsprnet.org), JTTY, PSK31/63/125, RTTY, Olivia, Feld-Hell, CW (beacon with level history for antenna alignment, CW
 decoder) and Tune, SSTV, KG-STV, packet radio (AX.25/APRS with acknowledgements, 300/1200/9600 Bd, connections with
 terminal; LoRa APRS experimental; APRS-IS iGate), FreeDV (700D/700E/1600), M17 (digital voice via FM), FreeDATA
@@ -33,7 +33,7 @@ when an external band filter is fitted (Band filter tick), with I/Q correction a
 
 Codecs from WSJT-X (GPL-3.0) for Q65, JT65/JT4, MSK144, JTTY, WSPR (wsprd), FST4 and FST4W, JS8 decoder from JS8Call
 (GPL-3.0), CW decoder from KV4P-HT and LoRa physical layer from SatSDR (both own projects), M17 channel coding from
-libm17 of the M17 Project (GPL-2.0-or-later), ARDOP modem ardopcf (MIT); voice for FreeDV and M17 with libcodec2.
+libm17 of the M17 Project (GPL-2.0-or-later), ARDOP modem ardopcf (MIT), LQ8 from lq_lib (MIT); voice for FreeDV and M17 with libcodec2.
 
 ## Download
 

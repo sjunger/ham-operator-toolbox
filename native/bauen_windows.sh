@@ -7,7 +7,7 @@
 #    gcc-fortran,cmake,ninja,fftw,boost,nasm,pkgconf}; FFTW kommt dann aus MSYS2,
 #    libusb, libhackrf, Hamlib, codec2 und ffmpeg werden auch dort aus dem Quelltext gebaut
 #
-# Ergebnis: dist/windows/_native mit libftxc.dll, libdatvc.dll, libm17c.dll, libjs8c.dll, libjttyc.dll, libjtc.dll,
+# Ergebnis: dist/windows/_native mit libftxc.dll, libdatvc.dll, libm17c.dll, liblqc.dll, libjs8c.dll, libjttyc.dll, libjtc.dll,
 # libmskc.dll, libwsprc.dll, libfst4c.dll, hamtoolbox-wsprd.exe, hamtoolbox-ardop.exe und den benötigten Laufzeit-DLLs (FFTW, libgfortran,
 # libstdc++, libgcc_s, libwinpthread, libquadmath). Unter Windows gehört der Inhalt nach src/hamtoolbox/_native.
 # Dazu die fremden Teile für Geräte und Sprache (native/windows/fremd.sh): libhackrf mit libusb, libcodec2 und
@@ -91,6 +91,7 @@ baue() {  # baue <Quellordner> <Bauordner-Name> [Ziel …]
 EXTRA=(-DBUILD_TESTING=OFF); baue "$HIER/libftx" ftx ftxc
 EXTRA=(); baue "$HIER/m17" m17
 baue "$HIER/ardop" ardop
+baue "$HIER/lq" lq
 "$HIER/../tools/js8_quellen.sh" >/dev/null
 [ -n "$BOOST_INC" ] || { echo "Boost-Kopfdateien fehlen (brew install boost) – oder BOOST_INC=… setzen"; exit 1; }
 EXTRA=(-DBOOST_INC="$BOOST_INC"); baue "$HIER/js8" js8
@@ -107,7 +108,7 @@ source "$HIER/windows/ffmpeg.sh"
 
 # --- einsammeln ----------------------------------------------------------------------------------------------------
 rm -f "$ZIEL"/*.dll "$ZIEL"/*.exe
-for f in ftx/libftxc.dll m17/libm17c.dll js8/libjs8c.dll jtty/libjttyc.dll jt/libjtc.dll msk/libmskc.dll \
+for f in ftx/libftxc.dll m17/libm17c.dll lq/liblqc.dll js8/libjs8c.dll jtty/libjttyc.dll jt/libjtc.dll msk/libmskc.dll \
          wspr/libwsprc.dll wspr/hamtoolbox-wsprd.exe fst4/libfst4c.dll libdatvc.dll \
          ardop/hamtoolbox-ardop.exe; do
   cp "$BAU/$f" "$ZIEL/"

@@ -22,7 +22,7 @@ from hamtoolbox.ui.frequenz import FrequenzAnzeige
 #: Betriebsarten ohne Bandeintrag (Frequenz im eigenen Reiter)
 SONDERMODI = ("DATV", "ATV", "Listen")
 #: Gruppen verwandter Betriebsarten in der Auswahl (kleine Überschrift, Trennstrich dazwischen)
-GRUPPEN = (("Weak signal", ("FT8", "FT4", "FT2", "Q65", "JT65", "JT4", "FST4", "MSK144")),
+GRUPPEN = (("Weak signal", ("FT8", "FT4", "FT2", "LQ8", "Q65", "JT65", "JT4", "FST4", "MSK144")),
            ("Beacons", ("FST4W", "WSPR")),
            ("Text", ("JS8", "JTTY", "PSK31", "PSK63", "PSK125", "RTTY", "Olivia", "HELL", "CW")),
            ("Image", ("SSTV", "KG-STV")),

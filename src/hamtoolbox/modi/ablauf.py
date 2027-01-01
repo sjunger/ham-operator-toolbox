@@ -20,7 +20,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from hamtoolbox.modi import betriebsarten as ba
-from hamtoolbox.modi import fst4, jt65, msk144, q65, wspr
+from hamtoolbox.modi import fst4, jt65, lq8, msk144, q65, wspr
 from hamtoolbox.modi.ftx import RATE, Dekodierung, FtxDecoder
 
 log = logging.getLogger(__name__)
@@ -141,6 +141,7 @@ class Dekodierer:
         self.toleranz = 1000
         self.gegen_loc = ""  # bei Driftsuche bis 5,5 kHz (Ablage experimenteller Empfänger)
         self._decoder: FtxDecoder | None = None
+        self._lq8: lq8.Lq8Decoder | None = None
         self._lock = threading.Lock()
         self._laeuft = 0
 
@@ -184,6 +185,10 @@ class Dekodierer:
                                                  self.eigen, self.gegen)
                     elif ba.ist_q65(slot.modus):
                         res = q65.dekodiere(audio, q65.modus_aus_name(slot.modus), self.f_min, min(f_max, 4800.0))
+                    elif ba.ist_lq8(slot.modus):
+                        if self._lq8 is None:
+                            self._lq8 = lq8.Lq8Decoder()
+                        res = self._lq8.dekodiere(audio, self.eigen, self.gegen, self.f_min, f_max)
                     else:
                         res = self._decoder.dekodiere(audio, slot.modus, self.eigen, self.gegen,
                                                       f_min=self.f_min, f_max=f_max)

@@ -896,7 +896,7 @@ class Hauptfenster(QMainWindow):
             return
         if passend and 0 < sp.freq_hz - dial <= 4_000:
             self.bedienung.rx_hz.setValue(int(round(sp.freq_hz - dial)))
-        if hasattr(self.bedienung, "dx_ruf") and familie(fam) in ("FT8", "FT4", "FT2", "Q65", "JT65", "JT4", "MSK144",
+        if hasattr(self.bedienung, "dx_ruf") and familie(fam) in ("FT8", "FT4", "FT2", "LQ8", "Q65", "JT65", "JT4", "MSK144",
                                                                    "FST4"):
             self.bedienung.dx_ruf.setText(sp.dx)
         self.statusBar().showMessage(f"DX cluster: {sp.dx} – {fam} set to {dial / 1e6:.6f} MHz")
@@ -1478,7 +1478,7 @@ class Hauptfenster(QMainWindow):
         # Meteor-Scatter-Planung nur bei MSK144 (Reiter links im Arbeitsplatz FT8 & Co.)
         ms = fam == "MSK144"
         # Sporadic-E (abschaltbar im Menü) bei FT8/FT4/Q65 auf den Es-Bändern
-        es = self.e.sitzung.es_reiter and fam in ("FT8", "FT4", "FT2", "Q65") and band in self.ES_BAENDER
+        es = self.e.sitzung.es_reiter and fam in ("FT8", "FT4", "FT2", "LQ8", "Q65") and band in self.ES_BAENDER
         from hamtoolbox.himmel import eme as ememodell
         em = self.e.sitzung.eme_reiter and fam in ("Q65", "JT65", "JT4") and band in ememodell.BAND_INDEX
         fl = self.e.sitzung.as_reiter and fam in ("FT8", "FT4", "FT2", "Q65", "MSK144", "JT65", "JT4") and \
@@ -1671,6 +1671,8 @@ class Hauptfenster(QMainWindow):
             self.bedienung.setze_bake(True, wsprmodul.dbm_aus_watt(ap.leistung_w if ap and ap.leistung_w else 0.01))
         elif self.bedienung.bake:
             self.bedienung.setze_bake(False)
+        self.qso.lq8 = ba.ist_lq8(b.modus)
+        self.bedienung.setze_lq8(self.qso.lq8)
         self.es.setze_frequenz(b.dial_hz / 1e6)
         self.ausbreitung.setze_frequenz(b.dial_hz)
         self.eme.setze_band(b.name, b.modus)
@@ -2225,7 +2227,7 @@ class Hauptfenster(QMainWindow):
         modus_adif = modus_adif[1] or modus_adif[0]
         for d in erg.dekodierungen:
             woerter = d.text.split()
-            an_mich = bool(eigen) and eigen in woerter
+            an_mich = bool(eigen) and eigen in [w.strip("<>") for w in woerter]
             dxped = self._dxped.finde(d.sender) if d.sender else None
             bew = filtermodul.bewerten(d.sender, d.text, d.snr_db, adif.band(dial + d.freq_hz), modus_adif, eigen,
                                        d.locator, self.e.filter, gearbeitet, self._laender, dxped)
@@ -2276,6 +2278,9 @@ class Hauptfenster(QMainWindow):
         self._kontrolle_eigene_aussendung(erg)
         if self.qso.auf_dekodierungen(erg.dekodierungen, erg.beginn, dial):
             self._qso_anzeigen()
+            if self.qso.lq8 and self.qso.fertig:          # LQ8: vollständig mit dem empfangenen 73
+                self.bedienung.enable_tx.setChecked(False)
+                QTimer.singleShot(0, self._loggen)
 
     def _wsprnet_melden(self, erg, dial: float) -> None:
         """WSPR/FST4W: empfangene Baken an wsprnet.org (nur eingeschaltet, mit Rufzeichen, echter Empfänger)."""
@@ -2344,7 +2349,7 @@ class Hauptfenster(QMainWindow):
             self.e.contest.contest_id = {"eu_vhf": "EU-VHF", "ww_digi": "WW-DIGI"}[self.e.contest.art]
         self.qso.contest, self.qso.naechste_nr = self.e.contest.art, self.e.contest.naechste_nr
         self.bedienung.contest_art = self.e.contest.art
-        self.bedienung.nummer.setVisible(bool(self.e.contest.art))
+        self.bedienung.nummer.setVisible(bool(self.e.contest.art) and not self.bedienung.lq8)
         self.bedienung.nachrichten_erneuern()
         if speichern:
             self._einstellungen_merken_js8()
