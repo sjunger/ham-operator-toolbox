@@ -317,6 +317,8 @@ frequency is set to the usual frequency of the mode on that band. Click *Start R
 - *Receiver* and *Transmitter*: the devices from Settings. *Start RX* starts and stops reception.
 - *Mode* and *Band*: the band list shows only the bands of the chosen mode. Entries you may not transmit on with
   your licence class are marked "RX only"; a gray *RX ONLY* label then appears next to the band.
+  Entries with a country code, such as "70 cm JA", are offered only in that country. In the United Kingdom 431–432 MHz
+  is blocked within 100 km of London; the program checks this with your locator.
 - *Dial*: the frequency display. Turn the mouse wheel over a digit to change it, or type a frequency.
 - *Clock and period bar*: UTC time, even or odd slot and the second within the slot. The bar turns *red* while
   the program transmits.

@@ -10,6 +10,10 @@ versioning according to [Semantic Versioning](https://semver.org/).
 - Releases are signed with the GPG key of the project. From this version on the program offers only signed versions and
   installs only files that match the signature. GPG is not needed on your computer. README.md tells how to check a
   download by hand.
+- Japan: FT8 and FT4 on the frequencies customary there: 144.460, 430.510 and 1296.600 MHz; APRS 9600 Bd on 144.640 MHz.
+  They are offered only with a Japanese callsign.
+- United Kingdom: 431–432 MHz is blocked within 100 km of Charing Cross, London, also for guests. The program checks this
+  with your locator; a 4-character locator is blocked if any part of its square is within the radius.
 
 ### Changed
 - Japan: the band segments of the ministry (Notice 80/2023, as amended in July 2025) are now checked: CW segments, narrow
@@ -19,6 +23,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
   on 6 cm; 24.05–24.15 GHz is blocked because it needs the written consent of Ofcom.
 
 ### Fixed
+- Japan: APRS 1200 Bd is now on 144.660 MHz. Until now the band table had 144.640 MHz, which is the 9600 Bd channel there.
+  A frequency you changed yourself is kept.
 - Mac: an update now also replaces the manual, README.txt, Change.txt and the licences if the program is still in the
   unzipped folder. Until now only the program itself was replaced.
 

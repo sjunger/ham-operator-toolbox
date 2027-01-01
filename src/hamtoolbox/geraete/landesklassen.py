@@ -158,7 +158,7 @@ def _uk() -> Landesrecht:
     grund = tuple(z for z in mittel if z.bis <= 440_000_000 or 10_000_000_000 <= z.von < 10_500_000_000)
     return Landesrecht("United Kingdom", "Ofcom OFW611, 2024", (
         Klasse("Full", voll, "A"), Klasse("Intermediate", mittel), Klasse("Foundation", grund + _m((2400, 2450), (5650, 5680), (5755, 5765), (5820, 5830)))),
-        "431–432 MHz not within 100 km of Charing Cross, London (not checked)")
+        "431–432 MHz is blocked within 100 km of Charing Cross, London (checked with your locator)")
 
 
 #: DXCC-Hauptpräfix → Land mit gemeinsamen Klassen
@@ -217,6 +217,32 @@ def im_ausland(wert: str) -> str:
     """Klasse nach CEPT (A, E, N) für Gastbetrieb; „“, wenn für die nationale Klasse nichts belegt ist."""
     k = finde(wert)
     return k.cept if k else wert if wert in ("A", "E", "N") else ""
+
+
+#: Charing Cross, London (Breite, Länge): 431–432 MHz im Umkreis von 100 km nicht verfügbar (OFW611, Schedule 1)
+_CHARING_CROSS = (51.5073, -0.1276)
+_LONDON_KM = 100.0
+
+
+def _abstand_feld_km(locator: str, lat: float, lon: float) -> float:
+    """Entfernung vom nächstgelegenen Punkt des Locator-Felds (ein grobes Feld zählt damit vorsichtig)."""
+    from hamtoolbox.dienste.standort import entfernung_richtung, maidenhead_to_latlon
+    loc = locator.strip()
+    mitte_lat, mitte_lon = maidenhead_to_latlon(loc)
+    hoch = {2: 10.0, 4: 1.0, 6: 2.5 / 60, 8: 0.25 / 60}[len(loc)] / 2          # halbe Höhe; Breite doppelt so groß
+    return entfernung_richtung(lat, lon, min(max(lat, mitte_lat - hoch), mitte_lat + hoch),
+                               min(max(lon, mitte_lon - 2 * hoch), mitte_lon + 2 * hoch))[0]
+
+
+def oertliche_sperre(praefix: str, locator: str, von: float, bis: float) -> str | None:
+    """Örtliche Einschränkung am eigenen Standort: UK 431–432 MHz rund um London. Ohne gültigen Locator in England gesperrt."""
+    if familie(praefix) != "G" or bis <= 431_000_000 or von >= 432_000_000:
+        return None
+    from hamtoolbox.dienste.standort import is_maidenhead
+    regel = "431–432 MHz is not available within 100 km of Charing Cross, London"
+    if not is_maidenhead(locator or ""):
+        return f"{regel}: please enter your locator in the profile" if praefix.upper().lstrip("*") == "G" else None
+    return f"{regel} (your locator: {locator.strip()})" if _abstand_feld_km(locator, *_CHARING_CROSS) <= _LONDON_KM else None
 
 
 def grund(praefix: str, wert: str, von: float, bis: float, bandbreite_hz: float, art: str) -> str | None:

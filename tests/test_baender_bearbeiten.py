@@ -86,7 +86,7 @@ def test_laenderspezifische_eintraege():
     dl, ja, k = aprs("DL", "EU"), aprs("JA", "AS"), aprs("K", "NA")
     assert ("70 cm", 432_500_000) in dl and ("2 m", 144_800_000) in dl
     assert not any(f in (144_390_000, 144_640_000) for _, f in dl)
-    assert ("2 m JA", 144_640_000) in ja and ("70 cm", 432_500_000) not in ja and ("2 m", 144_800_000) not in ja
+    assert {("2 m JA", 144_660_000), ("2 m JA", 144_640_000)} <= ja and ("70 cm", 432_500_000) not in ja and ("2 m", 144_800_000) not in ja
     assert ("2 m K", 144_390_000) in k
     for m in (dl, ja, k):                               # international: ISS, Kurzwelle, 10 m
         assert {("2 m ISS", 145_825_000), ("20 m", 14_099_600), ("10 m", 29_250_000)} <= m
@@ -94,3 +94,19 @@ def test_laenderspezifische_eintraege():
     assert bd.land_ersatz("DO6SJR") == ("DL", "EU") and bd.land_ersatz("JA1ABC")[0] == "JA"
     b = [x for x in alle if x.laender][0]
     assert bd.lade_text(bd.als_text([b], 1))[0].laender == b.laender
+
+
+def test_japan_aprs_wird_berichtigt():
+    """Bis Vorlage 26 stand APRS 1200 Bd in Japan auf dem 9600-Bd-Kanal; eigene Frequenzen bleiben."""
+    alt = [b for b in bd.lade_text(bd.vorlage_text()) if b.modus in ("FT8", "PACKET") and not b.laender]
+    for eigen, soll in ((144_640_000, 144_660_000), (144_700_000, 144_700_000)):
+        ja = bd.Band("2 m JA", "PACKET", eigen, laender=("JA",))
+        neu = bd.ergaenzen(bd.als_text([*alt, ja], 26), bd.vorlage_text())
+        werte = {b.schluessel: b.dial_hz for b in bd.lade_text(neu)}
+        assert werte["2 m JA|PACKET"] == soll and werte["70 cm JA|FT8"] == 430_510_000
+        assert bd.ergaenzen(neu, bd.vorlage_text()) == neu
+
+
+def test_band_ohne_landeskuerzel():
+    assert bd.Band("70 cm JA", "FT8", 430_510_000, laender=("JA",)).basis == "70 cm"
+    assert bd.Band("2 m ISS", "PACKET", 145_825_000).basis == "2 m ISS" and bd.Band("70 cm", "FT8", 1).basis == "70 cm"

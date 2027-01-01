@@ -1157,6 +1157,8 @@ class Hauptfenster(QMainWindow):
     # --- Einstellungen und Station -------------------------------------------------------------
     def _station_uebernehmen(self) -> None:
         s = self.e.station
+        from hamtoolbox.geraete import bandplan as bp
+        bp.ORT.locator = s.locator
         if hasattr(self, "regen"):
             self.regen.eigen.setText(s.locator)
         if hasattr(self, "jtty"):
@@ -1385,6 +1387,7 @@ class Hauptfenster(QMainWindow):
         # Ort der Aussendung: Land (Gastland bei Präfix) und IARU-Region (Einstellung oder aus dem Land)
         from hamtoolbox.geraete import bandplan as bp
         bp.ORT.land, bp.ORT.eigen = praefix or "DL", eigen
+        bp.ORT.locator = self.e.station.locator
         bp.ORT.region = self.e.station.region or bp.region_aus(praefix, kontinent)
         self._ort_anzeigen()
         for b in baender.fuer_land(self.baender, praefix, kontinent):
@@ -1658,35 +1661,35 @@ class Hauptfenster(QMainWindow):
         self.e.sitzung.rs_reiter = an
         b = self.kopf.aktuelles_band
         if b is not None:
-            self._reiter_fuer(b.modus, b.name)
+            self._reiter_fuer(b.modus, b.basis)
 
     def _ausbreitung_reiter(self, an: bool) -> None:
         self.e.sitzung.ausbreitung_reiter = an
         b = self.kopf.aktuelles_band
         if b is not None:
-            self._reiter_fuer(b.modus, b.name)
+            self._reiter_fuer(b.modus, b.basis)
 
     def _as_reiter(self, an: bool) -> None:
         self.e.sitzung.as_reiter = an
         b = self.kopf.aktuelles_band
         if b is not None:
-            self._reiter_fuer(b.modus, b.name)
+            self._reiter_fuer(b.modus, b.basis)
 
     def _eme_reiter(self, an: bool) -> None:
         self.e.sitzung.eme_reiter = an
         b = self.kopf.aktuelles_band
         if b is not None:
-            self._reiter_fuer(b.modus, b.name)
+            self._reiter_fuer(b.modus, b.basis)
         self._eme_doppler()
 
     def _es_reiter(self, an: bool) -> None:
         self.e.sitzung.es_reiter = an
         b = self.kopf.aktuelles_band
         if b is not None:
-            self._reiter_fuer(b.modus, b.name)
+            self._reiter_fuer(b.modus, b.basis)
 
     def _band(self, b: baender.Band) -> None:
-        self._reiter_fuer(b.modus, b.name)
+        self._reiter_fuer(b.modus, b.basis)
         if ba.ist_bake(b.modus):                  # WSPR/FST4W: Leistung aus der Ausrüstung (ohne Angabe 10 mW)
             from hamtoolbox.dienste import profile as pm
             from hamtoolbox.modi import wspr as wsprmodul

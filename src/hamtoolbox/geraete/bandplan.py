@@ -36,6 +36,7 @@ class Ort:
     land: str = "DL"
     region: int = 1
     eigen: bool = False      # Land des eigenen Rufzeichens (kein Gastbetrieb), siehe `landesklassen`
+    locator: str = ""        # eigener Standort (Profil), für örtliche Sperren
 
 
 ORT = Ort()
@@ -301,6 +302,9 @@ def genehmigung(klasse: str, von: float, bis: float, bandbreite_hz: float, art: 
     if ORT.region not in REGIONEN_MIT_BANDPLAN:
         return f"Band plan of IARU Region {ORT.region} not yet available – RX only"
     from hamtoolbox.geraete import landesklassen
+    oertlich = landesklassen.oertliche_sperre(ORT.land, ORT.locator, von, bis)      # auch für Gäste
+    if oertlich:
+        return oertlich
     if ORT.eigen and landesklassen.land(ORT.land) is not None:
         return landesklassen.grund(ORT.land, klasse, von, bis, bandbreite_hz, art)
     if ":" in klasse:                        # nationale Klasse eines anderen Lands: nur mit CEPT-Entsprechung

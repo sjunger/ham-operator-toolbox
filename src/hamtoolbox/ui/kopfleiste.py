@@ -408,7 +408,9 @@ class Kopfleiste(QWidget):
         from hamtoolbox.dienste import adif
         ziel = adif.band(dial_hz).lower()
         kandidaten = [b for b in self._baender
-                      if familie(b.modus) == fam and b.name.replace(" ", "").lower() == ziel]
+                      if familie(b.modus) == fam and b.basis.replace(" ", "").lower() == ziel]
+        # erst Einträge mit Sendeerlaubnis, dann der nächstgelegene
+        kandidaten.sort(key=lambda b: (b.schluessel in self._nur_empfang, abs(b.dial_hz - dial_hz)))
         if not ziel or not kandidaten:
             return False
         if self.modus.currentText() != fam:

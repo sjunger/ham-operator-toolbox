@@ -25,7 +25,7 @@
 # Feld-Hell: Signalmitte bei der TX-Audiofrequenz über Dial; Dial so, dass bei 1500 Hz die Frequenz des
 # Feld Hell Club bzw. des DARC-Hell-Contests (80 m 3,580–3,600, 40 m 7,040–7,050 MHz) getroffen wird.
 
-version = 26
+version = 27
 
 # --- 160 m -------------------------------------------------------------------------------------
 [[band]]
@@ -1319,8 +1319,61 @@ laender = ["K"]
 [[band]]
 name = "2 m JA"
 modus = "PACKET"
-dial_mhz = 144.64
+dial_mhz = 144.66
 hinweis = "APRS Japan: AX.25 1200 Bd AFSK via FM, dial = channel center"
+laender = ["JA"]
+
+[[band]]
+name = "2 m JA"
+modus = "PACKET-9600"
+dial_mhz = 144.64
+experimentell = true
+hinweis = "APRS Japan: 9600 Bd G3RUH via FM, dial = channel center"
+laender = ["JA"]
+
+# Japan: in Japan übliche Frequenzen (KANHAM-Vortrag JF1RPZ 2026, Listen von JS2IIU und michinoku-lab, 2023/2025);
+# 432,174 MHz ist dort für schmale Aussendungen nicht erlaubt, 1296,174 MHz nur für EME
+
+[[band]]
+name = "2 m JA"
+modus = "FT8"
+dial_mhz = 144.46
+hinweis = "Customary frequency for contacts within Japan"
+laender = ["JA"]
+
+[[band]]
+name = "2 m JA"
+modus = "FT4"
+dial_mhz = 144.46
+hinweis = "Customary frequency for contacts within Japan"
+laender = ["JA"]
+
+[[band]]
+name = "70 cm JA"
+modus = "FT8"
+dial_mhz = 430.51
+hinweis = "Customary frequency for contacts within Japan"
+laender = ["JA"]
+
+[[band]]
+name = "70 cm JA"
+modus = "FT4"
+dial_mhz = 430.51
+hinweis = "Customary frequency for contacts within Japan"
+laender = ["JA"]
+
+[[band]]
+name = "23 cm JA"
+modus = "FT8"
+dial_mhz = 1296.6
+hinweis = "Customary frequency for contacts within Japan"
+laender = ["JA"]
+
+[[band]]
+name = "23 cm JA"
+modus = "FT4"
+dial_mhz = 1296.6
+hinweis = "Customary frequency for contacts within Japan"
 laender = ["JA"]
 
 [[band]]

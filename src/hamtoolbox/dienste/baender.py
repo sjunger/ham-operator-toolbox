@@ -36,6 +36,12 @@ class Band:
         return f"{self.name}|{self.modus}"
 
     @property
+    def basis(self) -> str:
+        """Band ohne Landeskürzel: „70 cm JA“ (nur in Japan angeboten) → „70 cm“."""
+        kopf, _, ende = self.name.rpartition(" ")
+        return kopf if kopf and ende.upper() in self.laender else self.name
+
+    @property
     def abstimm_hz(self) -> int:
         """Frequenz am Gerät (bei Konvertern dial − lo)."""
         return self.dial_hz - self.lo_hz
@@ -120,12 +126,32 @@ def entfernte(text: str) -> list[str]:
         return []
 
 
+#: Falsche Frequenzen früherer Vorlagen: Schlüssel → (behoben in Version, alt, neu)
+_BERICHTIGT = {"2 m JA|PACKET": (27, 144_640_000, 144_660_000)}         # 144,64 ist in Japan der 9600-Bd-Kanal
+
+
+def _berichtigen(text: str, v_alt: int) -> str:
+    """Nur unveränderte Vorlagewerte berichtigen; vom Nutzer geänderte Frequenzen bleiben."""
+    import re
+    teile = text.split("[[band]]")
+    for i, teil in enumerate(teile[1:], 1):
+        try:
+            b = lade_text("[[band]]" + teil)[0]
+        except (BandFehler, tomllib.TOMLDecodeError):
+            continue
+        seit, alt, neu = _BERICHTIGT.get(b.schluessel, (0, 0, 0))
+        if v_alt < seit and b.dial_hz == alt:
+            teile[i] = re.sub(r"(?m)^(\s*dial_mhz\s*=\s*)[\d._]+", lambda m: m[1] + _mhz(neu), teil, count=1)
+    return "[[band]]".join(teile)
+
+
 def ergaenzen(benutzer: str, vorlage: str) -> str:
     """Neue Einträge einer neueren Vorlage an die Benutzertabelle anhängen; vorhandene (auch geänderte)
     Einträge bleiben, die Version wird angehoben. In der Liste `entfernt` gemerkte Einträge kommen nicht zurück."""
     v_alt, v_neu = _version(benutzer), _version(vorlage)
     if v_alt >= v_neu:
         return benutzer
+    benutzer = _berichtigen(benutzer, v_alt)
     vorhanden = {b.schluessel for b in lade_text(benutzer)} | set(entfernte(benutzer))
     neu = []
     for block in _bloecke(vorlage):

@@ -92,6 +92,6 @@ def keine_updatesuche(monkeypatch):
 def _ort_zuruecksetzen():
     """Ort der Aussendung (Land, Region) ist global und wird vom Hauptfenster gesetzt: je Test frisch."""
     from hamtoolbox.geraete import bandplan as bp
-    bp.ORT.land, bp.ORT.region, bp.ORT.eigen = "DL", 1, False
+    bp.ORT.land, bp.ORT.region, bp.ORT.eigen, bp.ORT.locator = "DL", 1, False, ""
     yield
-    bp.ORT.land, bp.ORT.region, bp.ORT.eigen = "DL", 1, False
+    bp.ORT.land, bp.ORT.region, bp.ORT.eigen, bp.ORT.locator = "DL", 1, False, ""

@@ -167,3 +167,24 @@ def test_hauptfenster_und_profildialog(tmp_path, monkeypatch):
     seite._klassen()
     assert seite.klasse.currentText() == "Technician"                 # beim Tippen nicht verloren
     f.close()
+
+
+def test_japan_eigene_frequenzen_senden():
+    eigen("JA", 3)
+    ja = [b for b in baender.lade_text(baender.vorlage_text()) if b.laender == ("JA",)]
+    assert {(b.basis, b.modus) for b in ja} >= {(x, m) for x in ("2 m", "70 cm", "23 cm") for m in ("FT8", "FT4")}
+    for b in ja:
+        for klasse in ("JA:1st Class", "JA:4th Class"):
+            assert sender.sendebewertung(b, klasse, False) == (True, ""), (b.schluessel, klasse)
+
+
+@pytest.mark.parametrize("locator,geht", [
+    ("IO91wm", False), ("IO91", False), ("JO01", False), ("JO02", False),       # London; Felder, die in den Kreis reichen
+    ("IO91hm", False), ("IO91dm", True), ("IO81xo", True), ("IO83", True), ("IO93", True), ("", False), ("JO02af", False)])
+def test_uk_london(locator, geht):
+    for heimisch, klasse in ((True, "G:Full"), (False, "A")):                     # auch Gäste
+        bp.ORT.land, bp.ORT.region, bp.ORT.eigen, bp.ORT.locator = "G", 1, heimisch, locator
+        assert frei(klasse, 431.5) is geht and frei(klasse, 430.9) and frei(klasse, 432.174)
+        assert frei(klasse, 430.999) is geht                                       # reicht in den Abschnitt
+    bp.ORT.land, bp.ORT.locator = "GM", ""
+    assert lk.oertliche_sperre("GM", "", 431.5e6, 431.6e6) is None and lk.oertliche_sperre("DL", "", 431.5e6, 431.6e6) is None

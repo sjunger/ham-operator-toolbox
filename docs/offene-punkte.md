@@ -142,9 +142,12 @@ gelöscht, bis es im Changelog steht.
 - [x] **Bandgrenzen weiterer Länder** (01.01.2027): `geraete/landesklassen.py` – nationale Klassen für USA, Kanada,
       Australien, Japan, UK im eigenen Land (statt Gast mit A/E/N); übrige Länder: Bänder der DARC-Länderliste. Offen:
   - [x] UK gegen das Ofcom-Heft OFW611 (21.02.2024, Kopie bei wiki.oarc.uk) geprüft (01.01.2027): Foundation auf 5,7 GHz
-        ergänzt, 24,05–24,15 GHz gesperrt. Offen: 431–432 MHz im Umkreis von 100 km um London nur als Hinweis
+        ergänzt, 24,05–24,15 GHz gesperrt. 431–432 MHz im Umkreis von 100 km um London wird anhand des Locators gesperrt
   - [x] Japan je Abschnitt nach der Bekanntmachung 80/2023, Fassung Juli 2025 (01.01.2027); Satelliten-, EME- und
         Relaisabschnitte nur als Hinweis
+  - [x] Japanische Frequenzen (01.01.2027): FT8/FT4 auf 144,460, 430,510 und 1296,600 MHz, APRS 1200 Bd auf 144,660
+        (war falsch 144,640), 9600 Bd auf 144,640. Offen: andere schmale Betriebsarten auf 70 cm (JT65, MSK144, RTTY,
+        SSTV …), dafür keine ausreichend belegte Frequenz; JARL bittet um FT8 auf 7,030–7,037 statt 7,041 MHz
   - [ ] Leistungsgrenzen je Klasse werden nirgends geprüft; weitere Länder nach Bedarf
 - [x] **LQ8** (01.01.2027): lq_lib (MIT, native/lq) mit eigenem Aufsatz für Frequenz, Zeit und S/N; QSO in vier
       Aussendungen, 40–10 m, Logdienste nach lq8.org. Töne gleich den 49 Referenznachrichten, Schwelle im Rauschen −21 dB.
