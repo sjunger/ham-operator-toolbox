@@ -113,3 +113,31 @@ def test_reiter_und_doppler_nachfuehrung():
     f.kopf.modus.setCurrentText("Q65")
     assert not sichtbar()
     f.close()
+
+
+def test_eme_reiter_passt_in_ein_schmales_fenster():
+    """Kein Text abgeschnitten, von der Mindestbreite bis zum breiten Fenster; Umordnen in beide Richtungen."""
+    from PySide6.QtWidgets import QApplication, QLabel
+    app = QApplication.instance() or QApplication([])
+    from hamtoolbox.ui.eme_ansicht import EmeAnsicht
+    a = EmeAnsicht()
+    try:
+        a._takt.stop()
+        a.g_loc.setText("FN20")
+        a.show()
+        app.processEvents()
+        assert a.minimumSizeHint().width() <= 560
+        a._echo_ereignis("zustand", "Cycle 1")
+        a.w_echo["Offset (vs. tone + Doppler)"].setText("-12.3 Hz (last cycle -12.3 Hz)")
+        a.w_echo["Echo S/N (2500 Hz) single / averaged"].setText("-22.2 dB / -22.2 dB")
+        for breite in (a.minimumSizeHint().width(), 750, 1100, 600):
+            a.resize(breite, 760)
+            for i in range(a.unter.count()):
+                a.unter.setCurrentIndex(i)
+                for _ in range(4):
+                    app.processEvents()
+                for w in a.unter.widget(i).findChildren(QLabel):
+                    if w.isVisible() and w.text() and not w.wordWrap():
+                        assert w.width() >= w.sizeHint().width() - 1, (breite, a.unter.tabText(i), w.text())
+    finally:
+        a.close()

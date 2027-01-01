@@ -165,8 +165,9 @@ gelöscht, bis es im Changelog steht.
         nicht offen. Vorher klären: Rechtslage und ob es mit künftigen VARA-Versionen kompatibel bleibt
       – LQ8: FT8-ähnlich von HB9IPH, QSO in 4 Aussendungen (60 s), Spezifikation arxiv.org/abs/2609.06427; 20 m auf
         14,084 MHz – dort liegt bei uns schon FT2. ADIF-Eintrag laut Suche noch nicht offiziell
-- [ ] EME-Reiter, Seite Budget: unter etwa 1630 Pixel Fensterbreite sind Beschriftungen und Werte der Übersicht
-      abgeschnitten (gesehen 01.01.2027 bei 1400 Pixel, schon vor der Leistungsanzeige so)
+- [x] EME-Reiter erzwang rund 1640 Pixel Fensterbreite, sonst abgeschnittene Texte (01.01.2027): Seiten ordnen sich um,
+      Fenster bis 1133 Pixel möglich
+- [ ] Airplane Scatter erzwingt noch 1452, der Wasserfall-Reiter 1314 Pixel Fensterbreite (gemessen 01.01.2027)
 - [x] APRS: automatische Bestätigungen (ack) und Wiederholen eigener Nachrichten bis zur Bestätigung (Haken)
 - [x] Packet Radio 9600 Bd G3RUH (70 cm, Breitkanal 48 kS/s) – live V19 10/10, Direwolf-Gegenprobe beidseitig
 - [x] Packet Radio: verbindungsorientierter Betrieb (AX.25 2.0, Terminal im Packet-Arbeitsplatz) – live V20 mit 1200 und 9600 Bd

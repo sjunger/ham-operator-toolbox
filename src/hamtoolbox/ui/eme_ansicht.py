@@ -17,10 +17,10 @@ import time
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QGridLayout,
-                               QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton, QSpinBox,
-                               QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
+from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
+from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QFrame,
+                               QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLayout, QLineEdit, QPushButton,
+                               QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from hamtoolbox.himmel import astro, eme
 from hamtoolbox.ui.kopfleiste import LeistungsMarke
@@ -28,21 +28,105 @@ from hamtoolbox.ui.kopfleiste import LeistungsMarke
 DOPPLER = [("aus", "Off (display only)"), ("echo", "Own echo"), ("dx", "DX station (full Doppler)")]
 
 
-def _wert_tabelle(eintraege: list[str]) -> tuple[QGridLayout, dict[str, QLabel]]:
-    g = QGridLayout()
-    werte = {}
-    for i, name in enumerate(eintraege):
-        z, s = divmod(i, 2)
-        titel = QLabel(name)
-        titel.setStyleSheet("color: gray")
-        w = QLabel("–")
-        w.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        g.addWidget(titel, z, 2 * s)
-        g.addWidget(w, z, 2 * s + 1)
-        werte[name] = w
-    g.setColumnStretch(1, 1)
-    g.setColumnStretch(3, 1)
-    return g, werte
+class WertTabelle(QWidget):
+    """Bezeichnungen mit Werten, zwei Paare nebeneinander; reicht die Breite nicht, alle untereinander."""
+
+    def __init__(self, eintraege: list[str]):
+        super().__init__()
+        self.werte: dict[str, QLabel] = {}
+        self._paare: list[tuple[QLabel, QLabel]] = []
+        self._spalten = 0
+        self.g = QGridLayout(self)
+        self.g.setContentsMargins(0, 0, 0, 0)
+        self.g.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
+        for name in eintraege:
+            titel = QLabel(name)
+            titel.setStyleSheet("color: gray")
+            w = QLabel("–")
+            w.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            self._paare.append((titel, w))
+            self.werte[name] = w
+        self._ordnen(2)
+
+    def _breite(self, spalten: int) -> int:
+        """Nötige Breite bei `spalten` Paaren nebeneinander."""
+        b = 0
+        for s in range(spalten):
+            b += max(t.sizeHint().width() for t, _ in self._paare[s::spalten])
+            b += max(w.sizeHint().width() for _, w in self._paare[s::spalten])
+        return b + (2 * spalten - 1) * max(0, self.g.horizontalSpacing())
+
+    def _ordnen(self, spalten: int) -> None:
+        if spalten == self._spalten:
+            return
+        self._spalten = spalten
+        for i, (t, w) in enumerate(self._paare):
+            z, s = divmod(i, spalten)
+            self.g.addWidget(t, z, 2 * s)
+            self.g.addWidget(w, z, 2 * s + 1)
+        self.g.setColumnStretch(1, 1)
+        self.g.setColumnStretch(3, 1 if spalten == 2 else 0)
+        self.updateGeometry()
+
+    def _pruefen(self) -> None:
+        self._ordnen(2 if self.width() >= self._breite(2) else 1)
+
+    def event(self, ev) -> bool:
+        if ev.type() == QEvent.Type.LayoutRequest:             # ein Wert ist länger oder kürzer geworden
+            self._pruefen()
+            self.updateGeometry()
+        return super().event(ev)
+
+    def resizeEvent(self, ev) -> None:
+        super().resizeEvent(ev)
+        self._pruefen()
+
+    def minimumSizeHint(self) -> QSize:
+        return QSize(self._breite(1), self.g.minimumSize().height())
+
+    def sizeHint(self) -> QSize:
+        return QSize(self._breite(2), self.g.sizeHint().height())
+
+
+class ZweiSpalten(QScrollArea):
+    """Zwei Gruppen nebeneinander; bei schmalem Fenster untereinander, dann rollt die Seite."""
+
+    def __init__(self, links: QWidget, rechts: QWidget):
+        super().__init__()
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._teile = (links, rechts)
+        innen = QWidget()
+        self._lay = QBoxLayout(QBoxLayout.Direction.LeftToRight, innen)
+        self._lay.addWidget(links, 1)
+        self._lay.addWidget(rechts, 1)
+        self.setWidget(innen)
+
+    def _rand(self) -> int:
+        m = self._lay.contentsMargins()
+        return m.left() + m.right()
+
+    def _pruefen(self) -> None:
+        breiteste = max(t.minimumSizeHint().width() for t in self._teile)
+        neben = self.viewport().width() >= 2 * breiteste + max(0, self._lay.spacing()) + self._rand()
+        richtung = QBoxLayout.Direction.LeftToRight if neben else QBoxLayout.Direction.TopToBottom
+        if richtung != self._lay.direction():
+            self._lay.setDirection(richtung)
+
+    def event(self, ev) -> bool:
+        if ev.type() == QEvent.Type.LayoutRequest:
+            self._pruefen()
+            self.updateGeometry()
+        return super().event(ev)
+
+    def resizeEvent(self, ev) -> None:
+        self._pruefen()
+        super().resizeEvent(ev)
+
+    def minimumSizeHint(self) -> QSize:
+        return QSize(max(t.minimumSizeHint().width() for t in self._teile) + self._rand()
+                     + self.verticalScrollBar().sizeHint().width(), 200)
 
 
 class EmeAnsicht(QWidget):
@@ -67,6 +151,7 @@ class EmeAnsicht(QWidget):
         kopf = QHBoxLayout()
         self.titel = QLabel("")
         self.titel.setStyleSheet("font-weight: bold")
+        self.titel.setWordWrap(True)
         kopf.addWidget(self.titel, 1)
         quelle = QLabel("Model: eme-explorer.j-lab.io")
         quelle.setStyleSheet("color: gray")
@@ -96,11 +181,12 @@ class EmeAnsicht(QWidget):
         self.urteil_text = QLabel("")
         self.urteil_text.setWordWrap(True)
         v.addWidget(self.urteil_text)
-        g, self.w_betrieb = _wert_tabelle([
+        tab = WertTabelle([
             "Moon azimuth / elevation", "Distance", "Phase", "Path delay", "Doppler (own echo)",
             "Doppler to DX station", "Libration / spread", "Fading period", "Sky (Tsky)", "Degradation",
             "Mode", "Margin / success per period"])
-        v.addLayout(g)
+        v.addWidget(tab)
+        self.w_betrieb = tab.werte
         d = QHBoxLayout()
         d.addWidget(QLabel("Doppler tracking"))
         self.doppler = QComboBox()
@@ -119,6 +205,8 @@ class EmeAnsicht(QWidget):
         self.liste.verticalHeader().hide()
         self.liste.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.liste.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
+        for i, muster in enumerate(("00:00:00", "-00.0", "-00.0", "WW0WWW/PP")):      # der Rest gehört der Nachricht
+            self.liste.setColumnWidth(i, self.liste.fontMetrics().horizontalAdvance(muster) + 16)
         v.addWidget(self.liste, 1)
         self.unter.addTab(w, "Operation")
 
@@ -162,8 +250,6 @@ class EmeAnsicht(QWidget):
 
     # --- Bilanz --------------------------------------------------------------------------------
     def _bilanz(self) -> None:
-        w = QWidget()
-        h = QHBoxLayout(w)
         links = QGroupBox("Station")
         f = QFormLayout(links)
         self.b_band = QLabel("")
@@ -231,27 +317,26 @@ class EmeAnsicht(QWidget):
         self.b_horizont.setSuffix(" °")
         self.b_horizont.setToolTip("Own horizon (trees, buildings): below it the moon counts as not workable")
         f.addRow("Horizon", self.b_horizont)
-        h.addWidget(links, 1)
         rechts = QGroupBox("EME budget")
         rv = QVBoxLayout(rechts)
-        g, self.w_bilanz = _wert_tabelle([
+        tab = WertTabelle([
             "Free space one way", "EME path loss", "Airmass", "Atmosphere (2 ×) / clouds",
             "Polarization", "Sky (galactic)", "Ground + atmosphere", "Tsys here / there",
             "EIRP", "Gain own / DX", "Beamwidth (−3 dB)", "SNR here / there (2500 Hz)",
             "Threshold / margin", "Libration fading", "Success per period", "Degradation"])
-        rv.addLayout(g)
+        rv.addWidget(tab)
+        self.w_bilanz = tab.werte
         self.b_band_hinweis = QLabel("")
         self.b_band_hinweis.setWordWrap(True)
         self.b_band_hinweis.setStyleSheet("color: gray")
         rv.addWidget(self.b_band_hinweis)
         rv.addStretch(1)
-        h.addWidget(rechts, 1)
         for sp in (self.b_el, self.b_d, self.b_p, self.b_ktx, self.b_krx, self.b_nf, self.b_pol, self.b_horizont):
             sp.valueChanged.connect(self._aus_formular)
         for cb in (self.b_modus, self.b_ant, self.b_stapel, self.b_typ, self.b_gegen):
             cb.currentIndexChanged.connect(self._aus_formular)
         self.b_wolken.toggled.connect(self._aus_formular)
-        self.unter.addTab(w, "Budget")
+        self.unter.addTab(ZweiSpalten(links, rechts), "Budget")
 
     # --- Fenster -------------------------------------------------------------------------------
     def _fenster(self) -> None:
@@ -295,8 +380,6 @@ class EmeAnsicht(QWidget):
 
     # --- Antenne / Sked ------------------------------------------------------------------------
     def _antenne(self) -> None:
-        w = QWidget()
-        h = QHBoxLayout(w)
         ant = QGroupBox("Antenna and rotator")
         f = QFormLayout(ant)
         self.a_richtung = QLabel("–")
@@ -320,7 +403,6 @@ class EmeAnsicht(QWidget):
         f.addRow("Rotator", self.r_info)
         self._rotor_zeilen = (fz, self.r_jetzt, self.r_info)
         self.setze_rotor(None)
-        h.addWidget(ant, 1)
         sked = QGroupBox("Sked")
         s = QFormLayout(sked)
         self.g_ruf = QLineEdit()
@@ -347,12 +429,11 @@ class EmeAnsicht(QWidget):
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         s.addRow("", hinweis)
-        h.addWidget(sked, 1)
         for wdg in (self.g_ruf, self.g_loc):
             wdg.editingFinished.connect(self._aus_formular)
         self.g_loc.textChanged.connect(lambda _t: self._aus_formular())
         self.r_takt.valueChanged.connect(self._aus_formular)
-        self.unter.addTab(w, "Antenna/Sked")
+        self.unter.addTab(ZweiSpalten(ant, sked), "Antenna/Sked")
 
     # --- Echo ----------------------------------------------------------------------------------
     def _echo(self) -> None:
@@ -372,17 +453,18 @@ class EmeAnsicht(QWidget):
         self.e_ton.setSuffix(" Hz")
         zeile.addWidget(self.e_ton)
         self.e_kabel = QCheckBox("Test via cable (delay 0, separate transmit and receive devices)")
-        zeile.addWidget(self.e_kabel)
         zeile.addStretch(1)
         v.addLayout(zeile)
+        v.addWidget(self.e_kabel)                              # eigene Zeile: der Text ist lang
         self.e_zustand = QLabel("Transmits a tone, switches to receive and records the echo after the delay; "
                                 "the spectra are averaged. TX enable and receiving required.")
         self.e_zustand.setWordWrap(True)
         v.addWidget(self.e_zustand)
-        g, self.w_echo = _wert_tabelle(["Cycles", "Echo S/N (2500 Hz) single / averaged", "Offset (vs. tone + Doppler)",
+        tab = WertTabelle(["Cycles", "Echo S/N (2500 Hz) single / averaged", "Offset (vs. tone + Doppler)",
                                         "Width measured / expected", "Peak above noise (averaged)",
                                         "Detected"])
-        v.addLayout(g)
+        v.addWidget(tab)
+        self.w_echo = tab.werte
         self.e_plot = pg.PlotWidget(background="#101418")
         self.e_plot.setLabel("bottom", "Offset vs. tone + echo Doppler [Hz]")
         self.e_plot.setLabel("left", "Power [dB]")
