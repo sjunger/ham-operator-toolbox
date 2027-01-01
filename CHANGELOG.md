@@ -6,6 +6,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.0-beta.6] – 2027-01-01 – Signed releases, band limits and frequencies for Japan and the United Kingdom
+
 ### Added
 - Releases are signed with the GPG key of the project. From this version on the program offers only signed versions and
   installs only files that match the signature. GPG is not needed on your computer. README.md tells how to check a
