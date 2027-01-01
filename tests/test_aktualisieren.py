@@ -152,7 +152,8 @@ def test_fehler_beim_austausch_stellt_alles_wieder_her(tmp_path, monkeypatch, sc
 @pytest.mark.parametrize("klappt", [True, False])
 def test_einsetzen_meldet_ergebnis_und_startet_neu(tmp_path, monkeypatch, klappt):
     ordner, arbeit, _n = _alt_und_neu(tmp_path)
-    monkeypatch.setattr(sys, "platform", "linux")
+    if sys.platform == "darwin":                     # dort wird sonst nur das .app-Bündel getauscht; Windows bleibt echt
+        monkeypatch.setattr(sys, "platform", "linux")
     gestartet = []
     monkeypatch.setattr(a, "_loesen", gestartet.append)
     if not klappt:
