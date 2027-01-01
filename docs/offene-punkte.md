@@ -345,8 +345,12 @@ der App heraus (Releases auf GitHub).
 - [x] Update aus der App (01.01.2027): GitHub-Releases prüfen (täglich, abschaltbar), Änderungen anzeigen, passendes ZIP
       laden, SHA-256 prüfen, Probelauf der neuen Version, Austausch mit Rückweg, Neustart (dienste/aktualisieren.py).
       Auf dem Mac mit zwei echten Paketen durchgespielt (lokaler Server statt GitHub). Ab der Version nach beta.4 nutzbar
-- [ ] Update unter Windows und Linux mit echten Paketen testen (Virenscanner, gesperrte Dateien, lange Pfade), auf dem
-      Mac auch aus dem Ordner „Programme“ (macOS kann nach Erlaubnis fragen)
+- [x] Update mit echten Paketen auf dem Mac und unter Linux arm64 (Ubuntu 24.04 in Docker, ohne Bildschirm) durchgespielt
+      (01.01.2027; lokaler Server, Testschlüssel): laden, Unterschrift, Probelauf, Austausch, Neustart, Aufräumen;
+      auf dem Mac auch App allein zwischen fremden Dateien. Ohne Unterschrift nicht angeboten; fremder Schlüssel und
+      vertauschtes ZIP abgelehnt, nichts verändert
+- [ ] Update noch testen: echtes Windows (Virenscanner, gesperrte Dateien, lange Pfade), Linux mit Arbeitsoberfläche und
+      x86_64, Mac im Ordner „Programme“ (macOS kann nach Erlaubnis fragen) und über GitHub mit dem echten Schlüssel
 - [ ] Update-Pakete mit eigenem Schlüssel signieren (Nutzer 01.01.2027: GPG). Gebaut: dienste/signatur.py (Prüfung ohne
       installiertes GPG), tools/release_signieren.py (unterschreibt SHA256SUMS auf dem Rechner des Nutzers). Offen:
       – Schlüssel des Nutzers (RSA 4096, D1A96594…E265FC05, gültig bis 2037) liegt bei; Sicherung des geheimen Teils
