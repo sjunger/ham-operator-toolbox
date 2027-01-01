@@ -4,8 +4,9 @@ Unterschrieben wird die Datei SHA256SUMS (Prüfsummen aller Pakete) mit dem Schl
 (tools/release_signieren.py). Der geheime Schlüssel liegt nur beim Herausgeber, der öffentliche in
 data/release-key.asc; die Datei darf mehrere Schlüssel enthalten (Wechsel), jeder davon gilt.
 
-Nur das Nötige aus OpenPGP (RFC 4880/9580): abgetrennte Unterschrift, Version 4, Typ „Datei“, Ed25519 – so, wie GnuPG
-sie schreibt. Alles andere gilt als ungültig. Ed25519 nach RFC 8032; beim Prüfen gibt es nichts Geheimes, deshalb
+Nur das Nötige aus OpenPGP (RFC 4880/9580): abgetrennte Unterschrift, Version 4, Typ „Datei“, RSA ab 3072 Bit
+oder Ed25519 – so, wie GnuPG sie schreibt. Alles andere gilt als ungültig, auch Unterschriften von Unterschlüsseln.
+Ablaufdaten prüft nur gpg selbst. Ed25519 nach RFC 8032, RSA nach RFC 8017 (PKCS #1 v1.5); beim Prüfen gibt es nichts Geheimes, deshalb
 genügt einfaches Python.
 """
 
@@ -20,7 +21,12 @@ from importlib import resources
 
 OID_ED25519 = bytes.fromhex("2b06010401da470f01")
 HASHES = {8: hashlib.sha256, 9: hashlib.sha384, 10: hashlib.sha512}
-EDDSA = 22
+#: ASN.1-Vorspann der Prüfsumme in einer RSA-Unterschrift (RFC 8017, 9.2)
+DIGESTINFO = {8: bytes.fromhex("3031300d060960864801650304020105000420"),
+              9: bytes.fromhex("3041300d060960864801650304020205000430"),
+              10: bytes.fromhex("3051300d060960864801650304020305000440")}
+RSA, EDDSA = 1, 22
+RSA_MINDESTENS_BIT = 3072
 
 
 class SignaturFehler(Exception):
@@ -83,6 +89,15 @@ def ed25519_gueltig(schluessel: bytes, nachricht: bytes, unterschrift: bytes) ->
     return not ((links[0] * rechts[2] - rechts[0] * links[2]) % P or (links[1] * rechts[2] - rechts[1] * links[2]) % P)
 
 
+def rsa_gueltig(n: int, e: int, hashart: int, pruefsumme: bytes, unterschrift: bytes) -> bool:
+    """Der ganze erwartete Block wird verglichen, nicht nur sein Ende."""
+    laenge, info = (n.bit_length() + 7) // 8, DIGESTINFO[hashart] + pruefsumme
+    s = int.from_bytes(unterschrift, "big")
+    if n.bit_length() < RSA_MINDESTENS_BIT or e < 3 or not 0 < s < n:
+        return False
+    return pow(s, e, n).to_bytes(laenge, "big") == b"\0\1" + b"\xff" * (laenge - len(info) - 3) + b"\0" + info
+
+
 # --- OpenPGP -------------------------------------------------------------------------------------------------------
 def _entpacken(text: str, art: str) -> bytes:
     """Textform („-----BEGIN PGP …“) → Bytes."""
@@ -138,21 +153,28 @@ def _mpi(d: bytes, i: int) -> tuple[bytes, int]:
 
 @dataclass(frozen=True)
 class Schluessel:
-    roh: bytes                        # 32 Byte
     fingerabdruck: str                # 40 Hexziffern wie bei gpg
+    ed25519: bytes = b""              # 32 Byte, leer bei RSA
+    n: int = 0                        # RSA
+    e: int = 0
 
 
 def schluessel_lesen(text: str) -> list[Schluessel]:
-    """Hauptschlüssel (Ed25519) aus einer oder mehreren Textformen."""
+    """Hauptschlüssel (RSA oder Ed25519) aus einer oder mehreren Textformen."""
     liste = []
     for block in re.findall(r"-----BEGIN PGP PUBLIC KEY BLOCK-----.*?-----END PGP PUBLIC KEY BLOCK-----", text, re.S):
         for art, p in _pakete(_entpacken(block, "PUBLIC KEY BLOCK")):
-            if art != 6 or p[0] != 4 or p[5] != EDDSA or p[7:7 + p[6]] != OID_ED25519:
+            if art != 6 or p[0] != 4:
                 continue
-            punkt, _ = _mpi(p, 7 + p[6])
-            if len(punkt) == 33 and punkt[0] == 0x40:
-                liste.append(Schluessel(punkt[1:], hashlib.sha1(
-                    b"\x99" + len(p).to_bytes(2, "big") + p, usedforsecurity=False).hexdigest().upper()))
+            finger = hashlib.sha1(b"\x99" + len(p).to_bytes(2, "big") + p, usedforsecurity=False).hexdigest().upper()
+            if p[5] == RSA:
+                n, i = _mpi(p, 6)
+                e, _ = _mpi(p, i)
+                liste.append(Schluessel(finger, n=int.from_bytes(n, "big"), e=int.from_bytes(e, "big")))
+            elif p[5] == EDDSA and p[7:7 + p[6]] == OID_ED25519:
+                punkt, _ = _mpi(p, 7 + p[6])
+                if len(punkt) == 33 and punkt[0] == 0x40:
+                    liste.append(Schluessel(finger, ed25519=punkt[1:]))
     return liste
 
 
@@ -166,18 +188,20 @@ def pruefen(daten: bytes, unterschrift: str, schluessel: list[Schluessel]) -> Sc
     """Schlüssel, der `daten` unterschrieben hat; SignaturFehler, wenn keiner der erlaubten es war."""
     try:
         for art, p in _pakete(_entpacken(unterschrift, "SIGNATURE")):
-            if art != 2 or p[0] != 4 or p[1] != 0x00 or p[2] != EDDSA or p[3] not in HASHES:
+            if art != 2 or p[0] != 4 or p[1] != 0x00 or p[2] not in (RSA, EDDSA) or p[3] not in HASHES:
                 continue
             ende = 6 + int.from_bytes(p[4:6], "big")
             i = ende + 2 + int.from_bytes(p[ende:ende + 2], "big") + 2     # unsignierte Angaben, 2 Byte Kurzprüfung
             r, i = _mpi(p, i)
-            s, i = _mpi(p, i)
-            if len(r) > 32 or len(s) > 32:
-                continue
             h = HASHES[p[3]](daten + p[:ende] + b"\x04\xff" + ende.to_bytes(4, "big")).digest()
-            for k in schluessel:
-                if ed25519_gueltig(k.roh, h, r.rjust(32, b"\0") + s.rjust(32, b"\0")):
-                    return k
+            if p[2] == RSA:
+                gueltig = [k for k in schluessel if k.n and rsa_gueltig(k.n, k.e, p[3], h, r)]
+            else:
+                s, i = _mpi(p, i)
+                u = r.rjust(32, b"\0") + s.rjust(32, b"\0")
+                gueltig = [k for k in schluessel if k.ed25519 and ed25519_gueltig(k.ed25519, h, u)]
+            if gueltig:
+                return gueltig[0]
     except IndexError as exc:
         raise SignaturFehler("damaged PGP data") from exc
     raise SignaturFehler("the signature does not match the key of the project")

@@ -61,6 +61,12 @@ Every ZIP file contains the **user manual** (Manual.pdf) next to the program. Yo
 **Updates:** the program tells you when there is a new version and can download and install it (menu “Check for
 updates …”). Up to and including 0.19.0-beta.4 please download the new ZIP file yourself.
 
+**Signature:** releases after 0.19.0-beta.5 come with `SHA256SUMS` and `SHA256SUMS.asc`, signed with the GPG key
+`D1A9 6594 1B2C 6561 C142  8183 8088 1365 E265 FC05` ([public key](src/hamtoolbox/data/release-key.asc)). The program
+checks this itself before an update. To check a download by hand:
+`gpg --verify SHA256SUMS.asc SHA256SUMS`, then `sha256sum -c SHA256SUMS --ignore-missing`
+(macOS: `shasum -a 256 -c SHA256SUMS --ignore-missing`).
+
 ## Getting started
 
 Unpack the downloaded ZIP file into a folder of your choice and double-click the program at the top of that folder – no

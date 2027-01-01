@@ -2,9 +2,9 @@
 
     .venv/bin/python tools/release_signieren.py v0.19.0-beta.6
 
-Vorher einmalig (Schlüssel erzeugen, öffentlichen Teil ins Programm legen):
+Der geheime Schlüssel (SCHLUESSEL unten) liegt nur im GPG-Schlüsselbund des Herausgebers. Öffentlichen Teil einmalig ins
+Programm legen:
 
-    gpg --quick-generate-key "HAM Operator Toolbox releases" ed25519 sign never
     .venv/bin/python tools/release_signieren.py --schluessel
 
 Ablauf: Prüfsummen der Pakete von GitHub holen, prüfen, ob Tag und Dateien zum eigenen Stand passen, Liste SHA256SUMS
@@ -26,7 +26,7 @@ sys.path.insert(0, str(REPO / "src"))
 from hamtoolbox.dienste import signatur                                     # noqa: E402
 from hamtoolbox.dienste.aktualisieren import PROJEKT, SUMMEN, UNTERSCHRIFT, version_schluessel   # noqa: E402
 
-KENNUNG = "HAM Operator Toolbox releases"
+SCHLUESSEL = "D1A965941B2C6561C142818380881365E265FC05"
 SCHLUESSELDATEI = REPO / "src" / "hamtoolbox" / "data" / "release-key.asc"
 SYSTEME = ("linux-arm64", "linux-x86_64", "macos-arm64", "windows-x86_64")
 
@@ -36,10 +36,10 @@ def aus(*befehl: str) -> str:
 
 
 def schluessel_ablegen() -> int:
-    text = aus("gpg", "--armor", "--export-options", "export-minimal", "--export", f"={KENNUNG}")
+    text = aus("gpg", "--armor", "--export-options", "export-minimal", "--export", SCHLUESSEL)
     liste = signatur.schluessel_lesen(text)
-    if len(liste) != 1:
-        print(f"Erwartet: genau ein Ed25519-Schlüssel „{KENNUNG}“, gefunden: {len(liste)}")
+    if [k.fingerabdruck for k in liste] != [SCHLUESSEL]:
+        print(f"Schlüssel {SCHLUESSEL} nicht gefunden oder nicht geeignet (RSA ab 3072 Bit oder Ed25519)")
         return 1
     if SCHLUESSELDATEI.exists() and SCHLUESSELDATEI.read_text() != text + "\n":
         print(f"{SCHLUESSELDATEI} enthält schon einen anderen Schlüssel – bitte von Hand ergänzen, nicht ersetzen.")
@@ -96,7 +96,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as t:
         summen, unterschrift = Path(t) / SUMMEN, Path(t) / UNTERSCHRIFT
         summen.write_bytes(daten)
-        subprocess.run(["gpg", "--armor", "--detach-sign", "--local-user", erlaubt[-1].fingerabdruck,
+        subprocess.run(["gpg", "--armor", "--detach-sign", "--local-user", f"{erlaubt[-1].fingerabdruck}!",
                         "--output", str(unterschrift), str(summen)], check=True)
         k = signatur.pruefen(daten, unterschrift.read_text(encoding="ascii"), erlaubt)
         subprocess.run(["gh", "release", "upload", tag, str(summen), str(unterschrift), "--repo", PROJEKT, "--clobber"],

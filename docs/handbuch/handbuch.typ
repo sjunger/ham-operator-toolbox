@@ -161,7 +161,7 @@ Once a day the program looks for a new version on GitHub. If there is one, a gre
 bottom right of the main window. You can also look yourself: #menue("HAM Operator Toolbox", "Check for updates …").
 
 + Click the green button. The window shows what is new.
-+ Click *Download update*. You can go on working meanwhile. The program compares the checksum of the file and tests
++ Click *Download update*. You can go on working meanwhile. The program checks the signature and the checksum of the file and tests
   whether the new version runs on your computer.
 + Click *Install and restart*. The program closes, is replaced and starts again; this takes up to a minute. It does
   not do this while a transmission is running.

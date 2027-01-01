@@ -7,8 +7,9 @@ versioning according to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Updates can be signed with the GPG key of the project. Once the program contains the public key, it offers only signed
-  versions and installs only files that match the signature. GPG is not needed on your computer.
+- Releases are signed with the GPG key of the project. From this version on the program offers only signed versions and
+  installs only files that match the signature. GPG is not needed on your computer. README.md tells how to check a
+  download by hand.
 
 ### Fixed
 - Mac: an update now also replaces the manual, README.txt, Change.txt and the licences if the program is still in the

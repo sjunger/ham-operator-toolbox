@@ -1,4 +1,4 @@
-"""Unterschrift der Updates: Ed25519 mit den Testwerten aus RFC 8032, OpenPGP gegen echtes gpg und feste Beispiele."""
+"""Unterschrift der Updates: RSA und Ed25519 mit den Testwerten aus RFC 8032, OpenPGP gegen echtes gpg und feste Beispiele."""
 
 import hashlib
 import importlib.util
@@ -52,8 +52,9 @@ def gpg():
             return subprocess.run(["gpg", "--homedir", t, "--batch", "--pinentry-mode", "loopback", "--passphrase", "",
                                    *args], input=ein, capture_output=True, check=True, timeout=60).stdout
         try:
-            for name in ("Projekt Test", "Fremder Test"):
-                lauf("--quick-generate-key", name, "ed25519", "sign", "never")
+            for name, art in (("Projekt Test", "ed25519"), ("Fremder Test", "ed25519"), ("Projekt Rsa", "rsa4096"),
+                              ("Kurzer Rsa", "rsa2048")):
+                lauf("--quick-generate-key", name, art, "sign", "never")
         except (subprocess.SubprocessError, OSError) as exc:
             pytest.skip(f"gpg hier nicht benutzbar: {exc}")
         yield lauf
@@ -68,20 +69,31 @@ def _unterschreiben(gpg, name, daten, *extra):
     return gpg("--armor", *extra, "--local-user", name, "--detach-sign", ein=daten).decode()
 
 
-def test_unterschrift_von_gpg(gpg):
-    eigener, fremder = _schluessel(gpg, "Projekt Test"), _schluessel(gpg, "Fremder Test")
-    assert len(eigener) == len(fremder) == 1
-    assert eigener[0].fingerabdruck in gpg("--with-colons", "--list-keys", "Projekt Test").decode()
+@pytest.mark.parametrize("name", ["Projekt Test", "Projekt Rsa"])
+def test_unterschrift_von_gpg(gpg, name):
+    eigener, fremder = _schluessel(gpg, name), _schluessel(gpg, "Fremder Test") + _schluessel(gpg, "Kurzer Rsa")
+    assert len(eigener) == 1 and len(fremder) == 2
+    assert eigener[0].fingerabdruck in gpg("--with-colons", "--list-keys", name).decode()
     for i in range(12):                                          # auch Werte mit führenden Nullen
         daten = DATEN + bytes([65 + i])
-        u = _unterschreiben(gpg, "Projekt Test", daten, "--digest-algo", ("SHA256", "SHA512")[i % 2])
+        u = _unterschreiben(gpg, name, daten, "--digest-algo", ("SHA256", "SHA512")[i % 2])
         assert s.pruefen(daten, u, fremder + eigener) == eigener[0]
         with pytest.raises(s.SignaturFehler):
             s.pruefen(daten + b" ", u, eigener)
         with pytest.raises(s.SignaturFehler):
             s.pruefen(daten, u, fremder)
     with pytest.raises(s.SignaturFehler):                        # Unterschrift anderer Art (Text statt Datei)
-        s.pruefen(DATEN, _unterschreiben(gpg, "Projekt Test", DATEN, "--textmode"), eigener)
+        s.pruefen(DATEN, _unterschreiben(gpg, name, DATEN, "--textmode"), eigener)
+
+
+def test_zu_kurzer_rsa_schluessel_gilt_nicht(gpg):
+    with pytest.raises(s.SignaturFehler):
+        s.pruefen(DATEN, _unterschreiben(gpg, "Kurzer Rsa", DATEN), _schluessel(gpg, "Kurzer Rsa"))
+
+
+def test_mitgelieferter_schluessel():
+    k = s.projektschluessel()
+    assert [x.fingerabdruck for x in k] == ["D1A965941B2C6561C142818380881365E265FC05"] and k[0].n.bit_length() == 4096
 
 
 @pytest.mark.parametrize("text", ["", "quatsch", "-----BEGIN PGP SIGNATURE-----\n\n!!!\n-----END PGP SIGNATURE-----",
@@ -89,7 +101,7 @@ def test_unterschrift_von_gpg(gpg):
                                   "-----BEGIN PGP SIGNATURE-----\n\niAEE\n-----END PGP SIGNATURE-----"])
 def test_kaputte_unterschrift(text):
     with pytest.raises(s.SignaturFehler):
-        s.pruefen(DATEN, text, [s.Schluessel(bytes.fromhex(RFC8032[0][0]), "x")])
+        s.pruefen(DATEN, text, [s.Schluessel("x", bytes.fromhex(RFC8032[0][0]))])
 
 
 def test_update_nur_mit_gueltiger_unterschrift(gpg, monkeypatch):

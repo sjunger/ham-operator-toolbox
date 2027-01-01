@@ -349,8 +349,8 @@ der App heraus (Releases auf GitHub).
       Mac auch aus dem Ordner „Programme“ (macOS kann nach Erlaubnis fragen)
 - [ ] Update-Pakete mit eigenem Schlüssel signieren (Nutzer 01.01.2027: GPG). Gebaut: dienste/signatur.py (Prüfung ohne
       installiertes GPG), tools/release_signieren.py (unterschreibt SHA256SUMS auf dem Rechner des Nutzers). Offen:
-      – Nutzer erzeugt den Schlüssel, sichert ihn und legt den öffentlichen Teil ab (`--schluessel`); ohne Schlüssel
-        prüft das Programm wie bisher nur die Prüfsumme
+      – Schlüssel des Nutzers (RSA 4096, D1A96594…E265FC05, gültig bis 2037) liegt bei; Sicherung des geheimen Teils
+        macht der Nutzer
       – danach jedes Release nach dem Bau unterschreiben, vorher wird es nicht angeboten
       – die Prüfung macht die ALTE Version: wirksam erst für Updates ab der ersten Version mit Schlüssel
 - [x] Mac: das Update tauscht auch Manual.pdf, README.txt, Change.txt, LICENCE.txt und licences/, wenn die App noch im
