@@ -29,16 +29,18 @@ SENDEPEGEL = ("txvga", "txgain", "txpower_db")
 
 
 def regelwerk(land: str | None = None) -> str:
-    """Welche Grenzwerte gelten: "DL" (BNetzA Vfg. 33/2007), "US" (47 CFR 97.307), sonst "ITU" (RR Anhang 3)."""
+    """Welche Grenzwerte gelten, nach dem Land der Aussendung (auch für Gäste); ohne eigene Regel "ITU" (RR Anhang 3)."""
+    from hamtoolbox.geraete.landesklassen import familie
     land = sicherheit.bandplan.ORT.land if land is None else land
     if not land or land == "DL":
         return "DL"
-    if land == "K":
-        return "US"
-    return "ITU"
+    return {"K": "US", "G": "UK", "VE": "CA", "VK": "AU", "JA": "JA"}.get(familie(land), "ITU")
 
 
-REGELWERK_NAME = {"DL": "BNetzA Vfg. 33/2007", "US": "47 CFR § 97.307", "ITU": "ITU-R SM.329 / RR Appendix 3"}
+#: UK, AU und CA rechnen wie ITU: die CEPT-Empfehlung und die australische Lizenz nennen dieselben Zahlen, RBR-4 keine
+REGELWERK_NAME = {"DL": "BNetzA Vfg. 33/2007", "US": "47 CFR § 97.307", "ITU": "ITU-R SM.329 / RR Appendix 3",
+                  "UK": "CEPT ERC/REC 74-01, Annex 6", "AU": "Amateur Stations Class Licence 2023, s. 15",
+                  "CA": "ITU-R SM.329 (RBR-4 has no figures)", "JA": "Radio Equipment Ordinance, Table 3"}
 
 
 def _dbm(mikrowatt: float) -> float:
@@ -47,7 +49,7 @@ def _dbm(mikrowatt: float) -> float:
 
 def grenze_dbm(f_anteil_hz: float, f_sende_hz: float, pep_dbm: float, werk: str = "DL") -> float | None:
     """Höchstzulässige Leistung einer unerwünschten Aussendung bei `f_anteil_hz` in dBm (None: keine Zahl festgelegt).
-    DL: Tabelle nach der Frequenz des Anteils, das höhere von dBc- und Absolutwert gilt. ITU/US: nach Sendefrequenz."""
+    DL: Tabelle nach der Frequenz des Anteils, das höhere von dBc- und Absolutwert gilt. Sonst: nach Sendefrequenz."""
     f = f_anteil_hz / 1e6
     if werk == "DL":
         if f < 1.7:
@@ -70,6 +72,14 @@ def grenze_dbm(f_anteil_hz: float, f_sende_hz: float, pep_dbm: float, werk: str 
                 return max(min(_dbm(25.0), pep_dbm - 40.0), _dbm(10.0))
             return pep_dbm - 60.0
         return None
+    if werk == "JA":                                           # Nebenaussendungsbereich; Leistung = PEP angenommen
+        watt = 10 ** (pep_dbm / 10) * 1e-3
+        fest = _dbm(50.0)                                      # 50 µW
+        if fs <= 30:
+            return fest if watt <= 5 else min(_dbm(50e3), pep_dbm - 50.0)          # beides: ≤ 50 mW und 50 dB
+        if fs <= 960 and 1 < watt <= 50:
+            return pep_dbm - 60.0
+        return fest if watt <= (1 if fs <= 960 else 10) else max(fest, pep_dbm - 70.0)
     return max(-13.0, pep_dbm - (50.0 if fs < 30 else 70.0))
 
 

@@ -218,7 +218,8 @@ Labormodus wird zum Prüfplatz für alles, was nicht per CAT gesteuert wird.
       bleiben „nicht gemessen“. Warnhinweis (Nutzer 05.12.): in der Startbestätigung, als oranges Band im Prüfplatz,
       solange der Empfänger außerhalb abgestimmt ist, im Verlauf und in der Ergebnisspalte
 - [ ] Bereitschafts-/Empfangsgrenzen (DE: −57 dBm bzw. −47 dBm) im Prüfplatz messen
-- [ ] Grenzwerte für Nebenaussendungen: Länder außer DE/USA einzeln prüfen (UK, Kanada, Australien, Japan …)
+- [x] Grenzwerte für Nebenaussendungen (01.01.2027): Japan mit eigener Tabelle, UK und Australien belegt (Zahlen wie ITU),
+      Kanada ohne eigene Zahlen (ITU als Richtschnur). Übrige Länder: ITU, nicht einzeln geprüft
 
 ## Architektur, Installer und Update (Nutzer 05.12.2026)
 Ziel: auf Raspberry Pi 4 und Windows nutzbar, „normale“ Anwender installieren mit einem Klick und aktualisieren aus

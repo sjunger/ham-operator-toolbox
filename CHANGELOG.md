@@ -6,6 +6,11 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Test bench and release of devices: limits for spurious emissions now follow the country for Japan (Radio Equipment
+  Ordinance), the United Kingdom (CEPT ERC/REC 74-01) and Australia (Class Licence 2023). For Canada, whose rules give
+  no figures, the ITU limits are used.
+
 ## [0.19.0-beta.6] – 2027-01-01 – Signed releases, band limits and frequencies for Japan and the United Kingdom
 
 ### Added

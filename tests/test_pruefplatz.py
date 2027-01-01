@@ -28,7 +28,29 @@ def test_grenzwerte_itu_und_usa():
     assert freigabe.grenze_dbm(144e6, 144e6, 10.0, "US") == pytest.approx(-20.0, abs=0.01)   # nicht unter 10 µW
     assert freigabe.grenze_dbm(144e6, 144e6, 50.0, "US") == pytest.approx(-10.0)             # > 25 W: 60 dB
     assert freigabe.grenze_dbm(432e6, 432e6, 10.0, "US") is None                             # keine Zahl
-    assert freigabe.regelwerk("DL") == "DL" and freigabe.regelwerk("K") == "US" and freigabe.regelwerk("G") == "ITU"
+    assert freigabe.regelwerk("DL") == "DL" and freigabe.regelwerk("K") == "US"
+    assert freigabe.regelwerk("KH6") == "US" and freigabe.regelwerk("OE") == "ITU"
+
+
+def test_grenzwerte_weitere_laender():
+    laender = {"G": "UK", "GM": "UK", "VE": "CA", "VK": "AU", "JA": "JA"}
+    assert {land: freigabe.regelwerk(land) for land in laender} == laender
+    assert set(laender.values()) | {"DL", "US", "ITU"} == set(freigabe.REGELWERK_NAME)
+    for werk in ("UK", "CA", "AU"):                                                          # Zahlen wie ITU
+        for f in (14e6, 144e6, 1296e6):
+            for pep in (0.0, 10.0, 37.0, 60.0):
+                assert freigabe.grenze_dbm(2 * f, f, pep, werk) == freigabe.grenze_dbm(2 * f, f, pep, "ITU")
+
+
+@pytest.mark.parametrize("mhz,watt,soll", [
+    (14, 0.5, -13.01), (14, 5, -13.01), (14, 50, -3.01), (14, 1000, 10.0), (14, 10_000, 16.99),      # Nr. 41
+    (144, 1, -13.01), (144, 10, -20.0), (144, 50, -13.01), (144, 100, -13.01), (144, 1000, -10.0),   # Nr. 2 (1)
+    (430, 1, -13.01), (430, 10, -20.0), (430, 500, -13.01),                                          # Nr. 10
+    (1296, 1, -13.01), (1296, 10, -13.01), (1296, 1000, -10.0)])                                     # Nr. 2 (1)
+def test_grenzwerte_japan(mhz, watt, soll):
+    import math
+    pep = round(10 * math.log10(watt * 1e3), 6)
+    assert freigabe.grenze_dbm(2e6 * mhz, 1e6 * mhz, pep, "JA") == pytest.approx(soll, abs=0.02)
 
 
 def test_bewertung():
