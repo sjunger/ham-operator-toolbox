@@ -1,5 +1,6 @@
 """DXCC-Gebiete zu Rufzeichen über die Länderdatei cty.dat (country-files.com, AD1C), aus dem Netz geladen und
-30 Tage zwischengespeichert (Konfigurationsordner `cty.dat`).
+30 Tage zwischengespeichert (Konfigurationsordner `cty.dat`). Ohne Netz oder wenn der Server ablehnt, gilt die
+mitgelieferte Fassung (`data/cty.dat`, MIT, aus WSJT-X).
 
 Aufbau je Gebiet: „Name: CQ: ITU: Kontinent: Breite: Länge: UTC-Versatz: Hauptpräfix:“, danach die Präfixe und
 ganze Rufzeichen (=RUF), durch Komma getrennt, mit „;“ am Ende; Zusätze in (), [], <>, {}, ~~ werden entfernt.
@@ -14,6 +15,7 @@ import re
 import time
 import urllib.request
 from dataclasses import dataclass
+from importlib import resources
 from pathlib import Path
 
 from hamtoolbox.dienste import pfade
@@ -23,6 +25,7 @@ log = logging.getLogger(__name__)
 QUELLE = "https://www.country-files.com/cty/cty.dat"
 DATEI = "cty.dat"
 GUELTIG_S = 30 * 86400
+_STAND = re.compile(r"VER(\d{8})")
 _ZUSATZ = re.compile(r"\(.*?\)|\[.*?\]|<.*?>|\{.*?\}|~.*?~")
 _PORTABEL = {"P", "M", "MM", "AM", "QRP", "A", "R", "B", "LH", "J"}
 
@@ -88,6 +91,20 @@ class Laender:
         return None
 
 
+def stand(text: str) -> str:
+    """Ausgabedatum der Länderdatei (Eintrag VERjjjjmmtt), ohne Angabe leer."""
+    m = _STAND.search(text)
+    return m.group(1) if m else ""
+
+
+def mitgeliefert() -> str:
+    try:
+        return resources.files("hamtoolbox.data").joinpath(DATEI).read_text(encoding="latin-1")
+    except (OSError, ModuleNotFoundError) as exc:
+        log.warning("Bundled country file missing: %s", exc)
+        return ""
+
+
 def laden(netz: bool = True, quelle: str = QUELLE, zeitlimit_s: float = 15.0) -> Laender:
     datei: Path = pfade.config_dir() / DATEI
     text = ""
@@ -103,6 +120,7 @@ def laden(netz: bool = True, quelle: str = QUELLE, zeitlimit_s: float = 15.0) ->
             if neu.count(";") > 300:
                 datei.write_text(neu, encoding="latin-1")
                 return Laender(neu)
-        except Exception as exc:  # Netz: Zwischenspeicher oder leer
+        except Exception as exc:  # Netz: Zwischenspeicher oder mitgelieferte Fassung
             log.warning("Country file could not be loaded: %s", exc)
-    return Laender(text)
+    vorlage = mitgeliefert()
+    return Laender(text if text and stand(text) >= stand(vorlage) else vorlage)

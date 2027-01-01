@@ -8,6 +8,14 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - README and user manual: the HackRF One is now marked as experimental, like the ESP32-C5.
+- **Linux: Hamlib 4.7.2 is included** in the ZIP files, as on Windows and macOS. Newer transceivers such as the
+  Yaesu FTX-1 are now in the list on Linux, too; `install.sh` no longer installs the older Hamlib of the system.
+
+### Fixed
+- **Country file (cty.dat):** the program now contains a copy and uses it when the download fails. Until now the
+  countries (new DXCC, DXCC data in the log) were missing if the server refused the download.
+- **Waterfall labels:** “CQ” was missing in front of the callsign when the calling station was highlighted as new
+  DXCC, Wish List, DXpedition or already worked.
 
 ## [0.19.0-beta.3] – 2026-12-09 – User manual
 

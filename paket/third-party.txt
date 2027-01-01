@@ -25,6 +25,7 @@ Devices, voice and video
   FFmpeg (GPL build)                                                         GPL-2.0+     https://ffmpeg.org
   x264                                                                       GPL-2.0+     https://www.videolan.org/developers/x264.html
   zlib (Windows only)                                                        zlib         https://zlib.net
+  cty.dat, DXCC country file (Jim Reisert, AD1C)                             MIT          https://www.country-files.com
 
 Python and the user interface
   Python                                                                     PSF-2.0      https://www.python.org

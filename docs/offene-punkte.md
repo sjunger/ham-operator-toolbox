@@ -242,26 +242,28 @@ der App heraus (Releases auf GitHub).
       erst umbenennen, dann Paketbau; macOS unsigniert mit Schritt-für-Schritt-Anleitung „Dennoch öffnen“;
       Windows-Paket über GitHub Actions (privates Repository, vor dem ersten Push bestätigen). Werkzeug PyInstaller.
       Stand 05.12.: es gibt noch kein Anwenderpaket – nur die nativen Bibliotheken; siehe Bestandsaufnahme unten
-      - [ ] Alle: Python, PySide6/Qt, numpy/scipy … mit PyInstaller einpacken (Anwender installieren kein Python)
+      - [x] Alle: Python, PySide6/Qt, numpy/scipy … mit PyInstaller einpacken (Anwender installieren kein Python)
             – Stand 05.12.: `tools/paket_bauen.py` (onedir) baut Programm, Anwenderordner und ZIP
             (HAM-Operator-Toolbox-<Version>-<System>-<Arch>.zip). macOS-Paket fertig (ZIP 102 MB): HackRF, Hamlib,
             codec2, eigenes ffmpeg, `--check` 17/17 OK nach dem Entpacken, keine Benutzerpfade. HTTPS: das
             mitgelieferte OpenSSL sucht Zertifikate am Homebrew-Bauort – fehlen sie, nimmt das Programm die des
-            Systems (/etc/ssl/cert.pem). Offen: Linux- und Windows-Paket bauen (CI), dort testen
-      - [ ] Länderdatei cty.dat: country-files.com antwortet dem Programm am 05.12. mit HTTP 403 (Abruf mit Kennung
-            „HAM-Operator-Toolbox“); klären, ob Kennung oder Server die Ursache ist; ggf. cty.dat als Vorlage beilegen
-            (Nutzungsbedingungen von AD1C prüfen)
-      - [ ] macOS: eigene .dylib hängen an Homebrew (FFTW, libgfortran, libgomp, libquadmath) – mit ins Paket und
-            umverlinken; libhackrf/libusb, codec2 (vendor), Hamlib (rigctld), ffmpeg fehlen im Paket ganz
-      - [ ] Linux: .so hängen an System-FFTW/libgfortran; ffmpeg, Hamlib, libportaudio2, Qt-Systembibliotheken,
-            HackRF-udev-Regel und Gruppe dialout (serielle Ports) – install.sh (apt) für Debian/Ubuntu/Raspberry Pi OS
+            Systems (/etc/ssl/cert.pem). Linux- und Windows-Paket baut und prüft die CI
+      - [x] Länderdatei cty.dat (01.01.2027): country-files.com lehnt genau die Kennung „HAM-Operator-Toolbox“ ab
+            (403; mit anderen Kennungen 200). Vorlage liegt jetzt bei (`data/cty.dat`, VER20250115 aus WSJT-X, laut
+            Debian MIT, © Jim Reisert AD1C) und gilt, solange der Abruf scheitert
+            – [ ] AD1C bitten, die Kennung freizugeben (Nutzer); bis dahin bleibt es beim Stand der Vorlage. Kennung
+              nicht ohne Rückfrage ändern, um die Sperre zu umgehen
+      - [x] macOS: FFTW, libgfortran, libgomp, libquadmath, libhackrf/libusb, codec2, Hamlib und ffmpeg sind im Paket
+            (Prüfung auf einem Mac ohne Homebrew: eigener Punkt unten)
+      - [x] Linux: FFTW, libgfortran, codec2 und Hamlib im Paket; ffmpeg, libportaudio2, Qt-Systembibliotheken, HackRF mit
+            udev-Regel und Gruppe dialout (serielle Ports) – install.sh (apt) für Debian/Ubuntu/Raspberry Pi OS
       - [ ] Windows: Bibliotheken, Hamlib, ffmpeg, codec2, HackRF fertig (dist/windows/_native); Desktop-Symbol per
             Skript; SmartScreen-Warnung bei unsignierter EXE in README.txt erklären; X6200 (CH342) USB-Treiber prüfen
       - [x] README.txt (je System), Change.txt (aus CHANGELOG.md), LICENCE.txt (GPL-3 + Liste der fremden Teile),
             licences/ mit allen Lizenztexten; Linux install.sh (apt, dialout/plugdev, Menüeintrag), Windows
             „Desktop shortcut.bat“; `--check` zeigt unter Windows ein Fenster
       - [ ] Linux install.sh und Windows-Verknüpfung auf echten Systemen ausprobieren. Linux-Paket bringt codec2
-            (fester Stand, native/linux/fremd.sh) mit; HackRF, Hamlib und ffmpeg kommen per install.sh aus apt
+            (fester Stand, native/linux/fremd.sh) mit; HackRF und ffmpeg kommen per install.sh aus apt
       - [x] CI baut die Pakete für Linux x86_64/arm64, macOS und Windows, prüft sie entpackt mit `--check` und
             stellt die ZIP-Dateien als Artefakte bereit (paket-…); codec2 überall im selben festen Stand
       - [x] Download für Anwender über GitHub Releases (Nutzer 05.12.: Artefakte findet niemand): Versions-Tag v…
@@ -291,8 +293,8 @@ der App heraus (Releases auf GitHub).
               Vorlieben der Arbeitsplätze speichern (nichts, was von selbst sendet); Bandwechsel stimmt den
               CAT-Transceiver auch ohne „Start RX“ ab (Empfang startet dann); Programmsymbol statt Python-Logo
               (EXE, macOS-App); Menüpunkt „Open log directory“ wie WSJT-X
-            – [ ] Linux: Hamlib kommt aus dem System (Ubuntu 24.04: 4.5.5) – neuere Transceiver wie der FTX-1 fehlen
-              dort in der Liste; Hamlib 4.7.2 ins Linux-Paket aufnehmen (wie Windows/macOS)
+            – [x] Linux: Hamlib 4.7.2 im Paket (01.01.2027, native/linux/fremd.sh, statisch gebunden) statt 4.5.5 aus
+              dem System; FTX-1 in der Liste. Im Container geprüft, mit echtem Transceiver noch nicht
             – [ ] **Abstürze unter Windows** (Nutzer 06.12.: nach Bandwechsel, beim Speichern des Geräts, …) –
               Ursache offen; neu: Fehler mit Traceback in hamtoolbox.log, harte Abstürze in crash.log
               (%LOCALAPPDATA%\HAM Operator Toolbox\logs), Meldung mit Ordner beim ersten Fehler

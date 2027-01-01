@@ -114,7 +114,8 @@ licence texts. The result in `dist/windows/_native` goes to
 older firmware needs an update or WinUSB once via Zadig – HAM Operator Toolbox says so under Search devices. SSTV needs Pillow and PySSTV
 (installed via `pip`), DATV and ATV need ffmpeg (`brew install ffmpeg`). FreeDV needs libcodec2
 (`brew install codec2`), FreeDATA a newer libcodec2 with DATAC14 and its own OFDM modes: `tools/codec2_bauen.sh`
-builds it from source into `vendor/codec2` (cmake). CAT transceivers need Hamlib (`brew install hamlib`). On a Raspberry Pi the DATV tab grays out what the computer cannot
+builds it from source into `vendor/codec2` (cmake). CAT transceivers need Hamlib (`brew install hamlib`; the ZIP files
+contain version 4.7.2). On a Raspberry Pi the DATV tab grays out what the computer cannot
 do in real time; `werkzeuge/messung/datv_leistung.py` measures this without hardware.
 
 ```bash

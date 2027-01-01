@@ -2104,7 +2104,7 @@ class Hauptfenster(QMainWindow):
             if bew.zeigen:
                 self.activity.liste.zeile(*werte, hervorheben=art, daten=d, hinweis=hinweis.strip())
             if bew.zeigen and (d.sender or woerter):
-                kurz = (("CQ " if art == "cq" else "") + d.sender) if d.sender else " ".join(woerter[:2])
+                kurz = (("CQ " if woerter[:1] == ["CQ"] else "") + d.sender) if d.sender else " ".join(woerter[:2])
                 self.wasserfall.station(d.freq_hz, kurz, art, d)
             if ba.ist_msk(erg.modus):
                 self.meteor.ping(erg.beginn + d.dt, d.snr_db, d.sender, d.text)
