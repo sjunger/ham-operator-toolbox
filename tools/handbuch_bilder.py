@@ -159,6 +159,16 @@ def bild_ft8() -> None:
               vorher=vorher, nachher=wasserfall)
 
 
+def bild_readme() -> None:
+    """Bildschirmfoto der README (docs/bildschirm.png)."""
+    def nachher(f):
+        f.resize(1600, 1000)
+        f.reiter.setCurrentIndex(1)
+        warten(1.0)
+    modusbild("../../bildschirm", "2 m|FT8", FT8_STATIONEN, 60, lambda f: zeilen(f) >= 3 * len(FT8_STATIONEN),
+              slots=3, nachher=nachher)
+
+
 def bild_schmal() -> None:
     """Schmales Fenster: die Reiterleiste bricht um."""
     def nachher(f):
@@ -335,7 +345,7 @@ def bild_reiter(name: str, band: str, titel: str, stationen=None, **kw) -> None:
 
 
 BILDER = {"ft8": bild_ft8, "ft4": bild_ft4, "q65": bild_q65, "jt65": bild_jt65, "msk144": bild_msk144,
-          "wspr": bild_wspr, "schmal": bild_schmal,
+          "wspr": bild_wspr, "schmal": bild_schmal, "readme": bild_readme,
           "ft2": lambda: modusbild("ft2", "20 m|FT2", [("CQ DL1ABC JO62", 1200, -6), ("CQ OK1XYZ JO70", 1800, -9)],
                                    30, lambda f: zeilen(f) >= 2),
           "jtty": lambda: bild_klartext("jtty", "20 m|JTTY", "CQ DL1ABC JO62", -10),
