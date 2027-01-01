@@ -149,11 +149,12 @@ gelöscht, bis es im Changelog steht.
         (war falsch 144,640), 9600 Bd auf 144,640. Offen: andere schmale Betriebsarten auf 70 cm (JT65, MSK144, RTTY,
         SSTV …), dafür keine ausreichend belegte Frequenz; JARL bittet um FT8 auf 7,030–7,037 statt 7,041 MHz
   - [x] Leistungsgrenzen je Band und Klasse (01.01.2027): `geraete/leistungsgrenzen.py`, Anzeige neben der Frequenz, rot bei
-        höherer bekannter Leistung (Ausrüstungsprofil bzw. Messprotokoll), keine Sperre. DE, OE, HB, F, PA (auch Gäste),
-        USA, Kanada, Australien, UK, Japan; auch im EME-Reiter (dort eingetragene Leistung) und bei DATV/ATV. Offen:
-        weitere Länder und Gäste in USA, Kanada, Australien, UK, Japan (nichts hinterlegt, keine Anzeige); OE für Gäste:
-        Leistungsstufe nicht belegt (angenommen 200 W, CEPT-Novize 100 W); F: Fassung nach Beschluss 19-1412 nicht geprüft;
-        PA: Auszug von radio-examen.nl, amtliche Seite war nicht abrufbar; Zonen mit 50 W auf 70 cm/33 cm in den USA nur als Hinweis
+        höherer bekannter Leistung (Ausrüstungsprofil bzw. Messprotokoll), keine Sperre. DE, USA,
+        Kanada, Australien, UK, Japan nach Landesrecht; alle anderen Länder und Gäste nach der CEPT-Länderliste des DARC
+        (im Zweifelsfall maßgeblich, Nutzer 01.01.2027; neu einlesen mit `werkzeuge/gastland_daten.py`); auch im EME-Reiter
+        und bei DATV/ATV. OE, HB, F, PA gegen die amtlichen Texte geprüft, gleich bis auf PA 6 m (Liste 120 W bis 50,050 MHz,
+        Staatscourant 2024/18998 bis 50,5 MHz; es gilt die Liste). Schreibfehler der Liste, diese Zeilen fehlen in der App:
+        Kroatien 6 m, Nordmazedonien 144,035–141,150 MHz, Russland 1,298–1,296994 GHz. Zonen mit 50 W auf 70 cm/33 cm in den USA nur als Hinweis
 - [x] **LQ8** (01.01.2027): lq_lib (MIT, native/lq) mit eigenem Aufsatz für Frequenz, Zeit und S/N; QSO in vier
       Aussendungen, 40–10 m, Logdienste nach lq8.org. Töne gleich den 49 Referenznachrichten, Schwelle im Rauschen −21 dB.
       Offen: Livetest mit zwei HackRF über Kabel, Gegenprobe mit qFT8 (auch Startlage 0,5 s – Annahme);

@@ -324,8 +324,9 @@ frequency is set to the usual frequency of the mode on that band. Click *Start R
   red when the power in your equipment profile is higher. The EME tab (page _Budget_) does the same with the power
   entered there, the DATV and ATV views with the frequency set there. Orange means: check it yourself, because the limit
   applies to the radiated power or because your licence must allow the higher power. This is a reminder, it does not
-  block transmitting. It is available for Germany, Austria, Switzerland, France, the Netherlands, the USA, Canada,
-  Australia, the United Kingdom and Japan.
+  block transmitting. It is available for the national licence classes of Germany, the USA, Canada, Australia, the
+  United Kingdom and Japan. For other countries and for guests with a CEPT licence it follows the CEPT country list of
+  the DARC (about 60 countries).
 - *Dial*: the frequency display. Turn the mouse wheel over a digit to change it, or type a frequency.
 - *Clock and period bar*: UTC time, even or odd slot and the second within the slot. The bar turns *red* while
   the program transmits.

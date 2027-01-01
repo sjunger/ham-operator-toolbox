@@ -21,7 +21,29 @@ def test_deutschland_wochenende_und_gaeste():
     assert lg.grenze(1.84e6, "E", wochenende=True).watt == 100
     assert lg.grenze(144.1e6, "K:General").watt == 75                      # CEPT-Novize als Gast
     assert lg.grenze(144.1e6, "K:Technician") is None
-    assert lg.grenze(144.1e6, "A", "ON") is None and lg.grenze(144.1e6, "A", "G") is None     # Gast: nichts hinterlegt
+
+
+@pytest.mark.parametrize("land, klasse, mhz, text, mehr", [
+    ("ON", "A", 14.074, "1500 W PEP", 0), ("ON", "E", 14.074, "100 W PEP", 0), ("G", "A", 144.174, "1000 W PEP", 0),
+    ("G", "E", 144.174, None, 0), ("K", "A", 7.06, "1500 W PEP", 0), ("K", "E", 144.174, "1500 W PEP", 0),
+    ("VK", "A", 144.174, "120 W PEP", 400), ("VE", "A", 14.074, "750 W PEP", 2250), ("VE", "E", 14.074, None, 0),
+    ("HA", "E", 14.2, "200 W PEP", 0), ("OK", "A", 1296.174, None, 0), ("JA", "A", 14.074, None, 0), ("QQ", "A", 14.074, None, 0)])
+def test_gaeste_nach_der_darc_liste(land, klasse, mhz, text, mehr):
+    """Gast mit CEPT-Klasse: Leistung aus der CEPT-Länderliste des DARC; ohne Gastrecht oder Angabe nichts."""
+    g = lg.grenze(mhz * 1e6, klasse, land)
+    assert (g.text if g else None) == text and (g.mit_bewilligung if g else 0) == mehr
+    if mehr:
+        assert lg.bewerten(g, mehr) == "pruefen" and lg.bewerten(g, mehr * 1.1) == "hoch" and "Up to" in g.hinweis
+
+
+def test_darc_liste_ist_vollstaendig_gelesen():
+    from hamtoolbox.geraete import gastland
+    for name, d in gastland._liste()["laender"].items():
+        for k in ("voll", "novice"):
+            assert len(d[k]) == len(d["watt_" + k]) == len({tuple(b) for b in d[k]}), name
+            assert all(a < b for a, b in d[k]), name
+            assert all(w is None or (w[0] > 0 and w[1] in (lg.PEP, lg.ERP, lg.EIRP) and (not w[2] or w[2] > w[0]))
+                       for w in d["watt_" + k]), name
 
 
 @pytest.mark.parametrize("land, klasse, mhz, traeger, text", [
@@ -62,7 +84,7 @@ def test_jede_erlaubte_frequenz_hat_eine_grenze(land):
     ("HB", "A", 50.313, "100 W PEP"), ("HB", "A", 70.154, "25 W ERP"), ("HB", "E", 144.174, "50 W PEP"), ("HB", "E", 21.074, "100 W PEP"),
     ("HB", "E", 7.074, None), ("HB", "A", 24048.2, "10 W PEP"), ("F", "A", 14.074, "500 W PEP"), ("F", "A", 28.074, "250 W PEP"),
     ("F", "A", 144.174, "120 W PEP"), ("F", "A", 5.357, "15 W EIRP"), ("F", "E", 144.174, None), ("PA", "A", 14.074, "400 W PEP"),
-    ("PA", "A", 0.4742, "100 W PEP"), ("PA", "A", 50.313, "120 W PEP"), ("PA", "A", 51.5, "30 W PEP"), ("PA", "E", 7.074, "100 W PEP"),
+    ("PA", "A", 0.4742, "100 W PEP"), ("PA", "A", 50.313, "30 W PEP"), ("PA", "A", 51.5, "30 W PEP"), ("PA", "E", 7.074, "100 W PEP"),
     ("PA", "E", 432.174, "25 W PEP"), ("PA", "A", 1296.174, "120 W PEP"), ("PA", "N", 144.174, None)])
 def test_cept_laender(land, klasse, mhz, text):
     """Gilt für Einheimische und Gäste (das Recht des Gastlands)."""

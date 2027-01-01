@@ -7,8 +7,9 @@ versioning according to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Highest power allowed for your licence class, shown next to the frequency (Germany, Austria, Switzerland,
-  France, Netherlands, USA, Canada, Australia, United Kingdom, Japan; in the first five also for guests). It turns
+- Highest power allowed for your licence class, shown next to the frequency for Germany, the USA,
+  Canada, Australia, the United Kingdom and Japan and, per the CEPT country list of the DARC, for about 60 countries,
+  also for guests with a CEPT licence. It turns
   red when your known power is higher. The program takes your power from the equipment profile or, for SDRs, from the
   released measurement report. The EME tab compares the power
   entered there, the DATV and ATV views the frequency set there. This is a reminder and does not block transmitting.
@@ -23,6 +24,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
   no figures, the ITU limits are used.
 
 ### Fixed
+- Operating abroad: the bands per country now come from the DARC CEPT country list as of 2027-01-01. Some bands were missing
+  before, for example 20 m above 14.1 MHz for CEPT novices in Hungary.
 - DATV and ATV: transmitting now also works with a callsign that contains a slash, such as DO6SJR/P. The picture with
   the callsign is no longer overwritten while another transmission is still reading it.
 
