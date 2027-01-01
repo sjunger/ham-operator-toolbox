@@ -165,3 +165,15 @@ def test_hoehe_gesichert_trotz_umbrechender_texte(app):
     for _ in range(4):
         app.processEvents()
     assert feld.height() >= feld.minimumSizeHint().height() and text.height() >= text.heightForWidth(text.width())
+
+
+def test_flacher_wasserfall_ohne_ueberlagerte_texte(app):
+    from hamtoolbox.ui.wasserfall import Ansicht
+    a = Ansicht("Hz", 50)
+    a.show()
+    a.setze_marker("rx", 1500, "#5fd38d", "RX")
+    for hoehe, sichtbar in ((400, True), (110, False), (400, True)):
+        a.resize(800, hoehe)
+        app.processEvents()
+        assert a.marker["rx"].label.isVisible() == sichtbar
+        assert a.wf.getAxis("bottom").label.isVisible() == sichtbar

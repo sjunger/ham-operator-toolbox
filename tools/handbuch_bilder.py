@@ -159,6 +159,16 @@ def bild_ft8() -> None:
               vorher=vorher, nachher=wasserfall)
 
 
+def bild_schmal() -> None:
+    """Schmales Fenster: die Reiterleiste bricht um."""
+    def nachher(f):
+        f.resize(1120, 760)
+        f.reiter.setCurrentIndex(0)
+        warten(1.0)
+    modusbild("ft8-schmal", "2 m|FT8", FT8_STATIONEN, 40, lambda f: zeilen(f) >= 2 * len(FT8_STATIONEN),
+              nachher=nachher)
+
+
 def bild_ft4() -> None:
     st = [("CQ DL1ABC JO62", 900, -8), ("CQ TEST OK1XYZ JO70", 1450, -12), ("G4ABC SP3XX R-09", 2100, -14)]
     modusbild("ft4", "20 m|FT4", st, 30, lambda f: zeilen(f) >= 2 * len(st))
@@ -325,7 +335,7 @@ def bild_reiter(name: str, band: str, titel: str, stationen=None, **kw) -> None:
 
 
 BILDER = {"ft8": bild_ft8, "ft4": bild_ft4, "q65": bild_q65, "jt65": bild_jt65, "msk144": bild_msk144,
-          "wspr": bild_wspr,
+          "wspr": bild_wspr, "schmal": bild_schmal,
           "ft2": lambda: modusbild("ft2", "20 m|FT2", [("CQ DL1ABC JO62", 1200, -6), ("CQ OK1XYZ JO70", 1800, -9)],
                                    30, lambda f: zeilen(f) >= 2),
           "jtty": lambda: bild_klartext("jtty", "20 m|JTTY", "CQ DL1ABC JO62", -10),

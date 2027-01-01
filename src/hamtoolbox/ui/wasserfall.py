@@ -84,11 +84,18 @@ class Ansicht(QWidget):
         self.wf.scene().sigMouseClicked.connect(self._klick)
 
     def resizeEvent(self, e) -> None:  # noqa: N802
-        """Sehr flach (kleines Fenster): ohne Achsentitel, sie wären angeschnitten; die Zahlen bleiben."""
         super().resizeEvent(e)
+        self._flach_anpassen()
+
+    def _flach_anpassen(self) -> None:
+        """Sehr flach (kleines Fenster): nur die Frequenzen; Achsentitel, Pegel und RX/TX lägen übereinander."""
         hoch = self.height() >= 150
         self.wf.showLabel("bottom", hoch)
         self.spek.showLabel("left", hoch)
+        self.spek.getAxis("left").setStyle(showValues=hoch)
+        for linie in self.marker.values():
+            if getattr(linie, "label", None) is not None:
+                linie.label.setVisible(hoch)
 
     def setze_pegel(self, unten: float, oben: float, auto: bool = True) -> None:
         """Feste Pegel; mit `auto` folgt die Farbskala dem Rauschboden (Boden −10 dB … +50 dB)."""
@@ -167,6 +174,7 @@ class Ansicht(QWidget):
                 p.addItem(linie)
                 if p is self.spek:
                     self.marker[name] = linie
+            self._flach_anpassen()
         for p in (self.spek, self.wf):
             for item in p.items:
                 if getattr(item, "_marker_name", None) == name:

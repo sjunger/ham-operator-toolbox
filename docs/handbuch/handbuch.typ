@@ -350,6 +350,10 @@ frequency is set to the usual frequency of the mode on that band. Click *Start R
 
 #bild("ft8-wasserfall", [Band Activity with waterfall: decoded callsigns are written into the waterfall])
 
+In a narrow window the tab bar wraps into further lines, so that all tabs stay visible:
+
+#bild("ft8-schmal", [Narrow window: the tabs in two lines], breite: 80%)
+
 == Colors in Band Activity
 
 #table(columns: (auto, 1fr), stroke: 0.5pt + luma(200), inset: 6pt,

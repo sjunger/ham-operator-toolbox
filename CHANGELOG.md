@@ -33,7 +33,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
   several dialogs use the full width, and wrapped control rows keep their spacing.
 - JS8 needed a window at least 1276 pixels wide; the control rows now wrap.
 - Hints in input fields (DX-Cluster, DXpeditions, packet connection, JS8 station, band entry) are no longer cut off.
-- Waterfall: the labels RX and TX no longer cover each other when both are on the same frequency.
+- Waterfall: the labels RX and TX no longer cover each other when both are on the same frequency A very flat
+  waterfall shows only the frequencies, without overlapping labels.
 - Closing the program while propagation or radar data is loading no longer writes an error to the log.
 - EME tab: it no longer forces the window to a width of more than 1600 pixels, which cut off texts on smaller screens. The
   pages now rearrange when space is short; the Budget and Antenna/Sked pages can be scrolled then.
