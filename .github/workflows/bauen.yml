@@ -86,13 +86,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64              # MSYS2 baut MINGW64 ab (seit Dezember 2026 ohne gfortran, FFTW, Boost)
           update: true
           install: >-
             git curl make tar xz bzip2 diffutils
-            mingw-w64-x86_64-gcc mingw-w64-x86_64-gcc-fortran mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-fftw mingw-w64-x86_64-boost
-            mingw-w64-x86_64-nasm mingw-w64-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-gcc-fortran mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-fftw mingw-w64-ucrt-x86_64-boost
+            mingw-w64-ucrt-x86_64-nasm mingw-w64-ucrt-x86_64-pkgconf
       - name: Native Bibliotheken (MinGW-w64)
         shell: msys2 {0}
         run: native/bauen_windows.sh

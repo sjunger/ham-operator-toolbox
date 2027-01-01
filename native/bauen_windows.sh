@@ -3,7 +3,7 @@
 #  - querübersetzt auf macOS/Linux: brew install mingw-w64 cmake ninja boost (Boost nur als Kopfdateien für JS8)
 #    bzw. apt install mingw-w64 gfortran-mingw-w64 cmake ninja-build libboost-dev; FFTW 3.3.10 (einfache
 #    Genauigkeit) wird dann einmal aus dem Quelltext von fftw.org für Windows gebaut
-#  - direkt unter Windows in der MSYS2-Umgebung MINGW64 (so in GitHub Actions): pacman -S mingw-w64-x86_64-{gcc,
+#  - direkt unter Windows in der MSYS2-Umgebung UCRT64 (so in GitHub Actions): pacman -S mingw-w64-ucrt-x86_64-{gcc,
 #    gcc-fortran,cmake,ninja,fftw,boost,nasm,pkgconf}; FFTW kommt dann aus MSYS2,
 #    libusb, libhackrf, Hamlib, codec2 und ffmpeg werden auch dort aus dem Quelltext gebaut
 #
@@ -20,7 +20,8 @@ HIER="$(cd "$(dirname "$0")" && pwd)"
 # gfortran schreibt den vollen Quellpfad in die Bibliothek (Fehlerorte), -ffile-prefix-map hilft dort nicht. Deshalb
 # über einen neutralen Verweis bauen, damit weder Ordnername noch Benutzername im Ergebnis stehen (nicht unter
 # MSYS2, dort legt ln -s eine Kopie an; in GitHub Actions ist der Pfad ohnehin neutral).
-if [[ "$(uname -s)" != MINGW* ]]; then
+case "${MSYSTEM:-}" in MINGW64|UCRT64) UNTER_MSYS2=1;; *) UNTER_MSYS2=0;; esac
+if [ "$UNTER_MSYS2" = 0 ]; then
   NEUTRAL="${TMPDIR:-/tmp}"; NEUTRAL="${NEUTRAL%/}/ham-operator-toolbox"
   if [ "$HIER" != "$NEUTRAL/native" ]; then
     ln -sfn "$(cd "$HIER/.." && pwd -P)" "$NEUTRAL"
@@ -38,8 +39,8 @@ PRAEFIX="$BAU/praefix"
 PFAD_KARTE="$PFAD_KARTE -ffile-prefix-map=$BAU=."
 export CFLAGS="$CFLAGS -ffile-prefix-map=$BAU=." CXXFLAGS="$CXXFLAGS -ffile-prefix-map=$BAU=." FFLAGS="$FFLAGS -ffile-prefix-map=$BAU=."
 ZIEL="$HIER/../dist/windows/_native"
-if [[ "$(uname -s)" == MINGW* ]]; then
-  P=""; PRAEFIX="${MINGW_PREFIX:-/mingw64}"; OPENMP="${HAMTOOLBOX_OPENMP:-ON}"   # direkt unter MSYS2
+if [ "$UNTER_MSYS2" = 1 ]; then
+  P=""; PRAEFIX="${MINGW_PREFIX:?}"; OPENMP="${HAMTOOLBOX_OPENMP:-ON}"   # direkt unter MSYS2
 else
   P="$TRIPEL-"; OPENMP="${HAMTOOLBOX_OPENMP:-OFF}"                              # querübersetzt
 fi
@@ -69,7 +70,7 @@ fi
 
 BOOST_INC="${BOOST_INC:-}"
 if [ -z "$BOOST_INC" ]; then
-  for d in /opt/homebrew/include /usr/local/include /usr/include /mingw64/include; do
+  for d in /opt/homebrew/include /usr/local/include /usr/include "${MINGW_PREFIX:-/ucrt64}/include"; do
     if [ -f "$d/boost/crc.hpp" ]; then BOOST_INC="$d"; break; fi
   done
 fi

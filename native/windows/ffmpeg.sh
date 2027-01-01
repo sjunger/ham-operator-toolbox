@@ -15,7 +15,7 @@ FF="$BAU/ffmpeg-praefix"
 WIN=1; [[ "$(uname -s)" == Darwin ]] && [ -z "$P" ] && WIN=0
 FF_PROG="$FF/bin/ffmpeg"; [ "$WIN" = 1 ] && FF_PROG="$FF/bin/ffmpeg.exe"
 if [ ! -f "$FF_PROG" ]; then
-  command -v nasm >/dev/null || { echo "Fehlt: nasm (brew install nasm bzw. pacman -S mingw-w64-x86_64-nasm)"; exit 1; }
+  command -v nasm >/dev/null || { echo "Fehlt: nasm (brew install nasm bzw. pacman -S mingw-w64-ucrt-x86_64-nasm)"; exit 1; }
   mkdir -p "$FF/lib" "$FF/include" "$FF/bin"
   # --- zlib (statisch) ----------------------------------------------------------------------------------------------
   if [ "$WIN" = 1 ] && [ ! -f "$FF/lib/libz.a" ]; then        # macOS: zlib des Systems

@@ -107,7 +107,7 @@ Only needed to work on the program itself. Building needs gfortran, FFTW
 and Boost (`brew install gcc fftw boost`; Debian/Ubuntu: `apt install gfortran cmake ninja-build libfftw3-dev
 libboost-dev`); `native/bauen.sh` fetches Eigen itself and builds on macOS and on Linux (x86_64 and arm64). Windows
 DLLs: `native/bauen_windows.sh`, either cross-compiled with MinGW-w64 (`brew install mingw-w64`) or natively in MSYS2
-MINGW64. It also builds what Windows lacks: libhackrf with libusb, libcodec2 (the version FreeDATA needs) and Hamlib
+UCRT64. It also builds what Windows lacks: libhackrf with libusb, libcodec2 (the version FreeDATA needs) and Hamlib
 (rigctld, rigctl, rotctld, rotctl) and a static ffmpeg.exe (GPL build with x264; needs `nasm`), with their
 licence texts. The result in `dist/windows/_native` goes to
 `src/hamtoolbox/_native` on Windows. On Windows 8/10/11 the HackRF gets its WinUSB driver automatically (firmware 2017.02.1 or newer);

@@ -226,6 +226,8 @@ der App heraus (Releases auf GitHub).
       ein. HAM Operator Toolbox erkennt angesteckte HackRF ohne Zugriff (libhackrf zählt sie ohne Seriennummer) und erklärt bei
       „Search devices“ und beim Öffnen den Weg: Firmware aktualisieren oder WinUSB einmal mit Zadig; unter Linux die
       udev-Regel (apt install hackrf)
+- [ ] Windows-Bau auf MSYS2 UCRT64 umgestellt (01.01.2027): MINGW64 hat kein gfortran, FFTW und Boost mehr, der
+      CI-Lauf 53060919498 scheiterte daran. Erledigt, wenn der Windows-Job wieder grün ist
 - [ ] Windows: Tests auf echtem Windows (auch mit HackRF alter Firmware); querübersetzt ohne OpenMP (Homebrews MinGW hat kein libgomp), MSYS2 mit
 - [x] Linux allgemein auf PC-Hardware (Nutzer 05.12.: wichtiger als der Pi 4): x86_64 und arm64 in Docker
       (Ubuntu 24.04) gebaut und getestet. Gefunden und behoben: JS8 baute mit GCC nicht (<optional>), JTTY plante
