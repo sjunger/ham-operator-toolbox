@@ -7,6 +7,11 @@ versioning according to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Several transverters per transceiver (CAT)**, e.g. 28 MHz → 2 m and 70 cm: Settings → Devices → double-click the
+  transceiver → “Transverters …”. The program picks the transverter that matches the band and sets the radio to the
+  IF; display, log, spots and band limits use the real frequency. Each transverter has its own LO offset and drive
+  power. If the program sets the TX power, it does not transmit via a transverter without its own drive power.
+  Tested with a simulated transceiver only, not yet with a real transverter.
 - The log file now records program version, operating system and a normal end of the program. If the previous run
   ended abnormally, this is noted at the next start, even when `crash.log` is empty.
 

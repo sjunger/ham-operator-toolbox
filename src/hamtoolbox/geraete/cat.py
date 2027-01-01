@@ -19,6 +19,7 @@ Einstellungen stehen im Geräteeintrag (`verstaerkung`, gerätespezifisch):
     ton_ein    Name (Teil) der Soundkarte für den Empfang, ton_aus für das Senden
     pegel      Audiopegel beim Senden 0 … 1 (Vorgabe 0.5)
     leistung   Sendeleistung 0 … 1 (Hamlib RFPOWER) vor jeder Aussendung; ohne Angabe unverändert
+    transverter  Transverter hinter dem Gerät, mehrere möglich (Format: geraete/transverter.py)
     tx_verzug_ms  Sendeverzug: Aussendungen mit Zeitraster beginnen so viel früher (wie bei allen Geräten)
 
 Kennung: `cat:NAME`.
@@ -40,7 +41,7 @@ import numpy as np
 from scipy import signal
 
 from hamtoolbox import nativ
-from hamtoolbox.geraete import sicherheit
+from hamtoolbox.geraete import sicherheit, transverter
 from hamtoolbox.geraete.basis import (Faehigkeiten, GeraeteFehler, IqBlock, RxQuelle, SendeQuelle, TxSenke,
                                    Zeitbezug)
 
@@ -395,6 +396,13 @@ class CatTransceiver(RxQuelle, TxSenke):
         self.name = kennung.split(":", 1)[1] if ":" in kennung else kennung
         self.e = {**VORGABE, **(einstellung or {})}
         self.rig = Rigctld(str(self.e["rigctld"]))
+        try:
+            self.transverter = transverter.lesen(self.e.get("transverter"))
+        except ValueError as exc:
+            raise GeraeteFehler(f"{self.name}: {exc} (Settings → Devices → double-click the transceiver)") from exc
+        self.tv: transverter.Transverter | None = None     # gerade benutzter Transverter
+        #: Umstimmen und Abfragen nie gleichzeitig: sonst gälte die neue ZF kurz als am Knopf gedrehte Frequenz
+        self._abstimm_sperre = threading.Lock()
         self._proz: subprocess.Popen | None = None
         self._rx_strom = None
         self._tx_strom = None
@@ -502,14 +510,45 @@ class CatTransceiver(RxQuelle, TxSenke):
             self.rig.gesperrt = True
             self._rigctld_beenden()
 
+    def transverter_fuer(self, hz: float) -> transverter.Transverter | None:
+        return next((t for t in self.transverter if t.deckt(hz)), None)
+
     def _abstimmen(self, dial_hz: float) -> None:
+        """Auf die wahre Frequenz abstimmen; mit passendem Transverter steht das Gerät auf der Zwischenfrequenz."""
         if sicherheit.amateurband(dial_hz) is None:
             raise GeraeteFehler(f"{dial_hz / 1e6:.6f} MHz is outside the amateur bands – not tuning the transceiver")
-        f = self.korrigiert(dial_hz)
-        self.rig.setze_frequenz(f)
-        self._gesetzt_hz = float(f)
-        self._dial = float(dial_hz)
-        self.ausserhalb = False
+        t = self.transverter_fuer(dial_hz)
+        geraet_hz = dial_hz if t is None else t.zf(dial_hz)
+        if sicherheit.amateurband(geraet_hz) is None:
+            raise GeraeteFehler(f"Transverter {t.name}: the radio would be set to {geraet_hz / 1e6:.6f} MHz, outside "
+                                "the amateur bands")
+        f = self.korrigiert(geraet_hz)
+        with self._abstimm_sperre:
+            self.rig.setze_frequenz(f)
+            self.tv = t
+            self._gesetzt_hz = float(f)
+            self._dial = float(dial_hz)
+            self.ausserhalb = False
+
+    def _abfragen(self, halt: threading.Event) -> float | None:
+        """Gerätefrequenz lesen und übernehmen; neue wahre Frequenz in Hz oder None (unverändert, Empfang beendet)."""
+        with self._abstimm_sperre:
+            f = self.rig.frequenz()
+            if halt.is_set():                       # inzwischen beendet oder neu gestartet: Antwort verwerfen
+                return None
+            if self._gesetzt_hz is not None and abs(f - self._gesetzt_hz) < 1.0:
+                return None
+            self._gesetzt_hz = f
+            wahr = f * (1.0 + self.ppm * 1e-6)
+            if self.tv is not None:
+                if self.tv.deckt_zf(wahr):
+                    wahr = self.tv.hf(wahr)
+                else:                               # aus dem ZF-Bereich herausgedreht: Gerät arbeitet direkt
+                    self.tv = None
+            self.ausserhalb = sicherheit.amateurband(wahr) is None
+            if not self.ausserhalb:
+                self._dial = wahr
+            return wahr
 
     def _frequenz_folgen(self, halt: threading.Event) -> None:
         """Während des Empfangs: Frequenz am Gerät abfragen. Hat jemand am Knopf gedreht, die neue Frequenz übernehmen
@@ -519,7 +558,7 @@ class CatTransceiver(RxQuelle, TxSenke):
             if self._sendet:
                 continue
             try:
-                f = self.rig.frequenz()
+                wahr = self._abfragen(halt)
             except GeraeteFehler as exc:
                 if halt.is_set():
                     return
@@ -529,15 +568,10 @@ class CatTransceiver(RxQuelle, TxSenke):
                 self.s_meter_db = self.rig.s_meter_db()
             except GeraeteFehler:
                 self.s_meter_db = None
-            if halt.is_set():                       # inzwischen umgestimmt: alte Antwort nicht mehr melden
+            if halt.is_set():
                 return
-            if self._gesetzt_hz is not None and abs(f - self._gesetzt_hz) < 1.0:
+            if wahr is None:
                 continue
-            self._gesetzt_hz = f
-            wahr = f * (1.0 + self.ppm * 1e-6)
-            self.ausserhalb = sicherheit.amateurband(wahr) is None
-            if not self.ausserhalb:
-                self._dial = wahr
             log.info("CAT: transceiver tuned to %.6f MHz%s", wahr / 1e6, " (outside the bands)" if self.ausserhalb else "")
             if self.bei_frequenz is not None:
                 try:
@@ -634,6 +668,16 @@ class CatTransceiver(RxQuelle, TxSenke):
         dial = self.sende_dial(von, bis)
         if sicherheit.amateurband(dial) != sicherheit.amateurband(von):
             raise GeraeteFehler("Transceiver dial would be outside the band of the signal")
+        t = self.transverter_fuer(dial)
+        leistung = self.e.get("leistung")
+        if t is not None:
+            if leistung is not None and t.leistung is None:   # sonst ginge die normale Leistung in den Transverter
+                raise GeraeteFehler(f"Transverter {t.name}: enter its drive power (Settings → Devices → double-click "
+                                    "the transceiver → Transverters), because the program sets the TX power")
+            if not t.deckt(von) or not t.deckt(bis) or sicherheit.amateurband(t.zf(von)) is None \
+                    or sicherheit.amateurband(t.zf(bis)) is None:
+                raise GeraeteFehler(f"Transverter {t.name}: the signal would leave the range of the transverter")
+            leistung = t.leistung
         self.oeffnen()
         self.stoppe_empfang()
         self.stoppe_senden()
@@ -641,8 +685,8 @@ class CatTransceiver(RxQuelle, TxSenke):
         self._ereignis("Frequenz gesetzt")
         self.rig.setze_modus(DATEN_MODUS)
         self._ereignis("Modus gesetzt")
-        if "leistung" in self.e:
-            self.rig.setze_leistung(float(self.e["leistung"]))
+        if leistung is not None:
+            self.rig.setze_leistung(float(leistung))
         sd = _sd()
         geraet = _teil(str(self.e.get("ton_aus", "")), list(sd.query_devices()), "aus")
         pegel = float(self.e.get("pegel", 0.5))

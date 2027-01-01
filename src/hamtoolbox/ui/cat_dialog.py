@@ -9,7 +9,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QCompleter, QDialog, QDialogButtonBox, QDoubleSpinBox,
                                QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSpinBox, QVBoxLayout)
 
-from hamtoolbox.geraete import cat
+from hamtoolbox.geraete import cat, transverter
 
 BAUD = (4800, 9600, 19200, 38400, 57600, 115200)
 
@@ -153,6 +153,16 @@ class CatDialog(QDialog):
         zl.addWidget(self.leistung)
         zl.addWidget(self.leistung_an, 1)
         f.addRow("TX power", zl)
+        self._transverter = str(w.get("transverter", "") or "")
+        ztv = QHBoxLayout()
+        self.transverter_text = QLabel("")
+        ztv.addWidget(self.transverter_text, 1)
+        aendern = QPushButton("Transverters …")
+        aendern.setToolTip("Transverters behind this transceiver, e.g. 28 MHz → 2 m and 70 cm")
+        aendern.clicked.connect(self._transverter_aendern)
+        ztv.addWidget(aendern)
+        f.addRow("Transverters", ztv)
+        self._transverter_zeigen()
         lay.addLayout(f)
         hinweis = QLabel("HAM Operator Toolbox switches frequency, mode (USB data) and PTT via CAT and sends and receives "
                          "audio through the transceiver's USB sound card. Baud rate as set in the transceiver's menu. "
@@ -176,6 +186,26 @@ class CatDialog(QDialog):
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
+
+    def _transverter_liste(self) -> list:
+        try:
+            return transverter.lesen(self._transverter)
+        except ValueError:
+            return []
+
+    def _transverter_zeigen(self) -> None:
+        namen = [t.name for t in self._transverter_liste()]
+        text = ", ".join(namen) if namen else "none"
+        if self._transverter and not namen:
+            text = "entry not readable – please enter again"
+        self.transverter_text.setText(text)
+
+    def _transverter_aendern(self) -> None:
+        from hamtoolbox.ui.transverter_dialog import TransverterDialog
+        d = TransverterDialog(self._transverter_liste(), self)
+        if d.exec():
+            self._transverter = transverter.schreiben(d.liste())
+            self._transverter_zeigen()
 
     def kennung(self) -> str:
         return "cat:" + (self.name.text().strip() or "Transceiver").replace(",", " ")
@@ -204,6 +234,8 @@ class CatDialog(QDialog):
              "pegel": round(self.pegel.value() / 100, 2), "tx_verzug_ms": self.verzug.value()}
         if self.leistung_an.isChecked():
             w["leistung"] = round(self.leistung.value() / 100, 3)
+        if self._transverter:
+            w["transverter"] = self._transverter
         return w
 
     def _hintergrund_suchen(self) -> None:

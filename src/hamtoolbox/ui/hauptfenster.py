@@ -1585,11 +1585,18 @@ class Hauptfenster(QMainWindow):
         self._kopfzeile()
         if self.empfang.laeuft:
             self._dekodierung_einrichten()
-        self.statusBar().showMessage(f"{b.anzeige}: Dial {b.dial_hz / 1e6:.6f} MHz"
+        self.statusBar().showMessage(f"{b.anzeige}: Dial {b.dial_hz / 1e6:.6f} MHz" + self._zf_text()
                                      + (f" – {b.hinweis}" if b.hinweis else ""))
         if self._rx_mit_band_noetig():
             # CAT-Transceiver: der Bandwechsel soll das Gerät mitnehmen, auch wenn der Empfang noch aus ist
             QTimer.singleShot(0, lambda: self._rx_mit_band_noetig() and self.kopf.start.setChecked(True))
+
+    def _zf_text(self) -> str:
+        """Zusatz für die Statuszeile, wenn der CAT-Transceiver über einen Transverter empfängt."""
+        t = getattr(self.empfang.geraet, "tv", None)
+        if t is None:
+            return ""
+        return f" – via {t.name} transverter, radio on {t.zf(self._dial_hz()) / 1e6:.6f} MHz"
 
     def _rx_mit_band_noetig(self) -> bool:
         """Bandwechsel im sichtbaren Fenster bei gestopptem Empfang eines CAT-Transceivers."""
@@ -1754,7 +1761,7 @@ class Hauptfenster(QMainWindow):
         self._dekodierung_einrichten()
         self._marker()
         self.statusBar().showMessage(f"RX: {einst.name or kennung}, center {self.empfang.mitte_hz / 1e6:.6f} MHz, "
-                                     f"{self.empfang.rate / 1e3:.0f} kS/s")
+                                     f"{self.empfang.rate / 1e3:.0f} kS/s" + self._zf_text())
 
     # --- Takt ----------------------------------------------------------------------------------
     def _takt(self) -> None:

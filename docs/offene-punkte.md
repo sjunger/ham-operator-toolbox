@@ -326,6 +326,10 @@ der App heraus (Releases auf GitHub).
       Prüfsumme und Signatur prüfen, Installer starten
 - [x] Erst nach der Umbenennung (erledigt 05.12.: HAM Operator Toolbox)
 
+- [x] **Mehrere Transverter je CAT-Gerät** (01.01.2027): HF-Bereich → ZF, LO-Ablage und Steuerleistung je Transverter,
+      automatische Wahl nach Frequenz, Bandprüfung auf HF und ZF (ZF muss selbst im Amateurband liegen, bei 28 MHz ZF
+      also bis 145,7 bzw. 433,7 MHz). Nur mit nachgebildetem Transceiver getestet. Rest siehe nächster Punkt:
+      offen sind Kehrlage, HackRF/ESP32-C5 (dort weiter `lo_mhz` je Bandeintrag) und der Live-Test
 - [ ] **Transverter-Offset in der Frequenzliste prüfen/ausbauen** (Nutzer 05.12.2026: „Gibt es schon ein Offset für
       Transverter?“). Stand: je Eintrag der Bandtabelle „Converter oscillator“ (`lo_mhz`) – das Gerät stimmt auf
       Dial − LO ab, beim Empfang und Senden; dazu „TX offset (satellite)“ (`sende_versatz_mhz`, QO-100). Offen:

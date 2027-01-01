@@ -212,6 +212,23 @@ Click *Add CAT transceiver …* (or double-click an existing one):
   transceiver itself, unless you tick "set before each transmission".
 ]
 
+=== Transverters
+
+A transverter moves another band to your transceiver, for example 2 m to 28 MHz. Double-click the transceiver in the
+table and click *Transverters …*. Choose a band, click *Add* and check the line: *RF from* and *RF to* are the range on
+the air, *Radio from (IF)* is the frequency on the transceiver that belongs to *RF from*. You can enter several
+transverters, for example one for 2 m and one for 70 cm.
+
+Then simply select the band. For 144.174 MHz the program sets the transceiver to 28.174 MHz; display, log and spots
+show 144.174 MHz. Switching the cable or the transverter is up to you. The frequency on the transceiver must lie in an
+amateur band, too: with a 28 MHz IF, 2 m works up to 145.7 MHz.
+
+#achtung[
+  Too much drive power destroys a transverter. Set the permitted power on the transceiver before you transmit. If the
+  transceiver accepts its power via CAT, enter it under *Drive power*. If "set before each transmission" is ticked,
+  the program does not transmit via a transverter without this value.
+]
+
 === HackRF One and ESP32-C5 (experimental)
 
 These software defined radios receive and transmit directly. In the table you can set the *error in ppm* (frequency
@@ -566,7 +583,8 @@ before a good pass. *Rain Scatter* (3 cm, experimental) shows a rain radar map w
 
 #menue("HAM Operator Toolbox", "Bands and modes …") shows the band table: every combination of band and mode with
 its dial frequency. *Add …*, *Change …* and *Remove* edit it; each entry is checked against the band plan and your
-licence class. For converters and transverters an entry can have an oscillator frequency (*converter
+licence class. Transverters behind a CAT transceiver belong to the device, not to this table (see *Transverters*
+in the chapter on devices). For other converters an entry can have an oscillator frequency (*converter
 oscillator*); QO-100 entries have a transmit offset. *Restore default* returns to the original table.
 
 = Profiles
