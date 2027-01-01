@@ -1,5 +1,5 @@
-"""Reiter „Propagation“: Weltkarte mit Tropo-, MUF- oder Aurora-Einfärbung. Geladen wird nur, solange der Reiter
-sichtbar ist (Daten und Quellen: dienste/ausbreitung.py)."""
+"""Reiter „Propagation“ bzw. eigenes Fenster (alle Betriebsarten): Weltkarte mit Tropo-, MUF- oder Aurora-Einfärbung.
+Geladen wird nur, solange die Ansicht sichtbar ist (Daten und Quellen: dienste/ausbreitung.py)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import time
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import QRectF, Qt, QTimer
+from PySide6.QtCore import QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
@@ -297,3 +297,21 @@ class AusbreitungsAnsicht(QWidget):
             return
         self.zeiger.setText(f"Pointer {latlon_to_maidenhead(lat, lon, 4)}: "
                             + self._wert_text(r, r.wert(lat, lon, self._index(r))))
+
+
+class AusbreitungsFenster(QWidget):
+    """Rahmen für die Ansicht, wenn die Betriebsart keinen Reiter „Propagation“ hat."""
+
+    geschlossen = Signal()
+
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Propagation maps")
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(8, 8, 8, 8)
+        self.resize(900, 700)
+
+    def closeEvent(self, e) -> None:  # noqa: N802
+        super().closeEvent(e)
+        self.hide()
+        self.geschlossen.emit()

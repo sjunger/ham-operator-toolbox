@@ -127,8 +127,8 @@ gelöscht, bis es im Changelog steht.
       Fertig 01.01.2027 (Reiter „Propagation“, dienste/ausbreitung.py). Tropo: Open-Meteo (CC BY 4.0, nur
       nichtkommerziell frei, höchstens alle 3 h geladen, Standort auf ganze Grad gerundet). MUF: selbst gerechnet aus
       NOAA GloTEC; Aurora: NOAA OVATION + Kp (beide gemeinfrei). KC2G nicht benutzt (keine Erlaubnis angegeben), GIRO
-      nicht (Weitergabe nur an Kontoinhaber). Offen: Vergleich der Tropo- und MUF-Werte mit echten Öffnungen;
-      Reiter nur im Arbeitsplatz FT8 & Co., nicht bei CW, PSK, SSTV …
+      nicht (Weitergabe nur an Kontoinhaber). Offen: Vergleich der Tropo- und MUF-Werte mit echten Öffnungen.
+      In den übrigen Betriebsarten als Fenster über das Menü „Propagation maps …“ (01.01.2027)
 - [x] **Handfunkgeräte über DigiRig (auch Lite) und AIOC** (01.01.2027, geraete/handfunk.py): Packet 1200 Bd/APRS und SSTV
       senden und empfangen, FM hören. Nur mit Nachbildungen getestet. Offen: Test mit echtem Adapter und Gerät
       (Sendetaste je Adapter, Pegel, Vorlauf); 9600 Bd und M17 gesperrt. Ursprüngliche Notiz:
@@ -147,7 +147,7 @@ gelöscht, bis es im Changelog steht.
         Relaisabschnitte nur als Hinweis
   - [x] Japanische Frequenzen (01.01.2027): FT8/FT4 auf 144,460, 430,510 und 1296,600 MHz, APRS 1200 Bd auf 144,660
         (war falsch 144,640), 9600 Bd auf 144,640. Offen: andere schmale Betriebsarten auf 70 cm (JT65, MSK144, RTTY,
-        SSTV …), dafür keine ausreichend belegte Frequenz; JARL bittet um FT8 auf 7,030–7,037 statt 7,041 MHz
+        SSTV …), dafür keine ausreichend belegte Frequenz (am 01.01.2027 erneut gesucht, auch JARL und Ministerium: nichts); JARL bittet um FT8 auf 7,030–7,037 statt 7,041 MHz
   - [x] Leistungsgrenzen je Band und Klasse (01.01.2027): `geraete/leistungsgrenzen.py`, Anzeige neben der Frequenz, rot bei
         höherer bekannter Leistung (Ausrüstungsprofil bzw. Messprotokoll), keine Sperre. DE, USA,
         Kanada, Australien, UK, Japan nach Landesrecht; alle anderen Länder und Gäste nach der CEPT-Länderliste des DARC

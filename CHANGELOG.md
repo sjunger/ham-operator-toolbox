@@ -7,6 +7,7 @@ versioning according to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Propagation maps (tropo, MUF, aurora) in every mode: "Propagation maps …" in the menu opens them in a window.
 - Transverters whose oscillator is above the band ("LO above RF"): the program tunes the CAT transceiver accordingly and
   swaps USB and LSB. Tested with a simulated transceiver only.
 - Highest power allowed for your licence class, shown next to the frequency for Germany, the USA,

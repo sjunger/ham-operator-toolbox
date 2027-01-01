@@ -139,7 +139,10 @@ class Hauptfenster(QMainWindow):
         self.reiter.addTab(self._regen_seite, "Rain Scatter")
         from hamtoolbox.ui.ausbreitung_ansicht import AusbreitungsAnsicht
         self.ausbreitung = AusbreitungsAnsicht()
-        self.reiter.addTab(self.ausbreitung, "Propagation")
+        self._ab_seite = self._platz()                                     # leer, solange die Karten im Fenster sind
+        self._ab_seite.layout().addWidget(self.ausbreitung)
+        self._ab_fenster = None
+        self.reiter.addTab(self._ab_seite, "Propagation")
         self._regen_platz_cw = self._platz()
         self._regen_platz_cw.hide()
         self.reiter.currentChanged.connect(self._reiter_gewechselt)
@@ -244,6 +247,11 @@ class Hauptfenster(QMainWindow):
         self.rotor_aktion.setShortcut("Ctrl+R")
         self.rotor_aktion.triggered.connect(self.rotor_zeigen)
         menue.addAction(self.rotor_aktion)
+        karten_aktion = QAction("Propagation maps …", self)
+        karten_aktion.setShortcut("Ctrl+P")
+        karten_aktion.setToolTip("Maps for tropo, MUF and aurora, in every mode")
+        karten_aktion.triggered.connect(self.ausbreitung_zeigen)
+        menue.addAction(karten_aktion)
         from hamtoolbox.ui.rotor_ansicht import RotorFenster
         from hamtoolbox.ui.rotor_dienst import RotorDienst
         self.rotor_dienst = RotorDienst(self)
@@ -443,6 +451,7 @@ class Hauptfenster(QMainWindow):
         self.eme.station_geaendert.connect(self._leistung_eme)
         for a in (self.datv, self.atv):
             a.frequenz.valueChanged.connect(lambda _: self._leistung_zeigen())
+            a.frequenz.valueChanged.connect(lambda _: self._ausbreitung_tv())
         self.eme.echo_start.connect(self._echo_starten)
         self.eme.echo_stopp.connect(self._echo_stoppen)
         self._echo_lauf: threading.Event | None = None
@@ -1527,13 +1536,21 @@ class Hauptfenster(QMainWindow):
         self._regen_platz_cw.setVisible(self._rs_cw)
         for seite, an in ((self.meteor, ms), (self.es, es), (self.eme, em), (self.flug, fl),
                           (self._regen_seite, rs and not self._rs_cw),
-                          (self.ausbreitung, self.e.sitzung.ausbreitung_reiter)):
+                          (self._ab_seite, self.e.sitzung.ausbreitung_reiter
+                           and not (self._ab_fenster is not None and self._ab_fenster.isVisible()))):
             if not an and self.reiter.currentWidget() is seite:
                 self.reiter.setCurrentWidget(self._kombi)
             self.reiter.setTabVisible(self.reiter.indexOf(seite), an)
         if ms and self.reiter.currentWidget() not in (self._kombi, self.meteor):
             self.reiter.setCurrentWidget(self._kombi)
         self._arbeitsplatz(name)
+        self._ausbreitung_tv()
+
+    def _ausbreitung_tv(self) -> None:
+        """DATV und ATV haben keinen Bandeintrag: die Karte richtet sich nach der dort eingestellten Frequenz."""
+        ansicht = {"datv": getattr(self, "datv", None), "atv": getattr(self, "atv", None)}.get(self._ap_name)
+        if ansicht is not None:
+            self.ausbreitung.setze_frequenz(ansicht.frequenz.value() * 1e6)
 
     def _eme_doppler(self) -> None:
         """EME-Doppler nachführen (RX im Kanal, TX beim nächsten Senden), solange der EME-Reiter gilt."""
@@ -1677,6 +1694,31 @@ class Hauptfenster(QMainWindow):
         b = self.kopf.aktuelles_band
         if b is not None:
             self._reiter_fuer(b.modus, b.basis)
+
+    def ausbreitung_zeigen(self) -> None:
+        """Ausbreitungskarten: im Arbeitsplatz FT8 & Co. der Reiter, sonst (auch bei abgeschaltetem Reiter) ein eigenes
+        Fenster. Dieselbe Ansicht zieht um, damit nichts doppelt geladen wird."""
+        offen = self._ab_fenster is not None and self._ab_fenster.isVisible()
+        if not offen and self._ap_name == "slot" and self.reiter.isTabVisible(self.reiter.indexOf(self._ab_seite)):
+            self.reiter.setCurrentWidget(self._ab_seite)
+            return
+        if self._ab_fenster is None:
+            from hamtoolbox.ui.ausbreitung_ansicht import AusbreitungsFenster
+            self._ab_fenster = AusbreitungsFenster()
+            self._ab_fenster.geschlossen.connect(self._ausbreitung_zurueck)
+        if not offen:
+            self._ab_fenster.layout().addWidget(self.ausbreitung)
+            i = self.reiter.indexOf(self._ab_seite)
+            if self.reiter.currentIndex() == i:
+                self.reiter.setCurrentWidget(self._kombi)
+            self.reiter.setTabVisible(i, False)
+        self.ausbreitung.show()
+        self._ab_fenster.show()
+        self._ab_fenster.raise_()
+
+    def _ausbreitung_zurueck(self) -> None:
+        self._ab_seite.layout().addWidget(self.ausbreitung)
+        self.reiter.setTabVisible(self.reiter.indexOf(self._ab_seite), self.e.sitzung.ausbreitung_reiter)
 
     def _as_reiter(self, an: bool) -> None:
         self.e.sitzung.as_reiter = an
@@ -4272,6 +4314,8 @@ class Hauptfenster(QMainWindow):
         if getattr(self, "_rotor_fenster", None) is not None:
             self.rotor_dienst.trennen()
             self._rotor_fenster.close()
+        if getattr(self, "_ab_fenster", None) is not None:
+            self._ab_fenster.close()
         if getattr(self, "_aprsis", None) is not None:
             self._aprsis.stoppen()
             self._aprsis = None

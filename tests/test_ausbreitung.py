@@ -184,8 +184,50 @@ def test_reiter_im_hauptfenster():
     e.station.rufzeichen, e.station.locator, e.sitzung.band = "DO6SJR", "JO31jf", "2 m|FT8"
     f = Hauptfenster(e, ntp_pruefen=False)
     f._sitzung_speichern = False
-    i = f.reiter.indexOf(f.ausbreitung)
+    i = f.reiter.indexOf(f._ab_seite)
     assert f.reiter.isTabVisible(i) and f.ausbreitung.art == "tropo" and f.ausbreitung.ort is not None
     f.ab_aktion.setChecked(False)
     assert not f.reiter.isTabVisible(i) and not e.sitzung.ausbreitung_reiter
     f.close()
+
+
+def test_karten_als_fenster_in_anderen_betriebsarten():
+    """Bei CW gibt es keinen Reiter: Menüpunkt öffnet ein Fenster mit derselben Ansicht; Schließen bringt sie zurück."""
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    from hamtoolbox.dienste import konfiguration
+    from hamtoolbox.ui.hauptfenster import Hauptfenster
+    e = konfiguration.Einstellungen()
+    e.station.rufzeichen, e.station.locator, e.sitzung.band = "DO6SJR", "JO31jf", "2 m|FT8"
+    f = Hauptfenster(e, ntp_pruefen=False)
+    f._sitzung_speichern = False
+    f.show()
+    i = f.reiter.indexOf(f._ab_seite)
+    f.ausbreitung_zeigen()                                      # FT8: der Reiter
+    assert f._ab_fenster is None and f.reiter.currentIndex() == i
+    f._reiter_fuer("CW", "2 m")
+    app.processEvents()
+    assert not f.ausbreitung.isVisible()
+    f.ausbreitung_zeigen()
+    app.processEvents()
+    assert f._ab_fenster.isVisible() and f.ausbreitung.isVisible() and f.ausbreitung.window() is f._ab_fenster
+    f._reiter_fuer("FT8", "2 m")                                # zurück zu FT8: kein leerer Reiter
+    assert not f.reiter.isTabVisible(i)
+    f.ausbreitung_zeigen()                                      # Fenster bleibt, kommt nach vorn
+    assert f._ab_fenster.isVisible()
+    f._ab_fenster.close()
+    assert f.reiter.isTabVisible(i) and f.ausbreitung.window() is f
+    f.reiter.setCurrentIndex(i)
+    app.processEvents()
+    assert f.ausbreitung.isVisible()
+    f.ab_aktion.setChecked(False)                               # Reiter abgeschaltet: auch bei FT8 als Fenster
+    f.ausbreitung_zeigen()
+    assert f._ab_fenster.isVisible()
+    f._ab_fenster.close()
+    assert not f.reiter.isTabVisible(i)
+    f.ausbreitung.setze_frequenz(14e6)
+    f._reiter_fuer("DATV", "")                                  # ohne Bandeintrag zählt die Frequenz dort
+    assert f.ausbreitung.art == "tropo" and f.datv.frequenz.value() > 140
+    f.ausbreitung_zeigen()
+    f.close()                                                   # Hauptfenster nimmt das Kartenfenster mit
+    assert not f._ab_fenster.isVisible()
