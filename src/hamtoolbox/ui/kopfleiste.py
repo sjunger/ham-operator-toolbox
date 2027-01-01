@@ -95,6 +95,28 @@ def familie(modus: str) -> str:
     return m
 
 
+class KurzLabel(QLabel):
+    """Einzeiliger Text, der sich dem Platz anpasst: zu lang → „…“, vollständig im Tooltip."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.voll = ""
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+
+    def setText(self, text: str) -> None:
+        self.voll = text
+        self._kuerzen()
+
+    def resizeEvent(self, ev) -> None:
+        super().resizeEvent(ev)
+        self._kuerzen()
+
+    def _kuerzen(self) -> None:
+        kurz = self.fontMetrics().elidedText(self.voll, Qt.TextElideMode.ElideRight, max(0, self.width() - 2))
+        super().setText(kurz)
+        self.setToolTip(self.voll if kurz != self.voll else "")
+
+
 class Kopfleiste(QWidget):
     empfaenger_gewaehlt = Signal(str)
     band_gewaehlt = Signal(object)        # Band
@@ -190,9 +212,11 @@ class Kopfleiste(QWidget):
         self.nur_empfang_marke.setStyleSheet("background:#555; color:white; padding:2px 6px; border-radius:3px")
         self.nur_empfang_marke.hide()
         z2.addWidget(self.nur_empfang_marke)
-        self.hinweis = QLabel("")
+        self.leistung_marke = QLabel("")                  # höchste erlaubte Leistung (Hauptfenster setzt sie)
+        self.leistung_marke.hide()
+        z2.addWidget(self.leistung_marke)
+        self.hinweis = KurzLabel()
         self.hinweis.setStyleSheet("color: gray")
-        self.hinweis.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         z2.addWidget(self.hinweis, 1)
 
         self._baender: list[Band] = []          # alle angebotenen Einträge
@@ -203,6 +227,14 @@ class Kopfleiste(QWidget):
         self.empfaenger.currentIndexChanged.connect(
             lambda i: self.empfaenger_gewaehlt.emit(self.empfaenger.itemData(i) or ""))
         self.dial.valueChanged.connect(lambda v: self.dial_geaendert.emit(v * 1e6))
+
+    def setze_leistung(self, text: str, tipp: str = "", warnung: str = "") -> None:
+        """Höchste erlaubte Leistung; `warnung`: "hoch" (rot) oder "pruefen" (orange); ohne Text ausgeblendet."""
+        farbe = {"hoch": "background:#b00020; color:white", "pruefen": "background:#a05a00; color:white"}.get(warnung)
+        self.leistung_marke.setStyleSheet(f"{farbe}; padding:2px 6px; border-radius:3px" if farbe else "color: gray")
+        self.leistung_marke.setText(text)
+        self.leistung_marke.setToolTip(tipp)
+        self.leistung_marke.setVisible(bool(text))
 
     def _start(self, an: bool) -> None:
         self.start.setText("Stop RX" if an else "Start RX")
@@ -350,6 +382,7 @@ class Kopfleiste(QWidget):
             self.dial.setEnabled(False)
             self.experimentell.hide()
             self.nur_empfang_marke.hide()
+            self.setze_leistung("")
             self.hinweis.setText("")
             self.sondermodus.emit(fam)
             return

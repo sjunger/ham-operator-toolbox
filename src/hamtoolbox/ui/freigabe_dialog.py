@@ -84,6 +84,18 @@ class ProtokollDialog(QDialog):
         lay.addWidget(self.tabelle, 1)
         if p.get("nicht_gemessen"):
             lay.addWidget(QLabel("Not measured (beyond the measuring receiver): " + ", ".join(p["nicht_gemessen"])))
+        if p.get("ruhe"):
+            bew = freigabe.bewerte_ruhe(p)
+            zu_hoch = [b for b in bew if not b.eingehalten]
+            ruhe = QLabel("Receive and standby: " + (
+                "\n".join(f"{'NOT PROVEN' if b.messgrenze else 'EXCEEDED'} – {b.name}, {b.f_hz / 1e6:.3f} MHz, "
+                          f"{b.pegel_dbm:+.1f} dBm (limit {b.grenze_dbm:+.1f} dBm)"
+                          for b in zu_hoch) if zu_hoch else
+                "no limit on record" if all(b.grenze_dbm is None for b in bew) else "OK"))
+            ruhe.setWordWrap(True)
+            if zu_hoch:
+                ruhe.setStyleSheet("color:#b00020")
+            lay.addWidget(ruhe)
         zeile = QHBoxLayout()
         neu = QPushButton("Add emission")
         neu.clicked.connect(lambda: self._zeile({"name": "Harmonic 2f", "f_hz": 0.0, "dbc": -60.0}))

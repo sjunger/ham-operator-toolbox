@@ -148,7 +148,10 @@ gelöscht, bis es im Changelog steht.
   - [x] Japanische Frequenzen (01.01.2027): FT8/FT4 auf 144,460, 430,510 und 1296,600 MHz, APRS 1200 Bd auf 144,660
         (war falsch 144,640), 9600 Bd auf 144,640. Offen: andere schmale Betriebsarten auf 70 cm (JT65, MSK144, RTTY,
         SSTV …), dafür keine ausreichend belegte Frequenz; JARL bittet um FT8 auf 7,030–7,037 statt 7,041 MHz
-  - [ ] Leistungsgrenzen je Klasse werden nirgends geprüft; weitere Länder nach Bedarf
+  - [x] Leistungsgrenzen je Band und Klasse (01.01.2027): `geraete/leistungsgrenzen.py`, Anzeige neben der Frequenz, rot bei
+        höherer bekannter Leistung (Ausrüstungsprofil bzw. Messprotokoll), keine Sperre. DE (auch Gäste), USA, Kanada,
+        Australien, UK, Japan. Offen: Gäste in anderen Ländern und weitere Länder (nichts hinterlegt, keine Anzeige);
+        Sendeleistung des EME-Reiters und DATV/ATV werden nicht verglichen; Zonen mit 50 W auf 70 cm/33 cm in den USA nur als Hinweis
 - [x] **LQ8** (01.01.2027): lq_lib (MIT, native/lq) mit eigenem Aufsatz für Frequenz, Zeit und S/N; QSO in vier
       Aussendungen, 40–10 m, Logdienste nach lq8.org. Töne gleich den 49 Referenznachrichten, Schwelle im Rauschen −21 dB.
       Offen: Livetest mit zwei HackRF über Kabel, Gegenprobe mit qFT8 (auch Startlage 0,5 s – Annahme), Bild fürs
@@ -217,7 +220,9 @@ Labormodus wird zum Prüfplatz für alles, was nicht per CAT gesteuert wird.
       außerhalb abstimmen – nur Empfang, über Kabel. Oberwellen jenseits seines Empfangsbereichs (HackRF: 6 GHz)
       bleiben „nicht gemessen“. Warnhinweis (Nutzer 05.12.): in der Startbestätigung, als oranges Band im Prüfplatz,
       solange der Empfänger außerhalb abgestimmt ist, im Verlauf und in der Ergebnisspalte
-- [ ] Bereitschafts-/Empfangsgrenzen (DE: −57 dBm bzw. −47 dBm) im Prüfplatz messen
+- [x] Empfang und Bereitschaft im Prüfplatz messen (01.01.2027): LO-Frequenz, Vielfache und Umgebung im Band (etwa ±4 MHz),
+      Pegel bezogen auf den Sendeton; im Nachbau geprüft. Das übrige Spektrum wird nicht abgesucht
+  - [ ] Live mit zwei HackRF über Kabel (ESP32-C5 danach)
 - [x] Grenzwerte für Nebenaussendungen (01.01.2027): Japan mit eigener Tabelle, UK und Australien belegt (Zahlen wie ITU),
       Kanada ohne eigene Zahlen (ITU als Richtschnur). Übrige Länder: ITU, nicht einzeln geprüft
 

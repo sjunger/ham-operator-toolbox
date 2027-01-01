@@ -79,6 +79,7 @@ class Einstellung:
     einmessen: bool = True           # HackRF: I/Q- und LO-Korrektur je Band einmessen
     dauer_s: float = 60.0            # Höchstdauer der Aussendung je Band
     suche_ppm: float = 40.0
+    ruhe: bool = True                # danach Aussendungen im Empfang und in Bereitschaft messen
 
 
 @dataclass
@@ -117,6 +118,7 @@ class Pruefplatz:
         self.nfft = 1 << int(np.ceil(np.log2(self.rate_rx * 0.25)))
         self.schutz_hz = self.rate_rx * 0.005
         self.gleich_hz = self.rate_rx * 0.025
+        self.versatz_mitte_hz = self.rate_rx * 0.03       # zweite Aufnahme der Ruhemessung, siehe `_doppelt`
         self.abstaende = [s * self.rate_rx * f for f in (0.15, 0.2, 0.125, 0.25, 0.1, 0.3) for s in (-1, 1)]
         self._bloecke: collections.deque = collections.deque(maxlen=64)
         self.korrigierbar = hasattr(tx, "iq_k") and hasattr(tx, "lo_d")
@@ -190,6 +192,124 @@ class Pruefplatz:
         rauschen = 10 * np.log10(np.median(s[umgebung]) * 7 + 1e-30)
         return float(p), float(f[i]), float(rauschen)
 
+    # --- Empfang und Bereitschaft ------------------------------------------------------------
+    def _spektrum(self, mitte: float) -> tuple[np.ndarray, np.ndarray]:
+        """(absolute Frequenzen, Linienleistung je Rasterpunkt) im ebenen Teil des Empfängers, ohne Gleichanteil."""
+        z = self.aufnehmen(mitte)
+        n = len(z)
+        s = np.fft.fftshift(np.abs(np.fft.fft(z * np.hanning(n))) ** 2)
+        s = np.convolve(s, np.ones(7), "same")               # wie `linie`: eine Linie über 7 Rasterpunkte
+        f = np.fft.fftshift(np.fft.fftfreq(n, 1 / self.rate_rx))
+        s[np.abs(f) < self.gleich_hz / 2] = np.nan
+        innen = np.abs(f) <= 0.375 * self.rate_rx            # Empfangsfilter der Geräte: 0,75 × Rate
+        return f[innen] + mitte, s[innen]
+
+    def _doppelt(self, mitte: float) -> tuple[np.ndarray, np.ndarray]:
+        """Zwei Aufnahmen mit versetzter Mitte, je Frequenz der kleinere Wert: Linien und Spiegel, die der Messempfänger
+        selbst relativ zu seiner Mitte erzeugt, wandern mit und fallen heraus; eine echte Linie bleibt stehen. Wo eine
+        Aufnahme ihren Gleichanteil hat, zählt die andere allein."""
+        from scipy.ndimage import maximum_filter1d
+        raster = self.rate_rx / self.nfft
+        schritt = round(self.versatz_mitte_hz / raster)
+        f1, s1 = self._spektrum(mitte)
+        _f2, s2 = self._spektrum(mitte + schritt * raster)
+        # Spiel für die Drift zwischen beiden Aufnahmen – eine echte Linie darf nicht herausfallen
+        spiel = 2 * round(max(50.0, 0.2e-6 * mitte) / raster) + 1
+        breit = maximum_filter1d(np.nan_to_num(s2, nan=-1.0), spiel)
+        breit[np.isnan(s2)] = np.nan
+        f, s = f1[schritt:], np.fmin(s1[schritt:], breit[:len(f1) - schritt])
+        ok = np.isfinite(s) & (s >= 0)
+        return f[ok], s[ok]
+
+    def _ruhepegel(self, mitte: float, von: float, bis: float) -> tuple[float, float, float] | None:
+        """(Pegel in dB, Frequenz, Rauschpegel in dB) der stärksten stehenden Linie zwischen `von` und `bis`."""
+        self._pruefen_abbruch()
+        self._warnen(mitte)
+        f, s = self._doppelt(mitte)
+        m = np.flatnonzero((f >= von) & (f <= bis))
+        if not len(m):
+            return None
+        i = m[np.argmax(s[m])]
+        return float(10 * np.log10(s[i] + 1e-30)), float(f[i]), float(10 * np.log10(np.median(s[m]) + 1e-30))
+
+    def _ruhemitte(self, ziel: float, fenster_hz: float, von: float, bis: float) -> float | None:
+        """Mitte für `_doppelt`, beide Abstimmungen in von … bis, Zielbereich im ausgewerteten Teil und frei vom
+        Gleichanteil der ersten Aufnahme."""
+        r, v = self.rate_rx, self.versatz_mitte_hz
+        for anteil in (-0.15, 0.2, -0.08, 0.1, -0.04, 0.06):
+            o = anteil * r
+            mitte = ziel - o
+            if von <= mitte and mitte + v <= bis and abs(o) - fenster_hz >= self.gleich_hz / 2 \
+                    and -0.375 * r + v <= o - fenster_hz and o + fenster_hz <= 0.375 * r:
+                return mitte
+        return None
+
+    def ruhemessung(self, lo: float, versatz_hz: float, p_sig_db: float, pep_dbm: float) -> dict:
+        """Aussendungen des Prüflings am Antennenanschluss, wenn er nicht sendet: im Empfang (abgestimmt auf `lo`) und in
+        Bereitschaft. Gesucht wird auf der LO-Frequenz und ihren Vielfachen und im Amateurband ringsum (wenige MHz). Maßstab
+        ist der eben gemessene Sendeton: `p_sig_db` entspricht `pep_dbm`. Das übrige Spektrum wird nicht abgesucht."""
+        band = sicherheit.amateurband(lo)
+        lo_ist = lo + versatz_hz                            # so zeigt es der Messempfänger an
+        zeilen, fehlt = [], []
+        breite = 0.6 * self.rate_rx
+        mitten = [m for k in range(-3, 4) if (m := lo_ist + (k + 0.25) * breite) >= band[0]
+                  and m + self.versatz_mitte_hz <= band[1]]
+        if not mitten and band[1] - band[0] > self.versatz_mitte_hz:     # schmales Band: ein Ausschnitt in der Mitte
+            mitten = [(band[0] + band[1] - self.versatz_mitte_hz) / 2]
+
+        def eintragen(zustand: str, name: str, r: tuple[float, float, float] | None) -> None:
+            if r is None:
+                fehlt.append(f"{zustand.capitalize()}: {name}")
+                self.melde(f"{zustand.capitalize()}, {name}: not measured")
+                return
+            pegel, f, rauschen = r
+            am_rauschen = pegel < rauschen + UEBER_RAUSCHEN_DB
+            dbm = round((rauschen + UEBER_RAUSCHEN_DB if am_rauschen else pegel) - p_sig_db + pep_dbm, 1)
+            zeilen.append({"zustand": zustand, "name": name, "f_hz": round(f * lo / lo_ist), "dbm": dbm,
+                           "messgrenze": am_rauschen})
+            self.melde(f"{zustand.capitalize()}, {name}, {f / 1e6:.3f} MHz: {'<' if am_rauschen else ''}{dbm:+.1f} dBm")
+
+        def messen(zustand: str) -> None:
+            funde = [r for m in mitten if (r := self._ruhepegel(m, band[0], band[1]))]
+            eintragen(zustand, "strongest line in the band", max(funde, default=None))
+            for n in (1, *OBERWELLEN):
+                ziel = n * lo_ist
+                fenster = max(5_000.0, ziel * 5e-6)         # Ablage ist schon bekannt: schmal suchen
+                grenzen = band[:2] if n == 1 else (self.f_min_hz, self.f_max_hz)
+                mitte = self._ruhemitte(ziel, fenster, *grenzen)
+                eintragen(zustand, "LO frequency" if n == 1 else f"LO harmonic {n}f",
+                          None if mitte is None else self._ruhepegel(mitte, ziel - fenster, ziel + fenster))
+
+        self._umschalten()
+        if hasattr(self.tx, "starte_empfang"):
+            self.melde("Device under test in receive mode")
+            raten = tuple(self.tx.faehigkeiten.raten) or (2_000_000.0,)
+            self.tx.starte_empfang(lo, 2_000_000.0 if 2_000_000.0 in raten else float(max(raten)), lambda _b: None)
+            try:
+                time.sleep(SETZEN_S)
+                messen("receive")
+            finally:
+                self.tx.stoppe_empfang()
+        else:
+            fehlt.append("Receive")
+        self.melde("Device under test in standby")
+        time.sleep(SETZEN_S)
+        messen("standby")
+        return {"ruhe": zeilen, "ruhe_nicht_gemessen": fehlt}
+
+    def _umschalten(self) -> None:
+        """Halbduplex-Geräte wechseln zwischen Senden und Empfangen nur über das geschlossene Gerät."""
+        if hasattr(self.tx, "umschalten"):
+            self.tx.umschalten()
+
+    def _warnen(self, mitte: float) -> None:
+        """Meldung, sobald der Messempfänger die Amateurbänder verlässt oder wieder im Band ist."""
+        draussen = sicherheit.amateurband(mitte) is None
+        if draussen != self.draussen:
+            self.draussen = draussen
+            self.melde(f"{WARNUNG_AUSSERHALB} ({mitte / 1e6:.3f} MHz) – receive only, via cable" if draussen
+                       else WIEDER_IM_BAND)
+
     # --- Messung je Band -------------------------------------------------------------------
     def band(self, band: str, e: Einstellung) -> Ergebnis:
         from hamtoolbox.geraete import freigabe
@@ -226,11 +346,7 @@ class Pruefplatz:
             mitte = self.empfaengermitte(ziel + versatz["hz"], alle, ausserhalb)
             if mitte is None:
                 return None
-            draussen = sicherheit.amateurband(mitte) is None
-            if draussen != self.draussen:
-                self.draussen = draussen
-                self.melde(f"{WARNUNG_AUSSERHALB} ({mitte / 1e6:.3f} MHz) – receive only, via cable" if draussen
-                           else WIEDER_IM_BAND)
+            self._warnen(mitte)
             z = self.aufnehmen(mitte)
             p, gefunden, rauschen = self.linie(z, ziel + versatz["hz"] - mitte, fenster_hz)
             if ziel == signal and fenster_hz > 5_000:
@@ -310,6 +426,17 @@ class Pruefplatz:
             "nicht_gemessen": [a["name"] for a in anteile if a.get("nicht_gemessen")],
             "korrektur": dict(erg.korrektur),
         }
+        if e.ruhe:
+            try:
+                erg.protokoll.update(self.ruhemessung(lo, versatz["hz"], p_sig, float(e.pep_dbm)))
+            except (Uebersteuert, RuntimeError) as exc:    # die Sendemessung bleibt gültig
+                self.melde(f"{band}: receive/standby not measured: {exc}")
+                erg.protokoll["ruhe_nicht_gemessen"] = ["Receive", "Standby"]
+            except Abbruch as exc:
+                erg.fehler = str(exc)
+                self.melde(f"{band}: {exc}")
+            finally:
+                self._umschalten()                         # bereit für den nächsten Sendeversuch
         return erg
 
     def alle(self, e: Einstellung) -> list[Ergebnis]:

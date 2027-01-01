@@ -17,7 +17,7 @@ Quellen (gelesen am 01.01.2027):
   schriftlicher Erlaubnis), 10,475–10,5 GHz auch (nur Satellit).
 * CEPT-Entsprechung der Klassen: T/R 61-01 (Anhang 2 Februar 2024, Anhang 4 Oktober 2024) und für Novizen
   ECC/REC/(05)06 (USA: General); Japan steht dort nicht.
-Leistungsgrenzen prüft die App nicht.
+Leistungsgrenzen: `leistungsgrenzen` (Anzeige und Warnung, keine Sperre).
 """
 
 from __future__ import annotations

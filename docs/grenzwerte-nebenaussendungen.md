@@ -83,6 +83,20 @@ Quelle (gelesen, Ausgabe 3, Juli 2022): RBR-4 Abschnitt 11 nennt keine Grenzwert
 
 Nicht einzeln geprüft. Sie folgen in der Regel RR Anhang 3; HAM Operator Toolbox nimmt dort die ITU-Werte.
 
+## Empfang und Bereitschaft
+
+| Regelwerk | bis 1 GHz | über 1 GHz | Quelle |
+|---|---|---|---|
+| Deutschland | 2 nW (−57 dBm) | 20 nW (−47 dBm) | Vfg. 33/2007 |
+| Vereinigtes Königreich | −57 dBm | −47 dBm | CEPT ERC/REC 74-01, Tabelle 16, Nr. 6.1.7 |
+| Japan (nur Empfänger) | 4 nW (−54 dBm) | 4 nW | Funkanlagenverordnung, Artikel 24 |
+| ITU, USA, Kanada, Australien | – | – | keine Zahl hinterlegt |
+
+Der Prüfplatz misst den Prüfling im Empfang und in Bereitschaft auf der LO-Frequenz, ihren Vielfachen bis zur fünften und im
+Amateurband ringsum (etwa ±4 MHz). Maßstab ist der Sendeton mit der eingetragenen PEP, der Frequenzgang des Messempfängers
+ist nicht berücksichtigt. Jede Stelle wird mit zwei Abstimmungen gemessen, damit eigene Linien des Messempfängers
+herausfallen. Das übrige Spektrum wird nicht abgesucht, der Bericht ersetzt also keine vollständige Messung.
+
 ## Was das für den HackRF heißt (V36, TX-VGA 20)
 
 Der HackRF sendet nur wenige mW. Für ihn entscheidet meist der feste Pegel (−36 dBm bzw. −30 dBm in Deutschland), nicht

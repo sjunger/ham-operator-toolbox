@@ -34,7 +34,22 @@ def ergebnis_zeilen(band: str, protokoll: dict, werk: str) -> list[list[str]]:
                        + (" (receiver tuned outside the bands)" if sicherheit.amateurband(b.f_hz) is None else "")])
     for name in protokoll.get("nicht_gemessen", []):
         zeilen.append([band, name, "", "", "", "", "", "not measured (beyond the measuring receiver)"])
+    for b in freigabe.bewerte_ruhe(protokoll, werk):
+        zeilen.append([band, b.name, f"{b.f_hz / 1e6:.3f}", "–", f"{'<' if b.messgrenze else ''}{b.pegel_dbm:+.1f}",
+                       "–" if b.grenze_dbm is None else f"{b.grenze_dbm:+.1f}",
+                       "–" if b.reserve_db is None else f"{b.reserve_db:+.1f}", ruhe_ergebnis(b)])
+    for name in protokoll.get("ruhe_nicht_gemessen", []):
+        zeilen.append([band, name, "", "", "", "", "", "not measured"])
     return zeilen
+
+
+def ruhe_ergebnis(b) -> str:
+    """Bewertung einer Zeile aus Empfang oder Bereitschaft."""
+    if b.grenze_dbm is None:
+        return "no limit on record"
+    if b.eingehalten:
+        return "OK"
+    return "NOT PROVEN (receiver not sensitive enough)" if b.messgrenze else "EXCEEDED"
 
 
 class PruefplatzDialog(QDialog):
@@ -89,6 +104,12 @@ class PruefplatzDialog(QDialog):
         self.einmessen = QCheckBox("Calibrate I/Q and LO correction per band (HackRF)")
         self.einmessen.setChecked(True)
         form.addRow("", self.einmessen)
+        self.ruhe = QCheckBox("Also measure receive and standby (transmitter off)")
+        self.ruhe.setChecked(True)
+        self.ruhe.setToolTip("Measures what the device under test emits at its antenna connector while it receives and while "
+                             "it is idle: at the LO frequency, its harmonics and nearby in the band. Other frequencies are "
+                             "not searched.")
+        form.addRow("", self.ruhe)
         lay.addLayout(form)
 
         lay.addWidget(QLabel("Bands"))
@@ -195,7 +216,7 @@ class PruefplatzDialog(QDialog):
             QMessageBox.warning(self, "Test bench", f"Devices could not be opened: {exc}")
             return
         e = pruefplatz.Einstellung(baender, float(self.pep.value()), self.filter.text().strip(),
-                                   self.einmessen.isChecked())
+                                   self.einmessen.isChecked(), ruhe=self.ruhe.isChecked())
         self._abbruch.clear()
         self.ergebnisse = []
         self.tabelle.setRowCount(0)
@@ -241,7 +262,7 @@ class PruefplatzDialog(QDialog):
                 self.tabelle.insertRow(r)
                 for i, t in enumerate(z):
                     item = QTableWidgetItem(t)
-                    if i == 7 and (t.startswith("EXCEEDED") or t.startswith("ERROR")):
+                    if i == 7 and (t.startswith(("EXCEEDED", "NOT PROVEN", "ERROR"))):
                         item.setForeground(Qt.GlobalColor.red)
                     self.tabelle.setItem(r, i, item)
 

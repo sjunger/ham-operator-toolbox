@@ -319,6 +319,9 @@ frequency is set to the usual frequency of the mode on that band. Click *Start R
   your licence class are marked "RX only"; a gray *RX ONLY* label then appears next to the band.
   Entries with a country code, such as "70 cm JA", are offered only in that country. In the United Kingdom 431–432 MHz
   is blocked within 100 km of London; the program checks this with your locator.
+- Next to the frequency you see the highest power allowed for your licence class, for example "max 75 W PEP". It turns
+  red when the power in your equipment profile is higher. This is a reminder, it does not block transmitting. It is
+  available for Germany, the USA, Canada, Australia, the United Kingdom and Japan.
 - *Dial*: the frequency display. Turn the mouse wheel over a digit to change it, or type a frequency.
 - *Clock and period bar*: UTC time, even or odd slot and the second within the slot. The bar turns *red* while
   the program transmits.
@@ -705,7 +708,7 @@ Lab mode is meant for measurements on the bench, not for operation on the air.
 - HackRF and ESP32-C5 without a release transmit only in lab mode.
 - The *test bench* (#menue("HAM Operator Toolbox", "Test bench … (lab mode)")) uses a second SDR to measure LO leakage, image
   and harmonics of the device under test per band, calibrates the I/Q correction of the HackRF and stores the
-  measurement report a release needs.
+  measurement report a release needs. It can also measure what the device emits while it receives and in standby.
 
 #achtung[
   In lab mode transmit only via cable with sufficient attenuation into a measuring receiver or dummy load – never

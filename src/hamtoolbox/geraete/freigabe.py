@@ -10,6 +10,8 @@ Protokoll je Band (in `Geraet.freigabe[band]`, JSON):
     {"datum": "2026-12-05", "pep_dbm": 5.0, "einstellung": {"txvga": 20}, "filter": "…", "messempfaenger": "…",
      "quelle": "test bench" | "manual", "bemerkung": "…", "freigegeben": true,
      "anteile": [{"name": "LO leakage", "f_hz": 144275500.0, "dbc": -43.0, "messgrenze": false}, …]}
+    Dazu, wenn gemessen: "ruhe": [{"zustand": "receive" | "standby", "name": "LO frequency", "f_hz": …, "dbm": −80.0,
+     "messgrenze": false}, …] – Aussendungen am Antennenanschluss im Empfang und in Bereitschaft, absolut in dBm.
 `messgrenze`: der Wert ist nur eine obere Schranke (Anteil unter der Messgrenze des Messempfängers).
 """
 
@@ -83,6 +85,15 @@ def grenze_dbm(f_anteil_hz: float, f_sende_hz: float, pep_dbm: float, werk: str 
     return max(-13.0, pep_dbm - (50.0 if fs < 30 else 70.0))
 
 
+def ruhegrenze_dbm(f_hz: float, werk: str = "DL") -> float | None:
+    """Höchste Leistung am Antennenanschluss im Empfang und in Bereitschaft. DL (Vfg. 33/2007) und UK (CEPT ERC/REC
+    74-01, Tabelle 16, 6.1.7): 2 nW bis 1 GHz, 20 nW darüber. Japan (Funkanlagenverordnung, Artikel 24): 4 nW, nur für
+    Empfänger formuliert. Übrige Regelwerke: in den gelesenen Texten keine Zahl (None)."""
+    if werk in ("DL", "UK"):
+        return -57.0 if f_hz <= 1e9 else -47.0
+    return _dbm(0.004) if werk == "JA" else None
+
+
 @dataclass
 class Bewertung:
     name: str
@@ -121,8 +132,24 @@ def bewerte(protokoll: dict, band: str, werk: str | None = None) -> list[Bewertu
     return aus
 
 
+def bewerte_ruhe(protokoll: dict, werk: str | None = None) -> list[Bewertung]:
+    """Empfang und Bereitschaft; `dbc` ist hier der Abstand zur Sendeleistung (nur zur Anzeige)."""
+    werk = werk or regelwerk()
+    pep = float(protokoll.get("pep_dbm", 0.0))
+    aus = []
+    for a in protokoll.get("ruhe", []):
+        f, dbm = float(a.get("f_hz", 0.0)), float(a.get("dbm", 0.0))
+        zustand = str(a.get("zustand", ""))
+        # Artikel 24 gilt für Empfangseinrichtungen, nicht für den Sender in Bereitschaft
+        grenze = None if werk == "JA" and zustand != "receive" else ruhegrenze_dbm(f, werk)
+        aus.append(Bewertung(f"{zustand.capitalize()}: {a.get('name', '')}", f, dbm - pep, dbm, grenze,
+                             bool(a.get("messgrenze"))))
+    return aus
+
+
 def eingehalten(protokoll: dict, band: str, werk: str | None = None) -> bool:
-    return bool(protokoll.get("anteile")) and all(b.eingehalten for b in bewerte(protokoll, band, werk))
+    return bool(protokoll.get("anteile")) and all(
+        b.eingehalten for b in bewerte(protokoll, band, werk) + bewerte_ruhe(protokoll, werk))
 
 
 def braucht_freigabe(kennung: str) -> bool:

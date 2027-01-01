@@ -6,7 +6,16 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Highest power allowed for your licence class, shown next to the frequency (Germany, USA, Canada, Australia, United
+  Kingdom, Japan; in Germany also for guests). It turns red when your known power is higher. The program takes your power from the
+  equipment profile or, for SDRs, from the released measurement report. This is a reminder and does not block transmitting.
+- Test bench: after the transmit measurement it also measures what the device emits at its antenna connector while it
+  receives and in standby, at the LO frequency, its harmonics and nearby in the band. Limits are on record for Germany,
+  the United Kingdom and Japan (Japan: receive only). Tested in simulation only so far.
+
 ### Changed
+- Long notes next to the band now end with "…" when space is short; the full text is in the tooltip.
 - Test bench and release of devices: limits for spurious emissions now follow the country for Japan (Radio Equipment
   Ordinance), the United Kingdom (CEPT ERC/REC 74-01) and Australia (Class Licence 2023). For Canada, whose rules give
   no figures, the ITU limits are used.

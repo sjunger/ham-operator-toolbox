@@ -107,6 +107,9 @@ class _Fakes:
         self.sendet = None
         self.rx_mitte = None
         self.rx_mitten = []
+        self.lo_empfang = None                     # LO des Prüflings im Empfang
+        self.ruhe_db = {}                          # zustand -> [(Vielfaches des LO oder Frequenz, Pegel in dB zum Ton)]
+        self.eigen = 0.0                           # Linie, die der Messempfänger selbst erzeugt (wandert mit)
 
 
 class _Tx:
@@ -119,6 +122,31 @@ class _Tx:
 
     def stoppe_senden(self):
         self.f.sendet = None
+
+
+class _TxRx(_Tx):
+    """Prüfling, der auch empfangen kann (Halbduplex wie der HackRF: Wechsel nur über `umschalten`)."""
+    bereit = True
+
+    @property
+    def faehigkeiten(self):
+        return _Faehig()
+
+    def umschalten(self):
+        self.f.lo_empfang, self.bereit = None, True
+
+    def starte_senden(self, *a, **k):
+        assert self.bereit
+        self.bereit = False
+        super().starte_senden(*a, **k)
+
+    def starte_empfang(self, mitte, rate, cb):
+        assert self.bereit and self.f.sendet is None
+        self.bereit = False
+        self.f.lo_empfang = mitte
+
+    def stoppe_empfang(self):
+        self.f.lo_empfang = None
 
 
 class _Faehig:
@@ -165,6 +193,14 @@ class _Rx:
                     o = fa - self.f.rx_mitte
                     if abs(o) < self.rate / 2:
                         z = z + amp * np.exp(2j * np.pi * o * t)
+            else:
+                zustand = "receive" if self.f.lo_empfang else "standby"
+                for x, db in self.f.ruhe_db.get(zustand, []):
+                    o = (x * self.f.lo_empfang if x < 10 else x) - self.f.rx_mitte
+                    if abs(o) < self.rate / 2:
+                        z = z + 0.9 * 10 ** (db / 20) * np.exp(2j * np.pi * o * t)
+            if self.f.eigen:
+                z = z + self.f.eigen * np.exp(2j * np.pi * 30_000.0 * t)
             cb(type("B", (), {"samples": z.astype(np.complex64)}))
             time.sleep(0.005)
 
@@ -198,7 +234,55 @@ def test_pruefplatz_im_nachbau(monkeypatch):
     # Empfänger außerhalb der Bänder nur für Oberwellen (Nutzer 05.12.2026), sonst immer im Band
     draussen = [m for m in f.rx_mitten if sicherheit.amateurband(m) is None]
     assert len(f.rx_mitten) > 20 and draussen
-    assert all(any(abs(m - n * 144_175_500) < 200_000 for n in (2, 4)) for m in draussen)
+    lo = werte["LO leakage"]["f_hz"]                                         # Empfang/Bereitschaft: Vielfache des LO
+    assert all(any(abs(m - n * f0) < 200_000 for n in (2, 4) for f0 in (144_175_500, lo)) for m in draussen)
+    assert "Receive" in pr["ruhe_nicht_gemessen"]                            # dieser Prüfling kann nur senden
+    assert {a["zustand"] for a in pr["ruhe"]} == {"standby"} and all(a["messgrenze"] for a in pr["ruhe"])
+
+
+def test_ruhemessung_im_nachbau(monkeypatch):
+    """Empfang und Bereitschaft: Pegel in dBm bezogen auf den Sendeton, eigene Linien des Messempfängers fallen heraus."""
+    from hamtoolbox import pruefplatz
+    monkeypatch.setattr(pruefplatz, "SETZEN_S", 0.02)
+    f = _Fakes()
+    f.tx = _TxRx(f)
+    f.eigen = 1e-3                                                            # −49 dBm, wandert mit der Abstimmung
+    takt = 144_950_000.0                                                       # LO auf 144,900 MHz
+    f.ruhe_db = {"receive": [(1, -60.0), (2, -75.0), (3, -65.0)], "standby": [(takt, -80.0)]}
+    p = pruefplatz.Pruefplatz(f.tx, _Rx(f), "hackrf:1", "hackrf:2", melde=lambda _t: None)
+    erg = p.alle(pruefplatz.Einstellung(["2 m", "2 m"], pep_dbm=10.0, einmessen=False))      # zweimal: Wechsel geht auf
+    assert [x.fehler for x in erg] == ["", ""]
+    pr = erg[0].protokoll
+    w = {(a["zustand"], a["name"]): a for a in pr["ruhe"]}
+    lo = next(a["f_hz"] for a in pr["anteile"] if a["name"] == "LO leakage")
+    for name, n, dbm in (("LO frequency", 1, -50.0), ("LO harmonic 2f", 2, -65.0), ("LO harmonic 3f", 3, -55.0)):
+        a = w["receive", name]
+        assert a["dbm"] == pytest.approx(dbm, abs=1.0) and not a["messgrenze"] and abs(a["f_hz"] - n * lo) < 20, name
+        assert w["standby", name]["messgrenze"] and w["standby", name]["dbm"] < -75, name
+    assert w["receive", "strongest line in the band"]["dbm"] == pytest.approx(-50.0, abs=1.0)
+    a = w["standby", "strongest line in the band"]
+    assert a["dbm"] == pytest.approx(-70.0, abs=1.0) and abs(a["f_hz"] - takt) < 20
+    assert pr["ruhe_nicht_gemessen"] == ["Receive: LO harmonic 5f", "Standby: LO harmonic 5f"]
+    b = {x.name: x for x in freigabe.bewerte_ruhe(pr, "DL")}
+    assert not b["Receive: LO frequency"].eingehalten and b["Receive: LO frequency"].grenze_dbm == -57.0
+    assert b["Standby: strongest line in the band"].eingehalten
+    assert not freigabe.eingehalten(pr, "2 m", "DL")
+    # abgewählt: nichts davon im Protokoll
+    p = pruefplatz.Pruefplatz(f.tx, _Rx(f), "hackrf:1", "hackrf:2", melde=lambda _t: None)
+    ohne = p.alle(pruefplatz.Einstellung(["2 m"], pep_dbm=10.0, einmessen=False, ruhe=False))[0]
+    assert not ohne.fehler and "ruhe" not in ohne.protokoll
+
+
+def test_ruhegrenzen():
+    assert freigabe.ruhegrenze_dbm(1e9, "DL") == -57.0 and freigabe.ruhegrenze_dbm(1.3e9, "UK") == -47.0
+    assert freigabe.ruhegrenze_dbm(1.3e9, "JA") == pytest.approx(-54.0, abs=0.03)
+    assert freigabe.ruhegrenze_dbm(144e6, "US") is None and freigabe.ruhegrenze_dbm(144e6, "ITU") is None
+    p = {"pep_dbm": 10.0, "anteile": [{"name": "Image", "f_hz": 144e6, "dbc": -80.0}],
+         "ruhe": [{"zustand": "standby", "name": "x", "f_hz": 144e6, "dbm": -50.0}]}
+    assert freigabe.eingehalten(p, "2 m", "US") and freigabe.eingehalten(p, "2 m", "JA")      # Japan: nur Empfang
+    assert not freigabe.eingehalten(p, "2 m", "DL")
+    p["ruhe"][0]["zustand"] = "receive"
+    assert not freigabe.eingehalten(p, "2 m", "JA")
 
 
 # --- Oberfläche -------------------------------------------------------------------------------------
@@ -324,4 +408,25 @@ def test_pruefplatz_dialog_warnt_ausserhalb():
     z = ergebnis_zeilen("2 m", {"pep_dbm": 10.0, "anteile": [{"name": "Harmonic 2f", "f_hz": 288_351_000,
                                                                  "dbc": -60.0}]}, "DL")
     assert z[0][7] == "OK (receiver tuned outside the bands)"
+    d.close()
+
+
+def test_dialoge_zeigen_ruhemessung():
+    _app()
+    from PySide6.QtWidgets import QLabel
+
+    from hamtoolbox.ui.freigabe_dialog import ProtokollDialog
+    from hamtoolbox.ui.pruefplatz_dialog import ergebnis_zeilen
+    p = dict(_PROT, ruhe=[{"zustand": "receive", "name": "LO frequency", "f_hz": 144_275_500, "dbm": -50.0},
+                          {"zustand": "standby", "name": "LO frequency", "f_hz": 144_275_500, "dbm": -50.0, "messgrenze": True},
+                          {"zustand": "standby", "name": "LO harmonic 2f", "f_hz": 288_551_000, "dbm": -80.0}],
+             ruhe_nicht_gemessen=["Receive: LO harmonic 5f"])
+    z = ergebnis_zeilen("2 m", p, "DL")[-4:]
+    assert [x[7] for x in z] == ["EXCEEDED", "NOT PROVEN (receiver not sensitive enough)", "OK", "not measured"]
+    assert z[0][1:6] == ["Receive: LO frequency", "144.275", "–", "-50.0", "-57.0"] and z[1][4] == "<-50.0"
+    assert ergebnis_zeilen("2 m", p, "US")[-4][7] == "no limit on record"
+    d = ProtokollDialog("2 m", p)
+    text = next(w.text() for w in d.findChildren(QLabel) if w.text().startswith("Receive and standby"))
+    assert "EXCEEDED – Receive: LO frequency" in text and "NOT PROVEN" in text
+    assert d.protokoll()["ruhe"] == p["ruhe"]                                 # bleibt beim Bearbeiten erhalten
     d.close()

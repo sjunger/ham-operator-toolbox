@@ -342,6 +342,7 @@ class Hauptfenster(QMainWindow):
         self.bedienung.rx_audio_geaendert.connect(
             lambda f: setattr(self.dekodierer, "f_rx", float(f)) if self.dekodierer else None)
         self.bedienung.tx_audio_geaendert.connect(lambda _: self._marker())
+        self.bedienung.tx_audio_geaendert.connect(lambda _: self._leistung_zeigen())
         self._zeit_geprueft.connect(self.kopf.zeige_zeitpruefung)
         self._dekodiert.connect(self._ergebnis)
         self.activity.liste.doppelklick.connect(self._uebernehmen)
@@ -1276,6 +1277,7 @@ class Hauptfenster(QMainWindow):
         self._log_pfad = (adif.datei(), self.e.station_aktiv)
         self._einstellungen_merken_js8()
         self._profil_zeigen()
+        self._leistung_zeigen()
 
     def _profil_zeigen(self) -> None:
         """Fußleiste: wichtige Angaben der aktiven Konfiguration."""
@@ -1408,6 +1410,7 @@ class Hauptfenster(QMainWindow):
         self._nur_empfang = nur_empfang
         aktiv = self.kopf.aktuelles_band.schluessel if self.kopf.aktuelles_band else self.e.sitzung.band
         self.kopf.setze_baender(angebot, aktiv, nur_empfang)
+        self._leistung_zeigen()
 
     def _contest(self, an: bool) -> None:
         """Contest-Modus: Bandplan-Segmente nur als Empfehlung; AFuV und gesperrte Segmente gelten weiter."""
@@ -1455,6 +1458,7 @@ class Hauptfenster(QMainWindow):
         self.pruefplatz_aktion.setEnabled(an)
         self._pruefmodus_anzeigen()
         self._baender_anbieten()
+        self._leistung_zeigen()
 
     def pruefplatz(self) -> None:
         """Prüfplatz öffnen: Empfang und Sendegerät der Hauptansicht freigeben, damit der Prüfplatz beide SDR nutzt."""
@@ -1777,6 +1781,7 @@ class Hauptfenster(QMainWindow):
         # ebenso der EME-Doppler (nur im Kanal, das Gerät bleibt auf dem Dial)
         self.empfang.kanal.setze_dial(hz + korrektur + getattr(self, "_eme_rx", 0.0))
         self._marker()
+        self._leistung_zeigen()
 
     def _cat_folgen(self, hz: float) -> None:
         """Am CAT-Transceiver wurde eine andere Frequenz eingestellt: Dial (und wenn nötig den Bandeintrag der
@@ -2393,6 +2398,69 @@ class Hauptfenster(QMainWindow):
     def _sender_gewaehlt(self) -> None:
         self.e.sitzung.sender = self.kopf.sender.currentData() or ""
         self._pegel_anzeigen(self.e.sitzung.sender)
+        self._leistung_zeigen()
+
+    def _sendeleistung(self, hz: float) -> tuple[float, str]:
+        """Bekannte Sendeleistung (W, Herkunft): Messprotokoll der Gerätefreigabe, sonst Ausrüstungsprofil (nur, wenn es
+        zum gewählten Sender gehört oder keinen nennt); 0 = unbekannt."""
+        from hamtoolbox.dienste import profile as pm
+        kennung = self.kopf.sender.currentData() or ""
+        geraet = self.e.geraet(kennung) if kennung else None
+        band = sicherheit.amateurband(hz)
+        if geraet and band and freigabe.braucht_freigabe(kennung):
+            p = (geraet.freigabe or {}).get(band[2], {})
+            return (10 ** (float(p["pep_dbm"]) / 10) / 1e3, "measurement report of the transmitter") \
+                if p.get("freigegeben") and "pep_dbm" in p else (0.0, "")
+        ap = pm.ausruestung_profil(self.e)
+        if ap is None or not ap.leistung_w or (ap.sender and kennung and ap.sender != kennung):
+            return 0.0, ""
+        return float(ap.leistung_w), f"equipment profile “{ap.name}”"
+
+    def _leistung_zeigen(self) -> None:
+        """Höchste erlaubte Leistung für Band und Klasse in der Kopfzeile; Warnung, wenn die bekannte darüber liegt.
+        Nur ein Hinweis: gesendet werden darf trotzdem."""
+        import datetime
+
+        from hamtoolbox.geraete import bandplan as bp
+        from hamtoolbox.geraete import leistungsgrenzen as lg
+        b = self.kopf.aktuelles_band
+        if b is None or sicherheit.FREIGABE.labor or ba.ist_hoeren(b.modus) \
+                or b.schluessel in getattr(self, "_nur_empfang", {}):
+            self.kopf.setze_leistung("")
+            return
+        fest = ba.feste_audio(b.modus)
+        # Frequenz in der Luft: bei Duplex (QO-100) die Uplink-, sonst die angezeigte Frequenz (auch mit Konverter)
+        hz = self.kopf.dial.value() * 1e6 - b.sende_versatz_hz + (0.0 if fest else float(self.bedienung.tx_hz.value()))
+        traeger = ba.art(b.modus) in ("cw", "fmdv", "tv") or (packetmodul.ist_packet(b.modus)
+                                                                and not packetmodul.ist_kw(b.modus))
+        g = lg.grenze(hz, self.e.station.klasse or "A", bp.ORT.land, bp.ORT.eigen, bp.ORT.region, traeger,
+                      datetime.datetime.now().weekday() >= 5)
+        if g is None:
+            self.kopf.setze_leistung("")
+            return
+        watt, herkunft = self._sendeleistung(hz)
+        stand = lg.bewerten(g, watt)
+        zeilen = [f"Highest power allowed for your licence class here: {g.text} ({g.quelle})."]
+        if g.hinweis:
+            zeilen.append(g.hinweis + ".")
+        if stand == "hoch":
+            zeilen.append(f"Your power is {lg.watt_text(watt)} ({herkunft}). Reduce it at the transmitter.")
+        elif stand == "pruefen":
+            zeilen.append(f"Your transmitter power is {lg.watt_text(watt)} ({herkunft}). The limit applies to the radiated "
+                          "power: check antenna gain and cable loss.")
+        elif stand == "ok":
+            zeilen.append(f"Your transmitter power: {lg.watt_text(watt)} ({herkunft}).")
+            if g.abgestrahlt:
+                zeilen.append("The limit applies to the radiated power, including antenna gain and cable loss.")
+        else:
+            kennung = self.kopf.sender.currentData() or ""
+            zeilen.append("Your power is not known to the program. " + (
+                "It comes from the measurement report once the transmitter is released for this band."
+                if kennung and freigabe.braucht_freigabe(kennung) else
+                "Enter it under Profiles → Edit profiles … → Equipment → Power."))
+        zeilen.append("This is a reminder only, it does not block transmitting.")
+        text = f"max {g.text}" if stand in ("", "ok") else f"{lg.watt_text(watt)} > max {g.text}"
+        self.kopf.setze_leistung(text, "\n".join(zeilen), stand if stand != "ok" else "")
 
     def _pegel_anzeigen(self, kennung: str) -> None:
         einst = self.e.geraet(kennung)

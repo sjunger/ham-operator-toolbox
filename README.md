@@ -90,8 +90,9 @@ only”.
 - SDR and home-built transmitters (HackRF, ESP32-C5) without a release for normal operation can only transmit in lab
   mode.
 - The test bench (HAM Operator Toolbox → Test bench …) is only available in lab mode: a second SDR measures LO
-  leakage, image and harmonics of the device under test per band, calibrates the HackRF's I/Q and LO correction and
-  stores the measurement report that a release for normal operation needs.
+  leakage, image and harmonics of the device under test per band, plus its emissions while receiving and in standby,
+  calibrates the HackRF's I/Q and LO correction and stores the measurement report that a release for normal operation
+  needs.
 
 ## ESP32-C5
 
