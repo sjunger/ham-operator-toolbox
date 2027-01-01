@@ -54,18 +54,63 @@ def test_kanada_australien_japan_uk():
     eigen("JA", 3)
     assert frei("JA:1st Class", 14.074) and not frei("JA:3rd Class", 14.074) and not frei("JA:4th Class", 10.136)
     assert frei("JA:3rd Class", 18.1) and not frei("JA:4th Class", 18.1)
-    assert frei("JA:3rd Class", 7.01, "cw") and not frei("JA:4th Class", 7.01, "cw")
+    assert frei("JA:3rd Class", 7.01, "cw") and not frei("JA:4th Class", 7.01, "cw") and not frei("JA:1st Class", 7.01)
     eigen("G", 1)
     assert not frei("G:Foundation", 5.363)
     assert frei("G:Intermediate", 1296.174) and not frei("G:Foundation", 1296.174)
-    assert frei("G:Foundation", 14.074) and not frei("G:Foundation", 5_760)
+    assert frei("G:Foundation", 14.074)
 
 
-def test_klassen_stimmen_mit_laenderliste():
-    """Japan: dieselben Bereiche wie in der CEPT-Länderliste (bis 10,5 GHz)."""
+def test_uk_nach_ofcom_heft():
+    """OFW611 vom 21.02.2024, Anhang 1: volle Tabelle C bis 10,5 GHz, Abweichungen in A und B."""
+    c = [(135.7, 137.8), (472, 479), (1810, 2000), (3500, 3800), (5258.5, 5264), (5276, 5284), (5288.5, 5292), (5298, 5307),
+         (5313, 5323), (5333, 5338), (5354, 5358), (5362, 5374.5), (5378, 5382), (5395, 5401.5), (5403.5, 5406.5), (7000, 7200),
+         (10100, 10150), (14000, 14350), (18068, 18168), (21000, 21450), (24890, 24990), (28000, 29700), (50000, 52000),
+         (70000, 70500), (144000, 146000), (430000, 440000), (1240000, 1325000), (2310000, 2350000), (2390000, 2450000),
+         (3400000, 3410000), (5650000, 5680000), (5755000, 5765000), (5820000, 5850000), (10000000, 10125000),
+         (10225000, 10475000)]
+    assert [(a / 1e3, b / 1e3) for a, b in _vereint(lk.finde("G:Full").zeilen) if b < 11e9] == c
+    eigen("G", 1)
+    for mhz, grund, mittel in ((5_760, True, True), (5_651, True, True), (5_825, True, True), (5_840, False, True),
+                               (5_700, False, False), (3_405, False, True), (0.474, False, False), (2_395, False, True),
+                               (24_100, False, False), (24_010, False, True), (10_480, False, False), (10_368, True, True)):
+        assert (frei("G:Foundation", mhz), frei("G:Intermediate", mhz)) == (grund, mittel), mhz
+
+
+def _vereint(zeilen):
+    aus = []
+    for z in sorted(zeilen, key=lambda z: z.von):
+        if aus and z.von <= aus[-1][1]:
+            aus[-1][1] = max(aus[-1][1], z.bis)
+        else:
+            aus.append([z.von, z.bis])
+    return [tuple(x) for x in aus]
+
+
+def test_japan_baender_wie_laenderliste():
+    """Ränder der Abschnitte zusammen: dieselben Bereiche wie in der CEPT-Länderliste (bis 10,5 GHz)."""
     from hamtoolbox.geraete import gastland
-    liste = [(a, b) for a, b in gastland.baender("JA", "A") if b <= 10_500_000_000]
-    assert [(z.von, z.bis) for z in lk._JA] == liste
+    assert _vereint(lk._JA) == [(a, b) for a, b in gastland.baender("JA", "A") if b <= 10_500_000_000]
+
+
+@pytest.mark.parametrize("mhz,art,bw,geht", [
+    (14.074, "digital", 50, True), (14.060, "digital", 50, False), (14.060, "cw", 100, True),
+    (14.200, "sprache", 2_700, True), (14.200, "digital", 6_000, False),
+    (10.136, "digital", 50, True), (10.130, "sprache", 2_700, False), (10.110, "digital", 50, False),
+    (0.1365, "digital", 50, True), (0.1365, "digital", 500, False), (1.84, "digital", 50, True), (1.82, "digital", 50, False),
+    (1.9085, "sprache", 2_700, False), (50.313, "digital", 50, True), (50.05, "sprache", 2_700, False),
+    (52.0, "sprache", 16_000, True), (144.46, "digital", 50, True), (144.3, "sprache", 16_000, False),
+    (144.64, "digital", 16_000, True), (145.0, "sprache", 16_000, True), (145.0, "digital", 16_000, False),
+    (145.0, "sprache", 2_700, False), (433.0, "fmdv", 9_000, True), (430.05, "digital", 50, False), (1295.0, "sprache", 16_000, True)])
+def test_japan_je_abschnitt(mhz, art, bw, geht):
+    """Bekanntmachung 80/2023 in der Fassung von Juli 2025."""
+    eigen("JA", 3)
+    assert frei("JA:1st Class", mhz, art, bw, max(bw, 100)) is geht
+
+
+def test_japan_schmale_aussendung_im_breitbandigen_abschnitt():
+    eigen("JA", 3)
+    assert "wider than 3 kHz" in bp.genehmigung("JA:1st Class", 145.0e6, 145.0027e6, 2_700, "sprache")
 
 
 def test_alte_einstellung_und_fremde_klasse():
@@ -110,6 +155,7 @@ def test_hauptfenster_und_profildialog(tmp_path, monkeypatch):
     f = Hauptfenster(e, ntp_pruefen=False)
     assert (bp.ORT.land, bp.ORT.region, bp.ORT.eigen) == ("K", 2, True)
     assert "USA: Technician" in f._ort_text and "guest" not in f._ort_text
+    assert "USA: Technician" in f._profil_anzeige.toolTip()
     d = pd.ProfilDialog(e, [])
     seite = next(s for s in d.findChildren(pd._Stationen))
     assert seite.klasse.currentText() == "Technician" and seite.klasse.count() == 5

@@ -11,6 +11,13 @@ versioning according to [Semantic Versioning](https://semver.org/).
   installs only files that match the signature. GPG is not needed on your computer. README.md tells how to check a
   download by hand.
 
+### Changed
+- Japan: the band segments of the ministry (Notice 80/2023, as amended in July 2025) are now checked: CW segments, narrow
+  segments (3 kHz, 2 kHz on 30 m) and segments for wide voice and images only. Segments for satellites, EME and repeaters
+  are not checked.
+- United Kingdom: bands compared with the Ofcom licence booklet of 21 February 2024. Foundation may now use its segments
+  on 6 cm; 24.05–24.15 GHz is blocked because it needs the written consent of Ofcom.
+
 ### Fixed
 - Mac: an update now also replaces the manual, README.txt, Change.txt and the licences if the program is still in the
   unzipped folder. Until now only the program itself was replaced.

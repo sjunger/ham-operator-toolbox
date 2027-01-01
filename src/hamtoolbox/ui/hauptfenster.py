@@ -1295,6 +1295,10 @@ class Hauptfenster(QMainWindow):
         if self.e.contest.art:
             teile.append(f"Contest {self.e.contest.contest_id or self.e.contest.art} No. {self.e.contest.naechste_nr}")
         self._profil_anzeige.setText(" · ".join(teile) + " ▾")
+        if not hasattr(self, "_profil_tipp"):
+            self._profil_tipp = self._profil_anzeige.toolTip()
+        ort_text = getattr(self, "_ort_text", "")
+        self._profil_anzeige.setToolTip("\n\n".join(x for x in (ort_text, self._profil_tipp) if x))
 
     def _profile_verwalten(self, reiter: int = 0) -> None:
         """Profile bearbeiten (Kopie); „Speichern“ übernimmt, der Dialog bleibt offen."""
@@ -1348,9 +1352,10 @@ class Hauptfenster(QMainWindow):
     def _ort_anzeigen(self) -> None:
         """Gastland/Region in der Statuszeile (nur wenn nicht Deutschland, Region 1)."""
         from hamtoolbox.geraete import bandplan as bp
-        text = ""
+        text = kurz = ""                          # kurz: passt in die Statuszeile; alles steht im Tooltip des Profils
         if bp.ORT.land != "DL" and bp.ORT.eigen:
             from hamtoolbox.geraete import gastland, landesklassen
+            kurz = landesklassen.beschreibung(bp.ORT.land, self.e.station.klasse or "A", hinweis=False)
             text = (landesklassen.beschreibung(bp.ORT.land, self.e.station.klasse or "A")
                     or f"Own country {bp.ORT.land}: "
                     + (f"bands per {gastland.quelle()}" if gastland.baender(bp.ORT.land, "A") else
@@ -1367,7 +1372,7 @@ class Hauptfenster(QMainWindow):
             if bp.ORT.region not in bp.REGIONEN_MIT_BANDPLAN:
                 text += ": band plan not yet available, RX only"
         if text and getattr(self, "_ort_text", "") != text:
-            self.statusBar().showMessage(text, 30000)
+            self.statusBar().showMessage(kurz or text, 30000)
         self._ort_text = text
         if hasattr(self, "_profil_anzeige"):
             self._profil_zeigen()

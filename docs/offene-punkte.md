@@ -141,8 +141,10 @@ gelöscht, bis es im Changelog steht.
       Offen: Livetest mit zwei HackRF über Kabel, Test mit Pat, Bild fürs Handbuch
 - [x] **Bandgrenzen weiterer Länder** (01.01.2027): `geraete/landesklassen.py` – nationale Klassen für USA, Kanada,
       Australien, Japan, UK im eigenen Land (statt Gast mit A/E/N); übrige Länder: Bänder der DARC-Länderliste. Offen:
-  - [ ] UK gegen das Ofcom-Heft Ofw611 prüfen (Seite sperrt Abrufe); Foundation auf 5,7 GHz (gesperrt, Teilbänder unbelegt)
-  - [ ] Japan: Nutzung je Segment (JARL-Bandplan, Fassung 2023 noch nicht gefunden)
+  - [x] UK gegen das Ofcom-Heft OFW611 (21.02.2024, Kopie bei wiki.oarc.uk) geprüft (01.01.2027): Foundation auf 5,7 GHz
+        ergänzt, 24,05–24,15 GHz gesperrt. Offen: 431–432 MHz im Umkreis von 100 km um London nur als Hinweis
+  - [x] Japan je Abschnitt nach der Bekanntmachung 80/2023, Fassung Juli 2025 (01.01.2027); Satelliten-, EME- und
+        Relaisabschnitte nur als Hinweis
   - [ ] Leistungsgrenzen je Klasse werden nirgends geprüft; weitere Länder nach Bedarf
 - [x] **LQ8** (01.01.2027): lq_lib (MIT, native/lq) mit eigenem Aufsatz für Frequenz, Zeit und S/N; QSO in vier
       Aussendungen, 40–10 m, Logdienste nach lq8.org. Töne gleich den 49 Referenznachrichten, Schwelle im Rauschen −21 dB.

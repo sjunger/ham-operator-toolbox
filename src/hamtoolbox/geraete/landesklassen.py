@@ -6,12 +6,15 @@ Quellen (gelesen am 01.01.2027):
 * Kanada: ISED RBR-4, Anhang I. 220–222 MHz fehlt (nur in Ausnahmefällen).
 * Australien: Radiocommunications (Amateur Stations) Class Licence 2023 (F2023L01648), Anhang 2, Tabellen A–C. Wo eine
   größere Bandbreite nur mit begrenzter Leistungsdichte erlaubt ist, gilt hier die Bandbreite ohne diese Auflage.
-* Japan: Klassen aus der Verordnung zum Funkgesetz (電波法施行令, 413CO0000000245) Artikel 3; Bänder wie in der
-  CEPT-Länderliste des DARC und im JARL-Bandplan 2020. Der JARL-Bandplan selbst (Nutzung je Segment) ist nicht hinterlegt.
-* Vereinigtes Königreich: volle Klasse aus der CEPT-Länderliste des DARC; 472 kHz und 5 MHz nur volle Klasse laut
-  RSGB-Bandplan 2026. Foundation nur, was die RSGB nennt (135,7 kHz bis 440 MHz, 2,4 GHz, 10 GHz); 5,7 GHz ist für
-  Foundation auch erlaubt, die Teilbänder sind aber nicht belegt und bleiben gesperrt. Das Heft von Ofcom (Ofw611)
-  selbst war nicht abrufbar.
+* Japan: Klassen aus der Verordnung zum Funkgesetz (電波法施行令, 413CO0000000245) Artikel 3; Nutzung je Abschnitt aus der
+  Bekanntmachung des Ministeriums 令和5年総務省告示第80号, zuletzt geändert durch 令和7年告示第259号 (Übersicht
+  soumu.go.jp/main_content/001040318.pdf). 135/472 kHz: 200 Hz nach dem JARL-Bandplan vom 17.07.2025 (Übersicht des
+  Ministeriums: 500 Hz). Engere freiwillige Absprachen der JARL sind nicht hinterlegt. Abschnitte nur für Satelliten,
+  EME oder Relais kann die App nicht erkennen (Hinweis statt Sperre); AM-Sprechfunk bis 6 kHz ist nicht vorgesehen.
+* Vereinigtes Königreich: Ofcom, Amateur Radio Wireless Telegraphy Licence Conditions Booklet (OFW611) vom 21.02.2024,
+  Anhang 1, Tabellen A bis C; gelesen als Kopie im Lizenzarchiv wiki.oarc.uk, weil ofcom.org.uk Abrufe sperrt.
+  Tabelle A und B nennen „10000 to 10150 kHz“, Tabelle C 10,10: hier gilt 10,10. 24,05–24,15 GHz fehlt (nur mit
+  schriftlicher Erlaubnis), 10,475–10,5 GHz auch (nur Satellit).
 * CEPT-Entsprechung der Klassen: T/R 61-01 (Anhang 2 Februar 2024, Anhang 4 Oktober 2024) und für Novizen
   ECC/REC/(05)06 (USA: General); Japan steht dort nicht.
 Leistungsgrenzen prüft die App nicht.
@@ -19,7 +22,7 @@ Leistungsgrenzen prüft die App nicht.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 
 KURZ_SPRACHE = {"sprache": "voice", "digital": "digimodes", "bild": "images", "cw": "CW", "tv": "television",
@@ -36,6 +39,7 @@ class Zeile:
     bis: int
     bandbreite_hz: float | None = None
     arten: frozenset = ALLE
+    mehr_als_hz: float = 0.0             # nur breitere Aussendungen (Japan)
 
 
 @dataclass(frozen=True)
@@ -124,27 +128,37 @@ _AUSTRALIEN = Landesrecht("Australia", "Amateur Stations Class Licence 2023, Sch
     Klasse("Advanced", _AU_C, "A"), Klasse("Standard", _AU_B), Klasse("Foundation", _AU_A)))
 
 # --- Japan -----------------------------------------------------------------------------------------------------------
-_JA = _m((0.1357, 0.1378), (0.472, 0.479), (1.8, 1.875), (1.9075, 1.9125), (3.5, 3.58), (3.599, 3.612), (3.662, 3.687),
-         (3.702, 3.716), (3.745, 3.77), (3.791, 3.805), (7.0, 7.2), (10.1, 10.15), (14.0, 14.35), (18.068, 18.168),
-         (21.0, 21.45), (24.89, 24.99), (28.0, 29.7), (50, 54), (144, 146), (430, 440), (1260, 1300), (2400, 2450),
-         (5650, 5850), (10000, 10250), (10450, 10500))
-_JAPAN = Landesrecht("Japan", "Order for Enforcement of the Radio Act, Article 3", (
+_JA_BREIT = frozenset({"sprache", "bild", "tv", "fmtv", "fmdv"})         # „breitbandig: Telegrafie, Telefonie, Bild“
+_JA = tuple(sorted(
+    _m((0.1357, 0.1378), (0.472, 0.479), bw=200)
+    + _m((0.1357, 0.1378), (0.472, 0.479), (1.9075, 1.9125), bw=500, arten=CW) + _m((1.9075, 1.9125), bw=500, arten=ALLE - CW)
+    + _m((1.8, 1.83), (3.5, 3.53), (7.0, 7.03), (10.1, 10.12), (14.0, 14.07), (18.068, 18.08), (21.0, 21.07), (24.89, 24.9),
+         (28.0, 28.07), (430.0, 430.1), arten=CW)
+    + _m((10.12, 10.15), (50.0, 50.07), bw=2_000)
+    + _m((1.83, 1.875), (3.53, 3.58), (3.599, 3.612), (3.662, 3.687), (3.702, 3.716), (3.745, 3.77), (3.791, 3.805),
+         (7.03, 7.2), (14.07, 14.35), (18.08, 18.168), (21.07, 21.45), (24.9, 24.99), (28.07, 29.0), (50.07, 51.0),
+         (144.0, 144.5), (430.1, 430.7), bw=3_000)
+    + tuple(Zeile(z.von, z.bis, None, _JA_BREIT, 3_000) for z in _m((144.7, 145.65), (431.4, 431.9), (432.1, 434.0)))
+    + _m((29.0, 29.7), (51.0, 54.0), (144.5, 144.7), (145.65, 146.0), (430.7, 431.4), (431.9, 432.1), (434.0, 440.0),
+         (1260, 1300), (2400, 2450), (5650, 5850), (10000, 10250), (10450, 10500)), key=lambda z: (z.von, z.bis)))
+_JAPAN = Landesrecht("Japan", "MIC Notice 80/2023, 2025 edition", (
     Klasse("1st Class", _JA), Klasse("2nd Class", _JA),
     Klasse("3rd Class", tuple(z for z in _JA if z.bis <= 8_000_000 or z.von >= 18_000_000)),
-    Klasse("4th Class", tuple(Zeile(z.von, z.bis, z.bandbreite_hz, ALLE - CW) for z in _JA
-                              if z.bis <= 8_000_000 or z.von >= 21_000_000))),
-    "the legally relevant JARL band plan per segment is not checked")
+    Klasse("4th Class", tuple(replace(z, arten=z.arten - CW) for z in _JA
+                              if (z.bis <= 8_000_000 or z.von >= 21_000_000) and z.arten - CW))),
+    "use the segments for satellites, EME and repeaters for that purpose only (not checked)")
 
 
 # --- Vereinigtes Königreich --------------------------------------------------------------------------------------------
 def _uk() -> Landesrecht:
     from hamtoolbox.geraete import gastland
     voll = tuple(Zeile(a, b) for a, b in gastland.baender("G", "A") or ())
+    voll = tuple(z for z in voll if z.von != 24_050_000_000)             # nur mit schriftlicher Erlaubnis
     mittel = tuple(z for z in voll if not (z.von == 472_000 or 5_000_000 < z.von < 6_000_000))
     grund = tuple(z for z in mittel if z.bis <= 440_000_000 or 10_000_000_000 <= z.von < 10_500_000_000)
-    return Landesrecht("United Kingdom", "DARC country list and RSGB band plan 2026", (
-        Klasse("Full", voll, "A"), Klasse("Intermediate", mittel), Klasse("Foundation", grund + _m((2400, 2450)))),
-        "not checked against the Ofcom licence booklet")
+    return Landesrecht("United Kingdom", "Ofcom OFW611, 2024", (
+        Klasse("Full", voll, "A"), Klasse("Intermediate", mittel), Klasse("Foundation", grund + _m((2400, 2450), (5650, 5680), (5755, 5765), (5820, 5830)))),
+        "431–432 MHz not within 100 km of Charing Cross, London (not checked)")
 
 
 #: DXCC-Hauptpräfix → Land mit gemeinsamen Klassen
@@ -224,14 +238,16 @@ def grund(praefix: str, wert: str, von: float, bis: float, bandbreite_hz: float,
     passt = [z for z in k.zeilen if art in z.arten]
     if not deckt(passt):
         return f"{wo}: no {KURZ_SPRACHE.get(art, art)} for {k.name} ({r.name}, {r.quelle})"
+    if not deckt([z for z in passt if bandbreite_hz > z.mehr_als_hz]):
+        return f"{wo}: only emissions wider than 3 kHz here ({r.name}, {r.quelle})"
     if not deckt([z for z in passt if z.bandbreite_hz is None or bandbreite_hz <= z.bandbreite_hz]):
         return f"{wo}: bandwidth {bandbreite_hz / 1e3:g} kHz is too wide here ({r.name}, {r.quelle})"
     return None
 
 
-def beschreibung(praefix: str, wert: str) -> str:
+def beschreibung(praefix: str, wert: str, hinweis: bool = True) -> str:
     r = land(praefix)
     if r is None:
         return ""
     k = finde(wert if ":" in wert else passend(praefix, wert))
-    return f"{r.name}: {k.name if k else '?'} – bands per {r.quelle}" + (f"; {r.hinweis}" if r.hinweis else "")
+    return f"{r.name}: {k.name if k else '?'} – bands per {r.quelle}" + (f"; {r.hinweis}" if hinweis and r.hinweis else "")
