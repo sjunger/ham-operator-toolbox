@@ -260,6 +260,8 @@ class BakeDialog(QDialog):
         self.fehler = QLabel("")
         self.fehler.setStyleSheet("color:#b00020")
         lay.addWidget(self.fehler)
+        from hamtoolbox.ui import formulare_ausrichten
+        formulare_ausrichten(self)
 
     @property
     def modus(self) -> str:
@@ -330,3 +332,5 @@ class TestgeneratorDialog(QDialog):
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
         self.setWindowModality(Qt.WindowModality.WindowModal)
+        from hamtoolbox.ui import formulare_ausrichten
+        formulare_ausrichten(self)

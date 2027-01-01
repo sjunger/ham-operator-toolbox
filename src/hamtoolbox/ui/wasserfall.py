@@ -83,6 +83,13 @@ class Ansicht(QWidget):
         self._zeilen_gesamt = 0
         self.wf.scene().sigMouseClicked.connect(self._klick)
 
+    def resizeEvent(self, e) -> None:  # noqa: N802
+        """Sehr flach (kleines Fenster): ohne Achsentitel, sie wären angeschnitten; die Zahlen bleiben."""
+        super().resizeEvent(e)
+        hoch = self.height() >= 150
+        self.wf.showLabel("bottom", hoch)
+        self.spek.showLabel("left", hoch)
+
     def setze_pegel(self, unten: float, oben: float, auto: bool = True) -> None:
         """Feste Pegel; mit `auto` folgt die Farbskala dem Rauschboden (Boden −10 dB … +50 dB)."""
         self.bild.pegel = (unten, oben)

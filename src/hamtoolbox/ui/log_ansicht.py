@@ -318,6 +318,10 @@ class ZugaengeDialog(QDialog):
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
+        from hamtoolbox.ui import formulare_ausrichten
+        formulare_ausrichten(self)
+        from hamtoolbox.ui.umbruch import hoehe_sichern
+        hoehe_sichern(self)
 
     def uebernehmen(self) -> None:
         z = self.z
@@ -444,6 +448,8 @@ class CabrilloDialog(QDialog):
         self.soapbox.textChanged.connect(self.aktualisieren)
         self.ergebnis = None
         self.aktualisieren()
+        from hamtoolbox.ui import formulare_ausrichten
+        formulare_ausrichten(self)
 
     def _vorgabe(self):
         v = self.v

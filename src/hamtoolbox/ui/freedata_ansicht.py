@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDia
                                QVBoxLayout, QWidget)
 
 from hamtoolbox.dienste import pfade
+from hamtoolbox.ui.umbruch import platz_fuer_hinweis
 
 MAX_KANTE = 640
 BANDBREITEN = [("2438 Hz (all levels)", 2438), ("1700 Hz", 1700), ("500 Hz", 500), ("250 Hz (DATAC4 only)", 250)]
@@ -128,6 +129,7 @@ class FreedataAnsicht(QWidget):
         ez = QHBoxLayout()
         self.text = QLineEdit()
         self.text.setPlaceholderText("Message, Enter sends")
+        platz_fuer_hinweis(self.text)
         self.text.returnPressed.connect(self._senden)
         self.anhang_knopf = QPushButton("Attachment …")
         self.anhang_knopf.clicked.connect(self._anhang_waehlen)

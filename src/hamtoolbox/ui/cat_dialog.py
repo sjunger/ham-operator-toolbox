@@ -186,6 +186,8 @@ class CatDialog(QDialog):
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
+        from hamtoolbox.ui import formulare_ausrichten
+        formulare_ausrichten(self)
 
     def _transverter_liste(self) -> list:
         try:

@@ -174,6 +174,8 @@ class RotorFenster(QWidget):
         self.kurz.clicked.connect(lambda: self._zur_gegenstation(lang=False))
         self.lang.clicked.connect(lambda: self._zur_gegenstation(lang=True))
         self.aktualisieren()
+        from hamtoolbox.ui import formulare_ausrichten
+        formulare_ausrichten(self)
 
     # --- Gegenstation ------------------------------------------------------------------------------------------
     def setze_gegenstation(self, eigen_loc: str, dx_ruf: str, dx_loc: str) -> None:

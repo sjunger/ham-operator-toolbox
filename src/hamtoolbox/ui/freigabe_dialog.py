@@ -113,6 +113,8 @@ class ProtokollDialog(QDialog):
         self._bereit = True
         self._bewerten()
         self.resize(860, 480)
+        from hamtoolbox.ui import formulare_ausrichten
+        formulare_ausrichten(self)
 
     def _zeile(self, a: dict) -> None:
         self.tabelle.blockSignals(True)

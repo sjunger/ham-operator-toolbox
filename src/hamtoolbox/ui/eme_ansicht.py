@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleS
 
 from hamtoolbox.himmel import astro, eme
 from hamtoolbox.ui.kopfleiste import LeistungsMarke
-from hamtoolbox.ui.umbruch import ZweiSpalten
+from hamtoolbox.ui.umbruch import Rollseite, ZweiSpalten
 
 DOPPLER = [("aus", "Off (display only)"), ("echo", "Own echo"), ("dx", "DX station (full Doppler)")]
 
@@ -168,7 +168,7 @@ class EmeAnsicht(QWidget):
         for i, muster in enumerate(("00:00:00", "-00.0", "-00.0", "WW0WWW/PP")):      # der Rest gehört der Nachricht
             self.liste.setColumnWidth(i, self.liste.fontMetrics().horizontalAdvance(muster) + 16)
         v.addWidget(self.liste, 1)
-        self.unter.addTab(w, "Operation")
+        self.unter.addTab(Rollseite(w), "Operation")     # kleine Fenster: rollt statt zu stauchen
 
     # --- Himmel --------------------------------------------------------------------------------
     def _himmel(self) -> None:
@@ -441,7 +441,7 @@ class EmeAnsicht(QWidget):
         hinweis.setWordWrap(True)
         hinweis.setStyleSheet("color: gray")
         v.addWidget(hinweis)
-        self.unter.addTab(w, "Echo")
+        self.unter.addTab(Rollseite(w), "Echo")     # kleine Fenster: rollt statt zu stauchen
 
     def echo_melden(self, art: str, daten) -> None:
         """Aus dem Echo-Faden des Hauptfensters (beliebiger Faden)."""

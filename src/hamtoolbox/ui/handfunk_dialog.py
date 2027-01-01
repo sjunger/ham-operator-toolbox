@@ -82,6 +82,8 @@ class HandfunkDialog(QDialog):
         lay.addWidget(bb)
         self._ports_zeigen(str(w["port"]))
         self.adapter.currentIndexChanged.connect(lambda _i: self._ports_zeigen(""))
+        from hamtoolbox.ui import formulare_ausrichten
+        formulare_ausrichten(self)
 
     def _ports_zeigen(self, port: str) -> None:
         art = self.adapter.currentData()

@@ -158,6 +158,8 @@ class PruefplatzDialog(QDialog):
                             "(see docs/grenzwerte-nebenaussendungen.md)")
         lay.addWidget(self.regel)
         self.resize(1000, 760)
+        from hamtoolbox.ui import formulare_ausrichten
+        formulare_ausrichten(self)
 
     def _baender_fuellen(self) -> None:
         self.baender.clear()

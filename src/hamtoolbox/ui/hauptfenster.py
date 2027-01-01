@@ -102,7 +102,8 @@ class Hauptfenster(QMainWindow):
         # Arbeitsplätze: je Betriebsart eine eigene, feste Aufteilung (Trennlinien je Arbeitsplatz gemerkt).
         # Wasserfall, Band Activity und Karte gibt es nur einmal; sie wandern in den aktiven Arbeitsplatz.
         self.stapel = QStackedWidget()
-        self.reiter = QTabWidget()                      # linke Reiter des Arbeitsplatzes FT8 & Co.
+        from hamtoolbox.ui.umbruch import UmbruchReiter
+        self.reiter = UmbruchReiter()                   # linke Reiter des Arbeitsplatzes FT8 & Co.
         self.activity = BandActivity()
         self.karte = Karte()
         self.wasserfall = Wasserfall(zeilen=self.e.anzeige.wasserfall_zeilen)
@@ -196,6 +197,10 @@ class Hauptfenster(QMainWindow):
         self._arbeitsplaetze_bauen()
         from hamtoolbox.ui import formulare_ausrichten
         formulare_ausrichten(self.stapel)
+        from hamtoolbox.ui.umbruch import hoehe_sichern
+        for ansicht in (self.cwa, self.js8, self.freedata, self.ardop, self.packet, self.jtty, self.klartext, self.hell,
+                        self.sstv, self.kgstv, self.freedv, self.m17a, self.hoera, self.datv, self.atv):
+            hoehe_sichern(ansicht)
         lay.addWidget(self.stapel, 1)
         lay.addWidget(self._sendeleiste_bauen())
         self.setCentralWidget(zentral)

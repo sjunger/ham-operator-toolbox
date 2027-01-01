@@ -114,3 +114,54 @@ def test_eingabehinweise_ganz_lesbar(app):
     from hamtoolbox.ui.dxped_ansicht import DXpeditionFenster
     for w in (DXClusterFenster(), DXpeditionFenster()):
         assert w.suche.minimumWidth() > w.suche.fontMetrics().horizontalAdvance(w.suche.placeholderText())
+
+
+def test_reiterleiste_zeigt_immer_alle_reiter(app):
+    """Passen die Reiter nicht nebeneinander, brechen sie um; keiner verschwindet hinter Rollpfeilen."""
+    from PySide6.QtWidgets import QWidget
+
+    from hamtoolbox.ui.umbruch import UmbruchReiter
+    r = UmbruchReiter()
+    namen = ["Band Activity", "Band Activity + Waterfall", "Waterfall", "Map", "EME", "Airplane Scatter", "Propagation"]
+    for n in namen:
+        r.addTab(QWidget(), n)
+    r.setTabVisible(3, False)
+    r.show()
+    leiste = r.tabBar()
+    for breite, um in ((1400, False), (420, True), (1400, False), (420, True)):
+        r.resize(breite, 500)
+        for _ in range(4):
+            app.processEvents()
+        assert r.width() == breite and leiste.umgebrochen() == um and leiste._reihe.isVisible() == um
+    knoepfe = [k for k in leiste._knoepfe if k.isVisible()]
+    assert [k.text() for k in knoepfe] == [n for i, n in enumerate(namen) if i != 3]
+    assert all(leiste.rect().contains(k.geometry()) and k.width() >= k.sizeHint().width() for k in knoepfe)
+    assert r.currentWidget().mapTo(r, r.currentWidget().rect().topLeft()).y() >= leiste.height() - 2
+    for k in knoepfe:
+        k.click()
+        assert r.tabText(r.currentIndex()) == k.text() and [x for x in knoepfe if x.isChecked()] == [k]
+    r.setCurrentIndex(0)
+    assert knoepfe[0].isChecked()
+    r.setTabVisible(3, True)
+    for _ in range(4):
+        app.processEvents()
+    assert leiste._knoepfe[3].isVisible()
+
+
+def test_hoehe_gesichert_trotz_umbrechender_texte(app):
+    from PySide6.QtWidgets import QLabel, QLineEdit, QVBoxLayout, QWidget
+
+    from hamtoolbox.ui.umbruch import hoehe_sichern
+    w = QWidget()
+    lay = QVBoxLayout(w)
+    feld = QLineEdit()
+    text = QLabel("long explanation " * 30)
+    text.setWordWrap(True)
+    lay.addWidget(feld)
+    lay.addWidget(text)
+    hoehe_sichern(w)
+    w.show()
+    w.resize(300, 50)
+    for _ in range(4):
+        app.processEvents()
+    assert feld.height() >= feld.minimumSizeHint().height() and text.height() >= text.heightForWidth(text.width())

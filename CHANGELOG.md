@@ -27,6 +27,10 @@ versioning according to [Semantic Versioning](https://semver.org/).
   no figures, the ITU limits are used.
 
 ### Fixed
+- FT8 workplace: all tabs are always visible. In a narrow window the tab bar wraps into further lines instead of hiding
+  tabs behind an arrow.
+- macOS: input fields and texts are no longer squeezed in height in small windows (CW beacon, FreeDATA, EME), fields in
+  several dialogs use the full width, and wrapped control rows keep their spacing.
 - JS8 needed a window at least 1276 pixels wide; the control rows now wrap.
 - Hints in input fields (DX-Cluster, DXpeditions, packet connection, JS8 station, band entry) are no longer cut off.
 - Waterfall: the labels RX and TX no longer cover each other when both are on the same frequency.
