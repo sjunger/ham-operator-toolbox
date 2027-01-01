@@ -291,6 +291,9 @@ frequency is set to the usual frequency of the mode on that band. Click *Start R
   table.cell(fill: luma(200))[gray], [already worked (today, or on this band in this mode)],
 )
 
+While your log is still empty or small, most stations are a new DXCC entity and appear blue instead of green. Untick
+*new DXCC* above the list if you do not want this.
+
 The filters above the list decide what is shown: worked stations *mark*, *hide* or *show*; *CQ only*; a minimum
 S/N. *Blacklist / Wish List …* edits the two lists; a right-click on a callsign adds it.
 
