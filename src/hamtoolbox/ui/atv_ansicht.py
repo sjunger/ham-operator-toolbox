@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog
                                QPushButton, QVBoxLayout, QWidget)
 
 from hamtoolbox.modi.atv.modulation import AM, FM, AtvParameter
+from hamtoolbox.ui.kopfleiste import LeistungsMarke
 
 #: übliche Frequenzen (Bildträger bzw. Mitte, MHz) je Art
 VORGABEN = {AM: (434.25, "70 cm: video carrier 434.250 MHz (sound 439.750 MHz)"),
@@ -47,7 +48,12 @@ class AtvAnsicht(QWidget):
         self.frequenz.setDecimals(3)
         self.frequenz.setRange(1.0, 6000.0)
         self.frequenz.setSuffix(" MHz")
-        f.addRow("Carrier", self.frequenz)
+        fz = QHBoxLayout()
+        fz.addWidget(self.frequenz)
+        self.leistung = LeistungsMarke()
+        fz.addWidget(self.leistung)
+        fz.addStretch(1)
+        f.addRow("Carrier", fz)
         self.frequenz_info = QLabel("")
         self.frequenz_info.setStyleSheet("color: gray")
         f.addRow("", self.frequenz_info)

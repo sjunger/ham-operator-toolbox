@@ -55,6 +55,46 @@ def test_jede_erlaubte_frequenz_hat_eine_grenze(land):
             assert (lg.grenze((b.von + b.bis) / 2, klasse) is None) == (b.von == 70_150_000), (b, klasse)
 
 
+@pytest.mark.parametrize("land, klasse, mhz, text", [
+    ("OE", "A", 0.137, "1 W ERP"), ("OE", "A", 14.074, "200 W PEP"), ("OE", "A", 1.9, "100 W PEP"), ("OE", "E", 3.573, "100 W PEP"),
+    ("OE", "E", 14.074, None), ("OE", "A", 439.5, None), ("OE", "A", 1296.174, "10 W PEP"), ("OE", "A", 10368.174, "10000 W EIRP"),
+    ("OE", "A", 2320.174, "200 W PEP"), ("HB", "A", 14.074, "1000 W PEP"), ("HB", "A", 0.4742, "5 W EIRP"),
+    ("HB", "A", 50.313, "100 W PEP"), ("HB", "A", 70.154, "25 W ERP"), ("HB", "E", 144.174, "50 W PEP"), ("HB", "E", 21.074, "100 W PEP"),
+    ("HB", "E", 7.074, None), ("HB", "A", 24048.2, "10 W PEP"), ("F", "A", 14.074, "500 W PEP"), ("F", "A", 28.074, "250 W PEP"),
+    ("F", "A", 144.174, "120 W PEP"), ("F", "A", 5.357, "15 W EIRP"), ("F", "E", 144.174, None), ("PA", "A", 14.074, "400 W PEP"),
+    ("PA", "A", 0.4742, "100 W PEP"), ("PA", "A", 50.313, "120 W PEP"), ("PA", "A", 51.5, "30 W PEP"), ("PA", "E", 7.074, "100 W PEP"),
+    ("PA", "E", 432.174, "25 W PEP"), ("PA", "A", 1296.174, "120 W PEP"), ("PA", "N", 144.174, None)])
+def test_cept_laender(land, klasse, mhz, text):
+    """Gilt für Einheimische und Gäste (das Recht des Gastlands)."""
+    for eigen in (False, True):
+        g = lg.grenze(mhz * 1e6, klasse, land, eigen)
+        assert (g.text if g else None) == text
+
+
+@pytest.mark.parametrize("land", ["OE", "HB", "F", "PA"])
+def test_cept_laender_ohne_loch(land):
+    from hamtoolbox.geraete import gastland
+    for klasse in "AE":
+        for a, b in gastland.baender(land, klasse) or ():
+            for hz in (a, (a + b) / 2, b - 1e6 if b > 439e6 and b < 441e6 else b):
+                assert lg.grenze(hz, klasse, land), (klasse, hz)
+
+
+def test_australien_am_fernsehen():
+    assert lg.grenze(434.25e6, "VK:Advanced", "VK", True, am_tv=True).text == "400 W PEP"
+    assert lg.grenze(434.25e6, "VK:Advanced", "VK", True).text == "120 W mean"
+    assert lg.grenze(434.25e6, "VK:Standard", "VK", True, am_tv=True).text == "30 W mean"
+
+
+def test_oesterreich_mit_bewilligung():
+    """Über 200 W nur mit höherer Leistungsstufe: prüfen statt „zu hoch“, und nur für die volle Klasse."""
+    a, e = lg.grenze(3.573e6, "A", "OE"), lg.grenze(3.573e6, "E", "OE")
+    assert [lg.bewerten(a, w) for w in (200, 400, 1000, 1500)] == ["ok", "pruefen", "pruefen", "hoch"]
+    assert lg.bewerten(e, 200) == "hoch" and not e.hinweis
+    assert "15 dBd" in lg.grenze(144.1e6, "A", "OE").hinweis
+    assert lg.bewerten(lg.grenze(10.136e6, "A", "OE"), 400) == "hoch"
+
+
 def test_bewerten():
     pep, erp = lg.Grenze(75, lg.PEP, ""), lg.Grenze(6.1, lg.ERP, "")
     assert [lg.bewerten(pep, w) for w in (0, 50, 75, 75.5, 100)] == ["", "ok", "ok", "ok", "hoch"]
@@ -96,6 +136,19 @@ def test_anzeige_in_der_kopfzeile(monkeypatch):
         assert k.leistung_marke.text() == "max 75 W PEP" and "10 mW" in k.leistung_marke.toolTip()
         sender("cat:port=x")
         assert k.leistung_marke.text().startswith("100 W")
+        # EME: die dort eingetragene Leistung, nicht die des Profils
+        e.eme.band, e.eme.leistung_w = 1, 50.0
+        f.eme.setze_station(e.eme)
+        f.eme.b_p.setValue(400.0)
+        assert f.eme.leistung.text() == "400 W > max 75 W PEP" and "Reduce it" in f.eme.leistung.toolTip()
+        f.eme.b_p.setValue(60.0)
+        assert f.eme.leistung.text() == "max 75 W PEP"
+        # DATV/ATV: die dort eingestellte Frequenz (Klasse E: 13 cm 5 W)
+        f.datv.frequenz.setValue(2350.0)
+        f.atv.frequenz.setValue(434.25)
+        assert f.datv.leistung.text() == "100 W > max 5 W PEP" and f.atv.leistung.text() == "100 W > max 75 W PEP"
+        f.datv.frequenz.setValue(2000.0)                                    # außerhalb der Bänder: keine Angabe
+        assert not f.datv.leistung.isVisibleTo(f.datv)
         # kein Senden erlaubt oder nur Hören: keine Angabe
         waehle("FT8", "20 m")
         assert not k.leistung_marke.isVisibleTo(f)

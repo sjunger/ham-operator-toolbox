@@ -29,6 +29,11 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 APP = QApplication.instance() or QApplication(sys.argv)
 APP.setApplicationName("HAM Operator Toolbox")
 
+from hamtoolbox import geraete as _geraete  # noqa: E402
+from hamtoolbox.geraete import hackrf as _hackrf  # noqa: E402
+
+_geraete.suche = lambda: []                          # angesteckte Geräte (Seriennummern) nie ins Bild
+_hackrf.seriennummern = lambda: []
 from hamtoolbox.dienste import konfiguration  # noqa: E402
 from hamtoolbox.modi import betriebsarten as ba  # noqa: E402
 from hamtoolbox.modi.sender import Auftrag, Wellenform  # noqa: E402

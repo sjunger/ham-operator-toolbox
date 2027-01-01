@@ -438,6 +438,9 @@ class Hauptfenster(QMainWindow):
         self.eme.periode_gewaehlt.connect(lambda erste: (self.bedienung.gerade if erste
                                                           else self.bedienung.ungerade).setChecked(True))
         self.eme.doppler_geaendert.connect(self._eme_doppler)
+        self.eme.station_geaendert.connect(self._leistung_eme)
+        for a in (self.datv, self.atv):
+            a.frequenz.valueChanged.connect(lambda _: self._leistung_zeigen())
         self.eme.echo_start.connect(self._echo_starten)
         self.eme.echo_stopp.connect(self._echo_stoppen)
         self._echo_lauf: threading.Event | None = None
@@ -2416,16 +2419,37 @@ class Hauptfenster(QMainWindow):
             return 0.0, ""
         return float(ap.leistung_w), f"equipment profile “{ap.name}”"
 
-    def _leistung_zeigen(self) -> None:
-        """Höchste erlaubte Leistung für Band und Klasse in der Kopfzeile; Warnung, wenn die bekannte darüber liegt.
-        Nur ein Hinweis: gesendet werden darf trotzdem."""
+    def _leistung_text(self, hz: float, traeger: bool, watt: float | None = None,
+                       am_tv: bool = False) -> tuple[str, str, str]:
+        """(Text, Tooltip, Stand) zur höchsten erlaubten Leistung bei `hz`; leer, wenn nichts hinterlegt ist. `watt`: eigene
+        Angabe statt der bekannten Sendeleistung."""
         import datetime
 
         from hamtoolbox.geraete import bandplan as bp
         from hamtoolbox.geraete import leistungsgrenzen as lg
+        g = None if sicherheit.FREIGABE.labor else lg.grenze(
+            hz, self.e.station.klasse or "A", bp.ORT.land, bp.ORT.eigen, bp.ORT.region, traeger,
+            datetime.datetime.now().weekday() >= 5, am_tv)
+        if g is None:
+            return "", "", ""
+        if watt is not None:
+            return lg.anzeige(g, watt)
+        kennung = self.kopf.sender.currentData() or ""
+        return lg.anzeige(g, *self._sendeleistung(hz), unbekannt=(
+            "It comes from the measurement report once the transmitter is released for this band."
+            if kennung and freigabe.braucht_freigabe(kennung) else
+            "Enter it under Profiles → Edit profiles … → Equipment → Power."))
+
+    def _leistung_zeigen(self) -> None:
+        """Höchste erlaubte Leistung für Band und Klasse in der Kopfzeile, bei EME und bei DATV/ATV; Warnung, wenn die
+        bekannte darüber liegt. Nur ein Hinweis: gesendet werden darf trotzdem."""
+        self._leistung_eme()
+        from hamtoolbox.modi.atv.modulation import AM
+        self.datv.leistung.zeige(*self._leistung_text(self.datv.frequenz.value() * 1e6, True))
+        self.atv.leistung.zeige(*self._leistung_text(self.atv.frequenz.value() * 1e6, True,
+                                                     am_tv=self.atv.parameter().art == AM))
         b = self.kopf.aktuelles_band
-        if b is None or sicherheit.FREIGABE.labor or ba.ist_hoeren(b.modus) \
-                or b.schluessel in getattr(self, "_nur_empfang", {}):
+        if b is None or ba.ist_hoeren(b.modus) or b.schluessel in getattr(self, "_nur_empfang", {}):
             self.kopf.setze_leistung("")
             return
         fest = ba.feste_audio(b.modus)
@@ -2433,34 +2457,14 @@ class Hauptfenster(QMainWindow):
         hz = self.kopf.dial.value() * 1e6 - b.sende_versatz_hz + (0.0 if fest else float(self.bedienung.tx_hz.value()))
         traeger = ba.art(b.modus) in ("cw", "fmdv", "tv") or (packetmodul.ist_packet(b.modus)
                                                                 and not packetmodul.ist_kw(b.modus))
-        g = lg.grenze(hz, self.e.station.klasse or "A", bp.ORT.land, bp.ORT.eigen, bp.ORT.region, traeger,
-                      datetime.datetime.now().weekday() >= 5)
-        if g is None:
-            self.kopf.setze_leistung("")
-            return
-        watt, herkunft = self._sendeleistung(hz)
-        stand = lg.bewerten(g, watt)
-        zeilen = [f"Highest power allowed for your licence class here: {g.text} ({g.quelle})."]
-        if g.hinweis:
-            zeilen.append(g.hinweis + ".")
-        if stand == "hoch":
-            zeilen.append(f"Your power is {lg.watt_text(watt)} ({herkunft}). Reduce it at the transmitter.")
-        elif stand == "pruefen":
-            zeilen.append(f"Your transmitter power is {lg.watt_text(watt)} ({herkunft}). The limit applies to the radiated "
-                          "power: check antenna gain and cable loss.")
-        elif stand == "ok":
-            zeilen.append(f"Your transmitter power: {lg.watt_text(watt)} ({herkunft}).")
-            if g.abgestrahlt:
-                zeilen.append("The limit applies to the radiated power, including antenna gain and cable loss.")
-        else:
-            kennung = self.kopf.sender.currentData() or ""
-            zeilen.append("Your power is not known to the program. " + (
-                "It comes from the measurement report once the transmitter is released for this band."
-                if kennung and freigabe.braucht_freigabe(kennung) else
-                "Enter it under Profiles → Edit profiles … → Equipment → Power."))
-        zeilen.append("This is a reminder only, it does not block transmitting.")
-        text = f"max {g.text}" if stand in ("", "ok") else f"{lg.watt_text(watt)} > max {g.text}"
-        self.kopf.setze_leistung(text, "\n".join(zeilen), stand if stand != "ok" else "")
+        self.kopf.setze_leistung(*self._leistung_text(hz, traeger))
+
+    def _leistung_eme(self) -> None:
+        """EME-Reiter: die dort eingetragene Leistung gegen die Grenze auf dem EME-Band."""
+        from hamtoolbox.himmel import eme
+        st = self.e.eme
+        hz = eme.BANDS[st.band].f * 1e6
+        self.eme.leistung.zeige(*self._leistung_text(hz, st.modus == "cw", float(st.leistung_w)))
 
     def _pegel_anzeigen(self, kennung: str) -> None:
         einst = self.e.geraet(kennung)

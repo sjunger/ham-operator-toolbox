@@ -117,6 +117,18 @@ class KurzLabel(QLabel):
         self.setToolTip(self.voll if kurz != self.voll else "")
 
 
+class LeistungsMarke(QLabel):
+    """Höchste erlaubte Leistung (geraete/leistungsgrenzen.py); ohne Text ausgeblendet."""
+
+    def zeige(self, text: str, tipp: str = "", warnung: str = "") -> None:
+        """`warnung`: "hoch" (rot) oder "pruefen" (orange)."""
+        from hamtoolbox.geraete import leistungsgrenzen
+        self.setStyleSheet(leistungsgrenzen.stil(warnung))
+        self.setText(text)
+        self.setToolTip(tipp)
+        self.setVisible(bool(text))
+
+
 class Kopfleiste(QWidget):
     empfaenger_gewaehlt = Signal(str)
     band_gewaehlt = Signal(object)        # Band
@@ -212,7 +224,7 @@ class Kopfleiste(QWidget):
         self.nur_empfang_marke.setStyleSheet("background:#555; color:white; padding:2px 6px; border-radius:3px")
         self.nur_empfang_marke.hide()
         z2.addWidget(self.nur_empfang_marke)
-        self.leistung_marke = QLabel("")                  # höchste erlaubte Leistung (Hauptfenster setzt sie)
+        self.leistung_marke = LeistungsMarke("")                  # höchste erlaubte Leistung (Hauptfenster setzt sie)
         self.leistung_marke.hide()
         z2.addWidget(self.leistung_marke)
         self.hinweis = KurzLabel()
@@ -229,12 +241,7 @@ class Kopfleiste(QWidget):
         self.dial.valueChanged.connect(lambda v: self.dial_geaendert.emit(v * 1e6))
 
     def setze_leistung(self, text: str, tipp: str = "", warnung: str = "") -> None:
-        """Höchste erlaubte Leistung; `warnung`: "hoch" (rot) oder "pruefen" (orange); ohne Text ausgeblendet."""
-        farbe = {"hoch": "background:#b00020; color:white", "pruefen": "background:#a05a00; color:white"}.get(warnung)
-        self.leistung_marke.setStyleSheet(f"{farbe}; padding:2px 6px; border-radius:3px" if farbe else "color: gray")
-        self.leistung_marke.setText(text)
-        self.leistung_marke.setToolTip(tipp)
-        self.leistung_marke.setVisible(bool(text))
+        self.leistung_marke.zeige(text, tipp, warnung)
 
     def _start(self, an: bool) -> None:
         self.start.setText("Stop RX" if an else "Start RX")

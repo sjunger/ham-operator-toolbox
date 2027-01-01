@@ -138,7 +138,7 @@ gelöscht, bis es im Changelog steht.
 - [x] **Reihenfolge (Nutzer 01.01.2027), abgearbeitet:** nach den Handfunkgeräten ARDOP, LQ8, Bandgrenzen weiterer Länder; XARA zurückgestellt
 - [x] **ARDOP** (01.01.2027): Modem ardopcf als Hilfsprogramm `hamtoolbox-ardop` (native/ardop, ohne Soundkarte und ohne
       Netzwerkports), Arbeitsplatz mit Verbindung, Rundruf, Ping, Schnittstelle für Pat (nur 127.0.0.1).
-      Offen: Livetest mit zwei HackRF über Kabel, Test mit Pat, Bild fürs Handbuch
+      Offen: Livetest mit zwei HackRF über Kabel, Test mit Pat
 - [x] **Bandgrenzen weiterer Länder** (01.01.2027): `geraete/landesklassen.py` – nationale Klassen für USA, Kanada,
       Australien, Japan, UK im eigenen Land (statt Gast mit A/E/N); übrige Länder: Bänder der DARC-Länderliste. Offen:
   - [x] UK gegen das Ofcom-Heft OFW611 (21.02.2024, Kopie bei wiki.oarc.uk) geprüft (01.01.2027): Foundation auf 5,7 GHz
@@ -149,19 +149,23 @@ gelöscht, bis es im Changelog steht.
         (war falsch 144,640), 9600 Bd auf 144,640. Offen: andere schmale Betriebsarten auf 70 cm (JT65, MSK144, RTTY,
         SSTV …), dafür keine ausreichend belegte Frequenz; JARL bittet um FT8 auf 7,030–7,037 statt 7,041 MHz
   - [x] Leistungsgrenzen je Band und Klasse (01.01.2027): `geraete/leistungsgrenzen.py`, Anzeige neben der Frequenz, rot bei
-        höherer bekannter Leistung (Ausrüstungsprofil bzw. Messprotokoll), keine Sperre. DE (auch Gäste), USA, Kanada,
-        Australien, UK, Japan. Offen: Gäste in anderen Ländern und weitere Länder (nichts hinterlegt, keine Anzeige);
-        Sendeleistung des EME-Reiters und DATV/ATV werden nicht verglichen; Zonen mit 50 W auf 70 cm/33 cm in den USA nur als Hinweis
+        höherer bekannter Leistung (Ausrüstungsprofil bzw. Messprotokoll), keine Sperre. DE, OE, HB, F, PA (auch Gäste),
+        USA, Kanada, Australien, UK, Japan; auch im EME-Reiter (dort eingetragene Leistung) und bei DATV/ATV. Offen:
+        weitere Länder und Gäste in USA, Kanada, Australien, UK, Japan (nichts hinterlegt, keine Anzeige); OE für Gäste:
+        Leistungsstufe nicht belegt (angenommen 200 W, CEPT-Novize 100 W); F: Fassung nach Beschluss 19-1412 nicht geprüft;
+        PA: Auszug von radio-examen.nl, amtliche Seite war nicht abrufbar; Zonen mit 50 W auf 70 cm/33 cm in den USA nur als Hinweis
 - [x] **LQ8** (01.01.2027): lq_lib (MIT, native/lq) mit eigenem Aufsatz für Frequenz, Zeit und S/N; QSO in vier
       Aussendungen, 40–10 m, Logdienste nach lq8.org. Töne gleich den 49 Referenznachrichten, Schwelle im Rauschen −21 dB.
-      Offen: Livetest mit zwei HackRF über Kabel, Gegenprobe mit qFT8 (auch Startlage 0,5 s – Annahme), Bild fürs
-      Handbuch; LQ4/LQ2/LQ16 kann die Bibliothek auch, nicht eingebaut. ADIF-Liste beobachten (dann MFSK/LQ8 überall)
+      Offen: Livetest mit zwei HackRF über Kabel, Gegenprobe mit qFT8 (auch Startlage 0,5 s – Annahme);
+      LQ4/LQ2/LQ16 kann die Bibliothek auch, nicht eingebaut. ADIF-Liste beobachten (dann MFSK/LQ8 überall)
 - [ ] **Protokolle ARDOP, XARA (VARA) und LQ8** (Nutzer 29.12.2026, vorgemerkt); Stand einer kurzen Websuche:
       – ARDOP: Datenmodem (u. a. Winlink); offene Umsetzung ardopcf (github.com/pflarue/ardop, laut README MIT)
       – XARA: offenes, laut Projekt VARA-kompatibles Modem (HF/FM), Fork github.com/NR5P/xara (MIT, Rust); VARA selbst ist
         nicht offen. Vorher klären: Rechtslage und ob es mit künftigen VARA-Versionen kompatibel bleibt
       – LQ8: FT8-ähnlich von HB9IPH, QSO in 4 Aussendungen (60 s), Spezifikation arxiv.org/abs/2609.06427; 20 m auf
         14,084 MHz – dort liegt bei uns schon FT2. ADIF-Eintrag laut Suche noch nicht offiziell
+- [ ] EME-Reiter, Seite Budget: unter etwa 1630 Pixel Fensterbreite sind Beschriftungen und Werte der Übersicht
+      abgeschnitten (gesehen 01.01.2027 bei 1400 Pixel, schon vor der Leistungsanzeige so)
 - [x] APRS: automatische Bestätigungen (ack) und Wiederholen eigener Nachrichten bis zur Bestätigung (Haken)
 - [x] Packet Radio 9600 Bd G3RUH (70 cm, Breitkanal 48 kS/s) – live V19 10/10, Direwolf-Gegenprobe beidseitig
 - [x] Packet Radio: verbindungsorientierter Betrieb (AX.25 2.0, Terminal im Packet-Arbeitsplatz) – live V20 mit 1200 und 9600 Bd

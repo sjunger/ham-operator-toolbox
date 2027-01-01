@@ -15,6 +15,7 @@ from hamtoolbox.modi.datv import leistung
 from hamtoolbox.modi.datv.dvbs import PUNKTIERUNG, DvbsParameter
 from hamtoolbox.modi.datv.dvbs2 import KURZ, MODCOD, NORMAL, Dvbs2Parameter
 from hamtoolbox.modi.datv.dvbt import MODULATION, SCHUTZ, DvbtParameter
+from hamtoolbox.ui.kopfleiste import LeistungsMarke
 
 SYMBOLRATEN = (125_000, 250_000, 333_000, 500_000, 1_000_000, 1_500_000, 2_000_000)
 
@@ -74,7 +75,12 @@ class DatvAnsicht(QWidget):
         q.addWidget(self.quelle, 1)
         q.addWidget(wahl)
         q.addWidget(test)
-        f.addRow("Signal center", self.frequenz)
+        fz = QHBoxLayout()
+        fz.addWidget(self.frequenz)
+        self.leistung = LeistungsMarke()
+        fz.addWidget(self.leistung)
+        fz.addStretch(1)
+        f.addRow("Signal center", fz)
         f.addRow("Symbol rate", self.symbolrate)
         f.addRow("Standard", self.norm)
         f.addRow("Code rate", self.fec)

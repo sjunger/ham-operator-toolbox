@@ -8,12 +8,17 @@ Quellen, gelesen im Original (01.01.2027):
 * VK  Amateur Stations Class Licence 2023, Schedule 2 („radiated power“ in pX = PEP bzw. pY = mittlere Leistung)
 * G   Ofcom OFW611 (21.02.2024), Tabellen A bis C
 * JA  Regierungserlass 245/2001, Artikel 3 (Grenze des Funkerzeugnisses; die Stationslizenz kann enger sein)
-Für andere Länder und für Gäste außerhalb Deutschlands ist nichts hinterlegt, dort zeigt die App nichts an.
+* OE  Frequenznutzungsverordnung, Anlage 4 (BGBl. II Nr. 61/2023)
+* HB  VVNF Artikel 6 (Hilfstabelle des BAKOM, 27.10.2025)
+* F   ARCEP-Beschluss 19-1412 (Region 1); eine spätere Änderung ist nicht ausgeschlossen
+* PA  Regeling gebruik van frequentieruimte met meldingsplicht 2015, Bijlage 1 (Auszug von radio-examen.nl, Mai 2026)
+In DL, OE, HB, F und PA gilt die Tabelle auch für Gäste mit CEPT-Klasse (T/R 61-01 und ECC/REC (05)06: es gelten die
+Vorschriften des Gastlands). Für alle anderen Länder ist nichts hinterlegt, dort zeigt die App nichts an.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from hamtoolbox.geraete import landesklassen
 
@@ -26,6 +31,7 @@ class Grenze:
     art: str
     quelle: str
     hinweis: str = ""
+    mit_bewilligung: float = 0.0         # bis hierhin mit besonderer Bewilligung (Österreich)
 
     @property
     def abgestrahlt(self) -> bool:
@@ -61,6 +67,39 @@ _DL = (
     (10000, 10500, (75, 5, None), PEP, ""),
 )
 
+# Länder ohne eigene Klassen in der App: volle Genehmigung, Einsteiger (CEPT A, E).
+_OE_X = "Level C or High Power in your licence allows more, up to 1000 W PEP"
+_OE_EME = "High Power (up to 1000 W PEP, on application) only for EME and meteor scatter with at least 15 dBd antenna gain"
+_OE = (
+    (0.1357, 0.1378, (1, None), ERP, ""), (0.472, 0.479, (1, None), EIRP, ""), (1.81, 1.85, (200, 100), PEP, ""),
+    (1.85, 2.0, (100, 100), PEP, ""), (3.5, 3.8, (200, 100), PEP, _OE_X), (5.3515, 5.3665, (15, None), EIRP, ""),
+    (7.0, 7.2, (200, None), PEP, _OE_X), (10.1, 10.15, (200, None), PEP, ""), (14.0, 14.35, (200, None), PEP, _OE_X),
+    (18.068, 18.168, (200, None), PEP, _OE_X), (21.0, 21.45, (200, 100), PEP, _OE_X), (24.89, 24.99, (200, None), PEP, _OE_X),
+    (28.0, 29.7, (200, 100), PEP, _OE_X), (50, 52, (200, None), PEP, ""),
+    (52, 54, (100, None), PEP, "For research and development projects only"),
+    (144, 146, (200, 100), PEP, _OE_EME), (430, 439.1, (200, 100), PEP, _OE_EME), (439.1, 440, (None, None), PEP, ""),
+    (1240, 1300, (10, None), PEP, ""), (10368, 10370, (10_000, None), EIRP, ""), (2304, 250_000, (200, None), PEP, ""),
+)
+_HB = (
+    (0.1357, 0.1378, (1, None), ERP, ""), (0.472, 0.479, (5, None), EIRP, ""), (5.3515, 5.3665, (15, None), EIRP, ""),
+    (1.81, 29.7, (1000, 100), PEP, ""), (50, 52, (100, None), PEP, ""), (70.0, 70.5, (25, None), ERP, ""),
+    (144, 440, (1000, 50), PEP, ""), (1240, 1260, (1000, None), PEP, "Use must be reported to OFCOM first"),
+    (1260, 1300, (1000, None), PEP, ""), (2300, 2450, (100, None), PEP, "More than 20 W must be reported to OFCOM first"),
+    (5650, 10500, (100, None), PEP, ""), (24000, 250_000, (10, None), PEP, ""),
+)
+_F = (
+    (0.1357, 0.1378, (1, None), EIRP, ""), (0.472, 0.479, (1, None), EIRP, ""), (5.3515, 5.3665, (15, None), EIRP, ""),
+    (1.81, 24.99, (500, None), PEP, ""), (28.0, 29.7, (250, None), PEP, ""), (50, 250_000, (120, None), PEP, ""),
+)
+_PA = (
+    (0.1357, 0.1378, (400, None), PEP, ""), (0.472, 0.479, (100, None), PEP, ""), (5.3515, 5.3665, (15, None), EIRP, ""),
+    (1.81, 29.7, (400, 100), PEP, ""), (50, 50.45, (120, None), PEP, ""), (50.45, 52, (30, None), PEP, ""),
+    (70.0, 70.5, (50, None), PEP, ""), (144, 440, (400, 25), PEP, ""), (1240, 250_000, (120, None), PEP, ""),
+)
+#: Land → (Tabelle, Quelle)
+_CEPT = {"OE": (_OE, "Frequenznutzungsverordnung, Annex 4"), "HB": (_HB, "VVNF, Art. 6 (OFCOM, October 2025)"),
+         "F": (_F, "ARCEP decision 19-1412"), "PA": (_PA, "Regeling gebruik van frequentieruimte 2015, Annex 1")}
+
 # Klassen: Full, Intermediate, Foundation
 _UK = (
     (0.1357, 0.1378, (1, 1, 1), ERP, ""), (0.472, 0.479, (5, None, None), EIRP, ""),
@@ -81,7 +120,7 @@ _UK = (
     (241000, 248000, (400, 100, None), PEP, ""),
 )
 
-# Klassen: Advanced, Standard, Foundation. Sprache in SSB darf mehr, die App sendet keine.
+# Klassen: Advanced, Standard, Foundation. Sprache in SSB darf mehr, die App sendet keine; AM-Fernsehen (C3F) siehe `grenze`.
 _AU_SSB = "SSB voice: 400 W PEP (Advanced), 100 W PEP (Standard). The licence speaks of radiated power"
 _VK = ((0.1357, 0.1378, (1, None, None), EIRP, ""), (0.472, 0.479, (5, None, None), EIRP, ""),
        (1.8, 10500, (120, 30, (10, PEP)), MITTEL, _AU_SSB))
@@ -135,9 +174,10 @@ def _tabelle(zeilen, mhz: float, spalte: int, quelle: str) -> Grenze | None:
 
 
 def grenze(hz: float, klasse: str, land: str = "DL", eigen: bool = False, region: int = 1, traeger: bool = False,
-           wochenende: bool = False) -> Grenze | None:
+           wochenende: bool = False, am_tv: bool = False) -> Grenze | None:
     """Grenze bei `hz` für `klasse` (A/E/N oder „K:General“); None: nicht hinterlegt oder dort nicht erlaubt.
-    `traeger`: Telegrafie, FM und andere Aussendungen, die nicht in SSB laufen (Kanada). `wochenende`: 160 m in Deutschland."""
+    `traeger`: Telegrafie, FM und andere Aussendungen, die nicht in SSB laufen (Kanada). `wochenende`: 160 m in Deutschland.
+    `am_tv`: Fernsehen in AM (C3F), in Australien mit mehr Leistung."""
     mhz = hz / 1e6
     if (land or "DL") == "DL":
         k = landesklassen.im_ausland(klasse)
@@ -147,6 +187,17 @@ def grenze(hz: float, klasse: str, land: str = "DL", eigen: bool = False, region
             return Grenze(750 if k == "A" else 100, PEP, "AFuV, Annex 1, No. 15",
                           "Weekend rule; on weekdays 75 W PEP (1850–1890 kHz) or 10 W PEP (above)")
         return _tabelle(_DL, mhz, "AEN".index(k), "AFuV, Annex 1")
+    if land.upper().lstrip("*") in _CEPT:
+        from hamtoolbox.geraete import gastland
+        tabelle, quelle = _CEPT[land.upper().lstrip("*")]
+        k = landesklassen.im_ausland(klasse)
+        erlaubt = gastland.baender(land, k) if k in ("A", "E") else None
+        if not erlaubt or not any(a <= hz <= b for a, b in erlaubt):
+            return None
+        g = _tabelle(tabelle, mhz, "AE".index(k), quelle)
+        if g and g.hinweis in (_OE_X, _OE_EME):         # Österreich: nur Bewilligungsklasse 1 kann mehr beantragen
+            return replace(g, mit_bewilligung=1000.0) if k == "A" else replace(g, hinweis="")
+        return g
     r = landesklassen.land(land) if eigen else None
     if r is None:
         return None
@@ -160,6 +211,8 @@ def grenze(hz: float, klasse: str, land: str = "DL", eigen: bool = False, region
     if f == "VE":
         return _kanada(mhz, k.name, traeger)
     if f == "VK":
+        if am_tv and k.name == "Advanced" and 1.8 <= mhz <= 10500:
+            return Grenze(400, PEP, "Amateur Stations Class Licence 2023, Schedule 2", "For AM television (C3F)")
         return _tabelle(_VK, mhz, spalte, "Amateur Stations Class Licence 2023, Schedule 2")
     if f == "G":
         return _tabelle(_UK, mhz, spalte, "Ofcom OFW611, 2024")
@@ -167,8 +220,46 @@ def grenze(hz: float, klasse: str, land: str = "DL", eigen: bool = False, region
 
 
 def bewerten(g: Grenze, watt: float) -> str:
-    """„ok“, „hoch“ (über der Grenze), „pruefen“ (über dem Zahlenwert einer Strahlungsleistung) oder „“ (Leistung
-    unbekannt). 1 % Spielraum für gerundete Angaben."""
+    """„ok“, „hoch“ (über der Grenze), „pruefen“ (über dem Zahlenwert einer Strahlungsleistung oder nur mit besonderer
+    Bewilligung erlaubt) oder „“ (Leistung unbekannt). 1 % Spielraum für gerundete Angaben."""
     if watt <= 0:
         return ""
-    return "ok" if watt <= g.watt * 1.01 else "pruefen" if g.abgestrahlt else "hoch"
+    if watt <= g.watt * 1.01:
+        return "ok"
+    return "pruefen" if g.abgestrahlt or watt <= g.mit_bewilligung * 1.01 else "hoch"
+
+
+#: Farben der Anzeige: rot über der Grenze, orange zu prüfen
+FARBE = {"hoch": "#b00020", "pruefen": "#a05a00"}
+
+
+def stil(stand: str) -> str:
+    """Stylesheet für das Anzeigefeld."""
+    f = FARBE.get(stand)
+    return f"background:{f}; color:white; padding:2px 6px; border-radius:3px" if f else "color: gray"
+
+
+def anzeige(g: Grenze, watt: float, herkunft: str = "", unbekannt: str = "") -> tuple[str, str, str]:
+    """(Text, Tooltip, Stand) für die Oberfläche. `herkunft`: woher die Leistung bekannt ist; `unbekannt`: wo man sie
+    einträgt."""
+    stand = bewerten(g, watt)
+    eigene = f"{watt_text(watt)}" + (f" ({herkunft})" if herkunft else "")
+    zeilen = [f"Highest power allowed for your licence class here: {g.text} ({g.quelle})."]
+    if g.hinweis:
+        zeilen.append(g.hinweis + ".")
+    if stand == "hoch":
+        zeilen.append(f"Your power is {eigene}. Reduce it at the transmitter.")
+    elif stand == "pruefen" and g.abgestrahlt:
+        zeilen.append(f"Your transmitter power is {eigene}. The limit applies to the radiated power: check antenna gain and "
+                      "cable loss.")
+    elif stand == "pruefen":
+        zeilen.append(f"Your power is {eigene}. Check that your licence allows it.")
+    elif stand == "ok":
+        zeilen.append(f"Your transmitter power: {eigene}.")
+        if g.abgestrahlt:
+            zeilen.append("The limit applies to the radiated power, including antenna gain and cable loss.")
+    elif unbekannt:
+        zeilen.append(f"Your power is not known to the program. {unbekannt}")
+    zeilen.append("This is a reminder only, it does not block transmitting.")
+    text = f"max {g.text}" if stand in ("", "ok") else f"{watt_text(watt)} > max {g.text}"
+    return text, "\n".join(zeilen), stand

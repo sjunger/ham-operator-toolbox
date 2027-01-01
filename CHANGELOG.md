@@ -7,9 +7,11 @@ versioning according to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Highest power allowed for your licence class, shown next to the frequency (Germany, USA, Canada, Australia, United
-  Kingdom, Japan; in Germany also for guests). It turns red when your known power is higher. The program takes your power from the
-  equipment profile or, for SDRs, from the released measurement report. This is a reminder and does not block transmitting.
+- Highest power allowed for your licence class, shown next to the frequency (Germany, Austria, Switzerland,
+  France, Netherlands, USA, Canada, Australia, United Kingdom, Japan; in the first five also for guests). It turns
+  red when your known power is higher. The program takes your power from the equipment profile or, for SDRs, from the
+  released measurement report. The EME tab compares the power
+  entered there, the DATV and ATV views the frequency set there. This is a reminder and does not block transmitting.
 - Test bench: after the transmit measurement it also measures what the device emits at its antenna connector while it
   receives and in standby, at the LO frequency, its harmonics and nearby in the band. Limits are on record for Germany,
   the United Kingdom and Japan (Japan: receive only). Tested in simulation only so far.

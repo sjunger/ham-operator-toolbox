@@ -193,7 +193,8 @@ each. Most people need only the configuration "Standard".
 + Open the tab *Operators*, enter your *callsign*, your *name*, your licence *class* and, if you have one, your DOK. The class decides on which
   bands the program lets you transmit (German classes A, E and N; with a callsign from the USA,
   Canada, Australia, Japan or the United Kingdom the classes of that country; with a CEPT licence abroad the rules of
-  the guest country). The program checks bands, not your power limit.
+  the guest country). The program blocks transmitting outside your bands. It shows your
+  power limit but does not enforce it.
 + Open the tab *Stations* and enter the *location* – a locator such as JO31JF – and the *IARU region* (1: Europe,
   Africa, Middle East; 2: Americas; 3: Asia-Pacific). Each station has its own *log file*.
 + Click *Save*.
@@ -320,8 +321,11 @@ frequency is set to the usual frequency of the mode on that band. Click *Start R
   Entries with a country code, such as "70 cm JA", are offered only in that country. In the United Kingdom 431–432 MHz
   is blocked within 100 km of London; the program checks this with your locator.
 - Next to the frequency you see the highest power allowed for your licence class, for example "max 75 W PEP". It turns
-  red when the power in your equipment profile is higher. This is a reminder, it does not block transmitting. It is
-  available for Germany, the USA, Canada, Australia, the United Kingdom and Japan.
+  red when the power in your equipment profile is higher. The EME tab (page _Budget_) does the same with the power
+  entered there, the DATV and ATV views with the frequency set there. Orange means: check it yourself, because the limit
+  applies to the radiated power or because your licence must allow the higher power. This is a reminder, it does not
+  block transmitting. It is available for Germany, Austria, Switzerland, France, the Netherlands, the USA, Canada,
+  Australia, the United Kingdom and Japan.
 - *Dial*: the frequency display. Turn the mouse wheel over a digit to change it, or type a frequency.
 - *Clock and period bar*: UTC time, even or odd slot and the second within the slot. The bar turns *red* while
   the program transmits.

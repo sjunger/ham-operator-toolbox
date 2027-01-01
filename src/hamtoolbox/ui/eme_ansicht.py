@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleS
                                QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from hamtoolbox.himmel import astro, eme
+from hamtoolbox.ui.kopfleiste import LeistungsMarke
 
 DOPPLER = [("aus", "Off (display only)"), ("echo", "Own echo"), ("dx", "DX station (full Doppler)")]
 
@@ -204,6 +205,9 @@ class EmeAnsicht(QWidget):
         self.b_p.setRange(1, 5000)
         self.b_p.setSuffix(" W")
         f.addRow("TX power", self.b_p)
+        self.leistung = LeistungsMarke()                       # eigene Zeile: neben dem Feld wäre der Text abgeschnitten
+        f.addRow(self.leistung)
+        f.setAlignment(self.leistung, Qt.AlignmentFlag.AlignRight)
         self.b_gegen = QComboBox()
         for k, t in eme.GEGEN.items():
             self.b_gegen.addItem(t, k)
