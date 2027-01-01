@@ -12,6 +12,10 @@ versioning according to [Semantic Versioning](https://semver.org/).
   IF; display, log, spots and band limits use the real frequency. Each transverter has its own LO offset and drive
   power. If the program sets the TX power, it does not transmit via a transverter without its own drive power.
   Tested with a simulated transceiver only, not yet with a real transverter.
+- **Propagation maps:** new tab “Propagation” with maps for tropo (refractivity of the lower air layers, with a
+  forecast up to 24 hours), MUF (highest open band for a 3000 km hop) and aurora (with Kp index). “Automatic” shows
+  the map that fits the band. Data: Open-Meteo (CC BY 4.0) and NOAA SWPC; they are loaded only while the tab is
+  visible. The tab can be switched off in the menu.
 - The log file now records program version, operating system and a normal end of the program. If the previous run
   ended abnormally, this is noted at the next start, even when `crash.log` is empty.
 

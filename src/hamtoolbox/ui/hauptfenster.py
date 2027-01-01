@@ -137,6 +137,9 @@ class Hauptfenster(QMainWindow):
         self._regen_seite = self._platz()
         self._regen_seite.layout().addWidget(self.regen)
         self.reiter.addTab(self._regen_seite, "Rain Scatter")
+        from hamtoolbox.ui.ausbreitung_ansicht import AusbreitungsAnsicht
+        self.ausbreitung = AusbreitungsAnsicht()
+        self.reiter.addTab(self.ausbreitung, "Propagation")
         self._regen_platz_cw = self._platz()
         self._regen_platz_cw.hide()
         self.reiter.currentChanged.connect(self._reiter_gewechselt)
@@ -303,6 +306,11 @@ class Hauptfenster(QMainWindow):
         self.rs_aktion.setChecked(self.e.sitzung.rs_reiter)
         self.rs_aktion.toggled.connect(self._rs_reiter)
         menue.addAction(self.rs_aktion)
+        self.ab_aktion = QAction("Propagation tab (maps for tropo, MUF and aurora)", self)
+        self.ab_aktion.setCheckable(True)
+        self.ab_aktion.setChecked(self.e.sitzung.ausbreitung_reiter)
+        self.ab_aktion.toggled.connect(self._ausbreitung_reiter)
+        menue.addAction(self.ab_aktion)
         ueber = QAction("About HAM Operator Toolbox", self)
         ueber.setMenuRole(QAction.MenuRole.AboutRole)
         ueber.triggered.connect(self.ueber)
@@ -1073,6 +1081,7 @@ class Hauptfenster(QMainWindow):
                 ort = parse_location(s.standort_text or s.locator)
                 self.meteor.setze_standort(ort.latitude, ort.longitude, s.locator)
                 self.es.setze_standort(ort.latitude, ort.longitude, s.locator)
+                self.ausbreitung.setze_standort(ort.latitude, ort.longitude)
                 self.eme.setze_standort(ort.latitude, ort.longitude, s.locator)
                 self.flug.setze_standort(ort.latitude, ort.longitude)
             except ValueError:
@@ -1392,7 +1401,8 @@ class Hauptfenster(QMainWindow):
             self.regen.setze_ausrichtung(self._rs_cw)          # rechts im CW-Arbeitsplatz: Karte unten
         self._regen_platz_cw.setVisible(self._rs_cw)
         for seite, an in ((self.meteor, ms), (self.es, es), (self.eme, em), (self.flug, fl),
-                          (self._regen_seite, rs and not self._rs_cw)):
+                          (self._regen_seite, rs and not self._rs_cw),
+                          (self.ausbreitung, self.e.sitzung.ausbreitung_reiter)):
             if not an and self.reiter.currentWidget() is seite:
                 self.reiter.setCurrentWidget(self._kombi)
             self.reiter.setTabVisible(self.reiter.indexOf(seite), an)
@@ -1537,6 +1547,12 @@ class Hauptfenster(QMainWindow):
         if b is not None:
             self._reiter_fuer(b.modus, b.name)
 
+    def _ausbreitung_reiter(self, an: bool) -> None:
+        self.e.sitzung.ausbreitung_reiter = an
+        b = self.kopf.aktuelles_band
+        if b is not None:
+            self._reiter_fuer(b.modus, b.name)
+
     def _as_reiter(self, an: bool) -> None:
         self.e.sitzung.as_reiter = an
         b = self.kopf.aktuelles_band
@@ -1566,6 +1582,7 @@ class Hauptfenster(QMainWindow):
         elif self.bedienung.bake:
             self.bedienung.setze_bake(False)
         self.es.setze_frequenz(b.dial_hz / 1e6)
+        self.ausbreitung.setze_frequenz(b.dial_hz)
         self.eme.setze_band(b.name, b.modus)
         self.flug.setze_frequenz(b.dial_hz + 1_500.0)
         if ba.ist_freedata(b.modus):

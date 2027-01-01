@@ -66,3 +66,13 @@ def keine_portsuche(monkeypatch):
     from hamtoolbox.ui import cat_dialog
     monkeypatch.setattr(cat, "port_suchen", lambda *a, **k: None)
     monkeypatch.setattr(cat_dialog, "port_suchen", lambda *a, **k: None)
+
+
+@pytest.fixture(autouse=True)
+def keine_ausbreitungsdaten(monkeypatch):
+    """Tests rufen NOAA und Open-Meteo nie ab (Karten Tropo, MUF, Aurora)."""
+    from hamtoolbox.dienste import ausbreitung
+
+    def _gesperrt(url):
+        raise OSError("kein Netz im Test")
+    monkeypatch.setattr(ausbreitung, "_holen", _gesperrt)

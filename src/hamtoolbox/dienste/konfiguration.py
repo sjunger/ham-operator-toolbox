@@ -81,6 +81,7 @@ class Sitzung:
     eme_reiter: bool = True      # Reiter EME bei Q65/JT65/JT4 ab 6 m
     as_reiter: bool = True       # Reiter Airplane Scatter auf 2 m bis 13 cm
     rs_reiter: bool = True       # Reiter Rain Scatter bei Q65/CW auf 3 cm (experimentell)
+    ausbreitung_reiter: bool = True   # Reiter Propagation (Karten Tropo, MUF, Aurora)
     msk_periode: int = 30        # MSK144: 15 oder 30 s, gilt auf jedem Band
     fst4_periode: int = 60       # FST4: Periode in s
     fst4w_periode: int = 120     # FST4W: Periode in s

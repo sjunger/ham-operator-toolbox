@@ -121,9 +121,14 @@ gelöscht, bis es im Changelog steht.
       Stationen zur Regenzelle (4/3-Erde), Streuwinkel, Pegel und S/N grob (bistatische Radargleichung); Zelle liest
       man aus der DWD-Radarkarte im Reiter (Klick: Zelle und dBZ) oder gibt sie ein (Nutzer 26.11.: Regenkarte zur
       Orientierung). Außerhalb des DWD-Gebiets RainViewer (weltweit, ohne dBZ). Offen: 3-cm-Hardware
-- [ ] **Karten auch für Tropo, MUF und Aurora** (Nutzer 15.12.2026, vorgemerkt): wie die vorhandenen Karten bei den
+- [x] **Karten auch für Tropo, MUF und Aurora** (Nutzer 15.12.2026, vorgemerkt): wie die vorhandenen Karten bei den
       Ausbreitungswerkzeugen. Vorher klären: Datenquellen samt Nutzungsbedingungen (Ideen, ungeprüft: Aurora
       NOAA SWPC, MUF KC2G, Tropo aus Wettermodelldaten) und bei welchen Bändern/Betriebsarten der Reiter erscheint
+      Fertig 01.01.2027 (Reiter „Propagation“, dienste/ausbreitung.py). Tropo: Open-Meteo (CC BY 4.0, nur
+      nichtkommerziell frei, höchstens alle 3 h geladen, Standort auf ganze Grad gerundet). MUF: selbst gerechnet aus
+      NOAA GloTEC; Aurora: NOAA OVATION + Kp (beide gemeinfrei). KC2G nicht benutzt (keine Erlaubnis angegeben), GIRO
+      nicht (Weitergabe nur an Kontoinhaber). Offen: Vergleich der Tropo- und MUF-Werte mit echten Öffnungen;
+      Reiter nur im Arbeitsplatz FT8 & Co., nicht bei CW, PSK, SSTV …
 - [ ] **Handfunkgeräte über DigiRig (auch Lite) und AIOC** (Nutzer 15.12.2026, vorgemerkt für später): für die
       FM-Betriebsarten; Ton über die USB-Soundkarte des Adapters, Frequenz am Gerät eingestellt (kein CAT).
       Vorher klären: PTT je Adapter (ungeprüft: serielle RTS/DTR-Leitung oder CM108-GPIO), welche Betriebsarten über

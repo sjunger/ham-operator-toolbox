@@ -577,6 +577,24 @@ the DX station. *Doppler tracking* corrects RX and TX frequency; with a rotator 
 *Airplane Scatter* (2 m to 13 cm) shows aircraft close to the path to the DX station, from ADS-B data, and warns
 before a good pass. *Rain Scatter* (3 cm, experimental) shows a rain radar map with the common volume.
 
+== Propagation maps
+
+The tab *Propagation* in the FT8 workplace shows a map of the current conditions. *Automatic* picks the map for the
+band: MUF on HF, aurora on 6 m and 4 m, tropo from 2 m up. Move the mouse over the map to read the value at a locator.
+A double-click returns to the original section.
+
+- *Tropo*: how strongly the lower air layers bend radio waves. From "enhanced" on, VHF and UHF often reach beyond the
+  usual range. The second list shows the forecast for up to 24 hours. The weather model only knows coarse layers, so
+  thin inversions can be missing. Data only inside the dashed frame around your location.
+- *MUF*: the highest band that is open for a hop of 3000 km. The value belongs to the *midpoint* of the hop: for a
+  station 3000 km away, look halfway. By day, absorption can still close the lower bands.
+- *Aurora*: strength of the aurora with the Kp index. For contacts via aurora turn the antenna towards the aurora,
+  usually north, and use CW, SSB or a mode for distorted signals.
+
+The maps need the internet and are loaded only while the tab is visible. For the tropo map the program asks
+Open-Meteo for the weather around your location, rounded to whole degrees. Weather data by Open-Meteo.com (CC BY 4.0);
+aurora and ionosphere data by NOAA SWPC. Switch the tab off with #menue("HAM Operator Toolbox", "Propagation tab").
+
 = Bands and modes
 
 #bild("baender", [Bands and modes: the band table])
