@@ -18,12 +18,14 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
+from hamtoolbox import __version__
 from hamtoolbox.dienste import pfade
 
 log = logging.getLogger(__name__)
 
 QUELLE = "https://www.country-files.com/cty/cty.dat"
 DATEI = "cty.dat"
+KENNUNG = f"hamtoolbox/{__version__}"       # „HAM-Operator-Toolbox“ lehnt der Server mit 403 ab (01.01.2027)
 GUELTIG_S = 30 * 86400
 _STAND = re.compile(r"VER(\d{8})")
 _ZUSATZ = re.compile(r"\(.*?\)|\[.*?\]|<.*?>|\{.*?\}|~.*?~")
@@ -114,7 +116,7 @@ def laden(netz: bool = True, quelle: str = QUELLE, zeitlimit_s: float = 15.0) ->
             return Laender(text)
     if netz:
         try:
-            anfrage = urllib.request.Request(quelle, headers={"User-Agent": "HAM-Operator-Toolbox"})
+            anfrage = urllib.request.Request(quelle, headers={"User-Agent": KENNUNG})
             with urllib.request.urlopen(anfrage, timeout=zeitlimit_s) as a:
                 neu = a.read().decode("latin-1")
             if neu.count(";") > 300:

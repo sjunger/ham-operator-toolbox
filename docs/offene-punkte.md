@@ -275,6 +275,7 @@ der App heraus (Releases auf GitHub).
             Debian MIT, © Jim Reisert AD1C) und gilt, solange der Abruf scheitert
             – [ ] AD1C bitten, die Kennung freizugeben (Nutzer); bis dahin bleibt es beim Stand der Vorlage. Kennung
               nicht ohne Rückfrage ändern, um die Sperre zu umgehen
+            Nachtrag 01.01.2027 (Nutzer): Kennung jetzt „hamtoolbox/<Version>“, damit lädt das Programm wieder (VER20261231).
       - [x] macOS: FFTW, libgfortran, libgomp, libquadmath, libhackrf/libusb, codec2, Hamlib und ffmpeg sind im Paket
             (Prüfung auf einem Mac ohne Homebrew: eigener Punkt unten)
       - [x] Linux: FFTW, libgfortran, codec2 und Hamlib im Paket; ffmpeg, libportaudio2, Qt-Systembibliotheken, HackRF mit

@@ -50,6 +50,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
   experimental: the program asks before the first transmission.
 
 ### Fixed
+- The country file (cty.dat) can be downloaded from country-files.com again; the server had refused the program's
+  old identifier.
 - Messages that contain your own callsign in angle brackets are now marked as addressed to you.
 - **Transceiver (CAT):** closing the connection while a frequency query was still running could cause an error in the
   background or open the connection again. After a restart of the reception, a late answer with the old frequency is
