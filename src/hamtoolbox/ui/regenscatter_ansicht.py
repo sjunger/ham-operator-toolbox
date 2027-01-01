@@ -10,14 +10,15 @@ import time
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import QObject, QRectF, Qt, Signal
+from PySide6.QtCore import QObject, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QImage
-from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSplitter,
+from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QFormLayout, QLabel, QLineEdit, QPushButton, QSplitter,
                                QVBoxLayout, QWidget)
 
 from hamtoolbox.dienste import regenradar
 from hamtoolbox.dienste.standort import latlon_to_maidenhead, parse_location
 from hamtoolbox.modi import regenscatter as rs
+from hamtoolbox.ui.umbruch import Rollseite, UmbruchZeile
 
 EIGEN, GEGEN, ZELLE = "#ff6b6b", "#ffc94a", "#00e5ff"
 HINTERGRUND, RASTER, RASTER_TEXT, ORT = "#0e2238", "#2a4a6b", "#6f93b8", "#d6e4f0"
@@ -85,6 +86,9 @@ class RegenKarte(pg.PlotWidget):
         self.ausschnitt: regenradar.Ausschnitt | None = None
         self._beschriftung: list[pg.TextItem] = []
         self.scene().sigMouseClicked.connect(self._klick)
+
+    def sizeHint(self) -> QSize:  # noqa: N802 (Qt-API)
+        return QSize(400, 180)                   # wächst mit dem Platz; mehr zu verlangen ließe die Seite unnötig rollen
 
     def zeige_bild(self, feld: np.ndarray, a: regenradar.Ausschnitt) -> None:
         self.zeige_kacheln([])
@@ -196,7 +200,9 @@ class RegenscatterAnsicht(QWidget):
         super().__init__(parent)
         aussen = QVBoxLayout(self)
         aussen.setContentsMargins(0, 0, 0, 0)
+        aussen.setSizeConstraint(QVBoxLayout.SizeConstraint.SetNoConstraint)     # die Breite regelt _ausrichten
         self.teiler = QSplitter(Qt.Orientation.Horizontal)
+        self._immer_senkrecht = False
         aussen.addWidget(self.teiler)
         links = QWidget()
         lay = QVBoxLayout(links)
@@ -210,13 +216,12 @@ class RegenscatterAnsicht(QWidget):
         self.gegen = QLineEdit()
         self.gegen.setPlaceholderText("Locator of the DX station")
         self.zelle = QLineEdit()
-        self.zelle.setPlaceholderText("Locator, coordinates (50.9, 7.5) or place")
-        zeile = QHBoxLayout()
-        zeile.addWidget(self.zelle, 1)
+        self.zelle.setPlaceholderText("Locator, coordinates or place")
+        self.zelle.setToolTip("For example JO40aa, 50.9, 7.5 or the name of a town")
+        self.zelle.setMinimumWidth(self.zelle.fontMetrics().horizontalAdvance(self.zelle.placeholderText()) + 20)
         mitte = QPushButton("Path midpoint")
         mitte.setToolTip("Put the cell temporarily midway between both stations")
         mitte.clicked.connect(lambda _c=False: self._mitte())
-        zeile.addWidget(mitte)
         self.hoehe = _zahl(0.5, 12, 3.0, " km")
         self.durchmesser = _zahl(1, 100, 10.0, " km")
         self.dbz = _zahl(10, 70, 45.0, " dBZ", 0)
@@ -225,7 +230,7 @@ class RegenscatterAnsicht(QWidget):
         self.gewinn_b = _zahl(0, 50, 30.0, " dBi")
         self.bandbreite = _zahl(10, 100000, 2500.0, " Hz", 0)
         self.rauschzahl = _zahl(0, 20, 2.0, " dB")
-        for text, w in (("Own locator", self.eigen), ("DX station", self.gegen), ("Rain cell", zeile),
+        for text, w in (("Own locator", self.eigen), ("DX station", self.gegen), ("Rain cell", self.zelle), ("", mitte),
                         ("Cell height", self.hoehe), ("Cell diameter", self.durchmesser),
                         ("Reflectivity", self.dbz), ("TX power", self.leistung),
                         ("Own antenna gain", self.gewinn_a), ("DX antenna gain", self.gewinn_b),
@@ -235,14 +240,14 @@ class RegenscatterAnsicht(QWidget):
         self.ergebnis = QLabel("")
         self.ergebnis.setWordWrap(True)
         lay.addWidget(self.ergebnis, 1)
-        self.teiler.addWidget(links)
+        self.teiler.addWidget(Rollseite(links))
 
-        rechts = QWidget()
+        self._rechts = rechts = QWidget()
         rl = QVBoxLayout(rechts)
-        oben = QHBoxLayout()
         self.radar_text = QLabel("Rain radar (DWD): not loaded yet")
         self.radar_text.setStyleSheet("color: gray")
-        oben.addWidget(self.radar_text, 1)
+        oben = UmbruchZeile(rechts=self.radar_text)            # Text links, Auswahl und Knopf rechts
+        oben.rechts_anfuegen()
         self.quelle = QComboBox()
         for daten, text in (("auto", "Automatic"), ("dwd", "DWD (Germany, with dBZ)"),
                             ("rainviewer", "RainViewer (worldwide)")):
@@ -257,7 +262,7 @@ class RegenscatterAnsicht(QWidget):
         oben.addWidget(laden)
         rl.addLayout(oben)
         self.karte = RegenKarte()
-        self.karte.setMinimumSize(260, 220)
+        self.karte.setMinimumSize(260, 160)
         self.karte.geklickt.connect(self._karte_geklickt)
         rl.addWidget(self.karte, 1)
         legende = QLabel(f"<span style='color:{EIGEN}'>▲</span> own station · "
@@ -268,7 +273,7 @@ class RegenscatterAnsicht(QWidget):
         legende.setWordWrap(True)
         legende.setStyleSheet("color: gray")
         rl.addWidget(legende)
-        self.teiler.addWidget(rechts)
+        self.teiler.addWidget(Rollseite(rechts))
         self.teiler.setStretchFactor(0, 2)
         self.teiler.setStretchFactor(1, 3)
 
@@ -288,7 +293,26 @@ class RegenscatterAnsicht(QWidget):
 
     def setze_ausrichtung(self, senkrecht: bool) -> None:
         """Schmal (rechts im CW-Arbeitsplatz): Karte unter den Eingaben."""
-        self.teiler.setOrientation(Qt.Orientation.Vertical if senkrecht else Qt.Orientation.Horizontal)
+        self._immer_senkrecht = senkrecht
+        self.setMinimumHeight(440 if senkrecht else 0)       # sonst wird die CW-Ansicht daneben gestaucht
+        self._ausrichten()
+
+    def _ausrichten(self) -> None:
+        """Reicht die Breite nicht für beide Teile, kommt die Karte ebenfalls unter die Eingaben."""
+        noetig = sum(self.teiler.widget(i).minimumSizeHint().width() for i in range(2)) + self.teiler.handleWidth()
+        senkrecht = self._immer_senkrecht or self.width() < noetig
+        richtung = Qt.Orientation.Vertical if senkrecht else Qt.Orientation.Horizontal
+        if richtung != self.teiler.orientation():
+            self.teiler.setOrientation(richtung)
+            self.teiler.setSizes([400, 600])
+
+    def resizeEvent(self, e) -> None:  # noqa: N802 (Qt-API)
+        super().resizeEvent(e)
+        self._ausrichten()
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt-API)
+        teile = [self.teiler.widget(i).minimumSizeHint() for i in range(2)]
+        return QSize(max(t.width() for t in teile), sum(t.height() for t in teile) + self.teiler.handleWidth())
 
     @staticmethod
     def _ort(text: str) -> tuple[float, float]:

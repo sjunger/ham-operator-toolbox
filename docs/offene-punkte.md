@@ -169,7 +169,9 @@ gelöscht, bis es im Changelog steht.
       Fenster bis 1133 Pixel möglich
 - [x] Airplane Scatter (1452) und Wasserfall (1314 Pixel) erzwangen ebenfalls Fensterbreite (01.01.2027): Bedienzeile
       bricht um (`ui/umbruch.py`), beide kommen mit rund 1000 Pixeln aus
-- [ ] Weitere breite Reiter (gemessen 01.01.2027): Meteor-Scatter 1677, Sporadic-E 1472, Rain Scatter 1425 Pixel
+- [x] Meteor-Scatter (1677), Sporadic-E (1472) und Rain Scatter (1425 Pixel) ebenso angepasst (01.01.2027): höchstens
+      1049 Pixel nötig
+- [ ] Statuszeile unten: langer Bandhinweis ist bei schmalem Fenster abgeschnitten (bei 3 cm CW auch bei 1440 Pixeln)
 - [x] APRS: automatische Bestätigungen (ack) und Wiederholen eigener Nachrichten bis zur Bestätigung (Haken)
 - [x] Packet Radio 9600 Bd G3RUH (70 cm, Breitkanal 48 kS/s) – live V19 10/10, Direwolf-Gegenprobe beidseitig
 - [x] Packet Radio: verbindungsorientierter Betrieb (AX.25 2.0, Terminal im Packet-Arbeitsplatz) – live V20 mit 1200 und 9600 Bd

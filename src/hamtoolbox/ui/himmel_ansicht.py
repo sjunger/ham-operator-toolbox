@@ -41,7 +41,7 @@ class Himmelsansicht(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setMinimumSize(600, 300)
+        self.setMinimumSize(380, 240)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.lage: meteor.Lage | None = None
         self.sternbilder: list = []
@@ -60,6 +60,12 @@ class Himmelsansicht(QWidget):
 
     def _y(self, alt: float) -> float:
         return self.height() - 26 - alt * self._ppd()
+
+    def _beschriften(self, p: QPainter, x: float, y: float, abstand: float, text: str) -> None:
+        """Rechts neben den Punkt schreiben, am rechten Rand links davon."""
+        b = p.fontMetrics().horizontalAdvance(text)
+        passt = x + abstand + b <= self.width() or x > self.width()
+        p.drawText(QPointF(x + abstand if passt else x - abstand - b, y), text)
 
     def mousePressEvent(self, e) -> None:  # noqa: N802
         self._zug = (e.position().x(), self.blick)
@@ -162,15 +168,15 @@ class Himmelsansicht(QWidget):
             p.setBrush(QColor(c.red(), c.green(), c.blue(), 60))
             p.drawEllipse(QPointF(x, y), r, r)
             p.setPen(c)
-            p.drawText(QPointF(x + r + 3, y - 2), f"{s.strom.code}  ZHR {s.zhr:.0f}"
-                       + ("" if s.alt > 0 else " (below horizon)"))
+            self._beschriften(p, x, y - 2, r + 3, f"{s.strom.code}  ZHR {s.zhr:.0f}"
+                              + ("" if s.alt > 0 else " (below horizon)"))
         # Apex
         if lg.apex_alt > -5:
             x, y = self._x(lg.apex_az), self._y(lg.apex_alt)
             p.setPen(QPen(QColor("#ff9d7a"), 2))
             p.drawLine(QPointF(x - 9, y), QPointF(x + 9, y))
             p.drawLine(QPointF(x, y - 9), QPointF(x, y + 9))
-            p.drawText(QPointF(x + 11, y + 4), "Apex")
+            self._beschriften(p, x, y + 4, 11, "Apex")
         # Mond und Sonne
         if lg.mond_alt > -2:
             x, y = self._x(lg.mond_az), self._y(lg.mond_alt)
@@ -178,7 +184,7 @@ class Himmelsansicht(QWidget):
             p.setBrush(QColor("#e8e4d4"))
             p.drawEllipse(QPointF(x, y), 7, 7)
             p.setPen(QColor("#e8e4d4"))
-            p.drawText(QPointF(x + 10, y + 4), f"Moon {lg.mond_beleuchtet:.0%}")
+            self._beschriften(p, x, y + 4, 10, f"Moon {lg.mond_beleuchtet:.0%}")
         if lg.sonne_alt > -2:
             x, y = self._x(lg.sonne_az), self._y(lg.sonne_alt)
             p.setPen(Qt.PenStyle.NoPen)
@@ -227,8 +233,11 @@ class Kompass(QWidget):
         self.punkte: list[tuple[float, float]] = []   # Sporadic-E: gehörte Stationen (Richtung, Anteil 0 … 1)
         self.oeffnung: float | None = None     # Sporadic-E: mittlere Richtung der Öffnung
 
+    def _mitte(self) -> QPointF:
+        return QPointF(self.width() / 2, (self.height() - 16) / 2)     # unten bleibt Platz für die Textzeile
+
     def _richtung(self, pos) -> float:
-        c = QPointF(self.width() / 2, self.height() / 2)
+        c = self._mitte()
         return astro.wrap360(math.degrees(math.atan2(pos.x() - c.x(), -(pos.y() - c.y()))))
 
     def mousePressEvent(self, e) -> None:  # noqa: N802
@@ -242,8 +251,8 @@ class Kompass(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         w, h = self.width(), self.height()
-        c = QPointF(w / 2, h / 2)
-        r = min(w, h) / 2 - 22
+        c = self._mitte()
+        r = min(w / 2, c.y()) - 22
         p.fillRect(self.rect(), QColor("#0f1a24"))
         p.setPen(QPen(QColor(150, 180, 220, 70), 1))
         p.drawEllipse(c, r, r)

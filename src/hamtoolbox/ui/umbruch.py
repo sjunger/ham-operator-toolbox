@@ -1,9 +1,9 @@
-"""Zeile von Bedienelementen, die bei schmalem Fenster in weitere Zeilen umbricht, statt Breite zu erzwingen."""
+"""Bausteine für schmale Fenster: Bedienzeile mit Umbruch, zwei Gruppen neben- oder untereinander, rollende Seite."""
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QRect, QSize, Qt
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QLayout, QWidget
+from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt
+from PySide6.QtWidgets import QBoxLayout, QFrame, QHBoxLayout, QLabel, QLayout, QScrollArea, QWidget
 
 
 def gruppe(*teile: QWidget) -> QWidget:
@@ -17,7 +17,8 @@ def gruppe(*teile: QWidget) -> QWidget:
 
 
 class UmbruchZeile(QLayout):
-    """Elemente nebeneinander, mit Umbruch. `rechts`: Statustext, steht am rechten Rand der letzten Zeile."""
+    """Elemente nebeneinander, mit Umbruch. `rechts`: Statustext, steht am rechten Rand der letzten Zeile;
+    als erstes Element angefügt steht er links, und was in seiner Zeile folgt, rückt nach rechts."""
 
     def __init__(self, rechts: QLabel | None = None):
         super().__init__()
@@ -94,9 +95,71 @@ class UmbruchZeile(QLayout):
         for z in zeilen:
             hoehe = max((g.height() for _, g, _ in z), default=0)
             if setzen:
+                rest = max(0, r.width() - z[-1][2] - z[-1][1].width()) if z else 0
+                hinter = False                                 # ab dem Statustext an den rechten Rand
                 for t, g, x in z:
-                    if t.widget() is self._rechts:
-                        x = r.width() - g.width()
+                    text = self._rechts is not None and t.widget() is self._rechts
+                    if hinter or text and t is z[-1][0] and t is not self._teile[0]:
+                        x += rest
+                    hinter = hinter or text
                     t.setGeometry(QRect(QPoint(r.x() + x, y + (hoehe - g.height()) // 2), g))
             y += hoehe + ab
         return y - ab - r.y()
+
+
+class ZweiSpalten(QScrollArea):
+    """Zwei Gruppen nebeneinander; bei schmalem Fenster untereinander, dann rollt die Seite."""
+
+    def __init__(self, links: QWidget, rechts: QWidget):
+        super().__init__()
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._teile = (links, rechts)
+        innen = QWidget()
+        self._lay = QBoxLayout(QBoxLayout.Direction.LeftToRight, innen)
+        self._lay.addWidget(links, 1)
+        self._lay.addWidget(rechts, 1)
+        self.setWidget(innen)
+
+    def _rand(self) -> int:
+        m = self._lay.contentsMargins()
+        return m.left() + m.right()
+
+    def _pruefen(self) -> None:
+        breiteste = max(t.minimumSizeHint().width() for t in self._teile)
+        neben = self.viewport().width() >= 2 * breiteste + max(0, self._lay.spacing()) + self._rand()
+        richtung = QBoxLayout.Direction.LeftToRight if neben else QBoxLayout.Direction.TopToBottom
+        if richtung != self._lay.direction():
+            self._lay.setDirection(richtung)
+
+    def event(self, ev) -> bool:
+        if ev.type() == QEvent.Type.LayoutRequest:
+            self._pruefen()
+            self.updateGeometry()
+        return super().event(ev)
+
+    def resizeEvent(self, ev) -> None:
+        self._pruefen()
+        super().resizeEvent(ev)
+
+    def minimumSizeHint(self) -> QSize:
+        return QSize(max(t.minimumSizeHint().width() for t in self._teile) + self._rand()
+                     + self.verticalScrollBar().sizeHint().width(), 200)
+
+
+class Rollseite(QScrollArea):
+    """Seite, die in der Höhe rollt, in der Breite aber nie abschneidet."""
+
+    def __init__(self, inhalt: QWidget):
+        super().__init__()
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setWidget(inhalt)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        return QSize(self.widget().minimumSizeHint().width() + self.verticalScrollBar().sizeHint().width(), 160)
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        return self.widget().sizeHint()

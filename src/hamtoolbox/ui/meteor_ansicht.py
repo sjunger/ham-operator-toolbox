@@ -32,6 +32,7 @@ from hamtoolbox.himmel import es as esmodell
 from hamtoolbox.himmel.daten import Himmelsdaten
 from hamtoolbox.ui import hinterlegen
 from hamtoolbox.ui.himmel_ansicht import Himmelsansicht, Kompass
+from hamtoolbox.ui.umbruch import UmbruchZeile, ZweiSpalten, gruppe
 
 ES_MIN_KM, ES_MAX_KM = esmodell.EIN_SPRUNG_MIN_KM, round(esmodell.EIN_SPRUNG_MAX_KM, -1)
 MONATE = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -55,30 +56,28 @@ class MeteorAnsicht(QWidget):
         self._pings: list[tuple[float, int, str]] = []
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        kopf = QHBoxLayout()
+        self.quelle = QLabel("")
+        self.quelle.setStyleSheet("color: gray")
+        kopf = UmbruchZeile(rechts=self.quelle)
         self.zeit = QLabel("")
         kopf.addWidget(self.zeit)
+        knoepfe = []
         for text, s in (("−1 d", -86400), ("−1 h", -3600), ("Now", 0), ("+1 h", 3600), ("+1 d", 86400)):
             b = QPushButton(text)
             b.setMaximumWidth(60)
             b.clicked.connect(lambda _=False, s=s: self._verschieben(s))
-            kopf.addWidget(b)
-        kopf.addSpacing(16)
-        art_text = QLabel("Propagation")
-        kopf.addWidget(art_text)
+            knoepfe.append(b)
+        kopf.addWidget(gruppe(*knoepfe))
         self.art = QComboBox()
         self.art.addItems(["Meteor-Scatter", "Sporadic-E"])
         if es:
             self.art.setCurrentIndex(1)
-            self.art.hide()
-            art_text.hide()
         self.art.setToolTip("Meteor scatter: sector 500–2200 km; Sporadic-E: single hop 900–2300 km")
         self.art.currentIndexChanged.connect(self._erneuern)
-        kopf.addWidget(self.art)
-        kopf.addStretch(1)
-        self.quelle = QLabel("")
-        self.quelle.setStyleSheet("color: gray")
-        kopf.addWidget(self.quelle)
+        ausbreitung = gruppe(QLabel("Propagation"), self.art)
+        kopf.addWidget(ausbreitung)
+        ausbreitung.setVisible(not es)
+        kopf.rechts_anfuegen()
         lay.addLayout(kopf)
         self.unter = QTabWidget()
         lay.addWidget(self.unter, 1)
@@ -119,7 +118,8 @@ class MeteorAnsicht(QWidget):
     def _himmel(self) -> None:
         w = QWidget()
         v = QVBoxLayout(w)
-        schalter = QHBoxLayout()
+        ziehen = QLabel("Drag to rotate the view")
+        schalter = UmbruchZeile(rechts=ziehen)
         self.himmel = Himmelsansicht()
         for schl, text in (("ring", "Trail ring"), ("sternbilder", "Constellations"), ("raster", "Degree grid"),
                            ("keule", "Antenna beam")):
@@ -128,11 +128,11 @@ class MeteorAnsicht(QWidget):
             cb.toggled.connect(lambda an, s=schl: (self.himmel.ueberlagerungen.__setitem__(s, an),
                                                    self.himmel.update()))
             schalter.addWidget(cb)
-        schalter.addStretch(1)
-        schalter.addWidget(QLabel("Drag to rotate the view"))
+        schalter.rechts_anfuegen()
         v.addLayout(schalter)
         v.addWidget(self.himmel, 1)
         self.himmel_info = QLabel("")
+        self.himmel_info.setWordWrap(True)
         v.addWidget(self.himmel_info)
         self.unter.addTab(w, "Sky")
 
@@ -157,12 +157,11 @@ class MeteorAnsicht(QWidget):
         self.unter.addTab(w, "Showers")
 
     def _antenne(self) -> None:
-        w = QWidget()
-        h = QHBoxLayout(w)
         self.kompass = Kompass()
         self.kompass.richtung_gewaehlt.connect(self.setze_antenne)
-        h.addWidget(self.kompass, 1)
-        rechts = QVBoxLayout()
+        seite = QWidget()
+        rechts = QVBoxLayout(seite)
+        rechts.setContentsMargins(0, 0, 0, 0)
         f = QFormLayout()
         self.elemente = QSpinBox()
         self.elemente.setRange(3, 25)
@@ -171,6 +170,7 @@ class MeteorAnsicht(QWidget):
         self.elemente.valueChanged.connect(self._yagi)
         f.addRow("Yagi", self.elemente)
         self.yagi_info = QLabel("")
+        self.yagi_info.setWordWrap(True)
         f.addRow("", self.yagi_info)
         self.richtung = QDoubleSpinBox()
         self.richtung.setRange(0, 359.9)
@@ -194,10 +194,10 @@ class MeteorAnsicht(QWidget):
         self.rotor_an.toggled.connect(self._rotor_umschalten)
         rf.addRow("", self.rotor_an)
         self.rotor_info = QLabel("off")
+        self.rotor_info.setWordWrap(True)
         rf.addRow("", self.rotor_info)
         rechts.addWidget(rg)
-        h.addLayout(rechts, 1)
-        self.unter.addTab(w, "Antenna")
+        self.unter.addTab(ZweiSpalten(self.kompass, seite), "Antenna")
         self._yagi(self.elemente.value())
 
     def _sked(self) -> None:
@@ -214,7 +214,7 @@ class MeteorAnsicht(QWidget):
         self.sked_info.setWordWrap(True)
         self.sked_info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         f.addRow("", self.sked_info)
-        knoepfe = QHBoxLayout()
+        knoepfe = UmbruchZeile()
         ant = QPushButton("Antenna to DX station")
         ant.clicked.connect(self._sked_antenne)
         knoepfe.addWidget(ant)
@@ -224,7 +224,6 @@ class MeteorAnsicht(QWidget):
         zweite = QPushButton("I transmit in the 2nd period")
         zweite.clicked.connect(lambda: self.periode_gewaehlt.emit(False))
         knoepfe.addWidget(zweite)
-        knoepfe.addStretch(1)
         f.addRow("", knoepfe)
         hinweis = QLabel("Sporadic-E: one hop reaches about 900–2350 km; the DX station transmits in the other "
                          "period than I do." if self.es else
@@ -250,7 +249,8 @@ class MeteorAnsicht(QWidget):
         self.es_plot.setYRange(0, 5000)
         for km, text in ((ES_MIN_KM, "900 km"), (ES_MAX_KM, "1 hop"), (2 * ES_MAX_KM, "2 hops")):
             linie = pg.InfiniteLine(km, angle=0, pen=pg.mkPen("#4a5a6a", style=Qt.PenStyle.DashLine),
-                                    label=text, labelOpts={"position": 0.05, "color": "#8aa0b4"})
+                                    label=text, labelOpts={"position": 0.01, "color": "#8aa0b4",
+                                                          "anchors": [(0, 1), (0, 1)]})
             self.es_plot.addItem(linie)
         self.es_punkte = pg.ScatterPlotItem(size=9, pen=None)
         self.es_plot.addItem(self.es_punkte)
@@ -265,7 +265,11 @@ class MeteorAnsicht(QWidget):
             self.es_baender.setItem(i, 0, QTableWidgetItem(name))
             self.es_baender.setItem(i, 1, QTableWidgetItem(f"{esmodell.foes_fuer(f):.1f} MHz"))
             self.es_baender.setItem(i, 2, QTableWidgetItem("–"))
-        self.es_baender.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        kopf = self.es_baender.horizontalHeader()
+        kopf.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        kopf.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        self.es_baender.setMinimumWidth(sum(max(kopf.sectionSizeHint(i), self.es_baender.sizeHintForColumn(i))
+                                            for i in range(3)) + 16)
         oben.addWidget(self.es_baender, 1)
         v.addLayout(oben, 2)
         self.es_liste = QTableWidget(0, 8)

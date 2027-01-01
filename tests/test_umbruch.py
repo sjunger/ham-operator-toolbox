@@ -23,6 +23,9 @@ def _pruefen(app, w, breiten):
                 continue
             if isinstance(t, QLabel) and not t.text():
                 continue
+            if t.maximumWidth() == 60:                          # Zeitknöpfe „−1 d“ … „+1 d“: bewusst schmal
+                assert t.fontMetrics().horizontalAdvance(t.text()) <= t.width() - 16
+                continue
             if isinstance(t, QLabel) and t.wordWrap():
                 assert t.height() >= t.heightForWidth(t.width()) - 1, (breite, t.text())
             else:
@@ -57,4 +60,42 @@ def test_flugscatter(app, monkeypatch):
     schmal, breit = _pruefen(app, w, (420, 1700))
     assert schmal > breit
     assert w._mitte.direction() == QBoxLayout.Direction.LeftToRight
+    w.close()
+
+
+@pytest.mark.parametrize("es", [False, True])
+def test_meteor_und_sporadic_e(app, es):
+    from hamtoolbox.ui.meteor_ansicht import MeteorAnsicht
+    w = MeteorAnsicht(es=es)
+    w._takt.stop()
+    w.setze_rotor(None)
+    w.zeit.setText("2027-01-13 21:49 UTC  (shifted +288 h)")
+    w.quelle.setText("Data: meteor-scatter.j-lab.io (2027-01-01)")
+    w.gegen_loc.setText("IO91wm")
+    assert w.minimumSizeHint().width() <= 480
+    for i in range(w.unter.count()):
+        w.unter.setCurrentIndex(i)
+        schmal, breit = _pruefen(app, w, (480, 1300))
+        assert schmal > breit
+    w.close()
+
+
+def test_rain_scatter(app, monkeypatch):
+    from PySide6.QtCore import Qt
+    from hamtoolbox.ui.regenscatter_ansicht import RegenscatterAnsicht
+    monkeypatch.setattr(RegenscatterAnsicht, "radar_laden", lambda self: None)
+    w = RegenscatterAnsicht("JO31")
+    w.gegen.setText("JN58td")
+    w.zelle.setText("JO40aa")
+    w.radar_text.setText("Cell selected – RainViewer provides no dBZ values, reflectivity by hand")
+    for breite, richtung in ((450, Qt.Orientation.Vertical), (1200, Qt.Orientation.Horizontal),
+                             (450, Qt.Orientation.Vertical)):
+        _pruefen(app, w, (breite,))
+        assert w.teiler.orientation() == richtung
+        legende = w._rechts.layout().itemAt(2).geometry()
+        assert legende.top() >= w.karte.geometry().bottom()     # Legende nicht über der Karte
+        assert legende.bottom() <= w._rechts.height()           # und nicht unten abgeschnitten
+    w.setze_ausrichtung(True)                                   # im CW-Arbeitsplatz immer untereinander
+    _pruefen(app, w, (1200,))
+    assert w.teiler.orientation() == Qt.Orientation.Vertical
     w.close()

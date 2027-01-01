@@ -18,12 +18,13 @@ import time
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
-from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QFrame,
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
                                QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLayout, QLineEdit, QPushButton,
-                               QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
+                               QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from hamtoolbox.himmel import astro, eme
 from hamtoolbox.ui.kopfleiste import LeistungsMarke
+from hamtoolbox.ui.umbruch import ZweiSpalten
 
 DOPPLER = [("aus", "Off (display only)"), ("echo", "Own echo"), ("dx", "DX station (full Doppler)")]
 
@@ -86,47 +87,6 @@ class WertTabelle(QWidget):
 
     def sizeHint(self) -> QSize:
         return QSize(self._breite(2), self.g.sizeHint().height())
-
-
-class ZweiSpalten(QScrollArea):
-    """Zwei Gruppen nebeneinander; bei schmalem Fenster untereinander, dann rollt die Seite."""
-
-    def __init__(self, links: QWidget, rechts: QWidget):
-        super().__init__()
-        self.setFrameShape(QFrame.Shape.NoFrame)
-        self.setWidgetResizable(True)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self._teile = (links, rechts)
-        innen = QWidget()
-        self._lay = QBoxLayout(QBoxLayout.Direction.LeftToRight, innen)
-        self._lay.addWidget(links, 1)
-        self._lay.addWidget(rechts, 1)
-        self.setWidget(innen)
-
-    def _rand(self) -> int:
-        m = self._lay.contentsMargins()
-        return m.left() + m.right()
-
-    def _pruefen(self) -> None:
-        breiteste = max(t.minimumSizeHint().width() for t in self._teile)
-        neben = self.viewport().width() >= 2 * breiteste + max(0, self._lay.spacing()) + self._rand()
-        richtung = QBoxLayout.Direction.LeftToRight if neben else QBoxLayout.Direction.TopToBottom
-        if richtung != self._lay.direction():
-            self._lay.setDirection(richtung)
-
-    def event(self, ev) -> bool:
-        if ev.type() == QEvent.Type.LayoutRequest:
-            self._pruefen()
-            self.updateGeometry()
-        return super().event(ev)
-
-    def resizeEvent(self, ev) -> None:
-        self._pruefen()
-        super().resizeEvent(ev)
-
-    def minimumSizeHint(self) -> QSize:
-        return QSize(max(t.minimumSizeHint().width() for t in self._teile) + self._rand()
-                     + self.verticalScrollBar().sizeHint().width(), 200)
 
 
 class EmeAnsicht(QWidget):
