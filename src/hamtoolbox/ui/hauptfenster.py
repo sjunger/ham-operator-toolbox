@@ -197,6 +197,8 @@ class Hauptfenster(QMainWindow):
         lay.addWidget(self._sendeleiste_bauen())
         self.setCentralWidget(zentral)
 
+        from hamtoolbox.ui.statuszeile import Statuszeile
+        self.setStatusBar(Statuszeile(self))
         menue = self.menuBar().addMenu("HAM Operator Toolbox")
         self.profil_menue = self.menuBar().addMenu("Profiles")
         self.profil_menue.aboutToShow.connect(self._profil_menue_fuellen)

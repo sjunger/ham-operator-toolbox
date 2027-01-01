@@ -159,19 +159,16 @@ gelöscht, bis es im Changelog steht.
       Aussendungen, 40–10 m, Logdienste nach lq8.org. Töne gleich den 49 Referenznachrichten, Schwelle im Rauschen −21 dB.
       Offen: Livetest mit zwei HackRF über Kabel, Gegenprobe mit qFT8 (auch Startlage 0,5 s – Annahme);
       LQ4/LQ2/LQ16 kann die Bibliothek auch, nicht eingebaut. ADIF-Liste beobachten (dann MFSK/LQ8 überall)
-- [ ] **Protokolle ARDOP, XARA (VARA) und LQ8** (Nutzer 29.12.2026, vorgemerkt); Stand einer kurzen Websuche:
-      – ARDOP: Datenmodem (u. a. Winlink); offene Umsetzung ardopcf (github.com/pflarue/ardop, laut README MIT)
-      – XARA: offenes, laut Projekt VARA-kompatibles Modem (HF/FM), Fork github.com/NR5P/xara (MIT, Rust); VARA selbst ist
-        nicht offen. Vorher klären: Rechtslage und ob es mit künftigen VARA-Versionen kompatibel bleibt
-      – LQ8: FT8-ähnlich von HB9IPH, QSO in 4 Aussendungen (60 s), Spezifikation arxiv.org/abs/2609.06427; 20 m auf
-        14,084 MHz – dort liegt bei uns schon FT2. ADIF-Eintrag laut Suche noch nicht offiziell
+- [ ] **XARA (VARA)** – vom Nutzer zurückgestellt (01.01.2027); ARDOP und LQ8 sind fertig (siehe oben). XARA: offenes, laut
+      Projekt VARA-kompatibles Modem (HF/FM), Fork github.com/NR5P/xara (MIT, Rust); VARA selbst ist nicht offen.
+      Vorher klären: Rechtslage und ob es mit künftigen VARA-Versionen kompatibel bleibt
 - [x] EME-Reiter erzwang rund 1640 Pixel Fensterbreite, sonst abgeschnittene Texte (01.01.2027): Seiten ordnen sich um,
       Fenster bis 1133 Pixel möglich
 - [x] Airplane Scatter (1452) und Wasserfall (1314 Pixel) erzwangen ebenfalls Fensterbreite (01.01.2027): Bedienzeile
       bricht um (`ui/umbruch.py`), beide kommen mit rund 1000 Pixeln aus
 - [x] Meteor-Scatter (1677), Sporadic-E (1472) und Rain Scatter (1425 Pixel) ebenso angepasst (01.01.2027): höchstens
       1049 Pixel nötig
-- [ ] Statuszeile unten: langer Bandhinweis ist bei schmalem Fenster abgeschnitten (bei 3 cm CW auch bei 1440 Pixeln)
+- [x] Statuszeile unten (01.01.2027): lange Texte brechen um (`ui/statuszeile.py`, bis fünf Zeilen)
 - [x] APRS: automatische Bestätigungen (ack) und Wiederholen eigener Nachrichten bis zur Bestätigung (Haken)
 - [x] Packet Radio 9600 Bd G3RUH (70 cm, Breitkanal 48 kS/s) – live V19 10/10, Direwolf-Gegenprobe beidseitig
 - [x] Packet Radio: verbindungsorientierter Betrieb (AX.25 2.0, Terminal im Packet-Arbeitsplatz) – live V20 mit 1200 und 9600 Bd
@@ -385,7 +382,7 @@ der App heraus (Releases auf GitHub).
 - [x] **Mehrere Transverter je CAT-Gerät** (01.01.2027): HF-Bereich → ZF, LO-Ablage und Steuerleistung je Transverter,
       automatische Wahl nach Frequenz, Bandprüfung auf HF und ZF (ZF muss selbst im Amateurband liegen, bei 28 MHz ZF
       also bis 145,7 bzw. 433,7 MHz). Nur mit nachgebildetem Transceiver getestet. Rest siehe nächster Punkt:
-      offen sind Kehrlage, HackRF/ESP32-C5 (dort weiter `lo_mhz` je Bandeintrag) und der Live-Test
+      offen ist der Live-Test
 - [ ] **Transverter-Offset in der Frequenzliste prüfen/ausbauen** (Nutzer 05.12.2026: „Gibt es schon ein Offset für
       Transverter?“). Stand: je Eintrag der Bandtabelle „Converter oscillator“ (`lo_mhz`) – das Gerät stimmt auf
       Dial − LO ab, beim Empfang und Senden; dazu „TX offset (satellite)“ (`sende_versatz_mhz`, QO-100). Offen:
@@ -395,7 +392,9 @@ der App heraus (Releases auf GitHub).
         gewählten Geräts (CAT-Gerät stimmt auf die ZF ab, Anzeige/Log/Spots auf der HF)
       – **Vorgabe Nutzer 01.01.2027:** am HackRF Transverter nur experimentell (Nachfrage vor dem
         Senden), am ESP32-C5 gar keine (Empfang und Senden gesperrt) – beides umgesetzt
-      – LO oberhalb der Dial-Frequenz (Kehrlage, Seitenband tauschen)
+      – [x] LO oberhalb der HF am CAT-Transceiver (01.01.2027): Haken „LO above RF“, Gerät auf LSB-Datenbetrieb; nur mit
+        nachgebautem Transceiver geprüft. Ob der X6200 PKTLSB über Hamlib annimmt, ist offen. Bandeinträge mit
+        `lo_mhz` (HackRF) weiter nur mit LO unterhalb
       – Bandgrenzen-Prüfung auf der HF-Frequenz statt der ZF; Sendefreigabe am X6200 auf 10 m nur als ZF
       – Hinweis zur Sendeleistung an der ZF (Transverter-Eingang), Live-Test mit X6200 + Transverter
 

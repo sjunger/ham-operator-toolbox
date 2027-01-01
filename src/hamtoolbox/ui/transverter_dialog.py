@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QHBoxLayout,
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QHBoxLayout,
                                QHeaderView, QLabel, QPushButton, QTableWidget, QVBoxLayout)
 
 from hamtoolbox.geraete import transverter as tv
 
-SPALTEN = ("RF from", "RF to", "Radio from (IF)", "LO offset", "Drive power")
+SPALTEN = ("RF from", "RF to", "Radio from (IF)", "LO offset", "Drive power", "LO above RF")
 
 
 def _feld(wert: float, von: float, bis: float, stellen: int, einheit: str) -> QDoubleSpinBox:
@@ -50,7 +50,9 @@ class TransverterDialog(QDialog):
         lay.addLayout(z)
         warnung = QLabel("Caution: too much drive power destroys a transverter. Set the permitted power on the radio, "
                          "or enter it under “Drive power” if the radio accepts it via CAT. LO offset: how far the "
-                         "transverter's oscillator is off (+ = too high).")
+                         "transverter's oscillator is off (+ = too high). Tick “LO above RF” only if the oscillator is above "
+                         "the band: the radio frequency then falls when the band frequency rises, and the program "
+                         "swaps USB and LSB on the radio.")
         warnung.setWordWrap(True)
         lay.addWidget(warnung)
         self.meldung = QLabel("")
@@ -78,6 +80,9 @@ class TransverterDialog(QDialog):
                                _feld(t.zf_von_hz / 1e6, 0, 3_000, 6, "MHz"),
                                _feld(t.korrektur_hz, -500_000, 500_000, 0, "Hz"), leistung)):
             self.tabelle.setCellWidget(r, s, f)
+        kehr = QCheckBox("inverted")
+        kehr.setChecked(t.kehrlage)
+        self.tabelle.setCellWidget(r, 5, kehr)
         self.tabelle.resizeColumnsToContents()
         self.tabelle.resizeRowsToContents()
 
@@ -95,9 +100,10 @@ class TransverterDialog(QDialog):
     def liste(self) -> list[tv.Transverter]:
         aus = []
         for r in range(self.tabelle.rowCount()):
-            von, bis, zf, korr, p = (self.tabelle.cellWidget(r, s).value() for s in range(len(SPALTEN)))
+            von, bis, zf, korr, p = (self.tabelle.cellWidget(r, s).value() for s in range(5))
             aus.append(tv.Transverter(round(von * 1e6), round(bis * 1e6), round(zf * 1e6), korr,
-                                      None if p < 0 else round(p / 100, 3)))
+                                      None if p < 0 else round(p / 100, 3),
+                                      self.tabelle.cellWidget(r, 5).isChecked()))
         return aus
 
     def _ok(self) -> None:

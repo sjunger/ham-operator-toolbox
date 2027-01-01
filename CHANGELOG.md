@@ -7,6 +7,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Transverters whose oscillator is above the band ("LO above RF"): the program tunes the CAT transceiver accordingly and
+  swaps USB and LSB. Tested with a simulated transceiver only.
 - Highest power allowed for your licence class, shown next to the frequency for Germany, the USA,
   Canada, Australia, the United Kingdom and Japan and, per the CEPT country list of the DARC, for about 60 countries,
   also for guests with a CEPT licence. It turns
@@ -28,6 +30,7 @@ versioning according to [Semantic Versioning](https://semver.org/).
   pages now rearrange when space is short; the Budget and Antenna/Sked pages can be scrolled then.
 - Airplane Scatter, Waterfall, Meteor-Scatter, Sporadic-E and Rain Scatter tabs: the controls wrap into further lines in a
   narrow window instead of forcing its width; maps, lists and input fields are then placed below each other.
+- Status line: long messages wrap into further lines instead of being cut off.
 - Antenna compass: the text line no longer covers the "S". Sky view: labels at the right edge are no longer cut off.
 - Operating abroad: the bands per country now come from the DARC CEPT country list as of 2027-01-01. Some bands were missing
   before, for example 20 m above 14.1 MHz for CEPT novices in Hungary.

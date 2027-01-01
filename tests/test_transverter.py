@@ -178,3 +178,47 @@ def test_app_empfang_ueber_transverter(rig, monkeypatch):
     f.kopf.start.setChecked(False)
     f.close()
     _warten(lambda: not any(t.name == "cat-frequenz" for t in threading.enumerate()))
+
+
+def test_kehrlage(rig, monkeypatch):
+    """Oszillator über der HF: ZF fällt mit steigender HF, Seitenband am Gerät vertauscht, auch beim Umschalten."""
+    text = "144/145.7/29.7/100//k;432/434/28/-350/"
+    (k, normal) = tv.lesen(text)
+    assert k.kehrlage and not normal.kehrlage and tv.schreiben([k, normal]) == text
+    assert k.zf(144_000_000.0) == 29_700_100.0 and k.zf(144_174_000.0) == 29_526_100.0
+    assert k.hf(k.zf(144_174_000.0)) == 144_174_000.0
+    with pytest.raises(ValueError, match="not readable"):
+        tv.lesen("144/145.7/29.7/0//x")
+    monkeypatch.setattr(cat, "FOLGEN_S", 0.02)
+    d = _geraet(rig, SoundkarteNachbau(), monkeypatch, transverter=text)
+    gemeldet = []
+    d.bei_frequenz = gemeldet.append
+    d.starte_empfang(144_174_000.0, cat.RATE, lambda b: None)
+    assert rig.f == 29_526_100 and rig.modus == "PKTLSB"
+    d.setze_empfangsmodus("LSB", 2400)
+    assert rig.modus == "USB"
+    d.setze_empfangsmodus(None)
+    d.setze_frequenz(432_174_000.0)
+    assert rig.modus == "PKTUSB"
+    d.setze_frequenz(144_174_000.0)
+    assert rig.modus == "PKTLSB"
+    rig.f = 29_526_100 - 2_000                                 # Knopf nach unten = HF nach oben
+    _warten(lambda: gemeldet)
+    assert gemeldet == [144_176_000.0]
+    rig.f = 7_074_000                                          # Gerät arbeitet wieder direkt
+    _warten(lambda: len(gemeldet) == 2)
+    assert rig.modus == "PKTUSB" and d.tv is None
+    d.stoppe_empfang()
+    d.dial_vorschlagen(144_174_000.0)
+    _senden(d, 144_175_400.0, 144_175_450.0, 144_175_550.0, 100.0)
+    assert rig.f == 29_526_100 and rig.modus == "PKTLSB"
+
+
+def test_dialog_kehrlage():
+    from PySide6.QtWidgets import QApplication
+    _app = QApplication.instance() or QApplication([])
+    from hamtoolbox.ui.transverter_dialog import TransverterDialog
+    liste = tv.lesen("144/145.7/29.7/0//k;432/434/28/0/0.05")
+    d = TransverterDialog(liste)
+    assert d.liste() == liste
+    d.close()

@@ -1,11 +1,13 @@
 """Transverter an einem CAT-Transceiver: mehrere je Gerät, jeder für einen Frequenzbereich (Nutzer 05.12.2026).
 
 Die App rechnet überall mit der wahren Frequenz (HF, z. B. 144,174 MHz): Bandprüfung, Log, Spots, Anzeige. Nur an der
-Grenze zum Transceiver wird auf die Zwischenfrequenz (ZF, z. B. 28,174 MHz) umgerechnet. Der Oszillator liegt unter
-der HF (ZF = HF − LO); Kehrlage (LO über der HF) gibt es nicht.
+Grenze zum Transceiver wird auf die Zwischenfrequenz (ZF, z. B. 28,174 MHz) umgerechnet. Meist liegt der Oszillator
+unter der HF (ZF = HF − LO). Kehrlage: LO über der HF, ZF = LO − HF; die ZF sinkt, wenn die HF steigt, und die
+Seitenbänder sind vertauscht – der Treiber stellt das Gerät dann auf LSB statt USB, das Audio bleibt gleich.
 
 Im Geräteeintrag (`verstaerkung["transverter"]`) als Text ohne Komma und Gleichheitszeichen, je Transverter
 „HF von/HF bis/ZF von/Korrektur Hz/Leistung“, durch Semikolon getrennt: „144/146/28/0/0.1;432/434/28/-350/“.
+Bei Kehrlage folgt als sechstes Feld ein „k“.
 Leistung: Anteil 0 … 1 der Transceiverleistung am Transvertereingang, leer = nicht über CAT einstellen.
 """
 
@@ -28,10 +30,11 @@ class Transverter:
     zf_von_hz: float
     korrektur_hz: float = 0.0          # Abweichung des Transverter-Oszillators (+ = schwingt zu hoch)
     leistung: float | None = None      # Steuerleistung über CAT (0 … 1), None = nicht einstellen
+    kehrlage: bool = False             # Oszillator über der HF
 
     @property
     def lo_hz(self) -> float:
-        return self.hf_von_hz - self.zf_von_hz + self.korrektur_hz
+        return self.hf_von_hz + (self.zf_von_hz if self.kehrlage else -self.zf_von_hz) + self.korrektur_hz
 
     @property
     def name(self) -> str:
@@ -39,10 +42,10 @@ class Transverter:
         return b[2] if b else f"{self.hf_von_hz / 1e6:g} MHz"
 
     def zf(self, hf_hz: float) -> float:
-        return hf_hz - self.lo_hz
+        return self.lo_hz - hf_hz if self.kehrlage else hf_hz - self.lo_hz
 
     def hf(self, zf_hz: float) -> float:
-        return zf_hz + self.lo_hz
+        return self.lo_hz - zf_hz if self.kehrlage else zf_hz + self.lo_hz
 
     def deckt(self, hf_hz: float) -> bool:
         return self.hf_von_hz <= hf_hz <= self.hf_bis_hz
@@ -79,11 +82,11 @@ def lesen(text: object) -> list[Transverter]:
         if not teil.strip():
             continue
         f = [x.strip() for x in teil.split("/")]
-        if len(f) != 5:
+        if len(f) not in (5, 6) or len(f) == 6 and f[5] not in ("", "k"):
             raise ValueError(f"Transverter entry “{teil.strip()}” is not readable")
         try:
             aus.append(Transverter(float(f[0]) * 1e6, float(f[1]) * 1e6, float(f[2]) * 1e6, float(f[3] or 0),
-                                   float(f[4]) if f[4] else None))
+                                   float(f[4]) if f[4] else None, len(f) == 6 and f[5] == "k"))
         except ValueError as exc:
             raise ValueError(f"Transverter entry “{teil.strip()}” is not readable") from exc
     if (m := fehler(aus)) is not None:
@@ -93,4 +96,5 @@ def lesen(text: object) -> list[Transverter]:
 
 def schreiben(liste: list[Transverter]) -> str:
     return ";".join("/".join((f"{t.hf_von_hz / 1e6:.12g}", f"{t.hf_bis_hz / 1e6:.12g}", f"{t.zf_von_hz / 1e6:.12g}",
-                              f"{t.korrektur_hz:g}", "" if t.leistung is None else f"{t.leistung:g}")) for t in liste)
+                              f"{t.korrektur_hz:g}", "" if t.leistung is None else f"{t.leistung:g}") + (("k",) if t.kehrlage else ()))
+                    for t in liste)

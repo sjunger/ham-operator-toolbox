@@ -60,6 +60,8 @@ VORGABE = {"modell": 3091, "baud": 19200, "rigctld": "127.0.0.1:4532", "starten"
 MODELLE = {3091: "Xiegu X6200", 3087: "Xiegu X6100", 3088: "Xiegu G90", 1: "Hamlib Dummy (test)"}
 DATEN_MODUS = "PKTUSB"
 #: Hörbetrieb: der Transceiver demoduliert selbst (Hamlib-Modus je Art), HAM Operator Toolbox reicht das Audio weiter
+#: Transverter in Kehrlage: Seitenband am Gerät vertauscht
+SEITE_TAUSCHEN = {"PKTUSB": "PKTLSB", "USB": "LSB", "LSB": "USB"}
 HOER_MODI = {"USB": "USB", "LSB": "LSB", "AM": "AM", "FM": "FM"}
 VORLAUF_S = 0.05                # ohne Zeitangabe der Soundkarte: Stille nach PTT, bevor das Signal beginnt
 #: Aussendungen mit Zeitraster öffnen den Transceiver so viel früher (CAT-Befehle, PTT, Soundkarte)
@@ -514,6 +516,16 @@ class CatTransceiver(RxQuelle, TxSenke):
     def transverter_fuer(self, hz: float) -> transverter.Transverter | None:
         return next((t for t in self.transverter if t.deckt(hz)), None)
 
+    @staticmethod
+    def _kehrlage(t: transverter.Transverter | None) -> bool:
+        return t is not None and t.kehrlage
+
+    def _modus_setzen(self, modus: str, breite: int = 0) -> None:
+        """Modus am Gerät; hinter einem Transverter in Kehrlage das andere Seitenband."""
+        if self._kehrlage(self.tv):
+            modus = SEITE_TAUSCHEN.get(modus, modus)
+        self.rig.setze_modus(modus, breite)
+
     def _abstimmen(self, dial_hz: float) -> None:
         """Auf die wahre Frequenz abstimmen; mit passendem Transverter steht das Gerät auf der Zwischenfrequenz."""
         if sicherheit.amateurband(dial_hz) is None:
@@ -524,12 +536,15 @@ class CatTransceiver(RxQuelle, TxSenke):
             raise GeraeteFehler(f"Transverter {t.name}: the radio would be set to {geraet_hz / 1e6:.6f} MHz, outside "
                                 "the amateur bands")
         f = self.korrigiert(geraet_hz)
+        seite_neu = self._kehrlage(self.tv) != self._kehrlage(t)
         with self._abstimm_sperre:
             self.rig.setze_frequenz(f)
             self.tv = t
             self._gesetzt_hz = float(f)
             self._dial = float(dial_hz)
             self.ausserhalb = False
+            if seite_neu and self._rx_strom is not None:
+                self._modus_setzen(*self.rx_modus)
 
     def _abfragen(self, halt: threading.Event) -> float | None:
         """Gerätefrequenz lesen und übernehmen; neue wahre Frequenz in Hz oder None (unverändert, Empfang beendet)."""
@@ -545,7 +560,9 @@ class CatTransceiver(RxQuelle, TxSenke):
                 if self.tv.deckt_zf(wahr):
                     wahr = self.tv.hf(wahr)
                 else:                               # aus dem ZF-Bereich herausgedreht: Gerät arbeitet direkt
-                    self.tv = None
+                    gekehrt, self.tv = self._kehrlage(self.tv), None
+                    if gekehrt:
+                        self._modus_setzen(*self.rx_modus)
             self.ausserhalb = sicherheit.amateurband(wahr) is None
             if not self.ausserhalb:
                 self._dial = wahr
@@ -587,7 +604,7 @@ class CatTransceiver(RxQuelle, TxSenke):
         self.oeffnen()
         self.stoppe_empfang()
         self._abstimmen(mitte_hz)
-        self.rig.setze_modus(*self.rx_modus)
+        self._modus_setzen(*self.rx_modus)
         sd = _sd()
         geraet = _teil(str(self.e.get("ton_ein", "")), list(sd.query_devices()), "ein")
         wandler = self._rx_wandler()
@@ -637,7 +654,7 @@ class CatTransceiver(RxQuelle, TxSenke):
             return
         self.rx_modus = neu
         if self._rx_strom is not None:
-            self.rig.setze_modus(*neu)
+            self._modus_setzen(*neu)
 
     def setze_frequenz(self, mitte_hz: float) -> None:
         self._abstimmen(mitte_hz)
@@ -688,7 +705,7 @@ class CatTransceiver(RxQuelle, TxSenke):
         self.stoppe_senden()
         self._abstimmen(dial)
         self._ereignis("Frequenz gesetzt")
-        self.rig.setze_modus(DATEN_MODUS)
+        self._modus_setzen(DATEN_MODUS)
         self._ereignis("Modus gesetzt")
         if leistung is not None:
             self.rig.setze_leistung(float(leistung))

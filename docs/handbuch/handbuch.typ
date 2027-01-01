@@ -242,6 +242,10 @@ Then simply select the band. For 144.174 MHz the program sets the transceiver to
 show 144.174 MHz. Switching the cable or the transverter is up to you. The frequency on the transceiver must lie in an
 amateur band, too: with a 28 MHz IF, 2 m works up to 145.7 MHz.
 
+Most transverters have their oscillator below the band. If yours has it above the band, tick *LO above RF*. The radio
+frequency then falls when the band frequency rises, and the program swaps USB and LSB on the transceiver. The
+transceiver must support the data mode on LSB via CAT. This has only been tested with a simulated transceiver.
+
 #achtung[
   Too much drive power destroys a transverter. Set the permitted power on the transceiver before you transmit. If the
   transceiver accepts its power via CAT, enter it under *Drive power*. If "set before each transmission" is ticked,
