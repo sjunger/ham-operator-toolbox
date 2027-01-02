@@ -115,6 +115,35 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           HAMTOOLBOX_HOME: ${{ runner.temp }}\hamtoolbox
         run: python -m pytest -q
+      # Ohne Bildschirm misst Qt Text unter Windows etwa doppelt so breit: Breiten deshalb mit der echten Oberfläche prüfen
+      - name: Bildschirm für die echte Oberfläche
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Start-Sleep 3
+      - name: Breiten und abgeschnittene Texte (echte Oberfläche)
+        timeout-minutes: 8
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: windows
+          HAMTOOLBOX_HOME: ${{ runner.temp }}\hamtoolbox-ansicht
+        run: |
+          $fehler = 0
+          python -m pytest -q tests/test_umbruch.py tests/test_eme.py tests/test_statuszeile.py tests/test_wasserfall_stationen.py tests/test_kopfleiste.py::test_mindestbreite_nur_vom_sichtbaren_arbeitsplatz
+          if ($LASTEXITCODE) { echo "Rückgabe $LASTEXITCODE"; $fehler = 1 }
+          python tools/ansicht_pruefen.py ansicht/100 1000 1366
+          if ($LASTEXITCODE) { echo "Rückgabe $LASTEXITCODE"; $fehler = 1 }
+          $env:QT_SCALE_FACTOR = "1.25"
+          python tools/ansicht_pruefen.py ansicht/125 1000 1093
+          if ($LASTEXITCODE) { echo "Rückgabe $LASTEXITCODE"; $fehler = 1 }
+          exit $fehler
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ansicht-windows
+          path: ansicht
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Paket bauen
         run: |
           pip install "pyinstaller>=6.10"

@@ -149,8 +149,12 @@ class ZweiSpalten(QScrollArea):
         m = self._lay.contentsMargins()
         return m.left() + m.right()
 
+    def _breiteste(self) -> int:
+        """Mindestbreite des breiteren Teils; eine fest gesetzte (Kompass) steht nicht in minimumSizeHint."""
+        return max(max(t.minimumSizeHint().width(), t.minimumWidth()) for t in self._teile)
+
     def _pruefen(self) -> None:
-        breiteste = max(t.minimumSizeHint().width() for t in self._teile)
+        breiteste = self._breiteste()
         neben = self.viewport().width() >= 2 * breiteste + max(0, self._lay.spacing()) + self._rand()
         richtung = QBoxLayout.Direction.LeftToRight if neben else QBoxLayout.Direction.TopToBottom
         if richtung != self._lay.direction():
@@ -167,7 +171,7 @@ class ZweiSpalten(QScrollArea):
         super().resizeEvent(ev)
 
     def minimumSizeHint(self) -> QSize:
-        return QSize(max(t.minimumSizeHint().width() for t in self._teile) + self._rand()
+        return QSize(self._breiteste() + self._rand()
                      + self.verticalScrollBar().sizeHint().width(), 200)
 
 

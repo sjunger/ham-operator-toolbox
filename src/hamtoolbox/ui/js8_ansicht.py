@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
 
 from hamtoolbox.modi.js8 import protokoll as p
 from hamtoolbox.modi.js8.modem import SUBMODI
-from hamtoolbox.ui.umbruch import UmbruchZeile, gruppe, platz_fuer_hinweis
+from hamtoolbox.ui.umbruch import UmbruchZeile, gruppe, hoehe_sichern, platz_fuer_hinweis
 
 _SUBMODUS_TEXT = {k: f"{k} ({s.periode_s} s, {s.bandbreite_hz:.0f} Hz, down to {s.schwelle_db} dB)" for k, s in
                   SUBMODI.items()}
@@ -233,7 +233,8 @@ class Js8Ansicht(QWidget):
         self.band.cellDoubleClicked.connect(self._band_doppelklick)
         self.rufe = QTableWidget(0, 5)
         self.rufe.setHorizontalHeaderLabels(["Callsign", "SNR", "Grid", "Hz", "Last heard"])
-        self.rufe.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.rufe.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        self.rufe.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)   # Rufzeichen: Rest
         self.rufe.verticalHeader().hide()
         self.rufe.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.rufe.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
@@ -304,6 +305,7 @@ class Js8Ansicht(QWidget):
         ul.addWidget(self.vorschau)
         self.zustand = QLabel("")
         ul.addWidget(self.zustand)
+        hoehe_sichern(unten)                         # der Teiler kennt sonst nur eine Zeile Abfrageknöpfe
 
         senkrecht = QSplitter(Qt.Orientation.Vertical)
         senkrecht.addWidget(teiler)

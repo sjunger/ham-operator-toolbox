@@ -88,6 +88,20 @@ def keine_updatesuche(monkeypatch):
     monkeypatch.setattr(aktualisieren, "_oeffnen", _gesperrt)
 
 
+@pytest.fixture(autouse=True)
+def keine_rueckfrage_beim_beenden(monkeypatch):
+    """Mit echter Oberfläche (QT_QPA_PLATFORM=windows in der CI) fragt das Hauptfenster beim Schließen nach; niemand
+    antwortet, der Test hinge. Alle anderen Rückfragen bleiben, wie sie sind."""
+    if os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+        return
+    from PySide6.QtWidgets import QMessageBox
+    frage = QMessageBox.question
+
+    def _frage(eltern, titel, *a, **k):
+        return QMessageBox.StandardButton.Yes if titel.startswith("Quit ") else frage(eltern, titel, *a, **k)
+    monkeypatch.setattr(QMessageBox, "question", _frage)
+
+
 @pytest.fixture
 def echte_schrift():
     """Für Tests mit festen Pixelgrenzen: Qt ohne Bildschirm misst unter Windows Text gut doppelt so breit wie mit
@@ -113,6 +127,11 @@ def pytest_unconfigure(config):
     if "PySide6.QtWidgets" in sys.modules and hasattr(config, "_hamtoolbox_status"):
         sys.stdout.flush()
         sys.stderr.flush()
+        if sys.platform == "win32":          # os._exit entlädt dort noch die DLLs: Absturz mit offenen Testfenstern
+            import ctypes
+            k = ctypes.windll.kernel32
+            k.GetCurrentProcess.restype = ctypes.c_void_p
+            k.TerminateProcess(ctypes.c_void_p(k.GetCurrentProcess()), config._hamtoolbox_status)
         os._exit(config._hamtoolbox_status)
 
 

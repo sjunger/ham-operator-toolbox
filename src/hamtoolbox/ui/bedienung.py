@@ -165,6 +165,8 @@ class BandActivity(QWidget):
         self.hinweis.setStyleSheet("color: gray")
         self.hinweis.setWordWrap(True)
         lay.addWidget(self.hinweis)
+        from hamtoolbox.ui.umbruch import hoehe_sichern
+        hoehe_sichern(self)                          # im Teiler mit dem Wasserfall sonst gestaucht
         self.setze_regeln(self.regeln)
         for w in (self.tag, self.band):
             w.currentIndexChanged.connect(self._uebernehmen)

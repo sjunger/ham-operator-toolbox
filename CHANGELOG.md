@@ -6,6 +6,13 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- JS8: in a narrow window the buttons "Send" and "Abort" were squeezed and the row of query buttons was cut off; the column
+  "Callsign" could become too narrow to read.
+- Meteor-Scatter and Sporadic-E on Windows: the "Antenna" page was cut off at the right edge. In narrow windows the column
+  "Name" of the showers is readable again.
+- "Band Activity + Waterfall": the controls below the waterfall were squeezed in low windows after changing tabs.
+
 ## [0.19.0-beta.7] – 2027-01-02 – Power limits by licence class, propagation maps in every mode, better fit for small windows
 
 ### Added

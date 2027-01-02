@@ -80,6 +80,24 @@ def test_meteor_und_sporadic_e(app, echte_schrift, es):
     w.close()
 
 
+def test_zwei_spalten_mit_fester_mindestbreite(app):
+    """Der Kompass hat eine feste Mindestbreite: zu schmal für beide nebeneinander heißt untereinander, nicht abschneiden."""
+    from hamtoolbox.ui.umbruch import ZweiSpalten
+    from PySide6.QtWidgets import QWidget
+    links, rechts = QWidget(), QWidget()
+    links.setMinimumSize(260, 100)
+    rechts.setFixedHeight(100)
+    w = ZweiSpalten(links, rechts)
+    w.show()
+    for breite in (300, 500, 700, 300):
+        w.resize(breite, 400)
+        for _ in range(4):
+            app.processEvents()
+        assert all(t.mapTo(w, t.rect().topRight()).x() <= w.viewport().width() for t in (links, rechts)), breite
+        assert (links.x() != rechts.x()) == (breite == 700)
+    w.close()
+
+
 def test_rain_scatter(app, echte_schrift, monkeypatch):
     from PySide6.QtCore import Qt
     from hamtoolbox.ui.regenscatter_ansicht import RegenscatterAnsicht

@@ -144,7 +144,9 @@ class MeteorAnsicht(QWidget):
                                                     "Elevation", "Effective"])
         self.strom_liste.verticalHeader().hide()
         self.strom_liste.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.strom_liste.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        kopf = self.strom_liste.horizontalHeader()
+        kopf.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        kopf.setMinimumSectionSize(kopf.fontMetrics().horizontalAdvance("Name") + 24)   # schmal: Liste rollt quer
         v.addWidget(self.strom_liste, 1)
         self.vorschau = pg.PlotWidget(background="#101418")
         self.vorschau.setLabel("bottom", "Hours from now")

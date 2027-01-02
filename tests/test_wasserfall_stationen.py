@@ -96,7 +96,7 @@ def test_beschriftungen_ueberdecken_sich_nicht():
     app = QApplication.instance() or QApplication([])
     from hamtoolbox.ui.wasserfall import Ansicht
     a = Ansicht("Hz", 400)
-    a.resize(470, 300)
+    a.resize(470, max(300, 22 * a.fontMetrics().height()))     # Platz für sechs Zeilen, auch mit höherer Schrift
     a.show()
     x = np.linspace(0, 5000, 500)
     stationen = [(650, "CQ EA8XYZ", "cq"), (980, "CQ JA1QRP", "neu"), (1200, "CQ DL1ABC", "cq"),

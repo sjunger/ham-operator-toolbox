@@ -358,6 +358,9 @@ der App heraus (Releases auf GitHub).
       - [x] Repository öffentlich (06.12.), vorher geprüft: alter Name, Zugangsdaten, Pfade; E-Mail in allen
             Commits durch die GitHub-Noreply-Adresse ersetzt
       - [ ] macOS-Paket auf einem Mac ohne Homebrew prüfen (Zertifikate, Bibliotheken, „Dennoch öffnen“)
+      - [x] Windows mit echter Oberfläche in der CI (02.01.2027): Breitentests und tools/ansicht_pruefen.py (alle Betriebsarten
+            und Unterseiten, 1000/1366 px bei 100 %, 1000/1093 px bei 125 %, Segoe UI), Bilder als Artefakt „ansicht-windows“.
+            Gefunden und behoben: JS8, Seite „Antenna“, Band Activity + Waterfall. Mindestbreite FT8 dort 1123–1126 px
       - [ ] Windows: Mindestbreite des Fensters auf echtem Rechner prüfen (1366/1400 px, Skalierung 100 % und 125 %);
             der CI-Test misst mit fester 12-px-Schrift, weil Qt ohne Bildschirm unter Windows eine viel breitere
             Ersatzschrift nimmt (dort FT8 1679 px statt 1113 px)
