@@ -67,16 +67,24 @@ class Empfang:
         d = geraete.erzeuge(einstellung.kennung, einstellung.ppm, einstellung.verstaerkung)
         if not isinstance(d, RxQuelle):
             raise geraete.GeraeteFehler(f"{einstellung.kennung} cannot receive")
-        d.oeffnen()
-        rate, abstand = ABSTIMMUNG.get(self.art, (0.0, 0.0))
-        if self.art == "datei":
-            rate, mitte = d.rate, d.mitte_hz
-        else:
-            mitte = sicherheit.empfangsmitte(dial_hz, abstand)
-        self.kanal.setze_dial(dial_hz)
-        self.spektrum.zuruecksetzen()
-        self.bloecke = self.luecken = 0
-        d.starte_empfang(mitte, rate, self._block)
+        try:
+            d.oeffnen()
+            rate, abstand = ABSTIMMUNG.get(self.art, (0.0, 0.0))
+            if self.art == "datei":
+                rate, mitte = d.rate, d.mitte_hz
+            else:
+                mitte = sicherheit.empfangsmitte(dial_hz, abstand)
+            self.kanal.setze_dial(dial_hz)
+            self.spektrum.zuruecksetzen()
+            self.bloecke = self.luecken = 0
+            d.starte_empfang(mitte, rate, self._block)
+        except Exception:
+            # nicht offen liegen lassen: sonst hielte z. B. ein verwaistes rigctld den USB-Port des Transceivers
+            try:
+                d.schliessen()
+            except Exception:  # noqa: BLE001 – der erste Fehler zählt
+                log.exception("Error while closing the receiver")
+            raise
         self.geraet, self.mitte_hz, self.rate = d, mitte, rate
 
     def pausieren(self) -> None:

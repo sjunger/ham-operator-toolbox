@@ -93,3 +93,31 @@ def test_merkdatei_zeigt_abgebrochenen_lauf(tmp_path, caplog):
     assert "did not end normally (1.2.3" in caplog.text
     app._lauf_ende(datei)
     assert not datei.exists()
+
+
+def test_gescheiterter_empfangsstart_gibt_das_geraet_frei(monkeypatch):
+    """Sonst bliebe rigctld laufen und hielte den USB-Port des Transceivers bis zum Ausschalten fest."""
+    from hamtoolbox import empfang as em
+    from hamtoolbox.dienste.konfiguration import Geraet
+    geschlossen = []
+
+    class Quelle(em.RxQuelle):
+        def __init__(self):
+            pass
+
+        def oeffnen(self):
+            pass
+
+        def schliessen(self):
+            geschlossen.append(True)
+            raise OSError("auch das Schließen scheitert")     # der erste Fehler muss trotzdem ankommen
+
+        def starte_empfang(self, *_a, **_k):
+            raise em.geraete.GeraeteFehler("outside the amateur bands")
+
+    Quelle.__abstractmethods__ = frozenset()
+    monkeypatch.setattr(em.geraete, "erzeuge", lambda *_a: Quelle())
+    e = em.Empfang()
+    with pytest.raises(em.geraete.GeraeteFehler, match="outside"):
+        e.starte(Geraet("cat:x", "empfang", "x"), 14.074e6)
+    assert geschlossen == [True] and not e.laeuft

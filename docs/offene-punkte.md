@@ -352,6 +352,13 @@ der App heraus (Releases auf GitHub).
                 Schließen, verspätete alte Frequenz nach Neustart, nicht abgeholte rigctld-Meldungen (rigctld konnte
                 stehen bleiben). Ob das die Windows-Abstürze waren, ist offen; neu im Protokoll: Version, System,
                 reguläres Ende bzw. Hinweis auf abgebrochenen letzten Lauf
+              – 02.01.2027 auf dem Windows-Rechner von GitHub gesucht (tools/absturz_suchen.py, echte Oberfläche,
+                Hamlib-Dummy, nachgebildete Soundkarte; 16 Läufe zu 50 s, rund 490 Bandwechsel, 119-mal Einstellungen
+                gespeichert; dazu das Paket beta.7 zehnmal gestartet und geschlossen): Absturz NICHT nachgestellt.
+                Stapelüberlauf in den Dekodern geprüft und für Windows ausgeschlossen (in den Tests reichen 600 KB).
+                Behoben: nach gescheitertem Empfangsstart blieb rigctld auch nach dem Programmende laufen.
+                Dort nicht prüfbar: echter Transceiver am USB, echte Soundkarte (PortAudio), Virenscanner des Nutzers.
+                Nächster Schritt: Protokolle eines Absturzes mit beta.7 (hamtoolbox.log, crash.log)
               – Code 139 am Ende der lokalen Tests: Qt/PySide räumt beim Beenden übrig gebliebene Testfenster ab; die
                 Tests enden jetzt ohne dieses Aufräumen. Beim Beenden der App selbst (18 Läufe, Mac, ohne Bildschirm)
                 trat es nicht auf

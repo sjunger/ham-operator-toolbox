@@ -12,6 +12,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
 - Meteor-Scatter and Sporadic-E on Windows: the "Antenna" page was cut off at the right edge. In narrow windows the column
   "Name" of the showers is readable again.
 - "Band Activity + Waterfall": the controls below the waterfall were squeezed in low windows after changing tabs.
+- CAT transceiver: if receiving could not be started (for example on a frequency outside the amateur bands), Hamlib's
+  "rigctld" kept running in the background, even after the program was closed. It is now ended.
 
 ## [0.19.0-beta.7] – 2027-01-02 – Power limits by licence class, propagation maps in every mode, better fit for small windows
 
