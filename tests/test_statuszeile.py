@@ -28,6 +28,9 @@ def test_lange_meldung_wird_umgebrochen():
     assert m.text().endswith("…") and m.toolTip() == "wort " * 200
     assert zeigen("kurz", 30).height() == hoch
     from PySide6.QtTest import QTest
-    QTest.qWait(150)
+    for _ in range(300):        # im Gesamtlauf kann ein Durchlauf wegen übrig gebliebener Testfenster lange dauern
+        QTest.qWait(50)
+        if not sb.currentMessage():
+            break
     assert sb.currentMessage() == ""
     f.close()

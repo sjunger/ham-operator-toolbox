@@ -64,7 +64,7 @@ def test_flugscatter(app, monkeypatch):
 
 
 @pytest.mark.parametrize("es", [False, True])
-def test_meteor_und_sporadic_e(app, es):
+def test_meteor_und_sporadic_e(app, echte_schrift, es):
     from hamtoolbox.ui.meteor_ansicht import MeteorAnsicht
     w = MeteorAnsicht(es=es)
     w._takt.stop()
@@ -80,7 +80,7 @@ def test_meteor_und_sporadic_e(app, es):
     w.close()
 
 
-def test_rain_scatter(app, monkeypatch):
+def test_rain_scatter(app, echte_schrift, monkeypatch):
     from PySide6.QtCore import Qt
     from hamtoolbox.ui.regenscatter_ansicht import RegenscatterAnsicht
     monkeypatch.setattr(RegenscatterAnsicht, "radar_laden", lambda self: None)

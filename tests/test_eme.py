@@ -115,7 +115,7 @@ def test_reiter_und_doppler_nachfuehrung():
     f.close()
 
 
-def test_eme_reiter_passt_in_ein_schmales_fenster():
+def test_eme_reiter_passt_in_ein_schmales_fenster(echte_schrift):
     """Kein Text abgeschnitten, von der Mindestbreite bis zum breiten Fenster; Umordnen in beide Richtungen."""
     from PySide6.QtWidgets import QApplication, QLabel
     app = QApplication.instance() or QApplication([])

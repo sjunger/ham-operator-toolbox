@@ -88,6 +88,15 @@ def keine_updatesuche(monkeypatch):
     monkeypatch.setattr(aktualisieren, "_oeffnen", _gesperrt)
 
 
+@pytest.fixture
+def echte_schrift():
+    """Für Tests mit festen Pixelgrenzen: Qt ohne Bildschirm misst unter Windows Text gut doppelt so breit wie mit
+    echten Schriften (siehe test_kopfleiste); dort auf echtem Windows prüfen."""
+    import sys
+    if sys.platform == "win32" and os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+        pytest.skip("Qt ohne Bildschirm misst Text unter Windows viel zu breit – auf echtem Windows prüfen")
+
+
 @pytest.fixture(autouse=True)
 def _ort_zuruecksetzen():
     """Ort der Aussendung (Land, Region) ist global und wird vom Hauptfenster gesetzt: je Test frisch."""
