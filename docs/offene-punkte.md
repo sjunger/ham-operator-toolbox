@@ -182,7 +182,7 @@ gelöscht, bis es im Changelog steht.
 - [ ] Veröffentlichung auf GitHub zuerst als **Beta** (Nutzer 05.12.: noch kein Release Candidate; RC erst später;
       Muster 0.19.0-beta.1) –
       Nutzer 27.11.: 1.0.0 verschoben; vorher die übrigen
-      offenen Schritte (bis dahin 0.x, zuletzt 0.19.0-beta.7)
+      offenen Schritte (bis dahin 0.x, zuletzt 0.19.0-beta.8)
       – [x] Programmname **HAM Operator Toolbox** (Nutzer 05.12.): Paket `hamtoolbox`, Befehl
         `ham-operator-toolbox`, `HAMTOOLBOX_HOME`, Kennung `HAM-Operator-Toolbox` gegenüber Diensten. PyPI und
         GitHub frei (05.12.); ähnlich: App „HAM-Toolbox“ (machamradio.com, iOS/macOS). Marken nicht geprüft.

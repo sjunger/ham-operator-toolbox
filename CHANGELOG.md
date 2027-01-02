@@ -6,6 +6,8 @@ versioning according to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.0-beta.8] – 2027-01-02 – Bug fixes: cut-off fields in small windows, rigctld left running
+
 ### Fixed
 - JS8: in a narrow window the buttons "Send" and "Abort" were squeezed and the row of query buttons was cut off; the column
   "Callsign" could become too narrow to read.
